@@ -2,6 +2,8 @@
  * The small map of a country page and a topic page (D4-B): the country, the neighbours around it and the
  * assets as dots, sized by power and coloured by source like the bars. Inline SVG, so it costs no file of
  * the deployment and takes the colours of the theme from the page's CSS.
+ * Its width and height give it its own ratio, so CSS scales it like an image and a wide column never shows
+ * what lies beyond the frame (outlines there are cut at the region's edge).
  *
  * Projection: plate carrée with longitude shortened by the cosine of the country's middle latitude, which
  * at the region's size and latitudes is indistinguishable from the map's Web Mercator.
@@ -198,7 +200,7 @@ export function mapPicture(
     ...(largest > 0 ? [copy.sized] : []),
   ].join(" ");
   return (
-    `<figure class="mapfig"><svg viewBox="0 0 ${String(WIDTH)} ${String(frame.height)}" role="img" focusable="false">` +
+    `<figure class="mapfig"><svg viewBox="0 0 ${String(WIDTH)} ${String(frame.height)}" width="${String(WIDTH)}" height="${String(frame.height)}" role="img" focusable="false">` +
     `<title>${e(label)}</title>${neighbours}${paths(own, "own", frame)}${circles}</svg>` +
     (caption ? `<figcaption>${e(caption)}</figcaption>` : "") +
     `</figure>`
