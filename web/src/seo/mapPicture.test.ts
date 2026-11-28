@@ -82,6 +82,25 @@ describe("mapPicture", () => {
     expect(html.indexOf("t-hydro")).toBeLessThan(html.indexOf("t-solar"));
   });
 
+  it("says the largest are shown only when it cut by power, and draws assets without power alike", () => {
+    const many: PictureDot[] = Array.from({ length: MAX_DOTS + 5 }, (_, i) => ({
+      lon: 15.5 + (i % 20) * 0.05,
+      lat: 45.2 + Math.floor(i / 20) * 0.04,
+      tech: null,
+      mw: null,
+    }));
+    const points = mapPicture(OUTLINES, "HR", many, { label: "x", lang: "hr" });
+    expect(points).toContain("<figcaption>Na slici: 300 od 305.</figcaption>");
+    expect(radius(points, "dot")).toBe(5);
+    const plants = mapPicture(
+      OUTLINES,
+      "HR",
+      many.map((dot, i) => ({ ...dot, tech: "solar" as const, mw: i + 1 })),
+      { label: "x", lang: "hr" },
+    );
+    expect(plants).toContain("Na slici: 300 od 305. Prikazani su najveći po snazi.");
+  });
+
   it("keeps to its size with a long coast and many assets", () => {
     const coast = Array.from({ length: 3000 }, (_, i) => {
       const angle = (i / 3000) * 2 * Math.PI;
@@ -102,7 +121,8 @@ describe("mapPicture", () => {
     }));
     const html = mapPicture(dense, "HR", dots, { label: "x", lang: "hr" });
     expect(html.match(/<circle/g)).toHaveLength(MAX_DOTS);
-    expect(html.length).toBeLessThan(25_000);
+    // Italy's page has about 29 kB of it in the HTML, some 8 kB over the wire
+    expect(html.length).toBeLessThan(32_000);
   });
 });
 
@@ -134,6 +154,7 @@ describe("the map picture on the pages", () => {
     expect(hydro.match(/<circle class="t-hydro"/g)).toHaveLength(2);
     expect(hydro).not.toContain("t-wind");
     expect(page(pages, "/en/country/hr/")).toContain("<figcaption>");
+    expect(country).toContain("Na slici: svih 3. Veličina kruga je snaga, boja izvor.");
   });
 
   it("leaves the pages as they were without outlines", () => {
