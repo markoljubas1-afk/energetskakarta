@@ -3625,6 +3625,14 @@ Redoslijed: PR 1 je P1 (pipeline). Nakon spajanja ručni `osm-build`, pa PR 2 s 
   u `current.json` (web ga zasad ne čita; shema nije stroga). Testovi +4 i provjera objave.
   - Veličina na stvarnim podacima vidi se tek u buildu; datoteku čita samo prerender, ne preglednik, pa cilj od
     60 kB nije uvjet.
+  - Spojeno (PR #41); ručni `osm-scheduled` (run 46173853855) objavio je build 20261128T183625Z s
+    `outlines.json`: 48,8 kB, 27 zemalja (HR 18 poligona s otocima, IT 11, GR 20).
+- [x] P2/P3 (grana `faza-d4b-slika-karte-2`): `data/outlines.ts` (shema), `seo/mapPicture.ts` (SVG: zemlja,
+  susjedi u okviru, krugovi po snazi i boji izvora, najviše 300, koraci obrisa kraći od 3/1000 širine
+  izostavljeni), slika u odjeljku „Karta” na `/zemlja/{zemlja}/` (imenovane elektrane) i na stranicama tema
+  (objekti teme), pokazivač `outlines` u `current.json`, prerender ga čita. Testovi +6.
+  - Lokalno 7 testova mjesečnih izvještaja pada na isteku 5 s i bez ovih promjena (sporo računalo), ne zbog
+    njih.
 
 ## Imena elektrana na hrvatskom — 2026-11-26 (vlasnik: „nakon toga kreni s imenima elektrana”)
 Stanje: ~2200 elektrana (IT 1755, AT 152, HR 78, BA 71, RS 68, HU 47, ME 33, SI 24) nosi GEM-ovo englesko ime
