@@ -39,9 +39,11 @@ from energymap.osm.extract import ExtractResult, extract
 from energymap.osm.prefilter import filtered_path, prefilter
 from energymap.products import (
     CHARGER_GRID_FILE,
+    OUTLINES_FILE,
     PLANT_GRID_FILE,
     charger_grid,
     city_register,
+    outlines,
     plant_grid,
     search_index,
     statistics,
@@ -445,6 +447,7 @@ def publish(
             staging / "stats.json", statistics(plants, substations, lines, index, scope, centres)
         )
         write_json_atomic(staging / PLANT_GRID_FILE, plant_grid(plants), compact=True)
+        write_json_atomic(staging / OUTLINES_FILE, outlines(index, config.REGION_BBOX, scope), compact=True)
         write_json_atomic(staging / NEARBY_FILE, nearby(plants, substations, lines), compact=True)
         # absent when the lines no longer connect a route's ends: the website then does not offer its story
         story_routes = routes(lines)

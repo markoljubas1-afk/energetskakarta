@@ -1,5 +1,5 @@
-"""Small derived products published with every build: the search index, summary statistics and the
-plant grid.
+"""Small derived products published with every build: the search index, summary statistics, the
+plant grid and the country outlines.
 
 All are computed from the validated records, so they can never disagree with the map layers.
 """
@@ -11,9 +11,10 @@ from collections import defaultdict
 from collections.abc import Iterable
 from typing import Any
 
-from shapely.geometry import LineString
+import shapely
+from shapely.geometry import LineString, Polygon, box
 
-from energymap.geo.countries import CountryIndex
+from energymap.geo.countries import CountryDataError, CountryIndex
 from energymap.schema import (
     ChargingStation,
     CityEnergy,
@@ -35,6 +36,12 @@ PLANT_GRID_FIELDS = ("lon", "lat", "technology", "status", "count", "withCapacit
 CHARGER_GRID_VERSION = 1
 CHARGER_GRID_FILE = "chargergrid.json"
 SEARCH_FIELDS = ("id", "name", "layer", "country", "lon", "lat", "detail")
+OUTLINES_VERSION = 1
+OUTLINES_FILE = "outlines.json"
+#: About 2 km: the outlines are drawn a few hundred pixels wide on the static pages, never zoomed.
+OUTLINE_TOLERANCE_DEG = 0.02
+#: Islands smaller than this (about 15 km² at the region's latitudes) are not visible at that size.
+OUTLINE_MIN_AREA_DEG2 = 0.002
 
 VoltageClass = str
 # One vocabulary for the whole map. "<60" can only occur in the distribution layer, which is why the
@@ -321,4 +328,50 @@ def city_register(cities: Iterable[CityEnergy]) -> dict[str, Any]:
         ],
         "sectors": sectors,
         "rows": rows,
+    }
+
+
+def _outline_ring(polygon: Polygon) -> list[list[float]] | None:
+    """The outer ring rounded to the outlines' precision, without repeated points; None when nothing is left
+    of it."""
+    ring: list[list[float]] = []
+    for x, y in polygon.exterior.coords:
+        point = [round(x, 2), round(y, 2)]
+        if not ring or ring[-1] != point:
+            ring.append(point)
+    return ring if len(ring) >= 4 and ring[0] == ring[-1] else None
+
+
+def outlines(
+    index: CountryIndex, bbox: tuple[float, float, float, float], scope: frozenset[str]
+) -> dict[str, Any]:
+    """Simplified outlines of every country in ``bbox``, for the small maps of the static pages.
+
+    A country is a list of polygons, each its outer ring of ``[lon, lat]`` rounded to two decimals; holes are
+    left out (at this size they are enclaves of a few pixels). Every country of ``scope`` must have one:
+    a page without its own country would draw only the neighbours.
+    """
+    area = box(*bbox)
+    countries: dict[str, list[list[list[float]]]] = {}
+    for code, geometry in sorted(zip(index.codes, index.geometries, strict=True), key=lambda item: item[0]):
+        clipped = geometry.intersection(area).simplify(OUTLINE_TOLERANCE_DEG, preserve_topology=True)
+        rings = [
+            ring
+            for part in shapely.get_parts(clipped)
+            if isinstance(part, Polygon) and part.area >= OUTLINE_MIN_AREA_DEG2
+            for ring in [_outline_ring(part)]
+            if ring is not None
+        ]
+        if rings:
+            countries.setdefault(code, []).extend(rings)
+    missing = sorted(scope - countries.keys())
+    if missing:
+        raise CountryDataError(f"No outline for {', '.join(missing)} in {bbox}")
+    return {
+        "version": OUTLINES_VERSION,
+        "source": "Natural Earth",
+        "toleranceDeg": OUTLINE_TOLERANCE_DEG,
+        "bbox": list(bbox),
+        "scope": sorted(scope),
+        "countries": countries,
     }

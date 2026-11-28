@@ -3,13 +3,15 @@ from __future__ import annotations
 import json
 import math
 from datetime import UTC, datetime
+from itertools import pairwise
 
 import pytest
-from shapely.geometry import LineString
+import shapely
+from shapely.geometry import LineString, MultiPolygon, Polygon, box
 
 from conftest import BuildFactory
-from energymap.geo.countries import CountryIndex
-from energymap.products import VOLTAGE_CLASSES, charger_grid, voltage_class
+from energymap.geo.countries import CountryDataError, CountryIndex
+from energymap.products import OUTLINES_FILE, VOLTAGE_CLASSES, charger_grid, outlines, voltage_class
 from energymap.schema import ChargingStation
 
 
@@ -44,6 +46,54 @@ def test_boundary_features_are_clipped_and_flagged(index: CountryIndex) -> None:
     assert by_code["SI"]["properties"]["inScope"] is False
     xs = [x for ring in by_code["SI"]["geometry"]["coordinates"] for x, _ in ring]
     assert min(xs) == pytest.approx(14.0)  # clipped to the bbox
+
+
+def test_outlines_are_clipped_simplified_and_rounded(index: CountryIndex) -> None:
+    document = outlines(index, (14.0, 44.0, 18.0, 47.0), frozenset({"HR"}))
+    assert document["version"] == 1
+    assert document["source"] == "Natural Earth"
+    assert document["scope"] == ["HR"]
+    assert set(document["countries"]) == {"HR", "SI", "SK"}
+    (hr,) = document["countries"]["HR"]  # one polygon, its outer ring only
+    assert hr[0] == hr[-1]
+    assert sorted(map(tuple, hr[:-1])) == [(15, 45), (15, 46), (17, 45), (17, 46)]
+    (si,) = document["countries"]["SI"]
+    assert min(x for x, _ in si) == 14  # clipped to the area
+    every = [
+        value
+        for polygons in document["countries"].values()
+        for ring in polygons
+        for xy in ring
+        for value in xy
+    ]
+    assert all(round(value, 2) == value for value in every)
+
+
+def test_outlines_drop_islands_too_small_to_see_and_repeated_points() -> None:
+    main = box(15.0, 45.0, 16.0, 46.0)
+    # a dense ring: its points fall onto the same rounded coordinates, which must not repeat
+    dense = Polygon([(16.5 + i * 0.0001, 45.0) for i in range(50)] + [(16.6, 45.5), (16.5, 45.5)])
+    islet = box(17.0, 45.0, 17.01, 45.01)
+    geometry = MultiPolygon([main, dense, islet])
+    index = CountryIndex(("HR",), (geometry,), shapely.STRtree([geometry]), 500.0, 0.25)
+    document = outlines(index, (10.0, 40.0, 25.0, 50.0), frozenset({"HR"}))
+    polygons = document["countries"]["HR"]
+    assert len(polygons) == 2  # the islet of 1 km by 1 km is gone
+    for ring in polygons:
+        assert ring[0] == ring[-1]
+        assert all(a != b for a, b in pairwise(ring))
+
+
+def test_outlines_refuse_a_scope_country_without_a_polygon(index: CountryIndex) -> None:
+    with pytest.raises(CountryDataError, match="AT"):
+        outlines(index, (14.0, 44.0, 18.0, 47.0), frozenset({"HR", "AT"}))
+
+
+def test_build_writes_outlines(make_build: BuildFactory) -> None:
+    build = make_build(datetime(2026, 9, 16, 12, tzinfo=UTC))
+    document = json.loads((build / OUTLINES_FILE).read_text())
+    assert "HR" in document["countries"]
+    assert document["scope"] == ["HR"]
 
 
 def test_build_writes_search_and_stats(make_build: BuildFactory) -> None:
