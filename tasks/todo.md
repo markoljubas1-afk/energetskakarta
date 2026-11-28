@@ -3633,6 +3633,12 @@ Redoslijed: PR 1 je P1 (pipeline). Nakon spajanja ručni `osm-build`, pa PR 2 s 
   (objekti teme), pokazivač `outlines` u `current.json`, prerender ga čita. Testovi +6.
   - Lokalno 7 testova mjesečnih izvještaja pada na isteku 5 s i bez ovih promjena (sporo računalo), ne zbog
     njih.
+- [x] Preview (2026-11-28, PR #42): `/zemlja/hr/` (svih 275, 1280 svijetla, 390 tamna), `/zemlja/hr/hidroelektrane/`
+  (svih 34, 360), `/zemlja/it/` (300 od 2.659, najveći po snazi), `/zemlja/me/` (tamna), `/zemlja/hr/trafostanice/`
+  (300 od 620, jednake točke); bez vodoravnog pomicanja. Popravci iz pregleda: jasnije more; točke bez snage 5 px
+  i bez rečenice o snazi; susjed se crta kad mu se obris preklapa s okolinom okvira; slika zadržava svoj omjer
+  i centrirana je (široki stupac više ne pokazuje odrezane obrise); okvir ne prelazi okvir obrisa (pruga mora
+  uz lijevi rub Italije). Ograničenje veličine u testu 32 kB (Italija 29 kB HTML-a, oko 8 kB preko mreže).
 
 ## Imena elektrana na hrvatskom — 2026-11-26 (vlasnik: „nakon toga kreni s imenima elektrana”)
 Stanje: ~2200 elektrana (IT 1755, AT 152, HR 78, BA 71, RS 68, HU 47, ME 33, SI 24) nosi GEM-ovo englesko ime
