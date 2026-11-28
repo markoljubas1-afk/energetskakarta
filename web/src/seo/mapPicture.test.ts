@@ -62,6 +62,7 @@ describe("mapPicture", () => {
     const [, width, height] = /viewBox="0 0 (\d+) (\d+)"/.exec(html) ?? [];
     expect(Number(width)).toBe(1000);
     expect(Number(height) / Number(width)).toBeCloseTo(1.2 / 1.6, 1);
+    expect(html).toContain(`width="1000" height="${String(height)}"`);
   });
 
   it("draws a neighbour whose outline only passes around the frame, none of its points inside", () => {
