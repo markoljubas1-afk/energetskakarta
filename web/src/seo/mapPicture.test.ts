@@ -86,6 +86,16 @@ describe("mapPicture", () => {
     expect(html.match(/<path class="nb"/g)).toHaveLength(2);
   });
 
+  it("never frames past the outlines' box, where nothing is drawn", () => {
+    const edge = OutlinesSchema.parse({ ...OUTLINES, bbox: [15, 35, 24.5, 49.5] });
+    const html = mapPicture(edge, "HR", [{ lon: 15, lat: 45.5, tech: "hydro", mw: 10 }], {
+      label: "x",
+      lang: "hr",
+    });
+    // Croatia starts at 15° E, the box's edge: the margin goes east, north and south only
+    expect(html).toContain('<circle class="t-hydro" cx="0" ');
+  });
+
   it("is empty without the country's outline", () => {
     expect(mapPicture(OUTLINES, "ME", [], { label: "x", lang: "hr" })).toBe("");
   });
