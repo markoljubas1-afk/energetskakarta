@@ -8,6 +8,7 @@ import type { GasFlows } from "../data/gasFlows";
 import type { GasStorage } from "../data/gasStorage";
 import type { SolarCapita } from "../data/solarCapita";
 import type { Installed } from "../data/installed";
+import type { Outlines } from "../data/outlines";
 import type { StorageMonths } from "../data/storageMonths";
 import type { Door } from "./markup";
 import type { CityRegister } from "../data/cities";
@@ -84,6 +85,8 @@ export interface SiteData {
   solarCapita?: SolarCapita | null;
   /** installed capacity per source by country and year (ENTSO-E A68), when the bucket has it */
   installed?: Installed | null;
+  /** simplified country outlines for the map picture of the country and topic pages (D4-B), when the build has them */
+  outlines?: Outlines | null;
   /** the gas system's daily flows (ENTSOG) and the storage fill (GIE AGSI), for the gas page (Faza 47) */
   gasFlows?: GasFlows | null;
   gasStorage?: GasStorage | null;

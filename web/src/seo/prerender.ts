@@ -22,6 +22,7 @@ import { GAS_FLOWS_KEY, GasFlowsSchema } from "../data/gasFlows";
 import { GAS_STORAGE_KEY, GasStorageSchema } from "../data/gasStorage";
 import { SOLAR_CAPITA_KEY, SolarCapitaSchema } from "../data/solarCapita";
 import { INSTALLED_KEY, InstalledSchema } from "../data/installed";
+import { OutlinesSchema } from "../data/outlines";
 import { STORAGE_MONTHS_KEY, StorageMonthsSchema } from "../data/storageMonths";
 import { checkedRenewables, RENEWABLES_KEY, RenewablesSchema } from "../data/eurostat";
 import { GEOTHERMAL_KEY, GeothermalSchema } from "../data/geothermal";
@@ -171,6 +172,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     gasFlows,
     gasStorage,
     installed,
+    outlines,
   ] = await Promise.all([
     loadJson(options, current.stats, StatsSchema),
     loadJson(options, current.search, SearchIndexSchema),
@@ -189,6 +191,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     loadOptionalJson(options, GAS_FLOWS_KEY, GasFlowsSchema),
     loadOptionalJson(options, GAS_STORAGE_KEY, GasStorageSchema),
     loadOptionalJson(options, INSTALLED_KEY, InstalledSchema),
+    current.outlines ? loadJson(options, current.outlines, OutlinesSchema) : Promise.resolve(null),
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
   const energy = energyPointer ? await loadJson(options, energyPointer.periods.key, PeriodsSchema) : null;
@@ -215,6 +218,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     gasFlows,
     gasStorage,
     installed,
+    outlines,
     energyUpdatedAt: energyPointer?.updatedAt ?? null,
     records,
     builtAt: new Date().toISOString(),

@@ -59,6 +59,8 @@ export const CurrentSchema = z.object({
   routes: z.string().optional(),
   /** each plant's nearest substation and the lines ending there (data/nearby.ts); absent in older builds */
   nearby: z.string().optional(),
+  /** simplified country outlines for the static pages' map picture (data/outlines.ts); absent in older builds */
+  outlines: z.string().optional(),
 });
 
 export type Current = z.infer<typeof CurrentSchema>;

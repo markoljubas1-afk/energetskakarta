@@ -1,0 +1,172 @@
+/**
+ * The small map of a country page and a topic page (D4-B): the country, the neighbours around it and the
+ * assets as dots, sized by power and coloured by source like the bars. Inline SVG, so it costs no file of
+ * the deployment and takes the colours of the theme from the page's CSS.
+ *
+ * Projection: plate carrée with longitude shortened by the cosine of the country's middle latitude, which
+ * at the region's size and latitudes is indistinguishable from the map's Web Mercator.
+ */
+import type { Outlines } from "../data/outlines";
+import type { CountryCode, Technology } from "../domain";
+import { createI18n } from "../i18n";
+import type { Lang } from "../state/url";
+import { escapeHtml as e } from "./markup";
+
+/** At most this many dots, the largest first: enough to show where things are, light enough to inline. */
+export const MAX_DOTS = 300;
+const WIDTH = 1000;
+/** Margin around the country, as a share of its longer side, so the neighbours show where it lies. */
+const MARGIN = 0.1;
+/** Radius of the largest dot and of a dot without power, in the picture's units. */
+const MAX_RADIUS = 26;
+const MIN_RADIUS = 3;
+/** The shortest step of an outline kept, in the picture's units (its width is 1000). */
+const MIN_STEP = 3;
+
+export interface PictureDot {
+  lon: number;
+  lat: number;
+  /** the source's colour; null for assets without one (substations, data centres…) */
+  tech: Technology | null;
+  /** sizes the dot; null or 0 draws the smallest */
+  mw: number | null;
+}
+
+const COPY: Record<
+  Lang,
+  { some: (shown: string, total: string) => string; all: (total: string) => string; sized: string }
+> = {
+  hr: {
+    some: (shown, total) => `Na slici: ${shown} od ${total}, najveći po snazi.`,
+    all: (total) => `Na slici: svih ${total}.`,
+    sized: "Veličina kruga je snaga, boja izvor.",
+  },
+  en: {
+    some: (shown, total) => `Shown: ${shown} of ${total}, the largest by capacity.`,
+    all: (total) => `Shown: all ${total}.`,
+    sized: "A circle's size is the capacity, its colour the source.",
+  },
+};
+
+interface Frame {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+  height: number;
+  x: (lon: number) => number;
+  y: (lat: number) => number;
+}
+
+type Ring = readonly (readonly [number, number])[];
+
+function frameOf(rings: readonly Ring[]): Frame {
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const ring of rings) {
+    for (const [lon, lat] of ring) {
+      west = Math.min(west, lon);
+      east = Math.max(east, lon);
+      south = Math.min(south, lat);
+      north = Math.max(north, lat);
+    }
+  }
+  const k = Math.cos((((south + north) / 2) * Math.PI) / 180);
+  const pad = MARGIN * Math.max((east - west) * k, north - south);
+  const scale = WIDTH / ((east - west) * k + 2 * pad);
+  return {
+    west: west - pad / k,
+    east: east + pad / k,
+    south: south - pad,
+    north: north + pad,
+    height: Math.round((north - south + 2 * pad) * scale),
+    x: (lon) => Math.round(((lon - west) * k + pad) * scale),
+    y: (lat) => Math.round((north - lat + pad) * scale),
+  };
+}
+
+function touches(ring: Ring, frame: Frame): boolean {
+  return ring.some(
+    ([lon, lat]) => lon >= frame.west && lon <= frame.east && lat >= frame.south && lat <= frame.north,
+  );
+}
+
+/** A ring as a path with relative steps between whole units, steps of nothing left out. */
+function path(ring: Ring, frame: Frame): string {
+  let x = 0;
+  let y = 0;
+  const steps: string[] = [];
+  for (const [index, [lon, lat]] of ring.entries()) {
+    const px = frame.x(lon);
+    const py = frame.y(lat);
+    if (index === 0) steps.push(`M${String(px)} ${String(py)}l`);
+    // a step shorter than MIN_STEP is below what the picture shows at its size: the next one carries it
+    else if (Math.max(Math.abs(px - x), Math.abs(py - y)) >= MIN_STEP) {
+      steps.push(`${String(px - x)} ${String(py - y)}`);
+    } else continue;
+    x = px;
+    y = py;
+  }
+  return `${steps.join(" ")}z`;
+}
+
+function paths(rings: readonly Ring[], cls: string, frame: Frame): string {
+  const d = rings.filter((ring) => touches(ring, frame)).map((ring) => path(ring, frame));
+  return d.length === 0 ? "" : `<path class="${cls}" d="${d.join("")}"/>`;
+}
+
+/**
+ * The figure for ``code``: its outline, the neighbours in view and ``dots``; empty when the outlines do not
+ * have the country (an older release), so the page stays as it was.
+ */
+export function mapPicture(
+  outlines: Outlines,
+  code: CountryCode,
+  dots: readonly PictureDot[],
+  { label, lang }: { label: string; lang: Lang },
+): string {
+  const own = outlines.countries[code];
+  if (!own || own.length === 0) return "";
+  const frame = frameOf(own);
+  const neighbours = Object.entries(outlines.countries)
+    .filter(([other]) => other !== code)
+    .map(([, rings]) => paths(rings, "nb", frame))
+    .join("");
+  const inside = dots
+    .filter(
+      (dot) =>
+        dot.lon >= frame.west && dot.lon <= frame.east && dot.lat >= frame.south && dot.lat <= frame.north,
+    )
+    .sort((a, b) => (b.mw ?? 0) - (a.mw ?? 0));
+  const shown = inside.slice(0, MAX_DOTS);
+  const largest = shown[0]?.mw ?? 0;
+  const circles = shown
+    .map((dot) => {
+      const r =
+        largest > 0 && (dot.mw ?? 0) > 0
+          ? Math.max(MIN_RADIUS, MAX_RADIUS * Math.sqrt((dot.mw ?? 0) / largest))
+          : MIN_RADIUS;
+      return `<circle class="${dot.tech ? `t-${dot.tech}` : "dot"}" cx="${String(frame.x(dot.lon))}" cy="${String(frame.y(dot.lat))}" r="${String(Math.round(r * 10) / 10)}"/>`;
+    })
+    .join("");
+  const i18n = createI18n(lang);
+  const copy = COPY[lang];
+  const caption = [
+    ...(inside.length === 0
+      ? []
+      : [
+          shown.length < inside.length
+            ? copy.some(i18n.number(shown.length), i18n.number(inside.length))
+            : copy.all(i18n.number(inside.length)),
+        ]),
+    ...(largest > 0 ? [copy.sized] : []),
+  ].join(" ");
+  return (
+    `<figure class="mapfig"><svg viewBox="0 0 ${String(WIDTH)} ${String(frame.height)}" role="img" focusable="false">` +
+    `<title>${e(label)}</title>${neighbours}${paths(own, "own", frame)}${circles}</svg>` +
+    (caption ? `<figcaption>${e(caption)}</figcaption>` : "") +
+    `</figure>`
+  );
+}
