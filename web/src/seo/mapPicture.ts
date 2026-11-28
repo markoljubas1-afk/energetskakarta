@@ -73,7 +73,11 @@ interface Frame {
 
 type Ring = readonly (readonly [number, number])[];
 
-function frameOf(rings: readonly Ring[]): Frame {
+/**
+ * The country with a margin around it, never past ``limit`` (the outlines' box, beyond which there is no land
+ * drawn and everything would look like sea).
+ */
+function frameOf(rings: readonly Ring[], limit: Outlines["bbox"]): Frame {
   let west = Infinity;
   let south = Infinity;
   let east = -Infinity;
@@ -88,15 +92,20 @@ function frameOf(rings: readonly Ring[]): Frame {
   }
   const k = Math.cos((((south + north) / 2) * Math.PI) / 180);
   const pad = MARGIN * Math.max((east - west) * k, north - south);
-  const scale = WIDTH / ((east - west) * k + 2 * pad);
+  const [limitWest, limitSouth, limitEast, limitNorth] = limit;
+  const left = Math.max(west - pad / k, Math.min(west, limitWest));
+  const right = Math.min(east + pad / k, Math.max(east, limitEast));
+  const bottom = Math.max(south - pad, Math.min(south, limitSouth));
+  const top = Math.min(north + pad, Math.max(north, limitNorth));
+  const scale = WIDTH / ((right - left) * k);
   return {
-    west: west - pad / k,
-    east: east + pad / k,
-    south: south - pad,
-    north: north + pad,
-    height: Math.round((north - south + 2 * pad) * scale),
-    x: (lon) => Math.round(((lon - west) * k + pad) * scale),
-    y: (lat) => Math.round((north - lat + pad) * scale),
+    west: left,
+    east: right,
+    south: bottom,
+    north: top,
+    height: Math.round((top - bottom) * scale),
+    x: (lon) => Math.round((lon - left) * k * scale),
+    y: (lat) => Math.round((top - lat) * scale),
   };
 }
 
@@ -162,7 +171,7 @@ export function mapPicture(
 ): string {
   const own = outlines.countries[code];
   if (!own || own.length === 0) return "";
-  const frame = frameOf(own);
+  const frame = frameOf(own, outlines.bbox);
   const neighbours = Object.entries(outlines.countries)
     .filter(([other]) => other !== code)
     .map(([, rings]) => paths(rings, "nb", frame))
