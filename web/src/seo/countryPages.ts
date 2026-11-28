@@ -41,6 +41,7 @@ import { gasLinks } from "./gasPages";
 import { energyLinks } from "./energyPages";
 import { installedComparison, installedFigure } from "./installed";
 import { DATASET_LICENSE } from "./license";
+import { mapPicture, type PictureDot } from "./mapPicture";
 
 const COUNTRY_FIGURES = {
   hr: {
@@ -186,7 +187,13 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
       },
       {
         heading: copy.nav.map,
-        html: `<p><a href="${e(mapLink(lang, { c: code }))}">${e(copy.country.openMap)}</a></p>`,
+        html:
+          (site.outlines
+            ? mapPicture(site.outlines, code, [...hubs.values()].flat().flatMap(plantDot), {
+                label: PICTURE_LABEL[lang](copy.hub.inCountry[code]),
+                lang,
+              })
+            : "") + `<p><a href="${e(mapLink(lang, { c: code }))}">${e(copy.country.openMap)}</a></p>`,
       },
       ...([
         ...energyLinks(site, lang, code),
@@ -328,6 +335,26 @@ function hubRows(
   };
 }
 
+/** The title of the country page's map picture (D4-B). */
+const PICTURE_LABEL: Record<Lang, (where: string) => string> = {
+  hr: (where) => `Karta elektrana ${where}`,
+  en: (where) => `Map of the power plants ${where}`,
+};
+
+/** A plant of the search index as a dot of the map picture; nothing for the other assets. */
+function plantDot(hit: SearchHit): PictureDot[] {
+  return hit.kind === "plant"
+    ? [{ lon: hit.lon, lat: hit.lat, tech: hit.technology, mw: hit.capacityMw }]
+    : [];
+}
+
+/** Any asset of a topic as a dot: plants sized and coloured, the rest alike. */
+function topicDot(hit: SearchHit): PictureDot {
+  return hit.kind === "plant"
+    ? { lon: hit.lon, lat: hit.lat, tech: hit.technology, mw: hit.capacityMw }
+    : { lon: hit.lon, lat: hit.lat, tech: null, mw: powerOf(hit) };
+}
+
 /** How many a power is shown for: the ten largest, as bars against the largest of all (D4). */
 const RANKED = 10;
 
@@ -419,10 +446,14 @@ export function hubPage(
       },
       {
         heading: copy.nav.map,
-        html: list([
-          `<a href="${e(mapLink(lang, { c: code }))}">${e(copy.country.openMap)}</a>`,
-          `<a href="${PATHS[lang].country(code.toLowerCase())}">${e(copy.asset.countryOverview)}: ${e(country)}</a>`,
-        ]),
+        html:
+          (site.outlines
+            ? mapPicture(site.outlines, code, hits.map(topicDot), { label: `${plural} ${where}`, lang })
+            : "") +
+          list([
+            `<a href="${e(mapLink(lang, { c: code }))}">${e(copy.country.openMap)}</a>`,
+            `<a href="${PATHS[lang].country(code.toLowerCase())}">${e(copy.asset.countryOverview)}: ${e(country)}</a>`,
+          ]),
       },
     ],
     jsonLd: [
