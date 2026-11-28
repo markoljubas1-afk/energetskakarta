@@ -20,6 +20,8 @@ const MARGIN = 0.1;
 /** Radius of the largest dot and of a dot without power, in the picture's units. */
 const MAX_RADIUS = 26;
 const MIN_RADIUS = 3;
+/** Radius of every dot of a picture without power (substations): one size, large enough to see. */
+const POINT_RADIUS = 5;
 /** The shortest step of an outline kept, in the picture's units (its width is 1000). */
 const MIN_STEP = 3;
 
@@ -34,15 +36,22 @@ export interface PictureDot {
 
 const COPY: Record<
   Lang,
-  { some: (shown: string, total: string) => string; all: (total: string) => string; sized: string }
+  {
+    some: (shown: string, total: string) => string;
+    all: (total: string) => string;
+    largest: string;
+    sized: string;
+  }
 > = {
   hr: {
-    some: (shown, total) => `Na slici: ${shown} od ${total}, najveći po snazi.`,
+    some: (shown, total) => `Na slici: ${shown} od ${total}.`,
+    largest: "Prikazani su najveći po snazi.",
     all: (total) => `Na slici: svih ${total}.`,
     sized: "Veličina kruga je snaga, boja izvor.",
   },
   en: {
-    some: (shown, total) => `Shown: ${shown} of ${total}, the largest by capacity.`,
+    some: (shown, total) => `Shown: ${shown} of ${total}.`,
+    largest: "The largest by capacity are shown.",
     all: (total) => `Shown: all ${total}.`,
     sized: "A circle's size is the capacity, its colour the source.",
   },
@@ -147,7 +156,9 @@ export function mapPicture(
       const r =
         largest > 0 && (dot.mw ?? 0) > 0
           ? Math.max(MIN_RADIUS, MAX_RADIUS * Math.sqrt((dot.mw ?? 0) / largest))
-          : MIN_RADIUS;
+          : largest > 0
+            ? MIN_RADIUS
+            : POINT_RADIUS;
       return `<circle class="${dot.tech ? `t-${dot.tech}` : "dot"}" cx="${String(frame.x(dot.lon))}" cy="${String(frame.y(dot.lat))}" r="${String(Math.round(r * 10) / 10)}"/>`;
     })
     .join("");
@@ -161,6 +172,7 @@ export function mapPicture(
             ? copy.some(i18n.number(shown.length), i18n.number(inside.length))
             : copy.all(i18n.number(inside.length)),
         ]),
+    ...(largest > 0 && shown.length < inside.length ? [copy.largest] : []),
     ...(largest > 0 ? [copy.sized] : []),
   ].join(" ");
   return (
