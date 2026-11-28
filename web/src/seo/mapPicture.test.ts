@@ -64,6 +64,27 @@ describe("mapPicture", () => {
     expect(Number(height) / Number(width)).toBeCloseTo(1.2 / 1.6, 1);
   });
 
+  it("draws a neighbour whose outline only passes around the frame, none of its points inside", () => {
+    const around = OutlinesSchema.parse({
+      ...OUTLINES,
+      countries: {
+        ...OUTLINES.countries,
+        // a long country east of Croatia whose corners all lie outside the frame
+        RO: [
+          [
+            [17.6, 40],
+            [22, 40],
+            [22, 50],
+            [17.6, 50],
+            [17.6, 40],
+          ],
+        ],
+      },
+    });
+    const html = mapPicture(around, "HR", [], { label: "x", lang: "hr" });
+    expect(html.match(/<path class="nb"/g)).toHaveLength(2);
+  });
+
   it("is empty without the country's outline", () => {
     expect(mapPicture(OUTLINES, "ME", [], { label: "x", lang: "hr" })).toBe("");
   });

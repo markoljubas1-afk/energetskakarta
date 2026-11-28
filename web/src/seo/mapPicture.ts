@@ -20,6 +20,8 @@ const MARGIN = 0.1;
 /** Radius of the largest dot and of a dot without power, in the picture's units. */
 const MAX_RADIUS = 26;
 const MIN_RADIUS = 3;
+/** How far around the frame, as a share of its size, neighbours are still drawn (see touches). */
+const SURROUND = 0.6;
 /** Radius of every dot of a picture without power (substations): one size, large enough to see. */
 const POINT_RADIUS = 5;
 /** The shortest step of an outline kept, in the picture's units (its width is 1000). */
@@ -96,9 +98,29 @@ function frameOf(rings: readonly Ring[]): Frame {
   };
 }
 
+/**
+ * Whether a ring's box overlaps the frame widened on every side by SURROUND of its size. A wide panel shows
+ * more than the frame left and right of it (the picture is centred), and that must be land where there is
+ * land, not the colour of the sea.
+ */
 function touches(ring: Ring, frame: Frame): boolean {
-  return ring.some(
-    ([lon, lat]) => lon >= frame.west && lon <= frame.east && lat >= frame.south && lat <= frame.north,
+  const wide = SURROUND * (frame.east - frame.west);
+  const tall = SURROUND * (frame.north - frame.south);
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const [lon, lat] of ring) {
+    west = Math.min(west, lon);
+    east = Math.max(east, lon);
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+  }
+  return (
+    east >= frame.west - wide &&
+    west <= frame.east + wide &&
+    north >= frame.south - tall &&
+    south <= frame.north + tall
   );
 }
 
