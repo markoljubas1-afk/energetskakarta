@@ -3619,6 +3619,13 @@ tamnoj temi nakon builda.
 Redoslijed: PR 1 je P1 (pipeline). Nakon spajanja ručni `osm-build`, pa PR 2 s P2 i P3 nad stvarnim
 `outlines.json`.
 
+- [x] P1 (2026-11-28, grana `faza-d4b-slika-karte`): `products.outlines` (obrisi u `REGION_BBOX`, pojednostavljeni
+  0,02°, zaokruženi na 2 decimale, samo vanjski prsten, bez otočića ispod 0,002 °² i ponovljenih točaka; zemlja
+  iz opsega bez obrisa ruši build). `outlines.json` se objavljuje kao neobavezni proizvod, pokazivač `outlines`
+  u `current.json` (web ga zasad ne čita; shema nije stroga). Testovi +4 i provjera objave.
+  - Veličina na stvarnim podacima vidi se tek u buildu; datoteku čita samo prerender, ne preglednik, pa cilj od
+    60 kB nije uvjet.
+
 ## Imena elektrana na hrvatskom — 2026-11-26 (vlasnik: „nakon toga kreni s imenima elektrana”)
 Stanje: ~2200 elektrana (IT 1755, AT 152, HR 78, BA 71, RS 68, HU 47, ME 33, SI 24) nosi GEM-ovo englesko ime
 oblika „<ime> <opis>”: „Senj II hydroelectric plant”, „Apelovac solar farm”, „Brda Umovi wind farm”, „Ajka Power
