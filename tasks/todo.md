@@ -1004,31 +1004,31 @@ prikaz 0,5 s, karta spremna za 4,1 s (desktop) i 4,6 s (mobitel), 731 kB prijeno
 konzoli osim očekivanih 404 za neobjavljene ENTSO-E podatke.
 
 ### A. Povjerenje u brojke (preduvjet: krivi broj poništava svaki dojam)
-- [ ] A1 Nemoguće snage iz OSM-a (Ravenna: 21,6 / 15,5 / 10,9 GW sunca): pravilo vjerodostojnosti po
+- [x] A1 Nemoguće snage iz OSM-a (Ravenna: 21,6 / 15,5 / 10,9 GW sunca): pravilo vjerodostojnosti po
       tehnologiji; snaga se ne prikazuje i broji se. Danas: regija „161,92 GW”, sunce 53,5 GW, vremeplov
       spljošten („vrh grafikona 100 GW”), žuti krug preko pola sjeverne Italije.
-- [ ] A2 Planirane pučinske vjetroelektrane (EMODnet, 100 GW „u izgradnji i planirano”) dominiraju Italijom;
+- [x] A2 Planirane pučinske vjetroelektrane (EMODnet, 100 GW „u izgradnji i planirano”) dominiraju Italijom;
       MedWind je dvaput. Spojiti duplikate; planirano na malom zoomu prikazati tiše ili tek od z7.
-- [ ] A3 Hrvatska: „Vjetar 0 MW” i 3,24 GW ukupno (OSM nema snage vjetroelektrana). Do GEM tablice jasno
+- [x] A3 Hrvatska: „Vjetar 0 MW” i 3,24 GW ukupno (OSM nema snage vjetroelektrana). Do GEM tablice jasno
       označiti da je zbroj donja granica i po tehnologiji; nakon GEM-a provjeriti.
 
 ### B. Vizualni identitet (prvi dojam)
-- [ ] B1 Noćni stil s vodovima koji svijetle (kao u uvodu) je najjači prizor na stranici; danju je karta
+- [x] B1 Noćni stil s vodovima koji svijetle (kao u uvodu) je najjači prizor na stranici; danju je karta
       plošna. Odluka: tamna tema kao zadana, ili sjaj vodova i u svijetloj.
-- [ ] B2 Pravokutna svjetlija maska oko regije ima tvrde okomite rubove (x≈320 i x≈1140 na 1440 px). Zamijeniti
+- [x] B2 Pravokutna svjetlija maska oko regije ima tvrde okomite rubove (x≈320 i x≈1140 na 1440 px). Zamijeniti
       mekim prijelazom ili maskom po granicama zemalja.
-- [ ] B3 Krugovi elektrana ne ovise o zoomu: na pregledu regije i na mobitelu se preklapaju u mrlju. Veličina
+- [x] B3 Krugovi elektrana ne ovise o zoomu: na pregledu regije i na mobitelu se preklapaju u mrlju. Veličina
       po zoomu, prag snage na malom zoomu.
-- [ ] B4 Kartica objekta: fotografija (Wikimedia Commons preko Wikidata oznake koju već imamo), ključne brojke,
+- [x] B4 Kartica objekta: fotografija (Wikimedia Commons preko Wikidata oznake koju već imamo), ključne brojke,
       poveznica na stranicu objekta.
 - [ ] B5 Gumbi za zoom gore desno djeluju odrezano, bez pozadine.
 
 ### C. Živa karta
-- [ ] C1 Dok nema ENTSO-E tokena: „Tokovi i cijene” i „Proizvodnja kroz vrijeme” su slijepe ulice (prazna
+- [x] C1 Dok nema ENTSO-E tokena: „Tokovi i cijene” i „Proizvodnja kroz vrijeme” su slijepe ulice (prazna
       stranica). Sakriti ili prikazati najavu s onim što već imamo (plin, HEP).
 - [ ] C2 Nakon tokena: animirani tokovi uključeni pri prvom posjetu, traka „sada” u zaglavlju (sastav struje,
       cijena, CO₂).
-- [ ] C3 Vođene priče umjesto kartice dobrodošlice: 3–4 prizora koja sama lete kartom.
+- [x] C3 Vođene priče umjesto kartice dobrodošlice: 3–4 prizora koja sama lete kartom.
 
 ### D. Uporabljivost
 - [x] D1 Sloj „Gradovi” uključen na pregledu regije ne prikaže ništa i ne kaže zašto. Svaki sloj s pragom
@@ -1045,6 +1045,15 @@ konzoli osim očekivanih 404 za neobjavljene ENTSO-E podatke.
 - [x] D5 Raspored 1001–1199 px (već zapisano gore). → Riješeno u 57-C1 (PR #22).
 
 Redoslijed koji predlažem: A (dan), B1–B3 (dva dana), D1–D2, zatim C nakon tokena, D4 na kraju.
+
+**Pregled stanja 2026-11-28** (vlasnik: „pregledaj Fazu 32”). Označeno prema bilješci „Napravljeno iz Faze 32”
+(Faza 33) i kasnijim fazama: A1 (`MAX_PLAUSIBLE_MW`, `implausible_capacity` u manifestu), A2 (spajanje
+duplikata EMODneta, MedWind), A3, B1 (18-4 sjaj vodova), B2, B3, B4 (33-2 kartica s fotografijom), C1, C3
+(35-2 vođene priče), D1–D3, D5. Otvoreno:
+- B5: samo dio (gumbi imaju pozadinu u `MapView.module.css`); ostatak nije zapisan, provjeriti na živoj karti.
+- C2: token sada postoji (`SCHEDULE_ENTSOE=true`), pa je izvedivo. Tokovi su još zadano isključeni
+  (`live: false`); traka „sada” djelomično postoji kao semafor i gusta traka uživo. Treba odluku vlasnika.
+- D4: D4-A gotov (PR #30), D4-B u radu (vidi D4-B niže).
 
 ## Faza 33 — Interaktivnost (plan 2026-11-16, čeka potvrdu pristupa)
 
@@ -3565,9 +3574,50 @@ podaci, zasebno.
   trafostanice samo broj (619), bez grafa; bez vodoravnog pomicanja. E2e je prvi put pao na vlastitom lokatoru
   (ista poveznica sada i u grafu), ne na stranici. Spojeno uz odobrenje vlasnika.
 
-### D4-B slika karte (prijedlog, čeka odluku)
-- Statična slika položaja objekata (točke po snazi) na stranici zemlje i teme; bez obrisa obale u podacima stranice
-  to traži ili crtanje u pipelineu (slika iz pločica) ili obris zemlje iz `boundaries`. Procjena: dan.
+### D4-B slika karte — PLAN 2026-11-28 (vlasnik: „pregledaj Fazu 32 pa kreni s D4-B”), čeka potvrdu plana
+Cilj: na `/zemlja/{zemlja}/` i na stranicama tema mala karta zemlje s točkama po snazi i boji izvora, s poveznicom
+na interaktivnu kartu. To je prvi pogled posjetitelja s tražilice.
+
+Stanje (provjereno): obrisi zemalja postoje samo u `boundaries.pmtiles`; `countries.ndjson` se ne objavljuje.
+Točke već postoje: `plantgrid.json` (sve elektrane, i bez imena, u ćelijama 0,25°, po izvoru i MW, 111 kB) i
+`search.json` (imenovani objekti s koordinatama, iz njega rade stranice tema).
+
+Pristup:
+- **P1 pipeline:** novi mali proizvod `outlines.json` uz svaki build: obrisi zemalja regije i susjeda u
+  `MAP_BBOX`, pojednostavljeni (oko 0,02°) i zaokruženi na 2 decimale; Natural Earth (javno dobro, već u
+  atribuciji). Validacija: svaka zemlja regije ima poligon. Test veličine (cilj ispod 60 kB).
+- **P2 web (`seo/mapPicture.ts`):** ugrađeni SVG, bez novih datoteka (ne troši `PAGES_FILE_LIMIT`).
+  - Projekcija: ekvidistantna s korekcijom cos(širine) oko središta zemlje; viewBox s rubom od susjeda.
+  - Crta zemlju (ispuna), susjede (tiše) i točke: na stranici zemlje ćelije iz `plantgrid.json` (krug po
+    površini ∝ MW, boja prevladavajućeg izvora `t-{tech}`, iste klase kao trake); na stranici teme objekti
+    teme iz `search.json` (najviše `HUB_ROWS`, kao tablica).
+  - Teme bez snage (trafostanice, punionice): točke iste veličine.
+  - Boje iz CSS varijabli, pa radi i tamna tema. `role="img"`, `<title>` i rečenica ispod („Na karti 34
+    hidroelektrane; najveća Zakučac, 538 MW”), poveznica „Otvori na karti”.
+  - Proračun: do 20 kB HTML-a po slici (cjelobrojne koordinate u viewBoxu 0–1000, relativne naredbe putanje);
+    test to drži.
+- **P3 prerender:** `outlines.json` i `plantgrid.json` učitavaju se kao neobavezni. Bez njih stranica ostaje
+  kakva je danas (poveznica na kartu), kao kod instalirane snage.
+
+Razmotreno:
+- Čitanje `boundaries.pmtiles` u Nodeu: nova ovisnost (dekoder MVT-a) za ono što pipeline već ima u memoriji.
+  Odbijeno.
+- Slika iz pločica (PNG u pipelineu): treba render poslužitelja i ne prati temu. Odbijeno.
+- Natural Earth datoteka u repozitoriju weba: dva izvora istih granica. Odbijeno.
+- Zasebne `.svg` datoteke: troše ograničenje datoteka i ne mijenjaju boje s temom. Odbijeno.
+
+Rizici:
+- Slika se vidi tek nakon idućeg builda podataka (ponedjeljni `osm-scheduled` ili ručno `osm-build`). Preview
+  grane pokazuje samo da ništa nije pokvareno, kao kod 33-2b; zato bih nakon spajanja P1 pokrenuo ručni build.
+- Italija je velika i duga: viewBox po obliku zemlje, visina ograničena.
+- Male zemlje (ME) i Krško: točka NE Krško crta se u Sloveniji, kako je i na karti.
+
+Provjera: pytest (oblik, pojednostavljenje, veličina, nedostaje zemlja → greška), vitest (projekcija, prazna
+zemlja, jedna točka, proračun bajtova, bez podataka nema odjeljka), preview na 360, 390 i 1280 px u svijetloj i
+tamnoj temi nakon builda.
+
+Redoslijed: PR 1 je P1 (pipeline). Nakon spajanja ručni `osm-build`, pa PR 2 s P2 i P3 nad stvarnim
+`outlines.json`.
 
 ## Imena elektrana na hrvatskom — 2026-11-26 (vlasnik: „nakon toga kreni s imenima elektrana”)
 Stanje: ~2200 elektrana (IT 1755, AT 152, HR 78, BA 71, RS 68, HU 47, ME 33, SI 24) nosi GEM-ovo englesko ime
