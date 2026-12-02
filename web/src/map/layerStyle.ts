@@ -100,11 +100,17 @@ export function plantSize(factor: number, minimum: number, maximum: number): Exp
     minimum,
   ];
 }
+// The smallest plants were 3 px across the country views (zoom 7–9) and read as specks; now about 4 px.
 export const PLANT_RADIUS_STOPS = [
-  [4, plantSize(0.35, 2, 13)],
-  [10, plantSize(0.9, 3.5, 34)],
-  [15, plantSize(1.6, 6, 64)],
+  [4, plantSize(0.35, 2.5, 13)],
+  [10, plantSize(0.9, 5, 34)],
+  [15, plantSize(1.6, 7, 64)],
 ] as const;
+
+/** The casing around an operating plant (and other solid marks), px: parts it from a line beneath. */
+export const PLANT_CASING = 1.5;
+/** The fill of a planned or building plant's ring (and other hollow marks). */
+export const HOLLOW_FILL = 0.3;
 
 export const SUBSTATION_RADIUS_STOPS = [
   [6, match(voltageClassExpr, [["380+", 3]], 2)],

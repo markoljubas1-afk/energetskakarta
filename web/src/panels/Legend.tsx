@@ -2,10 +2,11 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { BAND_LIMITS } from "../data/greenShare";
-import { SUBSTANCES, TECHNOLOGIES, VOLTAGE_CLASSES } from "../domain";
+import { SUBSTANCES, TECHNOLOGIES, VOLTAGE_CLASSES, type Technology } from "../domain";
 import { useI18n } from "../i18n";
 import { NOTHING_IN_VIEW, type InView } from "../map/inView";
 import type { Spotlight } from "../map/spotlight";
+import { legendChoice } from "./legendChoice";
 import { spotHandlers } from "./spot";
 import { PALETTES, type Theme } from "../map/palette";
 import styles from "./Legend.module.css";
@@ -30,6 +31,11 @@ interface Props {
   inView?: InView;
   /** a row is pointed at (or left): the map lights that voltage or technology */
   onSpotlight?: (spotlight: Spotlight) => void;
+  /** the plant types shown, and whether the plants are on the map at all */
+  technologies?: ReadonlySet<Technology>;
+  plantsOn?: boolean;
+  /** a type is clicked: the types to show next (the plants are switched on with them) */
+  onTechnologies?: (next: Set<Technology>) => void;
 }
 
 export function Legend({
@@ -43,6 +49,9 @@ export function Legend({
   cities,
   inView = NOTHING_IN_VIEW,
   onSpotlight,
+  technologies = new Set(TECHNOLOGIES),
+  plantsOn = false,
+  onTechnologies,
 }: Props) {
   // absent only when the map has said what it shows and this is not among it
   const absent = (set: ReadonlySet<string> | null, value: string): boolean => set !== null && !set.has(value);
@@ -52,6 +61,8 @@ export function Legend({
   // An explicit choice by the user wins; until then the legend follows `compact`.
   const [choice, setChoice] = useState<boolean | null>(null);
   const open = choice ?? !compact;
+  // some types are chosen (not all): the others are marked as off, and "All" brings them back
+  const narrowed = plantsOn && technologies.size < TECHNOLOGIES.length;
   return (
     <details
       className={styles.legend}
@@ -74,23 +85,62 @@ export function Legend({
           </li>
         ))}
       </ul>
-      <h3>{t("legendTechnology")}</h3>
-      <ul className={styles.technologies}>
-        {TECHNOLOGIES.map((tech) => (
-          <li
-            key={tech}
-            data-absent={absent(inView.technologies, tech) || undefined}
-            {...spotHandlers(onSpotlight, { kind: "technology", value: tech })}
+      <div className={styles.heading}>
+        <h3>{t("legendTechnology")}</h3>
+        {onTechnologies && narrowed && (
+          <button
+            type="button"
+            className={styles.all}
+            onClick={() => {
+              onTechnologies(new Set(TECHNOLOGIES));
+            }}
           >
+            {t("selectAll")}
+          </button>
+        )}
+      </div>
+      <ul className={styles.technologies}>
+        {TECHNOLOGIES.map((tech) => {
+          const off = narrowed && !technologies.has(tech);
+          const colour = palette.technology[tech];
+          // a type that is not chosen keeps its colour as an empty ring
+          const swatch = (
             <span
               className={styles.dot}
-              style={{ background: palette.technology[tech] }}
+              style={off ? { boxShadow: `inset 0 0 0 1.5px ${colour}` } : { background: colour }}
               aria-hidden="true"
             />
-            {i18n.technology(tech)}
-          </li>
-        ))}
+          );
+          return (
+            <li
+              key={tech}
+              data-absent={absent(inView.technologies, tech) || undefined}
+              data-off={off || undefined}
+              {...spotHandlers(onSpotlight, { kind: "technology", value: tech })}
+            >
+              {onTechnologies ? (
+                <button
+                  type="button"
+                  className={styles.toggle}
+                  aria-pressed={plantsOn && technologies.has(tech)}
+                  onClick={() => {
+                    onTechnologies(legendChoice(technologies, TECHNOLOGIES, tech, plantsOn));
+                  }}
+                >
+                  {swatch}
+                  {i18n.technology(tech)}
+                </button>
+              ) : (
+                <>
+                  {swatch}
+                  {i18n.technology(tech)}
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {onTechnologies && <p className={styles.note}>{t("legendTechnologyHint")}</p>}
       <h3>{t("layer_datacenters")}</h3>
       <ul className={styles.technologies}>
         <li>

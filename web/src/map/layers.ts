@@ -1,7 +1,7 @@
 /** Layers for our own data, built from state + theme; merged into whichever basemap is active. */
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 
-import type { CountryCode, LayerKey } from "../domain";
+import { TECHNOLOGIES, type CountryCode, type LayerKey } from "../domain";
 import { en } from "../i18n/en";
 import { hr } from "../i18n/hr";
 import {
@@ -19,6 +19,7 @@ import {
   type StyleState,
 } from "./filters";
 import { stepPattern } from "./flowAnimation";
+import { plantSignImage, SIGN_CSS } from "./plantIcons";
 import {
   CITY_RADIUS_STOPS,
   DATACENTER_RADIUS_STOPS,
@@ -26,6 +27,8 @@ import {
   GAS_FLOW_RADIUS,
   GAS_RADIUS,
   LINE_WIDTH_STOPS,
+  HOLLOW_FILL,
+  PLANT_CASING,
   PLANT_RADIUS_STOPS,
   SUBSTATION_RADIUS_STOPS,
   arcWidth,
@@ -46,7 +49,7 @@ import {
   voltageColor,
   type Expr,
 } from "./layerStyle";
-import { gridOpacity, plantOpacity, TIME_MACHINE_GRID, type Spotlight } from "./spotlight";
+import { BACKGROUND, gridOpacity, plantOpacity, TIME_MACHINE_GRID, type Spotlight } from "./spotlight";
 import type { Band } from "../data/greenShare";
 import type { Around } from "../data/nearby";
 import type { Palette } from "./palette";
@@ -155,6 +158,35 @@ export interface LayerOptions {
   chargerBands?: Record<string, Band> | null;
 }
 
+/** From this zoom a plant's disc carries the sign of its type (where the disc is large enough). */
+export const SIGN_MIN_ZOOM = 7;
+/** The sign's width as a share of the disc's radius: well inside the disc and its casing. */
+const SIGN_SHARE = 1.2;
+/** A disc smaller than this radius (px) carries no sign: it would be a smudge. */
+const SIGN_MIN_RADIUS = 5;
+
+/** The sign's size, following the disc's radius at every zoom stop. */
+const signSize: ExpressionSpecification = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  ...PLANT_RADIUS_STOPS.flatMap(([zoom, radius]) => [zoom, ["*", radius, SIGN_SHARE / SIGN_CSS]]),
+] as unknown as ExpressionSpecification;
+
+/** Shown only on discs large enough, and lit or receding with its plant. */
+function signOpacity(spotlight: Spotlight): ExpressionSpecification {
+  const lit = plantOpacity(spotlight, 1);
+  return [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    ...PLANT_RADIUS_STOPS.flatMap(([zoom, radius]) => [
+      zoom,
+      ["*", ["case", [">=", radius, SIGN_MIN_RADIUS], 1, 0], lit],
+    ]),
+  ] as unknown as ExpressionSpecification;
+}
+
 export function dataLayers({
   state,
   palette,
@@ -170,11 +202,20 @@ export function dataLayers({
 }: LayerOptions): LayerSpecification[] {
   // the few words the style itself writes on the map
   const words = state.lang === "en" ? en : hr;
-  // Added only while something is lit or the time machine runs: otherwise the style is exactly what it
-  // always was. A spotlight wins over the time machine: it is the reader's own, momentary question.
-  const gridReceded = spotlight !== null || state.year !== null;
+  // Added only while something is lit, the plants are narrowed to some types, or the time machine runs:
+  // otherwise the style is exactly what it always was. Asking for some types of plant is asking where they
+  // are, so the grid steps back as it does for a lit technology. A spotlight wins over both: it is the
+  // reader's own, momentary question; of the other two the stronger step back holds.
+  const plantsNarrowed = state.layers.has("plants") && state.technologies.size < TECHNOLOGIES.length;
+  const gridReceded = spotlight !== null || state.year !== null || plantsNarrowed;
   const gridShare = (full: number) =>
-    spotlight !== null ? gridOpacity(spotlight, full) : Math.round(full * TIME_MACHINE_GRID * 1000) / 1000;
+    spotlight !== null
+      ? gridOpacity(spotlight, full)
+      : Math.round(
+          full *
+            Math.min(state.year !== null ? TIME_MACHINE_GRID : 1, plantsNarrowed ? BACKGROUND : 1) *
+            1000,
+        ) / 1000;
   const lineLight = gridReceded ? { "line-opacity": gridShare(1) } : {};
   const gridMarkLight = (fill: number) =>
     gridReceded ? { "circle-opacity": gridShare(fill), "circle-stroke-opacity": gridShare(1) } : {};
@@ -589,11 +630,14 @@ export function dataLayers({
 
   // Hover thickens the ring and turns it the selection colour; the fill is left alone so the
   // technology or voltage colour stays readable under the pointer.
+  // A planned or building plant is a ring with a light fill, an operating one a full disc; both thick
+  // enough to read at the region's scale. The disc's casing (the ground's colour) parts it from a line of
+  // the same colour beneath: hydro and 110 kV, wind and 220 kV are close in both palettes.
   const hollow = (color: string | Expr) => ({
-    "circle-opacity": 0.15,
-    ...hoverStroke(palette, 1.6, color),
+    "circle-opacity": HOLLOW_FILL,
+    ...hoverStroke(palette, 2, color),
   });
-  const solid = { "circle-opacity": 0.92, ...hoverStroke(palette, 1, palette.casing) };
+  const solid = { "circle-opacity": 0.92, ...hoverStroke(palette, PLANT_CASING, palette.casing) };
 
   layers.push(
     {
@@ -680,6 +724,28 @@ export function dataLayers({
         ...plantLight(0.92),
       },
     },
+    // The type's sign inside each disc (plantIcons.ts), where the disc is large enough to hold one: in the
+    // ground's colour on a running plant, in the type's colour in a planned plant's ring.
+    ...[true, false].map((operating): LayerSpecification => ({
+      id: `${LAYER_PREFIX}${operating ? "plant-signs" : "plant-signs-planned"}`,
+      type: "symbol",
+      source: GRID_SOURCE,
+      "source-layer": "plants",
+      minzoom: SIGN_MIN_ZOOM,
+      filter: plantFilter(state, operating),
+      layout: {
+        visibility: show("plants"),
+        "icon-image": plantSignImage,
+        "icon-size": signSize,
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "symbol-sort-key": ["-", ["coalesce", ["get", "capacityMw"], 0]],
+      },
+      paint: {
+        "icon-color": operating ? palette.casing : technologyColor(palette),
+        "icon-opacity": signOpacity(spotlight),
+      },
+    })),
     // Time machine (Faza 18-3): plants GEM lists as retired, from the timeline. While they ran they look
     // like any plant; once closed they stay as grey outlines, unlike the coloured rings of planned plants.
     {

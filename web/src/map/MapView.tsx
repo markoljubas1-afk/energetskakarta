@@ -55,6 +55,7 @@ import type { StyleState } from "./filters";
 import { firstViewBounds } from "./firstView";
 import { BREATH_EVERY_MS, BREATH_FADE_MS, BREATH_STEP_MS, breathes, breathPeak } from "./glowBreath";
 import type { Spotlight } from "./spotlight";
+import { provideSigns } from "./plantIcons";
 import { inView, sameInView, NOTHING_IN_VIEW, type InView } from "./inView";
 import {
   flightPlan,
@@ -299,6 +300,8 @@ export function MapView(props: Props) {
       pitchWithRotate: false,
     });
     map.touchZoomRotate.disableRotation();
+    // the signs of plant types are drawn when a style first asks for them (plantIcons.ts)
+    const stopSigns = provideSigns(map);
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     // The attribution line grows with every data source and wraps on narrow windows, so its height is
     // measured and published as a CSS variable. Everything that sits along the bottom edge keeps clear
@@ -587,6 +590,7 @@ export function MapView(props: Props) {
       },
     });
     return () => {
+      stopSigns();
       chrome?.disconnect();
       shell?.style.removeProperty("--map-chrome");
       mapRef.current = null;

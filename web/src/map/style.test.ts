@@ -267,6 +267,49 @@ describe("spotlight", () => {
   });
 });
 
+describe("plants of some types", () => {
+  const options = { palette: PALETTES.dark, labels: null, maskOutside: false, optIn: NOTHING_OPTED_IN };
+  const layerOf = (layers: ReturnType<typeof dataLayers>, id: string) =>
+    layers.find((candidate) => candidate.id === id);
+  const paintOf = (layers: ReturnType<typeof dataLayers>, id: string): Record<string, unknown> => {
+    const layer = layerOf(layers, id);
+    return layer && "paint" in layer ? { ...layer.paint } : {};
+  };
+
+  it("lets the grid step back while the plants are narrowed to some types, not otherwise", () => {
+    const some = dataLayers({
+      state: parseState("?l=lines,substations,plants&t=hydro,wind", "hr"),
+      ...options,
+    });
+    const every = dataLayers({ state: parseState("?l=lines,substations,plants", "hr"), ...options });
+    // without plants on the map the types chosen for them do not matter
+    const noPlants = dataLayers({ state: parseState("?l=lines&t=hydro", "hr"), ...options });
+    expect(paintOf(some, "energymap-lines")["line-opacity"]).toBe(0.3);
+    expect(paintOf(every, "energymap-lines")["line-opacity"]).toBeUndefined();
+    expect(paintOf(noPlants, "energymap-lines")["line-opacity"]).toBeUndefined();
+    // with the time machine running too, the stronger step back holds
+    const both = dataLayers({ state: parseState("?y=1990&l=lines,plants&t=hydro", "hr"), ...options });
+    expect(paintOf(both, "energymap-lines")["line-opacity"]).toBe(0.16);
+  });
+
+  it("draws each plant's sign in a valid style: ground colour on a running plant, type colour on a ring", () => {
+    const layers = dataLayers({ state: parseState("?l=lines,plants", "hr"), ...options });
+    const style = composeStyle(fallbackStyle(PALETTES.dark), dataSources(tiles, {}), layers);
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+    expect(paintOf(layers, "energymap-plant-signs")["icon-color"]).toBe(PALETTES.dark.casing);
+    expect(paintOf(layers, "energymap-plant-signs-planned")["icon-color"]).not.toBe(PALETTES.dark.casing);
+    const ids = layers.map((layer) => layer.id);
+    expect(ids.indexOf("energymap-plant-signs")).toBeGreaterThan(ids.indexOf("energymap-plants"));
+    const signs = layerOf(layers, "energymap-plant-signs");
+    expect(signs && "filter" in signs && signs.filter).toEqual(
+      (() => {
+        const plants = layerOf(layers, "energymap-plants");
+        return plants && "filter" in plants && plants.filter;
+      })(),
+    );
+  });
+});
+
 describe("time machine and the grid", () => {
   it("lets today's lines and substations step back while it runs, and leaves the plants alone", () => {
     const options = { palette: PALETTES.dark, labels: null, maskOutside: false, optIn: NOTHING_OPTED_IN };

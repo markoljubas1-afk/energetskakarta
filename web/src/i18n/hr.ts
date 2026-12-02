@@ -138,6 +138,7 @@ export const hr = {
   legend: "Legenda",
   legendVoltage: "Napon voda i trafostanice",
   legendTechnology: "Vrsta elektrane",
+  legendTechnologyHint: "Klik na vrstu prikaže samo nju; sljedeći klikovi dodaju ili miču vrste.",
   legendStatus: "Isprekidano ili prazno: u izgradnji ili planirano",
   loadingData: "Učitavanje podataka…",
   dataFailedTitle: "Podaci se nisu učitali",
