@@ -4506,4 +4506,42 @@ Razmotreno:
   viša od docka; `e2e/layout.spec.ts` je mjerio i njezin nevidljivi dio i javljao „live bar × settings
   button”. Mjeri se sad samo vidljivi dio (kutija odrezana svakim okvirom koji se pomiče). Lokalno e2e pada
   isto i na mainu (stari testni podaci), pa je provjera u CI-ju.
+## Istaknuti odabrano u grafovima — 2026-12-02 (vlasnik: „kod prikaza grafikona, kad klikneš na nešto, trebao bi se taj istaknuti, svjetliti, provjeriti to i na pc i na mobitelu”; odabrano: „Stupac + prsten”, legenda „Ostaje sakrivanje”)
 
+- **Cilj:** na „Proizvodnja kroz vrijeme” i u usporedbama klik ili dodir istakne ono što je odabrano. Sad se
+  klikom na stupac samo pokaže oblačić (stupac se jedva razlikuje), a prsten na klik ne reagira.
+- **Pristup:**
+  - `energy/charts.tsx` (`StackedChart`, `LinesChart`, koriste ih i `GroupsChart` i `CompareView`): odabrani
+    stupac (indeks razdoblja) drži se u refu; boje i točke su funkcije konteksta (Chart.js „scriptable”), pa
+    se kod promjene samo `chart.update("none")`, bez novog grafa. Odabrano: puna boja; ostali stupci jako
+    zatamnjeni. Crta: odabrana točka veća, ostale točke blijede. Klik na isti stupac ili izvan područja
+    crtanja (ne na legendu) poništava. Promjena podataka (novi graf) poništava odabir.
+  - Logika odabira (klik → novi odabir) i zatamnjivanje boje su čiste funkcije (`energy/highlight.ts`), s testom.
+  - `energy/RingChart.tsx`: klik ili dodir na dio prstena ili redak legende → taj dio izvučen prema van, ostali
+    dijelovi i redci zatamnjeni, u rupi postotak i ime odabranog izvora. Ponovni klik ili klik na prazno
+    poništava. Pogađanje (`ringHit`) čista funkcija nad `ringLayout` i `ringArcs`, s testom. Pokazivač „ruka”
+    nad dijelom koji se može odabrati.
+  - Legenda Chart.js ostaje kakva je (klik sakrije izvor).
+  - Slika za dijeljenje kopira platno kakvo jest: s istaknutim odabirom ako ga ima (vidi se što je odabrano).
+- **Razmotreno:** isticanje izvora kroz sve stupce (vlasnik odabrao stupac); isticanje samo na prelazak mišem
+  (na mobitelu ga nema).
+- **Datoteke:** `web/src/energy/charts.tsx`, `RingChart.tsx`, `share/ring.ts` (zatamnjenje i izvlačenje dijela),
+  novi `energy/highlight.ts` + test, `RingChart` test.
+- **Rizici:** dodir na mobitelu daje i oblačić i klik (u redu); prsten se crta i za slike za dijeljenje
+  (`share/ring.ts`), pa bez odabira crtež mora ostati isti.
+- **Provjera:** vitest, tsc, lint, prettier; u pravom pregledniku na 1280 px i 390 px (klik i poništavanje,
+  svijetla i tamna).
+- [x] Napravljeno (2026-12-02, nije commitano): `energy/highlight.ts` (+ test), `charts.tsx` (odabrani stupac,
+  traka iza njega, veća točka; legenda ne blijedi), `share/ring.ts` (`index` luka, `ringPartAt`, izvučeni dio),
+  `RingChart.tsx` (`rowAt`, klik na dio ili redak, u rupi udio odabranog). Lokalno u Chromeu (Playwright):
+  1280 px klik i 390 px dodir, prsten se ponovnim dodirom vraća; bez grešaka u konzoli. tsc, eslint, prettier,
+  vitest prolaze; u cijelom vitestu na ovom stroju povremeno istječu rokovi (5 s) u testovima koji ne diraju
+  ove datoteke (`seo/report`, `panels/*`), sami prolaze.
+- [ ] Preview provjeren (računalo, mobitel)
+
+## Pristiglo 2026-12-02, još bez plana
+- „Koliko je struja sad zelena” → „pokaži na karti”: hidro se ne prikazuje dobro (greška, istražiti).
+- Skladišta plina: analiza popunjenosti, koliko se troši sad, usporedba s prošlom godinom. Kartice odakle plin
+  dolazi i kamo ide na mobitelu se ne mogu povećati ni smanjiti; više interaktivnosti.
+- Izvještaji i vizualizacije po zemlji: od koga uvozi i kome prodaje struju, plin, naftu (grafovi, tablice,
+  dijeljenje).

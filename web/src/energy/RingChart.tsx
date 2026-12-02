@@ -1,13 +1,16 @@
 /**
  * The share of each source as a ring with its legend, drawn on one canvas so that the picture saved from the
  * card carries both (Faza 41-2). The same ring drawing as the pictures for sharing (share/ring.ts).
+ * A click or a tap on a part or on its line in the legend chooses that source: its part stands out, the rest
+ * fades, and the hole gives its share.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import type { Theme } from "../map/palette";
 import { pictureTheme } from "../share/download";
-import { drawRing } from "../share/ring";
+import { drawRing, NOT_CHOSEN_ALPHA, ringPartAt } from "../share/ring";
 import styles from "./EnergyView.module.css";
+import { nextChoice } from "./highlight";
 
 export interface RingRow {
   label: string;
@@ -66,11 +69,36 @@ export function ringLayout(width: number, rows: number): RingLayout {
   };
 }
 
+/**
+ * The source under a point of the drawing (CSS pixels): a part of the ring or a line of the legend; null over
+ * anything else, and over a line whose source has no share (it has no part to stand out). Pure, so it is checked.
+ */
+export function rowAt(
+  layout: RingLayout,
+  rows: readonly Pick<RingRow, "share">[],
+  point: { x: number; y: number },
+): number | null {
+  const part = ringPartAt(
+    point,
+    layout.centre,
+    layout.radius,
+    rows.map((row) => ({ share: row.share, colour: "" })),
+  );
+  if (part !== null) return part;
+  const { legend } = layout;
+  if (point.x < legend.x || point.x > legend.right) return null;
+  // a line's text stands on its baseline; its band is the row height around the text
+  const at = Math.floor((point.y - (legend.y - legend.row * 0.7)) / legend.row);
+  const row = rows[at];
+  return at >= 0 && row !== undefined && row.share > 0 ? at : null;
+}
+
 function draw(
   canvas: HTMLCanvasElement,
   width: number,
   rows: readonly RingRow[],
   centre: Props["centre"],
+  chosen: number | null,
 ): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -82,19 +110,23 @@ function draw(
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.fillStyle = colours.background;
   ctx.fillRect(0, 0, width, layout.height);
-  drawRing(ctx, layout.centre, layout.radius, rows, colours.background);
+  drawRing(ctx, layout.centre, layout.radius, rows, colours.background, chosen);
 
+  // with a source chosen, the hole gives its share instead of the headline figure
+  const picked = chosen === null ? undefined : rows[chosen];
+  const hole = picked ? { value: picked.percent, label: picked.label } : centre;
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "center";
-  ctx.fillStyle = colours.ink;
+  ctx.fillStyle = picked ? picked.colour : colours.ink;
   ctx.font = `700 30px ${colours.font}`;
-  ctx.fillText(centre.value, layout.centre.x, layout.centre.y + 6);
+  ctx.fillText(hole.value, layout.centre.x, layout.centre.y + 6);
   ctx.fillStyle = colours.muted;
   ctx.font = `400 13px ${colours.font}`;
-  ctx.fillText(centre.label, layout.centre.x, layout.centre.y + 26);
+  ctx.fillText(hole.label, layout.centre.x, layout.centre.y + 26, 2 * layout.radius.inner - 12);
 
   rows.forEach((row, at) => {
     const y = layout.legend.y + at * layout.legend.row;
+    ctx.globalAlpha = chosen === null || chosen === at ? 1 : NOT_CHOSEN_ALPHA;
     ctx.fillStyle = row.colour;
     ctx.beginPath();
     ctx.arc(layout.legend.x + 6, y - 5, 6, 0, 2 * Math.PI);
@@ -110,6 +142,7 @@ function draw(
     ctx.font = `700 14px ${colours.font}`;
     ctx.fillText(row.percent, layout.legend.right - 96, y);
   });
+  ctx.globalAlpha = 1;
   ctx.textAlign = "left";
 }
 
@@ -130,7 +163,11 @@ export function RingChart({ rows, centre, description, theme }: Props) {
     };
   }, []);
 
-  // what is drawn is what `description` says: redraw when the words, the width or the theme change
+  // the source chosen by a click or a tap; other figures (a new period, area) clear it
+  const [chosen, setChosen] = useState<{ index: number; for: string } | null>(null);
+  const picked = chosen?.for === description ? chosen.index : null;
+
+  // what is drawn is what `description` says: redraw when the words, the width, the theme or the choice change
   const latest = useRef({ rows, centre });
   useEffect(() => {
     latest.current = { rows, centre };
@@ -138,8 +175,16 @@ export function RingChart({ rows, centre, description, theme }: Props) {
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
-    draw(element, width, latest.current.rows, latest.current.centre);
-  }, [width, description, theme]);
+    draw(element, width, latest.current.rows, latest.current.centre, picked);
+  }, [width, description, theme, picked]);
+
+  const rowUnder = (event: MouseEvent<HTMLCanvasElement>): number | null => {
+    const box = event.currentTarget.getBoundingClientRect();
+    // the canvas may be drawn narrower than its width (max-width: 100 %)
+    const scale = box.width > 0 ? width / box.width : 1;
+    const point = { x: (event.clientX - box.left) * scale, y: (event.clientY - box.top) * scale };
+    return rowAt(ringLayout(width, rows.length), rows, point);
+  };
 
   return (
     <div ref={box} className={styles.ring}>
@@ -148,6 +193,13 @@ export function RingChart({ rows, centre, description, theme }: Props) {
         role="img"
         aria-label={description}
         style={{ width: `${String(width)}px`, height: `${String(ringLayout(width, rows.length).height)}px` }}
+        onClick={(event) => {
+          const index = nextChoice(picked, rowUnder(event));
+          setChosen(index === null ? null : { index, for: description });
+        }}
+        onMouseMove={(event) => {
+          event.currentTarget.style.cursor = rowUnder(event) === null ? "default" : "pointer";
+        }}
       />
     </div>
   );
