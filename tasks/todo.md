@@ -4537,7 +4537,8 @@ Razmotreno:
   1280 px klik i 390 px dodir, prsten se ponovnim dodirom vraća; bez grešaka u konzoli. tsc, eslint, prettier,
   vitest prolaze; u cijelom vitestu na ovom stroju povremeno istječu rokovi (5 s) u testovima koji ne diraju
   ove datoteke (`seo/report`, `panels/*`), sami prolaze.
-- [ ] Preview provjeren (računalo, mobitel)
+- [x] Preview provjeren 2026-12-02 (PR #44): 1456 px klik na stupac, prsten i skupine; iPhone 13 (Playwright, dodir)
+  prsten i skupine; bez grešaka u konzoli.
 
 ## Pristiglo 2026-12-02, još bez plana
 - „Koliko je struja sad zelena” → „pokaži na karti”: hidro se ne prikazuje dobro (greška, istražiti).
@@ -4545,3 +4546,9 @@ Razmotreno:
   dolazi i kamo ide na mobitelu se ne mogu povećati ni smanjiti; više interaktivnosti.
 - Izvještaji i vizualizacije po zemlji: od koga uvozi i kome prodaje struju, plin, naftu (grafovi, tablice,
   dijeljenje).
+
+## Pristiglo 2026-12-02: vrste elektrana na karti, još bez plana
+- „Kad klikneš elektrane lijevo u izborniku, teško je razlikovati na karti koja je vrsta elektrane, i kao da su
+  krugovi blijedi — možda napraviti podjelu, da možeš više vrsta elektrana kliknuti pa da se one jasno prikazuju”.
+- Prije plana: snimka sadašnjeg stanja (boje i prozirnost krugova, tamna i svijetla tema), kako rade čipovi
+  „Tehnologija” (filtar) i isticanje iz legende (jedna tehnologija), i provjera kontrasta boja vrsta na podlozi.
