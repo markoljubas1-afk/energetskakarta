@@ -151,12 +151,20 @@ def _companies(node: Any) -> list[dict[str, Any]]:
     return [company for value in node.values() for company in _companies(value)]
 
 
-def datasets(listing: Any, scope: frozenset[str]) -> list[Dataset]:
-    """The storage datasets of the countries in ``scope``: each operator and each of its facilities."""
+#: operator types of the platforms' listings: storage (AGSI) and LNG terminals (ALSI)
+STORAGE_OPERATORS = frozenset({"SSO"})
+LNG_OPERATORS = frozenset({"LSO"})
+
+
+def datasets(
+    listing: Any, scope: frozenset[str], operators: frozenset[str] = STORAGE_OPERATORS
+) -> list[Dataset]:
+    """The datasets of the countries in ``scope``: each operator of the given types and each of its
+    facilities. An operator without a type is taken (the platform's own listing names the type only above)."""
     found: set[Dataset] = set()
     for company in _companies(listing):
-        if _text(company, "type").upper() not in ("SSO", ""):
-            continue  # LNG terminals and transmission operators are not storage
+        if _text(company, "type").upper() not in (*operators, ""):
+            continue  # e.g. LNG terminals and transmission operators are not storage
         name = _text(company, "short_name") or _text(company, "name")
         country = _text(company, "country").upper()
         if country in scope:
@@ -181,9 +189,11 @@ def datasets(listing: Any, scope: frozenset[str]) -> list[Dataset]:
     return sorted(found)
 
 
-def latest_row(client: httpx.Client, key: str, url: str) -> tuple[dict[str, Any], list[str]]:
-    """The first day's row of a dataset and the names of the answer's top-level fields."""
-    answer = _get(client, urljoin(BASE_URL, url), key, {"size": 1})
+def latest_row(
+    client: httpx.Client, key: str, url: str, base: str = BASE_URL
+) -> tuple[dict[str, Any], list[str]]:
+    """The first day's row of a dataset (its address relative to ``base``) and the answer's top fields."""
+    answer = _get(client, urljoin(base, url), key, {"size": 1})
     rows = answer.get("data") if isinstance(answer, dict) else None
     if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
         shape = sorted(answer) if isinstance(answer, dict) else type(answer).__name__

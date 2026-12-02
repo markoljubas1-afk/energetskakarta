@@ -50,7 +50,7 @@ from energymap.eurostat import renewables as eurostat_renewables
 from energymap.eurostat import solar_capita as eurostat_solar
 from energymap.eurostat import trade as eurostat_trade
 from energymap.files import read_json, write_json_atomic
-from energymap.gas import agsi, entsog, storage_days, storage_months
+from energymap.gas import agsi, alsi, entsog, storage_days, storage_months
 from energymap.gas import flows as gas_flows
 from energymap.gas import points as gas_points
 from energymap.gem.read import GemFormatError
@@ -378,6 +378,12 @@ def parser() -> argparse.ArgumentParser:
         gas.add_parser(
             "storage-survey",
             help="list the region's gas storage on GIE AGSI with one day's figures",
+        )
+    )
+    _data_dir(
+        gas.add_parser(
+            "lng-survey",
+            help="list the region's LNG terminals on GIE ALSI with one day's row",
         )
     )
 
@@ -732,6 +738,11 @@ def run(args: argparse.Namespace) -> None:
             storage = agsi.survey(client, datetime.now(UTC), config.SCOPE_CODES)
         write_json_atomic(paths.root / "gas" / "storage-survey.json", storage)
         print(agsi.markdown(storage), end="")
+    elif args.group == "gas" and args.step == "lng-survey":
+        with make_client() as client:
+            terminals = alsi.survey(client, datetime.now(UTC), config.SCOPE_CODES)
+        write_json_atomic(paths.root / "gas" / "lng-survey.json", terminals)
+        print(alsi.markdown(terminals), end="")
     elif args.group == "gas" and args.step.startswith("flows-"):
         flows_file = paths.root / "live" / "gasflows.json"
         if args.step == "flows-fetch":
