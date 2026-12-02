@@ -4552,3 +4552,14 @@ Razmotreno:
   krugovi blijedi — možda napraviti podjelu, da možeš više vrsta elektrana kliknuti pa da se one jasno prikazuju”.
 - Prije plana: snimka sadašnjeg stanja (boje i prozirnost krugova, tamna i svijetla tema), kako rade čipovi
   „Tehnologija” (filtar) i isticanje iz legende (jedna tehnologija), i provjera kontrasta boja vrsta na podlozi.
+## „Prikaži na karti: hidro” — natpisi — 2026-12-02 (vlasnik: „kad odeš na koliko je struja sad zelena i klikneš da
+pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
+- Uzrok (gridatlas.eu, 1456 px): točke hidroelektrana su osvijetljene, ostale se povuku, ali natpisi svih elektrana
+  ostaju jednako svijetli (TE Plomin, Rijeka, Sisak, sunčana Novalja, vjetroelektrane), pa izgleda kao da su i one
+  odgovor; njihovi natpisi uz to zauzmu mjesto pa neke hidroelektrane ostanu bez imena.
+- Popravak: `map/spotlight.ts` `plantLabelFilter`: dok je osvijetljena tehnologija, natpise imaju samo njene
+  elektrane (i dogradnje); osvijetljeni napon zatamni natpise kao i točke (`text-opacity`). Bez osvjetljenja stil
+  je isti kao prije. Test u `map/style.test.ts`.
+- Lokalno se natpisi ne vide (podloga bez fontova), pa provjera natpisa na previewu.
+- [x] Napravljeno
+- [ ] Preview provjeren (računalo, mobitel)
