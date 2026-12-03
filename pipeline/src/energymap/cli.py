@@ -49,7 +49,7 @@ from energymap.eurostat import renewables as eurostat_renewables
 from energymap.eurostat import solar_capita as eurostat_solar
 from energymap.eurostat import trade as eurostat_trade
 from energymap.files import read_json, write_json_atomic
-from energymap.gas import agsi, entsog, storage_months
+from energymap.gas import agsi, entsog, storage_days, storage_months
 from energymap.gas import flows as gas_flows
 from energymap.gas import points as gas_points
 from energymap.gem.read import GemFormatError
@@ -355,6 +355,23 @@ def parser() -> argparse.ArgumentParser:
             help="how many days back to read; default covers this month and the last",
         )
         if name == "storage-months-dir":
+            step.add_argument("--out", type=Path, required=True)
+    for name, text in (
+        (
+            "storage-days-r2",
+            "fetch daily gas storage by country (two gas years) and publish it to Cloudflare R2",
+        ),
+        ("storage-days-dir", "the same, into a local mirror"),
+    ):
+        step = gas.add_parser(name, help=text)
+        _data_dir(step)
+        step.add_argument(
+            "--days",
+            type=_bounded_int(1, storage_days.MAX_DAYS),
+            default=None,
+            help="how many days back to read; by default two weeks, or the whole window when it is missing",
+        )
+        if name == "storage-days-dir":
             step.add_argument("--out", type=Path, required=True)
     _data_dir(
         gas.add_parser(
@@ -673,6 +690,15 @@ def run(args: argparse.Namespace) -> None:
                 months_store, client, config.SCOPE_CODES, args.days, datetime.now(UTC)
             )
         print(json.dumps({c: len(e["months"]) for c, e in months_document["countries"].items()}))
+    elif args.group == "gas" and args.step.startswith("storage-days"):
+        storage_days_store: publish.ObjectStore = (
+            publish.R2Store.from_env() if args.step == "storage-days-r2" else publish.DirectoryStore(args.out)
+        )
+        with make_client() as client:
+            days_document = storage_days.publish_days(
+                storage_days_store, client, config.SCOPE_CODES, datetime.now(UTC), args.days
+            )
+        print(json.dumps({"days": len(days_document.days), "countries": sorted(days_document.countries)}))
     elif args.group == "gas" and args.step == "storage-survey":
         with make_client() as client:
             storage = agsi.survey(client, datetime.now(UTC), config.SCOPE_CODES)
