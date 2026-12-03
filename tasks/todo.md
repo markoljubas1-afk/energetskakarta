@@ -4459,3 +4459,36 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
 - Os grafa projekcija ide finijim koracima (1; 1,5; 2; 3; 4; 5; 6; 8 × 10ⁿ), vlasnik 2026-12-03: HR sunce
   3,1 GW → os do 4 GW umjesto 5 GW. Ostali grafovi zadržavaju korake 1, 2, 5.
 
+## Sunce u ENTSO-E kapacitetima prema Eurostatu — PLAN 2026-12-03 (vlasnik: „IT sunce na kapacitetima”)
+
+Problem: `/proizvodnja/{zemlja}/` i `/zemlja/{zemlja}/` pokazuju ENTSO-E A68. Za Italiju je sunce 8,92 GW
+(1. 1. 2025.), a Eurostat za kraj 2024. ima 35,4 GW (−75 %). Usporedba istog trenutka (A68 za 1. 1. Y prema
+Eurostatu za kraj Y−1):
+
+| Zemlja | Sunce A68 2025 | Eurostat 2024 | Razlika | Vjetar A68 2025 | Eurostat 2024 |
+|---|---|---|---|---|---|
+| IT | 8.922 | 35.437 | −75 % | 12.263 | 12.960 |
+| BA | 244 | 608 | −60 % | 308 | 219 (+41 %) |
+| HR | 450 | 902 | −50 % | 1.240 | 1.303 |
+| ME | — | 64 | nema | 118 | 118 |
+| RS | 73 | 181 | −60 % | 740 | 604 (+23 %) |
+| AT, HU, SI | unutar ±25 % (HU +16 %) | | | | |
+
+Nije samo Italija: ENTSO-E ne broji (sve) male i krovne elektrane, a za IT broji samo manji dio.
+
+Pristup (preporuka): uz ENTSO-E brojke, kad se za sunce ili vjetar razlikuju od Eurostata za isti trenutak
+više od 25 %, stranica to kaže rečenicom s obje brojke i datumima („ENTSO-E … 8,92 GW početkom 2025.;
+Eurostat, koji broji i male elektrane, 35,4 GW krajem 2024.”), u odjeljku instalirane snage i ispod pločice.
+Eurostatove brojke uzimaju se iz `projections/5y.json` (izmjereni nizovi, P-1), pa grana ide na `projekcije-stranica`.
+Bez tog dokumenta stranica ostaje kakva je. Prag i usporedba u jednoj funkciji, testovi na stvarnim brojkama.
+
+Razmotreno:
+- Zamijeniti ENTSO-E sunce Eurostatovim: miješa izvore u jednom zbroju i godini; odbijeno.
+- Samo ručna napomena za Italiju: zastari i ne hvata BA/HR/RS; odbijeno.
+- Izbaciti IT sunce: gubi podatak; odbijeno.
+- [x] Napravljeno (2026-12-03, grana `kapaciteti-eurostat`, vlasnik: „radi kako si predložio”):
+  `sourceGaps` u `seo/installed.ts` (A68 za početak Y prema Eurostatu za kraj Y−1, najnoviji par, prag 25 %);
+  rečenica s obje brojke i zašto se razlikuju na `/proizvodnja/{zemlja}/` i `/zemlja/{zemlja}/`. Ispravljena je
+  i netočna tvrdnja da ENTSO-E „ubraja sve priključene elektrane, i male na krovovima” (stranice i komentar).
+  Testovi +3 (`installed.test.ts`).
+

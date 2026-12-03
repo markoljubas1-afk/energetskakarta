@@ -266,7 +266,9 @@ function countryPage(site: SiteData, lang: Lang, periods: Periods, code: Country
     half === null
       ? null
       : krskoNote(i18n, code, i18n.energy(half), last.load ? i18n.percent(half / last.load) : null);
-  const installed = site.installed ? installedSection(site.installed, lang, code) : null;
+  const installed = site.installed
+    ? installedSection(site.installed, lang, code, site.projections ?? null)
+    : null;
   const path = PATHS[lang].generationCountry(code.toLowerCase());
   const title = copy.countryTitle(where, first, last.year);
   const description = copy.countryDescription(name, first, last.year, total, renewable);

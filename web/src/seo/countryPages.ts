@@ -168,7 +168,8 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
                     i18n.number(row.plants),
                   ]),
                 ),
-              )) + (site.installed ? installedComparison(site.installed, lang, code) : ""),
+              )) +
+          (site.installed ? installedComparison(site.installed, lang, code, site.projections ?? null) : ""),
       },
       {
         heading: copy.country.linesHeading,

@@ -4,8 +4,9 @@
  * production type"), joined into the map's technologies.
  *
  * A year's figure is the capacity at the start of that year: the platform publishes it for the year ahead,
- * so in December some countries already have the next year. It counts every plant connected, the small
- * rooftop ones too, which is why it differs from the sum of the plants on the map. Slovenia's nuclear is the
+ * so in December some countries already have the next year. What it counts is the operator's: some report
+ * small rooftop plants, some do not (Italy's solar is a third of Eurostat's), which is why the static pages
+ * set solar and wind against Eurostat (seo/installed.ts). Slovenia's nuclear is the
  * whole of Krško, half of which is Croatia's.
  */
 import { z } from "zod";
