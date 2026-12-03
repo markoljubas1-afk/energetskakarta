@@ -1,0 +1,46 @@
+# A survey of electricity physical flows (ENTSO-E A11) across every border of the eight countries, those to
+# countries outside the map included, under every candidate pair of area codes: Germany (one zone with
+# Austria until October 2018), Italy (country or the zone a line lands in), Ukraine (Burshtyn island until
+# 2022) and Kosovo. Each pair's 2024 is compared with Eurostat's yearly trade by partner. The monthly exchange
+# for the country pages (R-2b) is built on what this shows. Publishes nothing: the tables go to the job
+# summary and exchange-survey.json to the run's artifacts. Started by hand only.
+name: exchange-survey
+
+on:
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "Borders touching these countries (comma separated codes; default: all)"
+        default: "HR,SI,HU,RS,BA,ME,AT,IT"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  survey:
+    runs-on: ubuntu-24.04
+    # about 650 requests at 5 to 15 seconds: one to three hours for all; split by countries if it runs out
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
+      - run: python -m pip install -e .
+      - name: Survey physical flows by border
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+          COUNTRIES: ${{ inputs.countries }}
+        run: energymap energy exchange-survey --data-dir data --countries "$COUNTRIES" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exchange-survey
+          path: pipeline/data/entsoe/exchange-survey.json
+          retention-days: 30
