@@ -40,6 +40,8 @@ def plant(technology: str, status: str, year: int | None, mw: float, country: st
             "commissioningYear": year,
             "capacityMw": mw,
             "country": country,
+            "id": f"{technology}-{year}-{mw}",
+            "provenance": [{"license": "CC-BY-NC-4.0" if mw == 200 else "CC-BY-4.0", "source": "gem"}],
         }
     }
 
@@ -86,24 +88,32 @@ def test_a_zero_beside_production_is_a_missing_figure_and_hydro_is_without_pumpi
     italy = series(build(), "IT", "hydro")
     # 23,293.974 MW of hydro less 3,969.55 MW of pure pumped storage
     assert italy.measured[-1].mw == 19324.4
+    # Austria reports no pure pumped-storage capacity, so its pumped plants' production stays in as well
+    austria = series(build(), "AT", "hydro")
+    assert (austria.measured[-1].mw, austria.measured[-1].gwh) == (15186.3, 45707.1)
 
 
 def test_dated_projects_add_to_the_ambitious_scenario_only() -> None:
     plants = [
         plant("solar", "construction", 2027, 100),
         plant("solar", "planned", 2029, 200),
-        plant("solar", "planned", 2023, 40),  # late: moved to 2025
+        plant("solar", "planned", 2023, 40),  # late: counted from 2027, the horizon's first year
+        plant("solar", "construction", 2026, 60),  # still being built in December 2026: late as well
         plant("solar", "planned", None, 5000),  # no year: not placed
         plant("solar", "planned", 2035, 5000),  # after the horizon
         plant("pumped_storage", "planned", 2028, 500),
         plant("solar", "operating", 2027, 999),
     ]
     solar = series(build(plants), "HR", "solar")
-    assert solar.projects == projections.Projects(construction_mw=100, planned_mw=240, late_mw=40, count=3)
+    assert solar.projects == projections.Projects(construction_mw=160, planned_mw=240, late_mw=100, count=4)
     extra = {each.year: each.mw.ambitious - each.mw.base for each in solar.years}
-    assert extra[2025] == pytest.approx(30)
-    assert extra[2027] == pytest.approx(130)
-    assert extra[2031] == pytest.approx(100 + 0.75 * 240)
+    # nothing is counted in a year that is already over
+    assert extra[2025] == extra[2026] == 0
+    assert extra[2027] == pytest.approx(100 + 60 + 0.75 * 40)
+    assert extra[2031] == pytest.approx(160 + 0.75 * 240)
+    # the licences the counted records carry, the non-commercial one included
+    plants_source = build(plants).sources[3]
+    assert plants_source.license == "CC-BY-4.0, CC-BY-NC-4.0"
 
 
 def test_batteries_start_from_entsoe_and_grow_only_by_kept_projects() -> None:

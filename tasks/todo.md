@@ -4397,6 +4397,10 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
   snagu (HR 66, IT 1.680, AT 1.100 MW, A68 1. 1. 2026. = kraj 2025.), bez proizvodnje.
 - `overrides/projects.yaml` počinje prazan, namjerno: za HR baterije provjereno 2026-12-03 — Šibenik (60 MW)
   već radi, Petrinja (40 MWh) i Novska objavljene bez snage u MW. Unos samo s MW, godinom i izvorom.
+- Zakašnjeli projekti (godina prije prve godine horizonta, npr. još planirano za 2025.–2026.) broje se od
+  2027.: HR sunce 357 MW, HR vjetar 581 MW. Licence planiranih elektrana uzimaju se iz njihove provenance.
+- Hidro: crpne se oduzimaju i iz snage i iz proizvodnje samo gdje zemlja prijavljuje čistu crpnu snagu (IT,
+  RS…); HR i AT je vode kao mješovitu, pa ostaje u oba.
 - Geotermalne nisu u modelu (nisu bile u prijedlogu; HR 10 MW). Projekti bez godine se ne raspoređuju.
 - Probni izračun na živim podacima (izdanje 20261130T134045Z): HR sunce 902 MW (2024.), trend 255 MW/god.,
   faktor 0,124 → 2031.: 1.793 / 2.683 / 3.112 MW; HR hidro kreće od 2023. (Eurostat za 2024. piše 0).

@@ -25,7 +25,7 @@ The model, per country and technology (``ASSUMPTIONS`` holds the numbers):
   closed, or a figure revised down, is not a pace of building).
 - conservative = start + half the trend per year; base = start + the trend per year; ambitious = base +
   every dated project by its year (under construction in full, planned at 75 %). A project whose year has
-  passed without it is moved to the first projected year.
+  passed, or comes before the horizon, is late: it is counted from the horizon's first year.
 - production = capacity factor x the year's average capacity (the mean of its start and end) x 8,760 h. The
   factor is the mean of the last ``FACTOR_YEARS`` measured years. Hydro depends on the rain (Croatia
   0.28-0.42): its production is an average year, and the page says so.
@@ -289,6 +289,8 @@ class Dated(BaseModel):
     mw: float
     year: int
     status: Literal["construction", "planned"]
+    #: the licences of the record it came from
+    licenses: tuple[str, ...]
 
 
 def dated_plants(features: Iterable[Mapping[str, Any]], last_year: int) -> list[Dated]:
@@ -310,9 +312,26 @@ def dated_plants(features: Iterable[Mapping[str, Any]], last_year: int) -> list[
             or mw <= 0
         ):
             continue
+        provenance = props.get("provenance")
+        licenses = tuple(
+            sorted(
+                {
+                    str(each["license"])
+                    for each in (provenance if isinstance(provenance, list) else [])
+                    if isinstance(each, Mapping) and each.get("license")
+                }
+            )
+        )
+        if not licenses:
+            raise ProjectionsDataError(f"plant {props.get('id')!r} has no licence in its provenance")
         found.append(
             Dated(
-                country=str(props["country"]), technology=technology, mw=float(mw), year=year, status=status
+                country=str(props["country"]),
+                technology=technology,
+                mw=float(mw),
+                year=year,
+                status=status,
+                licenses=licenses,
             )
         )
     return found
@@ -321,7 +340,12 @@ def dated_plants(features: Iterable[Mapping[str, Any]], last_year: int) -> list[
 def kept_dated(kept: KeptProjects, last_year: int) -> list[Dated]:
     return [
         Dated(
-            country=each.country, technology=each.technology, mw=each.mw, year=each.year, status=each.status
+            country=each.country,
+            technology=each.technology,
+            mw=each.mw,
+            year=each.year,
+            status=each.status,
+            licenses=("manual-sourced",),
         )
         for each in kept.projects
         if each.year <= last_year
@@ -401,16 +425,22 @@ def table(answer: Mapping[str, Any], fixed: Mapping[str, str], dataset: str) -> 
 
 def measured_years(capacity: Table, generation: Table, geo: str, technology: Technology) -> list[Measured]:
     """A technology's measured years. Hydro is less pumped storage; a zero capacity beside a production is
-    Eurostat's missing figure and the year is left out."""
+    Eurostat's missing figure and the year is left out.
+
+    Pumped storage is taken out of both capacity and production, or of neither: a country that reports no
+    pure pumped-storage capacity (Croatia, Austria: theirs is in "mixed" plants) still reports the pumped
+    plants' production, and taking out only that would lower its hydro factor."""
     code = {"solar": SOLAR, "wind": WIND, "hydro": HYDRO}[technology]
     mw, gwh = capacity.get((geo, code), {}), generation.get((geo, code), {})
     pumped_mw, pumped_gwh = capacity.get((geo, PUMPED), {}), generation.get((geo, PUMPED), {})
     found: list[Measured] = []
     for year in sorted(mw):
         made = gwh.get(year)
-        power = mw[year] - (pumped_mw.get(year, 0.0) if technology == "hydro" else 0.0)
-        if made is not None and technology == "hydro":
-            made = max(0.0, made - pumped_gwh.get(year, 0.0))
+        power = mw[year]
+        if technology == "hydro" and pumped_mw.get(year, 0.0) > 0:
+            power -= pumped_mw[year]
+            if made is not None:
+                made = max(0.0, made - pumped_gwh.get(year, 0.0))
         if power <= 0 and made is not None and made > 0:
             continue
         found.append(
@@ -462,13 +492,15 @@ def project(
     source: Literal["eurostat", "entsoe"],
     measured: list[Measured],
     dated: list[Dated],
-    last_year: int,
+    horizon: tuple[int, int],
 ) -> Series:
+    """One series. A project still not built when the model is made (its year is before the horizon's first)
+    is late: it is counted from the horizon's first year, never in a year that is already over."""
     start = measured[-1]
     pace = trend(measured) if technology != "battery" else 0.0
     rate, years_used = factor(measured, technology) if technology != "battery" else (None, [])
-    first = start.year + 1
-    due = [(max(each.year, first), each) for each in dated]
+    first, last_year = start.year + 1, horizon[1]
+    due = [(max(each.year, horizon[0]), each) for each in dated]
     mw_by_scenario: dict[str, list[float]] = {}
     for name, (share, building, planned) in SCENARIOS.items():
         values = []
@@ -503,7 +535,7 @@ def project(
         projects=Projects(
             construction_mw=round(sum(each.mw for each in dated if each.status == "construction"), 1),
             planned_mw=round(sum(each.mw for each in dated if each.status == "planned"), 1),
-            late_mw=round(sum(each.mw for each in dated if each.year < first), 1),
+            late_mw=round(sum(each.mw for each in dated if each.year < horizon[0]), 1),
             count=len(dated),
         ),
         years=years,
@@ -525,7 +557,9 @@ def projections_document(
     newest = max((year for values in capacity.values() for year in values), default=None)
     if newest is None:
         raise ProjectionsDataError(f"{CAPACITY} has no capacity for any country")
-    dated = dated_plants(plants, horizon[1]) + kept_dated(kept, horizon[1])
+    from_map = dated_plants(plants, horizon[1])
+    dated = from_map + kept_dated(kept, horizon[1])
+    map_licenses = sorted({license for each in from_map for license in each.licenses})
     stored = batteries(entsoe_capacity)
     countries: dict[str, list[Series]] = {}
     for geo in GEOS:
@@ -535,10 +569,10 @@ def projections_document(
             if not measured or measured[-1].year < newest - MAX_START_LAG:
                 raise ProjectionsDataError(f"{geo} {technology}: no capacity since {newest - MAX_START_LAG}")
             own = [each for each in dated if each.country == geo and each.technology == technology]
-            series.append(project(technology, "eurostat", measured, own, horizon[1]))
+            series.append(project(technology, "eurostat", measured, own, horizon))
         own_batteries = [each for each in dated if each.country == geo and each.technology == "battery"]
         if geo in stored:
-            series.append(project("battery", "entsoe", [stored[geo]], own_batteries, horizon[1]))
+            series.append(project("battery", "entsoe", [stored[geo]], own_batteries, horizon))
         elif own_batteries:
             # without a reported start the series would claim a zero nobody measured
             log.warning("battery projects without a reported capacity", extra={"country": geo})
@@ -577,7 +611,8 @@ def projections_document(
                     name="Global Energy Monitor, OpenStreetMap, EMODnet (the map's plants)",
                     dataset=build_id,
                     url="https://globalenergymonitor.org/",
-                    license="CC-BY-4.0, ODbL-1.0, EMODnet-open",
+                    # the licences of the projects counted, as their records carry them (GEM can be CC BY-NC)
+                    license=", ".join(map_licenses) or "none counted",
                     updated=None,
                 ),
                 Source(
