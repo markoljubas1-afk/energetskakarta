@@ -27,6 +27,10 @@ interface Props {
   onClose: () => void;
   /** the gas day and the country the bar shows, whenever either changes: the map's points follow */
   onDay?: (day: string, country: string) => void;
+  /** a border crossing's row is pointed at (its id) or left (null): the map lights its arrow */
+  onCrossing?: (id: string | null) => void;
+  /** a border crossing's row is clicked: its card opens */
+  onPickCrossing?: (id: string) => void;
 }
 
 /**
@@ -36,12 +40,18 @@ interface Props {
  * what the figures are not (consumption, or who supplied whom). The reader can go back through the days
  * the data has, or have them played. Nothing is shown while there is nothing to show.
  */
-export function GasFlowBar({ data, onClose, onDay }: Props) {
+export function GasFlowBar({ data, ...rest }: Props) {
   if (data?.status !== "ready" || data.value.kind !== "ready") return null;
-  return <Bar flows={data.value.flows} onClose={onClose} {...(onDay ? { onDay } : {})} />;
+  return <Bar flows={data.value.flows} {...rest} />;
 }
 
-function Bar({ flows, onClose, onDay }: { flows: GasFlows } & Pick<Props, "onClose" | "onDay">) {
+function Bar({
+  flows,
+  onClose,
+  onDay,
+  onCrossing,
+  onPickCrossing,
+}: { flows: GasFlows } & Omit<Props, "data">) {
   const i18n = useI18n();
   const { t } = i18n;
   // the countries whose operator reports a whole system; the reader picks among them
@@ -77,6 +87,17 @@ function Bar({ flows, onClose, onDay }: { flows: GasFlows } & Pick<Props, "onClo
     if (shown !== undefined) onDay?.(shown, country);
   }, [shown, country, onDay]);
   if (!day || !shape) return null;
+  // a row that is one of the borders drawn on the map, as the arrow's id
+  const crossingOf = (row: FlowRow): string | undefined =>
+    flows.borders.find(
+      (border) =>
+        border.points.includes(row.key) && (border.country === country || border.neighbour === country),
+    )?.id;
+  const linked = {
+    crossingOf,
+    ...(onCrossing ? { onCrossing } : {}),
+    ...(onPickCrossing ? { onPickCrossing } : {}),
+  };
   const title = t("gasFlowTitle", { country: i18n.country(day.country) });
   // the day's deliveries against the seven days before: said only when both are in the data
   const change = deliveryChange(day);
@@ -165,6 +186,7 @@ function Bar({ flows, onClose, onDay }: { flows: GasFlows } & Pick<Props, "onClo
           heading={t("gasFlowEntered", { value: gwh(day.enteredKwh, i18n) })}
           rows={day.entries}
           room={shape.entries}
+          {...linked}
         />
         <Diagram shape={shape} picture={picture} />
         <Side
@@ -172,6 +194,7 @@ function Bar({ flows, onClose, onDay }: { flows: GasFlows } & Pick<Props, "onClo
           heading={t("gasFlowLeft", { value: gwh(day.leftKwh, i18n) })}
           rows={day.exits}
           room={shape.exits}
+          {...linked}
         />
       </div>
       {rounded !== null && day.consumersKwh !== null && day.usualConsumersKwh !== null && (
@@ -227,11 +250,17 @@ function Side({
   heading,
   rows,
   room,
+  crossingOf,
+  onCrossing,
+  onPickCrossing,
 }: {
   className: string | undefined;
   heading: string;
   rows: Balance["entries"];
   room: readonly Slot[];
+  crossingOf: (row: FlowRow) => string | undefined;
+  onCrossing?: (id: string | null) => void;
+  onPickCrossing?: (id: string) => void;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -241,16 +270,43 @@ function Side({
       {room.map((slot) => {
         const row = byId.get(slot.id);
         if (!row) return null;
+        const content = (
+          <>
+            <span className={styles.name}>{flowName(row, i18n)}</span>
+            <strong>
+              {t("gasFlowRow", { value: gwh(row.kwh, i18n), share: String(Math.round(row.share * 100)) })}
+            </strong>
+          </>
+        );
+        const crossing = crossingOf(row);
+        // a border crossing: pointing at it lights its arrow on the map, a click opens its card
+        const light = (id: string | null) => () => {
+          onCrossing?.(id);
+        };
         return (
           <li
             key={slot.id}
             className={row.kwh > 0 ? undefined : styles.idle}
             style={{ height: `${String(slot.height)}px` }}
           >
-            <span className={styles.name}>{flowName(row, i18n)}</span>
-            <strong>
-              {t("gasFlowRow", { value: gwh(row.kwh, i18n), share: String(Math.round(row.share * 100)) })}
-            </strong>
+            {crossing === undefined || !onPickCrossing ? (
+              content
+            ) : (
+              <button
+                type="button"
+                className={styles.crossing}
+                title={t("gasCrossingOpen")}
+                onMouseEnter={light(crossing)}
+                onMouseLeave={light(null)}
+                onFocus={light(crossing)}
+                onBlur={light(null)}
+                onClick={() => {
+                  onPickCrossing(crossing);
+                }}
+              >
+                {content}
+              </button>
+            )}
           </li>
         );
       })}

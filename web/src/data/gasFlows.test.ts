@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ARROW_HALF,
   borderFlows,
   borderOverlay,
+  crossingHistory,
   flowOverlay,
   GasFlowsSchema,
   latestBorderDay,
@@ -105,31 +105,42 @@ describe("gas across the borders", () => {
     expect(latestBorderDay({ ...FLOWS, borders: [] })).toBeNull();
   });
 
-  it("draws an arrow at the crossing, along the pipeline, the way the gas went", () => {
-    const features = borderOverlay(FLOWS, "2026-11-24", (flow) => `${flow.border.label} ${flow.to}`).features;
-    const rogatec = features.filter((feature) => feature.properties.id === "rogatec");
-    expect(rogatec.map((feature) => feature.geometry.type)).toEqual(["LineString", "Polygon", "Point"]);
-    const [shaft, head, label] = rogatec;
-    if (shaft?.geometry.type !== "LineString" || head?.geometry.type !== "Polygon") throw new Error("shape");
-    const [start, end] = shaft.geometry.coordinates;
-    // Croatia's side is south: gas going out of Croatia goes north, from south of the border to north of it
-    expect(start?.[1]).toBeCloseTo(PLACE.lat - ARROW_HALF, 6);
-    expect(end?.[1]).toBeGreaterThan(PLACE.lat);
-    expect(start?.[0]).toBeCloseTo(PLACE.lon, 6);
-    expect(head.geometry.coordinates[0]?.[0]?.[1]).toBeCloseTo(PLACE.lat + ARROW_HALF, 6);
-    expect(label?.geometry).toEqual({ type: "Point", coordinates: [PLACE.lon, PLACE.lat] });
-    expect(label?.properties).toEqual({ id: "rogatec", kwh: 25e6, text: "rogatec SI" });
-    // into Slovenia, that is south here: the arrow turns round
-    const murfeld = features.find((f) => f.properties.id === "murfeld" && f.geometry.type === "LineString");
-    if (murfeld?.geometry.type !== "LineString") throw new Error("shape");
-    expect(murfeld.geometry.coordinates[0]?.[1]).toBeCloseTo(PLACE.lat + ARROW_HALF, 6);
+  it("puts each crossing at the border, pointing along the pipeline the way the gas went", () => {
+    const features = borderOverlay(FLOWS, "2026-11-24", (flow) => `${flow.from}→${flow.to}`).features;
+    const rogatec = features.find((feature) => feature.properties.id === "rogatec");
+    expect(rogatec?.geometry).toEqual({ type: "Point", coordinates: [PLACE.lon, PLACE.lat] });
+    // Croatia's side is south: gas going out of Croatia goes north
+    expect(rogatec?.properties).toEqual({
+      id: "rogatec",
+      kwh: 25e6,
+      east: 0,
+      north: 1,
+      name: "rogatec",
+      detail: "HR→SI",
+    });
+    // into Slovenia, that is south here: the direction turns round
+    const murfeld = features.find((feature) => feature.properties.id === "murfeld");
+    expect(murfeld?.properties.north).toBe(-1);
   });
 
-  it("keeps the shaft without a head where nothing went across", () => {
-    const murfeld = borderOverlay(FLOWS, "2026-11-25", () => "").features.filter(
+  it("keeps a crossing with nothing across, pointing into the border's own country", () => {
+    const murfeld = borderOverlay(FLOWS, "2026-11-25", () => "").features.find(
       (feature) => feature.properties.id === "murfeld",
     );
-    expect(murfeld.map((feature) => feature.geometry.type)).toEqual(["LineString", "Point"]);
+    // the border's own country (Slovenia) is south of the crossing here
+    expect(murfeld?.properties).toMatchObject({ kwh: 0, north: -1 });
+  });
+
+  it("tells a crossing's days, and what went each way in all, leaving a day without a figure as such", () => {
+    const rogatec = crossingHistory(FLOWS, "rogatec");
+    expect(rogatec?.days).toEqual([
+      { day: "2026-11-24", kwh: -25e6 },
+      { day: "2026-11-25", kwh: -24e6 },
+      { day: "2026-11-26", kwh: null },
+    ]);
+    expect(rogatec).toMatchObject({ intoCountry: 0, intoNeighbour: 49e6 });
+    expect(crossingHistory(FLOWS, "murfeld")).toMatchObject({ intoCountry: 16e6, intoNeighbour: 0 });
+    expect(crossingHistory(FLOWS, "nowhere")).toBeNull();
   });
 
   it("leaves the circle off a border point, which has its arrow", () => {

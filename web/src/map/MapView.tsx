@@ -19,8 +19,9 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import type { FeatureCollection } from "geojson";
+import type { FeatureCollection, Point as GeoPoint } from "geojson";
 
+import type { CrossingProperties } from "../data/gasFlows";
 import type { LiveOverlay } from "../data/live";
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { useI18n } from "../i18n";
@@ -34,6 +35,8 @@ import {
   FLOW_DASH_LAYER,
   CAPACITY_LAYER,
   CHARGER_OVERVIEW_LAYER,
+  GAS_BORDER_HIT_LAYER,
+  GAS_DASH_LAYER,
   GAS_STORAGE_LAYER,
   GEOTHERMAL_SITES_LAYER,
   GRID_SOURCE,
@@ -46,7 +49,7 @@ import {
   SELECTED_RING_SUFFIX,
   type TileUrls,
 } from "./layers";
-import { TRAVEL_SOURCE } from "./sources";
+import { GAS_BORDER_SOURCE, TRAVEL_SOURCE } from "./sources";
 import type { Traveller } from "../stories/travel";
 import type { Band } from "../data/greenShare";
 import type { Around } from "../data/nearby";
@@ -71,6 +74,7 @@ import { PALETTES, type Theme } from "./palette";
 import { fromProperties, toSelection, type Selection } from "./selection";
 import { canvasToBlob, composeSnapshot } from "./snapshot";
 import { FLOW_CYCLE_MS, FLOW_STEPS, stepAt, stepPattern } from "./flowAnimation";
+import { arrowShapes } from "./gasArrows";
 import { timelineTooltip, tooltipFor } from "./tooltip";
 import { useMediaQuery } from "../app/useMediaQuery";
 import styles from "./MapView.module.css";
@@ -150,10 +154,16 @@ interface Props {
   gasStorage?: FeatureCollection | null;
   /** the gas system's points with the shown day's flow, while the gas layer is on (data/gasFlows.ts) */
   gasFlow?: FeatureCollection | null;
-  /** the net flow across each gas border crossing on that day, as arrows (data/gasFlows.ts) */
-  gasBorder?: FeatureCollection | null;
+  /** the net flow across each gas border crossing on that day, drawn as arrows (data/gasFlows.ts, gasArrows.ts) */
+  gasBorder?: FeatureCollection<GeoPoint, CrossingProperties> | null;
+  /** one crossing lit, the others receding: pointed at here or in the gas bar */
+  gasLit?: string | null;
   /** a storage facility was clicked: the gas layer's bar opens it */
   onGasStorage?: (id: string) => void;
+  /** a border crossing was clicked: its card opens */
+  onGasCrossing?: (id: string) => void;
+  /** the pointer came onto a border crossing (its id) or left it (null) */
+  onGasHover?: (id: string | null) => void;
   theme: Theme;
   state: AppState;
   /** one technology or voltage lit from the legend or the overview (spotlight.ts) */
@@ -207,7 +217,8 @@ export function MapView(props: Props) {
   const gasStorage = props.gasStorage ?? null;
   const gasFlow = props.gasFlow ?? null;
   const gasBorder = props.gasBorder ?? null;
-  const { onGasStorage } = props;
+  const gasLit = props.gasLit ?? null;
+  const { onGasStorage, onGasCrossing, onGasHover } = props;
   const solar = props.solar ?? null;
   const { onViewChange, onSelect, onBasemap, onReady, onInView, onGeothermalSite, onCapacityStation } = props;
   const { onPoint, onSelectionMissing } = props;
@@ -237,11 +248,15 @@ export function MapView(props: Props) {
     onGeothermalSite,
     onCapacityStation,
     onGasStorage,
+    onGasCrossing,
+    onGasHover,
     onPoint,
     onIntroReady,
     onIntroDone,
   });
   const inViewRef = useRef<InView>(NOTHING_IN_VIEW);
+  // the gas border crossings as last given, for the map's own handlers (arrows, tooltip)
+  const gasBorderRef = useRef(gasBorder);
   const selectedRef = useRef(state.selected);
   const i18nRef = useRef(i18n);
   const creditsRef = useRef({ attribution, basemap: basemap?.value.kind ?? null });
@@ -254,6 +269,8 @@ export function MapView(props: Props) {
       onGeothermalSite,
       onCapacityStation,
       onGasStorage,
+      onGasCrossing,
+      onGasHover,
       onPoint,
       onIntroReady,
       onIntroDone,
@@ -351,7 +368,7 @@ export function MapView(props: Props) {
     // geothermal sites and HEP ODS substations open their card instead of the asset details (they are not
     // in the tiles); the first layer listed that has something under the pointer wins
     const overlayHit = (point: Point): { layer: string; id: string } | null => {
-      for (const layer of [CAPACITY_LAYER, GEOTHERMAL_SITES_LAYER, GAS_STORAGE_LAYER]) {
+      for (const layer of [CAPACITY_LAYER, GEOTHERMAL_SITES_LAYER, GAS_STORAGE_LAYER, GAS_BORDER_HIT_LAYER]) {
         if (!map.getLayer(layer)) continue;
         const id: unknown = map.queryRenderedFeatures(point, { layers: [layer] })[0]?.properties.id;
         if (typeof id === "string") return { layer, id };
@@ -377,7 +394,9 @@ export function MapView(props: Props) {
           ? callbacks.current.onCapacityStation
           : overlay?.layer === GAS_STORAGE_LAYER
             ? callbacks.current.onGasStorage
-            : callbacks.current.onGeothermalSite;
+            : overlay?.layer === GAS_BORDER_HIT_LAYER
+              ? callbacks.current.onGasCrossing
+              : callbacks.current.onGeothermalSite;
       if (overlay && open) {
         open(overlay.id);
         return;
@@ -439,13 +458,30 @@ export function MapView(props: Props) {
       const feature = map.queryRenderedFeatures(point, { layers })[0];
       return feature ? timelineTooltip(feature.properties, i18nRef.current) : null;
     };
+    // the border crossing under the pointer, told to the app only when it changes
+    let crossingHovered: string | null = null;
+    const hoverCrossing = (id: string | null): void => {
+      if (id === crossingHovered) return;
+      crossingHovered = id;
+      callbacks.current.onGasHover?.(id);
+    };
     map.on("mousemove", (event) => {
       const feature = hit(event.point);
-      map.getCanvas().style.cursor =
-        feature || overlayHit(event.point) || chargerCell(event.point) ? "pointer" : "";
+      const overlay = overlayHit(event.point);
+      map.getCanvas().style.cursor = feature || overlay || chargerCell(event.point) ? "pointer" : "";
+      hoverCrossing(overlay?.layer === GAS_BORDER_HIT_LAYER ? overlay.id : null);
       const id: unknown = feature?.properties.id;
       if (!feature || typeof id !== "string") {
         clearHover();
+        // a border crossing: its name and its day's flow, which its label gives only closer in
+        const crossing =
+          overlay?.layer === GAS_BORDER_HIT_LAYER
+            ? gasBorderRef.current?.features.find((each) => each.properties.id === overlay.id)
+            : undefined;
+        if (crossing) {
+          placeTooltip({ title: crossing.properties.name, detail: crossing.properties.detail }, event.point);
+          return;
+        }
         const retired = timelineHit(event.point);
         if (retired) placeTooltip(retired, event.point);
         return;
@@ -459,7 +495,10 @@ export function MapView(props: Props) {
       }
       showTooltip(feature, event.point);
     });
-    map.on("mouseout", clearHover);
+    map.on("mouseout", () => {
+      clearHover();
+      hoverCrossing(null);
+    });
     map.on("movestart", clearHover);
     map.on("moveend", () => {
       if (introActiveRef.current) return;
@@ -684,6 +723,7 @@ export function MapView(props: Props) {
       optIn,
       livePrices: live?.prices ?? null,
       spotlight,
+      gasLit,
       around,
       chargerBands,
       solar: solar !== null,
@@ -702,7 +742,8 @@ export function MapView(props: Props) {
           capacity,
           gasStorage,
           gasFlow,
-          gasBorder,
+          // always empty here: the arrows depend on the zoom, so they are set on the map itself (below)
+          gasBorder: null,
           solar,
         },
         optIn,
@@ -735,12 +776,12 @@ export function MapView(props: Props) {
     capacity,
     gasStorage,
     gasFlow,
-    gasBorder,
     solar,
     reducedMotion,
     stage,
     flight,
     spotlight,
+    gasLit,
     around,
     chargerBands,
     i18n,
@@ -827,16 +868,71 @@ export function MapView(props: Props) {
 
   const status = style !== null && idleStyle === style ? "ready" : "loading";
 
-  // Flow direction as motion. The loop only runs while the live layer is on, the tab is visible and the
-  // visitor has not asked for reduced motion; it changes one paint property, at most once per frame.
-  const animateFlows = live !== null && state.live && !reducedMotion;
+  // The gas border arrows keep their size on the screen (gasArrows.ts), so their shape depends on the zoom:
+  // they are set on the map's source, never in the style (whose copy stays empty, so a style diff leaves
+  // them alone). Drawn again after every style and every change of the crossings, and as the zoom changes,
+  // at most once per frame and only when it moved enough to show.
+  const gasDrawnAt = useRef<number | null>(null);
+  const drawGasArrows = useRef((map: MapLibreMap, force: boolean): boolean => {
+    const source = map.getSource(GAS_BORDER_SOURCE);
+    if (!(source instanceof GeoJSONSource)) return false;
+    const zoom = map.getZoom();
+    const drawnAt = gasDrawnAt.current;
+    if (!force && drawnAt !== null && Math.abs(zoom - drawnAt) < 0.02) return true;
+    gasDrawnAt.current = zoom;
+    const crossings = gasBorderRef.current;
+    void source.setData(
+      crossings ? arrowShapes(crossings, zoom) : { type: "FeatureCollection", features: [] },
+    );
+    return true;
+  });
+  useEffect(() => {
+    const map = mapRef.current;
+    gasBorderRef.current = gasBorder;
+    if (!map || !style) return;
+    const draw = (): void => {
+      drawGasArrows.current(map, true);
+    };
+    // the style may still be on its way: then once it is
+    if (drawGasArrows.current(map, true)) return;
+    map.once("idle", draw);
+    return () => {
+      map.off("idle", draw);
+    };
+  }, [style, gasBorder]);
+  const gasArrowsShown = gasBorder !== null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !gasArrowsShown) return;
+    let frame = 0;
+    const redraw = (): void => {
+      frame = 0;
+      drawGasArrows.current(map, false);
+    };
+    const onZoom = (): void => {
+      if (frame === 0) frame = requestAnimationFrame(redraw);
+    };
+    map.on("zoom", onZoom);
+    return () => {
+      map.off("zoom", onZoom);
+      if (frame !== 0) cancelAnimationFrame(frame);
+    };
+  }, [gasArrowsShown]);
+
+  // Flow direction as motion: the live arcs, and the gas across the borders. The loop only runs while one
+  // of them is on, the tab is visible and the visitor has not asked for reduced motion; it changes one paint
+  // property per layer, at most once per frame.
+  const liveShown = live !== null && state.live;
+  const gasMoving = gasArrowsShown && state.layers.has("gas");
+  const animateFlows = (liveShown || gasMoving) && !reducedMotion;
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const container = map.getContainer();
-    if (live === null || !state.live) delete container.dataset.flowAnimation;
+    if (!liveShown && !gasMoving) delete container.dataset.flowAnimation;
     else container.dataset.flowAnimation = reducedMotion ? "reduced" : "running";
     if (!animateFlows) return;
+    const moving = [...(liveShown ? [FLOW_DASH_LAYER] : []), ...(gasMoving ? [GAS_DASH_LAYER] : [])];
     const startedAt = performance.now();
     let frame = 0;
     let lastStep = -1;
@@ -844,15 +940,18 @@ export function MapView(props: Props) {
       frame = requestAnimationFrame(tick);
       if (document.hidden || !settledRef.current) return;
       const step = stepAt(now, startedAt, FLOW_STEPS, FLOW_CYCLE_MS);
-      if (step === lastStep || !map.getLayer(FLOW_DASH_LAYER)) return;
+      if (step === lastStep) return;
       lastStep = step;
-      map.setPaintProperty(FLOW_DASH_LAYER, "line-dasharray", [...stepPattern(step)]);
+      // a layer missing for a moment (a new style on its way) is simply skipped
+      for (const layer of moving) {
+        if (map.getLayer(layer)) map.setPaintProperty(layer, "line-dasharray", [...stepPattern(step)]);
+      }
     };
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [animateFlows, live, state.live, reducedMotion]);
+  }, [animateFlows, liveShown, gasMoving, reducedMotion]);
 
   // The grid breathes (glowBreath.ts): now and then the glow under the lines swells and settles. Between
   // breaths nothing is scheduled and the map rests.

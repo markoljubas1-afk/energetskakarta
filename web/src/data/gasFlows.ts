@@ -8,7 +8,7 @@
  * the country's needs. Gas that enters also leaves across the border and into storage, and the difference
  * between what entered and what left stays in the pipes.
  */
-import type { Feature, FeatureCollection, LineString, Point as GeoPoint, Polygon } from "geojson";
+import type { Feature, FeatureCollection, Point as GeoPoint } from "geojson";
 import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
@@ -343,6 +343,31 @@ export function borderFlows(flows: GasFlows, day: string): BorderFlow[] {
     .sort((a, b) => b.kwh - a.kwh || a.border.label.localeCompare(b.border.label));
 }
 
+/** One border crossing over the days the data has: its daily net flow, and what went each way in all. */
+export interface CrossingHistory {
+  border: GasBorder;
+  /** oldest first; kWh into the border's own country (negative: into the neighbour), null without a figure */
+  days: { day: string; kwh: number | null }[];
+  /** kWh that went, summed over the days with a figure, into the border's own country and into the neighbour */
+  intoCountry: number;
+  intoNeighbour: number;
+}
+
+/** The crossing `id` over the data's days; null when the data has no such crossing. */
+export function crossingHistory(flows: GasFlows, id: string): CrossingHistory | null {
+  const border = flows.borders.find((each) => each.id === id);
+  if (!border) return null;
+  let intoCountry = 0;
+  let intoNeighbour = 0;
+  const days = flows.days.map((day, index) => {
+    const kwh = border.netKwhPerDay[index] ?? null;
+    if (kwh !== null && kwh > 0) intoCountry += kwh;
+    if (kwh !== null && kwh < 0) intoNeighbour -= kwh;
+    return { day, kwh };
+  });
+  return { border, days, intoCountry, intoNeighbour };
+}
+
 /** The latest gas day on which at least one border has a figure; null when none has. */
 export function latestBorderDay(flows: GasFlows): string | null {
   for (let index = flows.days.length - 1; index >= 0; index -= 1) {
@@ -351,32 +376,33 @@ export function latestBorderDay(flows: GasFlows): string | null {
   return null;
 }
 
-export interface BorderArrowProperties {
+export interface CrossingProperties {
   id: string;
   /** what went across, net, kWh */
   kwh: number;
-  /** on the label feature only: the crossing's name and its flow, in the reader's words */
-  text?: string;
+  /** the way the gas went (or, with nothing across, the way into the border's own country) as a unit vector,
+   * east and north, in a plane where a degree is as long both ways at the crossing's latitude */
+  east: number;
+  north: number;
+  /** the crossing's name, and what went across in the reader's words */
+  name: string;
+  detail: string;
 }
 
-/** Half the arrow's length and its head's size, in degrees of latitude: short enough to sit at the border. */
-export const ARROW_HALF = 0.2;
-const HEAD = 0.1;
-
-type Lonlat = [number, number];
+/** A part of a unit vector, to six places; never -0, which a reader of the data would not expect. */
+const unitPart = (value: number): number => Math.round(value * 1e6) / 1e6 || 0;
 
 /**
- * The borders' flows on the gas day `day` as arrows for the map: a short straight arrow across the border
- * where the pipeline crosses it, pointing the way the gas went net, along the pipeline. A border through
- * which nothing went keeps the shaft without a head. Each crossing also has a point at the border for its
- * label.
+ * The borders' flows on the gas day `day`, one point per crossing where the pipeline crosses the border,
+ * with the way the gas went net along the pipeline. The map draws each as an arrow of a fixed size on
+ * the screen (map/gasArrows.ts), so the shape depends on the zoom and is not made here.
  */
 export function borderOverlay(
   flows: GasFlows,
   day: string,
   describe: (flow: BorderFlow) => string,
-): FeatureCollection<LineString | Polygon | GeoPoint, BorderArrowProperties> {
-  const features: Feature<LineString | Polygon | GeoPoint, BorderArrowProperties>[] = [];
+): FeatureCollection<GeoPoint, CrossingProperties> {
+  const features: Feature<GeoPoint, CrossingProperties>[] = [];
   for (const flow of borderFlows(flows, day)) {
     const { border, kwh } = flow;
     const { lon, lat } = border.place;
@@ -387,32 +413,17 @@ export function borderOverlay(
     const length = Math.hypot(east, north);
     if (!(length > 0)) continue;
     const inward = flow.to === border.country ? 1 : -1;
-    const along: Lonlat = [(inward * east) / length, (inward * north) / length];
-    const at = (step: number, side = 0): Lonlat => [
-      lon + (along[0] * step - along[1] * side) / scale,
-      lat + along[1] * step + along[0] * side,
-    ];
-    const properties = { id: border.id, kwh };
-    features.push({
-      type: "Feature",
-      geometry: { type: "LineString", coordinates: [at(-ARROW_HALF), at(ARROW_HALF - HEAD / 2)] },
-      properties,
-    });
-    if (kwh > 0) {
-      const tip = at(ARROW_HALF);
-      features.push({
-        type: "Feature",
-        geometry: {
-          type: "Polygon",
-          coordinates: [[tip, at(ARROW_HALF - HEAD, HEAD * 0.6), at(ARROW_HALF - HEAD, -HEAD * 0.6), tip]],
-        },
-        properties,
-      });
-    }
     features.push({
       type: "Feature",
       geometry: { type: "Point", coordinates: [lon, lat] },
-      properties: { ...properties, text: describe(flow) },
+      properties: {
+        id: border.id,
+        kwh,
+        east: unitPart((inward * east) / length),
+        north: unitPart((inward * north) / length),
+        name: border.label,
+        detail: describe(flow),
+      },
     });
   }
   return { type: "FeatureCollection", features };
