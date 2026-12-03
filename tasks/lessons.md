@@ -573,3 +573,11 @@
 - Rule going forward: before dividing or comparing capacity and production, check that both come from one
   scope (same statistic, rooftop counted in both) by computing the ratio for every country and looking at
   its range. A project not built by the time the model is made counts from the first year of the horizon.
+
+### L-091 — A new scheduled workflow without its switch in the rule test (2026-12-03)
+- What happened: P-1 added `projections.yml` with a `schedule`, but not to `EXPECTED` in
+  `pipeline/tests/test_workflow_rules.py`; CI on PR #56 failed and the PR was listed as ready to merge.
+- Root cause: locally I ran only `test_projections.py`, not the whole pipeline suite, and did not read the
+  PR's checks before reporting it.
+- Rule going forward: a new or changed workflow → run `tests/test_workflow_rules.py`; read `gh pr checks` of
+  every PR before calling it ready or giving a merge order.
