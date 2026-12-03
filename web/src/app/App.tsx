@@ -106,6 +106,7 @@ import {
   type Page,
   type View,
 } from "../state/url";
+import { DockHandle, type DockSize } from "./DockHandle";
 import styles from "./App.module.css";
 import { ChunkLoadError, loadChunk } from "./chunks";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -723,6 +724,17 @@ function Explorer({
     .filter(Boolean)
     .join(",");
   const [foldedBars, setFoldedBars] = useState<string | null>(null);
+  // on a phone the cards can be made smaller or larger, not only hidden (S-3)
+  const [dockSize, setDockSize] = useState<DockSize>("medium");
+  const dockRef = useRef<HTMLDivElement>(null);
+  const measureDock = useCallback(() => dockRef.current?.getBoundingClientRect().height ?? 0, []);
+  const previewDock = useCallback((height: number | null) => {
+    const dock = dockRef.current;
+    if (!dock) return;
+    dock.style.maxHeight = height === null ? "" : `${String(Math.round(height))}px`;
+    // while dragged the cards may take the room large cards would have
+    dock.toggleAttribute("data-dragging", height !== null);
+  }, []);
   const barsFolded = openBars !== "" && foldedBars === openBars;
   // a click on the map that a bar answers brings the bars back
   // a click that hit nothing is answered by every bar that reads a value off a place
@@ -1331,7 +1343,15 @@ function Explorer({
             />
           </div>
 
-          <div className={styles.dock} {...(barsFolded ? { "data-folded": "" } : {})}>
+          <div
+            ref={dockRef}
+            className={styles.dock}
+            data-size={dockSize}
+            {...(barsFolded ? { "data-folded": "" } : {})}
+          >
+            {openBars !== "" && !barsFolded && (
+              <DockHandle size={dockSize} onSize={setDockSize} measure={measureDock} preview={previewDock} />
+            )}
             {openBars !== "" && (
               <button
                 type="button"

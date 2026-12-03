@@ -45,7 +45,9 @@
     position: relative;
     inset: auto;
     flex: 1 1 0;
-    min-height: 0;
+    /* however large the cards are made, a strip of map stays, with its status bar above the cards;
+       App.module.css lowers it while the cards are large */
+    min-height: var(--map-least, 22dvh);
   }
 }
 
