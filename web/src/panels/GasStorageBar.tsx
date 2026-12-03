@@ -2,8 +2,13 @@ import { ArrowDownToLine, ArrowUpFromLine, X } from "lucide-react";
 
 import type { AsyncState } from "../app/useAsync";
 import { countryTotals, readings, type GasStorageLoad, type Reading } from "../data/gasStorage";
+import type { StorageDaysLoad } from "../data/storageDays";
 import { useI18n } from "../i18n";
+import type { Theme } from "../map/palette";
+import { GasStorageAnalysis } from "./GasStorageAnalysis";
 import styles from "./GasStorageBar.module.css";
+
+export type StorageView = "today" | "analysis";
 
 /** The country whose storage is shown first and open. */
 const HOME = "HR";
@@ -14,6 +19,13 @@ interface Props {
   onClose: () => void;
   /** the facility clicked on the map: shown open and first, whichever country it is in */
   picked?: string | null;
+  theme?: Theme;
+  /** today's facilities, or the analysis by country; without `onView` the card has no analysis */
+  view?: StorageView;
+  onView?: (view: StorageView) => void;
+  /** the daily series by country, read once the analysis is opened */
+  analysis?: AsyncState<StorageDaysLoad> | null;
+  onRetryAnalysis?: () => void;
 }
 
 /**
@@ -22,7 +34,16 @@ interface Props {
  * AGSI platform, which asks to be named wherever its data is shown; the bar never appears without that line.
  * Nothing is shown while there is nothing to show: the gas layer stands on its own without storage.
  */
-export function GasStorageBar({ data, onClose, picked = null }: Props) {
+export function GasStorageBar({
+  data,
+  onClose,
+  picked = null,
+  theme = "light",
+  view = "today",
+  onView,
+  analysis = null,
+  onRetryAnalysis = () => undefined,
+}: Props) {
   const i18n = useI18n();
   const { t } = i18n;
   if (data?.status !== "ready" || data.value.kind !== "ready") return null;
@@ -41,11 +62,54 @@ export function GasStorageBar({ data, onClose, picked = null }: Props) {
   return (
     <section className={styles.bar} aria-label={t("storageTitle")}>
       <div className={styles.head}>
-        <h2>{t("storageTitle")}</h2>
+        <h2>{t(view === "analysis" ? "storageAnalysisTitle" : "storageTitle")}</h2>
+        {onView && (
+          <div className={styles.views} role="group" aria-label={t("storageViews")}>
+            {(["today", "analysis"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={view === option}
+                onClick={() => {
+                  onView(option);
+                }}
+              >
+                {t(option === "today" ? "storageViewToday" : "storageViewAnalysis")}
+              </button>
+            ))}
+          </div>
+        )}
         <button type="button" className={styles.close} onClick={onClose} aria-label={t("storageClose")}>
           <X size={16} strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
+      {view === "analysis" && onView ? (
+        <GasStorageAnalysis data={analysis} theme={theme} onRetry={onRetryAnalysis} />
+      ) : (
+        <Today shown={shown} others={others} totals={totals} picked={picked} storage={storage} />
+      )}
+    </section>
+  );
+}
+
+/** Today's facilities: the home country's open, the rest folded with their countries' totals. */
+function Today({
+  shown,
+  others,
+  totals,
+  picked,
+  storage,
+}: {
+  shown: Reading[];
+  others: Reading[];
+  totals: ReturnType<typeof countryTotals>;
+  picked: string | null;
+  storage: Readonly<{ sourceUrl: string; attribution: string }>;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  return (
+    <>
       <ul className={styles.list}>
         {shown.map((row) => (
           <Row key={row.facility.id} row={row} picked={row.facility.id === picked} />
@@ -83,7 +147,7 @@ export function GasStorageBar({ data, onClose, picked = null }: Props) {
         </a>
         .
       </p>
-    </section>
+    </>
   );
 }
 

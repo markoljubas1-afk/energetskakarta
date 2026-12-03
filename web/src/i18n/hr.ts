@@ -941,6 +941,28 @@ export const hr = {
   storageEstimated: "procjena operatora",
   storageNote:
     "Stanje na kraju plinskog dana kako ga je prijavio operator skladišta; objavljuje se navečer za prethodni dan. Izvor:",
+  storageViewToday: "Danas",
+  storageViewAnalysis: "Analiza",
+  storageViews: "Prikaz skladišta",
+  storageAnalysisTitle: "Skladišta plina: ova i prošla sezona",
+  storageAnalysisCountry: "Zemlja",
+  storageAnalysisToday: "Danas ({date})",
+  storageAnalysisLastYear: "Isti dan lani ({date})",
+  storageAnalysisDifference: "Razlika",
+  storageAnalysisPoints: "{value} postotnih bodova",
+  storageAnalysisDraw: "Prosjek zadnjih 7 dana",
+  storageAnalysisDrawValue: "{now}; lani u isto vrijeme {before}",
+  storageAnalysisNoFigure: "nema podatka",
+  storageAnalysisSeason: "{from}./{to}.",
+  storageAnalysisChart:
+    "Popunjenost skladišta ({country}) kroz plinsku godinu, od 1. listopada do 30. rujna: sezona {current} i sezona {previous}.",
+  storageAnalysisMonths: "Kraj mjeseca",
+  storageAnalysisMonth: "Mjesec",
+  storageAnalysisDay: "Dan",
+  storageAnalysisNote:
+    "Zbroj svih skladišta zemlje; dan koji neko skladište nije prijavilo ostaje prazan. Povlačenje je ono što je izašlo iz skladišta, a ne ukupna potrošnja plina u zemlji. Izvor:",
+  storageAnalysisNone: "Dnevni niz po zemlji još nije objavljen.",
+  storageAnalysisFailed: "Analiza skladišta se nije učitala.",
   detailsExtractionNote:
     "Lokacija iz OpenStreetMapa. Podataka o proizvodnji nema: status kaže samo da objekt nije označen kao zatvoren.",
   layer_distribution: "Distribucijska mreža",
