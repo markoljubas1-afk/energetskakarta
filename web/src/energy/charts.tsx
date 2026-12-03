@@ -7,6 +7,7 @@ import {
   BarElement,
   CategoryScale,
   Chart,
+  Filler,
   Legend,
   LinearScale,
   LineController,
@@ -28,6 +29,7 @@ Chart.register(
   LinearScale,
   Tooltip,
   Legend,
+  Filler,
 );
 
 export interface BarSeries {
@@ -229,6 +231,141 @@ export function LinesChart({
       },
     }),
     [labels, lines, format, ink, grid, points, max],
+  );
+  return <canvas ref={canvas} role="img" aria-label={description} />;
+}
+
+export interface ProjectionProps extends Common {
+  /** the technology's colour: every line is the same thing, measured or projected */
+  color: string;
+  measured: BarSeries;
+  base: BarSeries;
+  conservative: BarSeries;
+  ambitious: BarSeries;
+  /** the legend's name for the band between conservative and ambitious */
+  rangeLabel: string;
+}
+
+/**
+ * Measured years as a line with points, the base scenario as a dashed line, and the range between the
+ * conservative and the ambitious scenario as a pale band with thin edges. One hue: the band says
+ * "uncertain", not "another series".
+ */
+export function ProjectionChart(props: ProjectionProps) {
+  const {
+    labels,
+    color,
+    measured,
+    base,
+    conservative,
+    ambitious,
+    rangeLabel,
+    description,
+    format,
+    ink,
+    grid,
+  } = props;
+  const canvas = useChart(
+    () => ({
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: conservative.label,
+            data: conservative.values,
+            borderColor: alpha(color, 0.55),
+            borderWidth: 1,
+            borderDash: [3, 3],
+            pointRadius: 0,
+            pointHitRadius: 8,
+            fill: false,
+            spanGaps: false,
+          },
+          {
+            label: ambitious.label,
+            data: ambitious.values,
+            borderColor: alpha(color, 0.55),
+            borderWidth: 1,
+            borderDash: [3, 3],
+            pointRadius: 0,
+            pointHitRadius: 8,
+            // the band: filled down to the conservative line
+            fill: "-1",
+            backgroundColor: alpha(color, 0.16),
+            spanGaps: false,
+          },
+          {
+            label: base.label,
+            data: base.values,
+            borderColor: color,
+            backgroundColor: color,
+            borderWidth: 2,
+            borderDash: [6, 4],
+            pointRadius: 0,
+            pointHitRadius: 8,
+            fill: false,
+            spanGaps: false,
+          },
+          {
+            label: measured.label,
+            data: measured.values,
+            borderColor: color,
+            backgroundColor: color,
+            borderWidth: 2,
+            pointRadius: 4,
+            fill: false,
+            spanGaps: false,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: reducedMotion() ? false : { duration: 300 },
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: ink, maxRotation: 0, autoSkipPadding: 8 } },
+          y: {
+            beginAtZero: true,
+            grid: { color: grid },
+            ticks: { color: ink, callback: (value) => format(Number(value)) },
+          },
+        },
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              color: ink,
+              boxWidth: 18,
+              boxHeight: 8,
+              // three entries: measured, base, and the band (named once, on its lower edge)
+              filter: (item) => item.datasetIndex !== 1,
+              generateLabels: (chart) =>
+                Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) =>
+                  item.datasetIndex === 0
+                    ? {
+                        ...item,
+                        text: rangeLabel,
+                        fillStyle: alpha(color, 0.16),
+                        strokeStyle: alpha(color, 0.55),
+                      }
+                    : item,
+                ),
+            },
+          },
+          tooltip: {
+            itemSort: (a, b) => b.datasetIndex - a.datasetIndex,
+            callbacks: {
+              label: (item: TooltipItem<"line">) =>
+                item.parsed.y === null ? "" : `${item.dataset.label ?? ""}: ${format(item.parsed.y)}`,
+            },
+            filter: (item) => item.parsed.y !== null,
+          },
+        },
+      },
+    }),
+    [labels, color, measured, base, conservative, ambitious, rangeLabel, format, ink, grid],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
 }

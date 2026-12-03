@@ -603,6 +603,46 @@ export const en: Dictionary = {
   energyCompareSource: "Source",
   energyCompareDescription: "One line per year: monthly generation from {tech} for {area}.",
   energyCompareEmpty: "No monthly data for this source.",
+  projTitle: "Projections to {year}",
+  projTechSolar: "Solar",
+  projTechWind: "Wind",
+  projTechHydro: "Hydro",
+  projTechBattery: "Batteries",
+  projTech: "Technology",
+  projMeasure: "Measure",
+  projCapacity: "Capacity",
+  projProduction: "Generation",
+  projMeasured: "Measured",
+  projBase: "Base scenario",
+  projConservative: "Conservative",
+  projAmbitious: "Ambitious",
+  projRange: "Range: conservative – ambitious",
+  projSummary:
+    "{tech}, {area}: {measured} at the end of {start}; {base} in {year} in the base scenario (conservative {low}, ambitious {high}).",
+  projProjected: "From {from} the figures are the model's estimate; measured to {start}.",
+  projEurostatNote:
+    "The figures are Eurostat's (rooftop plants included), so they differ from ENTSO-E's in the other cards.",
+  projNotForecast:
+    "This is a scenario, not a forecast or a guarantee: it shows where the same pace of building, and the projects with a known year, would lead.",
+  projHydroNote:
+    "Hydro depends on rain: generation is an average year, and the range covers neither a dry nor a wet year.",
+  projBatteryNote:
+    "Batteries have no trend (ENTSO-E reports them only from 2026) and no generation; they grow only by projects with a public source, a capacity and a year.",
+  projAssumptions: "Assumptions",
+  projAssumptionScenarios:
+    "The conservative scenario adds half the average yearly addition of the last {years} years, the base scenario all of it, and the ambitious one also the projects with a known year: those under construction in full, planned ones at {planned} %. A project not finished when it was due counts from {from}.",
+  projAssumptionFactor:
+    "Generation = capacity × the measured capacity factor (mean of the last {years} years) × 8,760 hours. Hydro is without pumped storage.",
+  projAssumptionStart:
+    "Solar, wind and hydro capacity and generation are Eurostat's (the same plants in both, rooftop included); batteries are ENTSO-E's, only where a country reports them.",
+  projCountry: "Country",
+  projStart: "Start",
+  projTrend: "Yearly addition",
+  projFactor: "Capacity factor",
+  projProjects: "Projects with a year (under construction / planned)",
+  projSources: "Sources: {list}. Model computed {date}.",
+  projDescription: "{measure} – {tech}, {area}: measured to {start}, then three scenarios to {year}.",
+  projFailed: "The projections did not load.",
   energyRangeTitle: "Totals for a chosen period",
   energyCalculate: "Calculate",
   energyFrom: "From",

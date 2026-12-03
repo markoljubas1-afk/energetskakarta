@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { loadChunk } from "../app/chunks";
+import { ErrorBoundary } from "../app/ErrorBoundary";
 import { useAsync } from "../app/useAsync";
 import { assetUrl, DataError, fetchJson } from "../data/current";
 import {
@@ -31,24 +31,21 @@ import {
 import { isOneOf, type Technology } from "../domain";
 import { useI18n, type I18n } from "../i18n";
 import { PALETTES, type Theme } from "../map/palette";
-import { ChartShare, chartLink } from "../share/ChartShare";
+import { chartLink } from "../share/ChartShare";
 import type { Table } from "../share/csv";
 import { ENERGY_AREAS, ENERGY_CHARTS, type AppState, type EnergyChart, type EnergyState } from "../state/url";
-import { compareTable, mixTable, rangeTable, ringTable, type CsvLabels, type KrskoRow } from "./csv";
+import { compareTable, mixTable, rangeTable, ringTable, type KrskoRow } from "./csv";
+import { Card, loadCharts, Segmented, SOURCE, type ShareKit } from "./Card";
 import styles from "./EnergyView.module.css";
+import { ProjectionsCard } from "./ProjectionsCard";
 import { RingChart } from "./RingChart";
 
-// One shared import for both charts: a single request, and a single module instance.
-let chartsModule: Promise<typeof import("./charts")> | null = null;
-const loadCharts = (): Promise<typeof import("./charts")> =>
-  (chartsModule ??= loadChunk(() => import("./charts")));
 const Charts = {
   Stacked: lazy(() => loadCharts().then((m) => ({ default: m.StackedChart }))),
   Lines: lazy(() => loadCharts().then((m) => ({ default: m.LinesChart }))),
 };
 
 const YEAR_COLORS = ["#8A949E", "#6E9FCC", "#62A89E", "#D09A25", "#B8403A", "#7E63AE"];
-const SOURCE = "ENTSO-E Transparency Platform";
 
 interface Props {
   dataBaseUrl: URL;
@@ -57,14 +54,6 @@ interface Props {
   theme: Theme;
   /** embedded in another page: no sharing, and with `energy.chart` that one card alone (Faza 23-5) */
   embed?: boolean;
-}
-
-/** What every card needs to be passed on (Faza 23): the data's date, the source line, the CSV labels. */
-interface ShareKit {
-  embedded: boolean;
-  dataDate: string;
-  sourceLine: string;
-  labels: CsvLabels;
 }
 
 type Loaded = { kind: "none" } | { kind: "ready"; pointer: EnergyPointer; periods: Periods };
@@ -77,80 +66,6 @@ async function loadEnergy(base: URL, signal: AbortSignal): Promise<Loaded> {
   const pointer = EnergyPointerSchema.parse(await probe.json());
   const periods = await fetchJson(assetUrl(base, pointer.periods.key), PeriodsSchema, signal);
   return { kind: "ready", pointer, periods };
-}
-
-function Segmented<T extends string>(props: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className={styles.segmented} role="group" aria-label={props.label}>
-      {props.options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={props.value === option.value}
-          onClick={() => {
-            props.onChange(option.value);
-          }}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-interface CardShare {
-  kit: ShareKit;
-  subtitle: string;
-  table: () => Table;
-  /** the sentence the card's picture carries under the chart: Croatia's half of Krško, for HR and SI */
-  note?: string | null;
-}
-
-/**
- * A card of the page: its id is where its link opens; its own source line travels with a screenshot of the
- * card alone; its share menu knows its title, what it shows, its rows and its chart (Faza 23).
- */
-function Card(props: {
-  id: EnergyChart;
-  title: string;
-  actions?: ReactNode;
-  share: CardShare;
-  children: ReactNode;
-}) {
-  const { id, title, actions, share, children } = props;
-  const ref = useRef<HTMLElement>(null);
-  const canvas = (): HTMLCanvasElement | null => ref.current?.querySelector("canvas") ?? null;
-  return (
-    <section id={id} ref={ref} className={styles.card} aria-label={title}>
-      <div className={styles.cardHead}>
-        <h3>{title}</h3>
-        <div className={styles.cardActions}>
-          {actions}
-          {!share.kit.embedded && (
-            <ChartShare
-              title={title}
-              subtitle={share.subtitle}
-              anchor={id}
-              sources={[SOURCE]}
-              dataDate={share.kit.dataDate}
-              sourceLine={share.kit.sourceLine}
-              table={share.table}
-              note={share.note ?? null}
-              canvas={canvas}
-              embed={id}
-            />
-          )}
-        </div>
-      </div>
-      {children}
-      <p className={styles.cardSource}>{share.kit.sourceLine}</p>
-    </section>
-  );
 }
 
 export function EnergyView({ dataBaseUrl, energy, setState, theme, embed = false }: Props) {
@@ -410,6 +325,31 @@ function Content({ dataBaseUrl, pointer, periods, energy, update, theme, embedde
           palette={palette}
           kit={kit}
         />
+      )}
+      {shows("projections") && (
+        <ErrorBoundary
+          area="projections"
+          fallback={(reset) => (
+            <p className={styles.muted} role="alert">
+              {t("projFailed")}{" "}
+              <button type="button" className={styles.link} onClick={reset}>
+                {t("retry")}
+              </button>
+            </p>
+          )}
+        >
+          <ProjectionsCard
+            dataBaseUrl={dataBaseUrl}
+            area={area}
+            areaName={areaName}
+            energy={energy}
+            update={update}
+            kit={kit}
+            palette={palette}
+            ink={ink}
+            grid={grid}
+          />
+        </ErrorBoundary>
       )}
     </>
   );

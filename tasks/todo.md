@@ -4408,3 +4408,32 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
   tiles), mypy, ruff.
 - [ ] P-2 kartica u Analizi, [ ] P-3 stranica po zemlji. Inbox: postojeća stranica kapaciteta pokazuje IT
   sunce iz ENTSO-E A68 (8.922 MW umjesto ~35 GW).
+
+### P-2 pristup (2026-12-03, vlasnik: „može, kreni s karticom u Analizi”)
+- Aplikacija nema stranicu „Analiza”: analitičke kartice su na stranici „Proizvodnja kroz vrijeme”
+  (`energy/EnergyView.tsx`: mix, prsten, usporedba, razdoblje). Projekcije su peta kartica (`projections`) s
+  istim odabirom zemlje; regija = zbroj zemalja.
+- Podaci: `data/projections.ts` (zod shema `projections/5y.json`, redovi za graf i tablicu). Kartica sama
+  dohvaća dokument; 404 → kartice nema (posao još nije pokrenut); greška → poruka i „Pokušaj ponovno”;
+  ErrorBoundary oko kartice.
+- Graf (`charts.tsx`, Chart.js + Filler): izmjereno (puna linija), osnovni scenarij, raspon konzervativni–
+  ambiciozni kao pojas s tankim rubovima; boja tehnologije. Preklopnik tehnologije i MW/GWh (baterije samo
+  MW); stanje u poveznici (`ep`, `eg`). Tablica kad je odabran prikaz „Tablica”; CSV i slika kroz postojeći
+  izbornik dijeljenja s Eurostatom i ENTSO-E kao izvorima.
+- Tekst: rečenica s brojkama za 2031., napomena „scenarij, ne prognoza ni jamstvo”, hidro „prosječna
+  godina”, baterije bez poznatih projekata; „Pretpostavke” (trend, faktor, projekti, udjeli scenarija,
+  izvori, datum modela) u otvorivom dijelu.
+- Provjera: vitest za podatke i karticu, tsc, eslint, snimka na računalu i mobitelu.
+
+### P-2 napravljeno (2026-12-03): kartica „Projekcije do 2031.”
+- [x] `energy/ProjectionsCard.tsx` na stranici „Proizvodnja kroz vrijeme” (peta kartica, `#projections`),
+  podaci `data/projections.ts`, graf `ProjectionChart` u `charts.tsx` (Chart.js Filler: izmjereno, osnovni
+  scenarij isprekidano, pojas konzervativni–ambiciozni). Tehnologija i mjera u poveznici (`ep`, `eg`).
+  `Card`, `Segmented` i učitavanje grafova premješteni u `energy/Card.tsx` (kartica u svojoj datoteci bez
+  kružnog uvoza); `Card` prima vlastite izvore, kartica ima vlastiti redak izvora i datum modela.
+- Regija = zbroj zemalja, svaka sa svojim izmjerenim godinama (HR hidro do 2023.). Baterije bez proizvodnje:
+  preklopnik mjere se skriva. Dok posao nije pokrenut (404), kartice nema; greška → poruka i ponovni pokušaj;
+  ErrorBoundary oko kartice.
+- Provjereno: vitest (podaci 5, kartica 3, URL), tsc, eslint, prettier; pregled u pregledniku na lokalnim
+  podacima (stvarni izračun) za HR sunce, regiju vjetar GWh i HR hidro na mobitelu.
+- [ ] P-3 stranica po zemlji.

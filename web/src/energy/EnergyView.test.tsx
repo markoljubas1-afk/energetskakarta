@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { defaultState, type AppState } from "../state/url";
 import { renderWithI18n, routeFetch } from "../test/render";
+import { SAMPLE_PROJECTIONS } from "../data/projections.fixture";
 import { EnergyView, groupOf } from "./EnergyView";
 
 // Chart.js needs a real canvas; the charts only receive props here
@@ -14,6 +15,18 @@ vi.mock("./charts", () => ({
   ),
   LinesChart: (props: { lines: { label: string }[]; description: string }) => (
     <div role="img" aria-label={props.description} data-lines={props.lines.map((l) => l.label).join("|")} />
+  ),
+  ProjectionChart: (props: {
+    labels: string[];
+    description: string;
+    base: { values: (number | null)[] };
+  }) => (
+    <div
+      role="img"
+      aria-label={props.description}
+      data-labels={props.labels.join("|")}
+      data-base={props.base.values.join("|")}
+    />
   ),
 }));
 
@@ -331,5 +344,59 @@ describe("Croatia's half of Krško", () => {
     const card = screen.getByRole("region", { name: /Zbroj za odabrano razdoblje/ });
     // 300 MWh of the 2 000 MWh consumed
     expect(card).toHaveTextContent(/oko 300 MWh \(15\s%\spotrošnje\)\./);
+  });
+});
+
+describe("projections card", () => {
+  const routes = {
+    "energy/current.json": POINTER,
+    "periods-bbbbbbbbbbbb.json": PERIODS,
+    "projections/5y.json": SAMPLE_PROJECTIONS,
+  };
+
+  it("shows Croatia's solar to 2031 in three scenarios, and switches technology and measure", async () => {
+    vi.stubGlobal("fetch", vi.fn(routeFetch(routes)));
+    const user = userEvent.setup();
+    renderWithI18n(<Harness initial={{ area: "HR" }} />);
+    const card = await screen.findByRole("region", { name: "Projekcije do 2031." });
+    expect(
+      within(card).getByText(
+        "Sunce, Hrvatska: krajem 2024. 902 MW; u 2031. 2,68 GW u osnovnom scenariju (konzervativno 1,79 GW, ambiciozno 3,11 GW).",
+      ),
+    ).toBeInTheDocument();
+    expect(within(card).getByText(/scenarij, a ne prognoza ni jamstvo/)).toBeInTheDocument();
+    expect(within(card).getByText(/razlikuju od ENTSO-E-ovih u ostalim karticama/)).toBeInTheDocument();
+    const chart = await within(card).findByRole("img");
+    expect(chart.dataset.labels?.split("|").at(-1)).toBe("2031");
+
+    await user.click(within(card).getByRole("button", { name: "Proizvodnja" }));
+    expect(await within(card).findByRole("img", { name: /^Proizvodnja/ })).toBeInTheDocument();
+
+    // batteries have no production: the measure switch goes, and the card says why
+    await user.click(within(card).getByRole("button", { name: "Baterije" }));
+    expect(within(card).queryByRole("button", { name: "Proizvodnja" })).not.toBeInTheDocument();
+    expect(within(card).getByText(/Baterije nemaju trend/)).toBeInTheDocument();
+  });
+
+  it("lists the assumptions per country and shows a table when asked", async () => {
+    vi.stubGlobal("fetch", vi.fn(routeFetch(routes)));
+    renderWithI18n(<Harness initial={{ area: "HR", show: "table", projTech: "hydro" }} />);
+    const card = await screen.findByRole("region", { name: "Projekcije do 2031." });
+    expect(within(card).getByText(/Hidro ovisi o kiši/)).toBeInTheDocument();
+    const [scenarios, assumptions] = within(card).getAllByRole("table");
+    if (!scenarios || !assumptions) throw new Error("two tables expected");
+    expect(within(scenarios).getByRole("rowheader", { name: "2031" })).toBeInTheDocument();
+    expect(within(assumptions).getByRole("rowheader", { name: "Hrvatska" })).toBeInTheDocument();
+    expect(within(card).getByText(/Model izračunat 3\. prosinca 2026\.$/)).toBeInTheDocument();
+  });
+
+  it("is not there until the projections are published", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(routeFetch({ "energy/current.json": POINTER, "periods-bbbbbbbbbbbb.json": PERIODS })),
+    );
+    renderWithI18n(<Harness initial={{ area: "HR" }} />);
+    await screen.findByRole("region", { name: /Isti mjesec/ });
+    expect(screen.queryByRole("region", { name: /Projekcije/ })).not.toBeInTheDocument();
   });
 });
