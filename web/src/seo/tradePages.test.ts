@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+
+import { SAMPLE_TRADE } from "../data/trade.fixture";
+import { countryPage } from "./countryPages";
+import { buildPages } from "./pages";
+import { bareSite } from "./site.fixture";
+import { hasTradePage, tradeLinks, tradePages } from "./tradePages";
+
+const site = { ...bareSite(), trade: SAMPLE_TRADE };
+const text = (html: string): string =>
+  html
+    .replace(/<svg[\s\S]*?<\/svg>/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
+
+function page(path: string) {
+  const found = tradePages(site).find((each) => each.path === path);
+  if (!found) throw new Error(`no page ${path}`);
+  return found;
+}
+
+describe("trade pages", () => {
+  it("are made for every country the document has, in both languages", () => {
+    expect(tradePages(site).map((each) => each.path)).toEqual([
+      "/uvoz-izvoz/hr/",
+      "/uvoz-izvoz/ba/",
+      "/uvoz-izvoz/me/",
+      "/en/imports-exports/hr/",
+      "/en/imports-exports/ba/",
+      "/en/imports-exports/me/",
+    ]);
+    expect(hasTradePage(site, "SI")).toBe(false);
+    expect(tradePages(bareSite())).toEqual([]);
+    expect(page("/uvoz-izvoz/hr/").alternatePath).toBe("/en/imports-exports/hr/");
+  });
+
+  it("open with Eurostat's figures and their largest partners", () => {
+    const croatia = page("/uvoz-izvoz/hr/");
+    expect(text(croatia.lead)).toContain(
+      "U 2024. Hrvatska je uvezla 13.010 GWh struje (najviše: Slovenija, 6.296 GWh; Mađarska, 4.024 GWh; Bosna i Hercegovina, 2.049 GWh), a izvezla 8.652 GWh",
+    );
+    expect(text(croatia.lead)).toContain(
+      "U listopadu 2026. Hrvatska je uvezla 1.969 GWh plina (najviše: Sjedinjene Američke Države, 1.323 GWh; Mađarska, 646 GWh)",
+    );
+    expect(text(croatia.lead)).toContain("Brojka je privremena.");
+    const gas = croatia.sections.find((each) => each.heading === "Prirodni plin");
+    expect(text(gas?.html ?? "")).toContain("Od uvoza je 1.323 GWh stiglo kao ukapljeni plin (UPP).");
+    expect(text(gas?.html ?? "")).toContain(
+      "Zadnjih dvanaest mjeseci (studeni 2025. – listopad 2026.): uvoz 32.004 GWh",
+    );
+    const electricity = croatia.sections.find((each) => each.heading === "Struja");
+    expect(text(electricity?.html ?? "")).toContain("Neto uvoz: 4.358 GWh.");
+    // Croatia's page says what part of the imports from Slovenia is Krško
+    expect(text(electricity?.html ?? "")).toContain("Nuklearne elektrane Krško");
+    expect(text(croatia.figures ?? "")).toContain("Uvoz plina 1.969 GWh");
+  });
+
+  it("say so when a country has neither imports nor exports, with the period", () => {
+    const montenegro = page("/uvoz-izvoz/me/");
+    const gas = montenegro.sections.find((each) => each.heading === "Prirodni plin");
+    expect(text(gas?.html ?? "")).toMatch(/Crna Gora prema Eurostatu nije imala ni uvoza ni izvoza plina\./);
+    const bosnia = page("/en/imports-exports/ba/");
+    expect(text(bosnia.lead)).toContain(
+      "In 2023, according to Eurostat, Bosnia and Herzegovina had neither imports nor exports of crude oil.",
+    );
+    expect(text(bosnia.lead)).not.toContain("Krško");
+  });
+
+  it("answer the FAQ with the opening sentences, word for word, and cite Eurostat", () => {
+    const croatia = page("/en/imports-exports/hr/");
+    const [dataset, faq] = croatia.jsonLd;
+    expect(dataset).toMatchObject({
+      "@type": "Dataset",
+      license: "https://creativecommons.org/licenses/by/4.0/",
+    });
+    expect(dataset?.isBasedOn).toContain(
+      "https://ec.europa.eu/eurostat/databrowser/view/nrg_ti_gasm/default/table",
+    );
+    const questions = (faq?.mainEntity ?? []) as { name: string; acceptedAnswer: { text: string } }[];
+    expect(questions.map((each) => each.name)).toEqual([
+      "How much electricity did Croatia import and export, and from whom?",
+      "How much natural gas did Croatia import, and from where?",
+      "How much crude oil did Croatia import, and from where?",
+    ]);
+    for (const question of questions) expect(text(croatia.lead)).toContain(question.acceptedAnswer.text);
+  });
+
+  it("are linked from the country page and listed with the other pages", () => {
+    expect(tradeLinks(site, "hr", "HR")).toEqual([
+      '<a href="/uvoz-izvoz/hr/">Hrvatska: uvoz i izvoz energije</a>',
+    ]);
+    expect(tradeLinks(site, "hr", "SI")).toEqual([]);
+    const country = countryPage(site, "hr", "HR", new Map());
+    expect(country.sections.map((each) => each.html).join("")).toContain('href="/uvoz-izvoz/hr/"');
+    expect(buildPages(site).filter((each) => each.path.includes("uvoz-izvoz"))).toHaveLength(3);
+  });
+});

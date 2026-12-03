@@ -4081,3 +4081,14 @@ neopaženo. Zato:
   izviđanja, bez zamjene u radu. Mjesec zemlje je potpun tek kad je svaka njezina granica ≥ 98 %.
 - [ ] **R-3** stranica može krenuti odmah s Eurostatom (plin, nafta, struja godišnje); mjesečna struja ulazi
   nakon R-2b.
+### R-3 napravljeno, prvi dio (2026-12-03): stranica iz Eurostata
+- [x] `/uvoz-izvoz/{zemlja}/` i `/en/imports-exports/{zemlja}/` za svaku zemlju koju dokument ima
+  (`seo/tradePages.ts`, podaci `data/trade.ts`). Odjeljci: struja (godišnje, uvoz i izvoz po susjedu, neto,
+  Krško za HR i SI), plin (zadnji mjesec, godinu ranije, dio UPP, zadnjih 12 mjeseci po podrijetlu, stupci po
+  mjesecu), nafta (sirova po podrijetlu, mjesečno; derivati godišnje). Ključne brojke s promjenom prema godini
+  ranije; FAQ su uvodne rečenice od riječi do riječi; poveznica sa stranice zemlje.
+- [x] Imena zemalja nisu u padežu („najviše: Slovenija, 6.296 GWh”); mjesec u rečenici u lokativu
+  („U listopadu 2026.”). Zemlja bez trgovine: „U 2023. Bosna i Hercegovina prema Eurostatu nije imala…”.
+- Provjereno: vitest (podaci 5, stranica 5, cijela mapa `seo` 26 datoteka), tsc, eslint, snimka stranice za
+  HR na računalu i mobitelu. Grana ovisi o #53.
+- [ ] Mjesečna struja po granici (ENTSO-E) ulazi nakon R-2b.

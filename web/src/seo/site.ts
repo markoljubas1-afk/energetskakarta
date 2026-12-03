@@ -7,6 +7,7 @@ import type { PriceMonths } from "../data/priceMonths";
 import type { GasFlows } from "../data/gasFlows";
 import type { GasStorage } from "../data/gasStorage";
 import type { SolarCapita } from "../data/solarCapita";
+import type { Trade } from "../data/trade";
 import type { Installed } from "../data/installed";
 import type { Outlines } from "../data/outlines";
 import type { StorageMonths } from "../data/storageMonths";
@@ -90,6 +91,8 @@ export interface SiteData {
   /** the gas system's daily flows (ENTSOG) and the storage fill (GIE AGSI), for the gas page (Faza 47) */
   gasFlows?: GasFlows | null;
   gasStorage?: GasStorage | null;
+  /** imports and exports of electricity, gas and oil by partner (Eurostat, R-3), when the bucket has them */
+  trade?: Trade | null;
   /** when ENTSO-E's monthly and yearly totals were last updated (the energy pointer), when known */
   energyUpdatedAt?: string | null;
   /** when this build of the pages ran: the day a changed page is dated in the sitemap (Faza 31) */
@@ -169,6 +172,8 @@ interface Paths {
   capacityStation: (slug: string) => string;
   generation: string;
   generationCountry: (code: string) => string;
+  /** a country's imports and exports of electricity, gas and oil: "hr" */
+  trade: (code: string) => string;
   prices: string;
   transition: string;
   gas: string;
@@ -237,6 +242,7 @@ export const PATHS: Record<Lang, Paths> = {
     capacityStation: (slug) => `/kapaciteti/${slug}/`,
     generation: "/proizvodnja/",
     generationCountry: (code) => `/proizvodnja/${code}/`,
+    trade: (code) => `/uvoz-izvoz/${code}/`,
     prices: "/cijene-struje/",
     transition: "/zelena-tranzicija/",
     gas: "/plin/",
@@ -259,6 +265,7 @@ export const PATHS: Record<Lang, Paths> = {
     capacityStation: (slug) => `/en/grid-capacity/${slug}/`,
     generation: "/en/electricity-generation/",
     generationCountry: (code) => `/en/electricity-generation/${code}/`,
+    trade: (code) => `/en/imports-exports/${code}/`,
     prices: "/en/electricity-prices/",
     transition: "/en/energy-transition/",
     gas: "/en/gas/",
