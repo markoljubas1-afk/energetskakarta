@@ -104,7 +104,8 @@ function Loaded(props: Props & { doc: Projections }) {
       ? null
       : t("projSummary", {
           tech: techName,
-          area: areaName,
+          // "Vjetar, sve zemlje s podacima": the region's name is mid-sentence here
+          area: area === "ALL" ? areaName.charAt(0).toLocaleLowerCase() + areaName.slice(1) : areaName,
           start: rows.start,
           measured: format(startValue),
           year: to,
@@ -191,6 +192,7 @@ function Loaded(props: Props & { doc: Projections }) {
       )}
       <p className={styles.muted}>
         {t("projProjected", { from: rows.start + 1, start: rows.start })} {t("projNotForecast")}
+        {tech !== "battery" && ` ${t("projEurostatNote")}`}
         {tech === "hydro" && ` ${t("projHydroNote")}`}
         {tech === "battery" && ` ${t("projBatteryNote")}`}
       </p>

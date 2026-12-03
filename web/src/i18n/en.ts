@@ -620,6 +620,8 @@ export const en: Dictionary = {
   projSummary:
     "{tech}, {area}: {measured} at the end of {start}; {base} in {year} in the base scenario (conservative {low}, ambitious {high}).",
   projProjected: "From {from} the figures are the model's estimate; measured to {start}.",
+  projEurostatNote:
+    "The figures are Eurostat's (rooftop plants included), so they differ from ENTSO-E's in the other cards.",
   projNotForecast:
     "This is a scenario, not a forecast or a guarantee: it shows where the same pace of building, and the projects with a known year, would lead.",
   projHydroNote:

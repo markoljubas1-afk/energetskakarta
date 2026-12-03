@@ -613,6 +613,8 @@ export const hr = {
   projSummary:
     "{tech}, {area}: krajem {start}. {measured}; u {year}. {base} u osnovnom scenariju (konzervativno {low}, ambiciozno {high}).",
   projProjected: "Od {from}. su brojke procjena modela; izmjereno je do {start}.",
+  projEurostatNote:
+    "Brojke su Eurostatove (s krovnim elektranama), pa se razlikuju od ENTSO-E-ovih u ostalim karticama.",
   projNotForecast:
     "Ovo je scenarij, a ne prognoza ni jamstvo: pokazuje kamo bi se stiglo istim tempom gradnje i s projektima kojima je poznata godina.",
   projHydroNote:

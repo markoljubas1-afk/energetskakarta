@@ -365,6 +365,7 @@ describe("projections card", () => {
       ),
     ).toBeInTheDocument();
     expect(within(card).getByText(/scenarij, a ne prognoza ni jamstvo/)).toBeInTheDocument();
+    expect(within(card).getByText(/razlikuju od ENTSO-E-ovih u ostalim karticama/)).toBeInTheDocument();
     const chart = await within(card).findByRole("img");
     expect(chart.dataset.labels?.split("|").at(-1)).toBe("2031");
 
