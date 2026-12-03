@@ -4383,7 +4383,24 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
   Odluka B se zato svodi na: trenutni MW + ručni popis s izvorom; za baterije nema GWh.
 - **Hidro**: snaga skoro ne raste, proizvodnja ovisi o kiši (HR 0,28–0,42) → GWh kao „prosječna godina”,
   raspon scenarija ne pokriva sušnu ni kišnu godinu; to piše uz graf. Hidro bez crpnih (RA110 + RA120 bez RA130).
-- Otvoreno pitanje za vlasnika: početak modela (Eurostat svugdje / mješovito).
+- Odluka vlasnika (2026-12-03): početak modela je **Eurostat svugdje** (kraj 2024.); 2025.–2026. su dio
+  projekcije.
 
 - Koraci (PR za svaki): P-1 model u pipelineu (`projections/5y.json`, posao svakih 6 mjeseci) → P-2 kartica u
   Analizi → P-3 stranica po zemlji.
+
+### P-1 napravljeno (2026-12-03): model u pipelineu
+- [x] `pipeline/src/energymap/projections.py` → `projections/5y.json`; CLI `energymap projections
+  fetch|publish-r2|publish-dir`; posao `.github/workflows/projections.yml` (1. lipnja i 1. prosinca, ručno
+  uvijek; nakon uspjeha issue „provjeri nove planove”, nakon neuspjeha issue, ništa se ne objavljuje).
+- Sunce, vjetar, hidro (bez crpnih) iz Eurostata za svih 8 zemalja; baterije samo gdje ENTSO-E prijavljuje
+  snagu (HR 66, IT 1.680, AT 1.100 MW, A68 1. 1. 2026. = kraj 2025.), bez proizvodnje.
+- `overrides/projects.yaml` počinje prazan, namjerno: za HR baterije provjereno 2026-12-03 — Šibenik (60 MW)
+  već radi, Petrinja (40 MWh) i Novska objavljene bez snage u MW. Unos samo s MW, godinom i izvorom.
+- Geotermalne nisu u modelu (nisu bile u prijedlogu; HR 10 MW). Projekti bez godine se ne raspoređuju.
+- Probni izračun na živim podacima (izdanje 20261130T134045Z): HR sunce 902 MW (2024.), trend 255 MW/god.,
+  faktor 0,124 → 2031.: 1.793 / 2.683 / 3.112 MW; HR hidro kreće od 2023. (Eurostat za 2024. piše 0).
+- Provjereno: pytest (7 novih, cijeli skup; 6 starih padova samo na Windowsima: gem_build ©, sources,
+  tiles), mypy, ruff.
+- [ ] P-2 kartica u Analizi, [ ] P-3 stranica po zemlji. Inbox: postojeća stranica kapaciteta pokazuje IT
+  sunce iz ENTSO-E A68 (8.922 MW umjesto ~35 GW).
