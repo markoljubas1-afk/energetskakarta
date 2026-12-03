@@ -4437,3 +4437,14 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
 - Provjereno: vitest (podaci 5, kartica 3, URL), tsc, eslint, prettier; pregled u pregledniku na lokalnim
   podacima (stvarni izračun) za HR sunce, regiju vjetar GWh i HR hidro na mobitelu.
 - [ ] P-3 stranica po zemlji.
+
+### P-3 pristup (2026-12-03, vlasnik: „može, kreni s P-3”)
+- `/projekcije/{zemlja}/` i `/en/projections/{zemlja}/` za svih 8 (`seo/projectionPages.ts`), po uzoru na
+  stranicu uvoza i izvoza: uvodne rečenice po tehnologiji (osnovni scenarij 2031. s rasponom i polazištem),
+  ključne brojke, odjeljak po tehnologiji (graf, rečenica o proizvodnji, tablica, pretpostavke zemlje),
+  baterije kad ih zemlja prijavljuje, „Kako je izračunato” s izvorima i datumom modela; FAQ = uvodne
+  rečenice od riječi do riječi; Dataset JSON-LD; poveznica sa stranice zemlje.
+- Statični graf smije imati samo rect/line/g (markdown.ts): novi `rangeColumns` u `seo/charts.ts` —
+  izmjerene godine puni stupci, projicirane blijedi stupac konzervativni–ambiciozni s crtom osnovnog.
+- Licenca: Eurostat CC BY 4.0 i uvjeti ENTSO-E-a; stranica kaže da je scenarij, ne prognoza.
+- Provjera: vitest (stranice, graf, Markdown blizanac), tsc, eslint, snimka stranice.
