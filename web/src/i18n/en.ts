@@ -140,6 +140,7 @@ export const en: Dictionary = {
   legend: "Legend",
   legendVoltage: "Line and substation voltage",
   legendTechnology: "Power plant type",
+  legendTechnologyHint: "Click a type to show it alone; further clicks add or remove types.",
   legendStatus: "Dashed or hollow: under construction or planned",
   loadingData: "Loading data…",
   dataFailedTitle: "Data could not be loaded",

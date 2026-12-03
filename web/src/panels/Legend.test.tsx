@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { TECHNOLOGIES } from "../domain";
 import { I18nProvider } from "../i18n";
 import { renderWithI18n } from "../test/render";
 import { Legend } from "./Legend";
@@ -138,6 +139,38 @@ describe("Legend", () => {
     expect(onSpotlight).toHaveBeenLastCalledWith({ kind: "voltage", value: "380+" });
     await user.unhover(screen.getByText("380 kV i više"));
     expect(onSpotlight).toHaveBeenLastCalledWith(null);
+  });
+
+  it("switches plant types with a click, marks the ones not chosen, and offers them all back", async () => {
+    const user = userEvent.setup();
+    const onTechnologies = vi.fn();
+    const props = {
+      theme: "dark" as const,
+      compact: false,
+      distribution: false,
+      chargers: false,
+      extraction: false,
+      gas: false,
+      cities: false,
+      onTechnologies,
+    };
+    const { rerender } = renderWithI18n(<Legend {...props} plantsOn={true} />);
+    // every type shown: a click shows that one alone
+    await user.click(screen.getByRole("button", { name: "Hidro", pressed: true }));
+    expect(onTechnologies).toHaveBeenLastCalledWith(new Set(["hydro"]));
+    expect(screen.queryByRole("button", { name: "Sve" })).toBeNull();
+
+    rerender(
+      <I18nProvider lang="hr">
+        <Legend {...props} plantsOn={true} technologies={new Set(["hydro"] as const)} />
+      </I18nProvider>,
+    );
+    const wind = screen.getByRole("button", { name: "Vjetar", pressed: false });
+    expect(wind.closest("li")).toHaveAttribute("data-off");
+    await user.click(wind);
+    expect(onTechnologies).toHaveBeenLastCalledWith(new Set(["hydro", "wind"]));
+    await user.click(screen.getByRole("button", { name: "Sve" }));
+    expect(onTechnologies).toHaveBeenLastCalledWith(new Set(TECHNOLOGIES));
   });
 
   it("explains the charging stations' colours while they follow the green share", () => {

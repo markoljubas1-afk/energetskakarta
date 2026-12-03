@@ -4092,3 +4092,55 @@ neopaženo. Zato:
 - Provjereno: vitest (podaci 5, stranica 5, cijela mapa `seo` 26 datoteka), tsc, eslint, snimka stranice za
   HR na računalu i mobitelu. Grana ovisi o #53.
 - [ ] Mjesečna struja po granici (ENTSO-E) ulazi nakon R-2b.
+## Vrste elektrana jasno na karti — PRIJEDLOG 2026-12-02 (vlasnik: „kad klikneš elektrane lijevo u izborniku, teško je
+razlikovati na karti koja je vrsta elektrane, i kao da su krugovi blijedi … da možeš više vrsta elektrana kliknuti pa da se
+one jasno prikazuju”; „kreni s vrstama elektrana na karti”)
+- **Što sam vidio (gridatlas.eu, tamna tema, HR, zoom 7,5):**
+  - Boje vrsta i boje napona su gotovo iste: hidro `#6E9FCC` / 110 kV `#6AA6DE`, vjetar `#7DC0B6` / 220 kV `#62C28F`,
+    geotermalna `#DB857C` / 380 kV `#E27A70`, nuklearna `#A792CC` / 60 kV `#AE95D8` (svijetla tema isto). Mala
+    hidroelektrana na plavom vodu od 110 kV se ne vidi.
+  - Krugovi su mali (oko 3–5 px polumjera na zoomu 7–8), rub im je 1 px, a elektrane u izgradnji i planirane su
+    prstenovi s 15 % ispune: to je ono „blijedo”.
+  - Odabir više vrsta već postoji (čipovi „Tehnologija” pri dnu lijevog izbornika, `t=hydro,wind` u adresi), ali je
+    daleko ispod Statusa i Napona; legenda na karti vrste samo osvijetli dok je miš na njoj, klikom ništa.
+  - Kad se suze vrste, vodovi ostanu jednako jarki i nadjačaju točke.
+- **Prijedlog (jedna faza, redom):**
+  1. **Elektrane ispred mreže:** krug dobiva obrub u boji podloge (`casing`) 1,5 px, pa se odvaja od voda iste boje;
+     dok su vrste suženi filtrom (nisu sve odabrane), vodovi i trafostanice se povuku na 35 % (isto pravilo kao
+     osvjetljenje iz legende), jer je pitanje tada „gdje su te elektrane”.
+  2. **Veći i puniji krugovi:** najmanji polumjer na zoomu 7–9 oko 4 px (sad oko 3); prsten za izgradnju i plan
+     2 px s 30 % ispune umjesto 1,6 px i 15 %.
+  3. **Znak vrste u krugu** od zooma 8: kap (hidro), elisa (vjetar), sunce, plamen (plin, nafta), atom, list
+     (biomasa), baterija… kao SDF slike koje se boje bojom podloge, pa vrsta ne ovisi samo o boji (i za
+     daltoniste). Ikone crtamo sami (jednostavni oblici, bez tuđih setova).
+  4. **Legenda kao prekidač:** klik na vrstu u legendi uključi ili isključi tu vrstu (isti filtar kao čipovi,
+     više vrsta odjednom), „Sve” i „Samo ova”; prelazak mišem i dalje samo osvijetli. Na mobitelu isto u
+     ladici legende. Čipovi „Tehnologija” idu iznad Statusa u lijevom izborniku.
+- **Razmotreno:** promjena paleta vrsta da se ne sudaraju s naponima (odbačeno kao prvi korak: boje vrsta su iste
+  u grafovima, slikama za dijeljenje i stranicama, a obrub + znak rješavaju čitljivost bez toga); skrivanje vodova
+  kad su elektrane uključene (odbačeno: mreža je kontekst, samo se povlači).
+- **Datoteke:** `map/layers.ts`, `map/layerStyle.ts`, `map/palette.ts` (obrub), novi `map/plantIcons.ts` (+ test),
+  `map/MapView.tsx` (dodavanje slika), legenda i lijevi izbornik u `panels/`, i18n.
+- **Rizici:** ikone se moraju dodati prije stila i nakon promjene teme; osvjetljenje iz legende i vremeplov moraju
+  ostati isti; e2e lokatori za čipove (L-084: `grep` po `e2e/`). Na previewu se natpisi i podloga ne vide (MapTiler
+  ključ vrijedi samo za produkciju), pa se dio provjerava tek na gridatlas.eu.
+- **Provjera:** vitest, tsc, lint, prettier, e2e u CI-ju; snimke prije/poslije na 1280 i 390 px, svijetlo i tamno.
+- [x] Plan potvrđen 2026-12-02 („može, kreni sa svih četiri”)
+- [x] Napravljeno 2026-12-03 (grana `karta-vrste-elektrana`):
+  1. `layerStyle.PLANT_CASING` 1,5 px oko elektrana u pogonu; `layers.ts`: mreža na 30 % (`BACKGROUND`) dok su vrste
+     sužene, a elektrane uključene (uz vremeplov vrijedi jače povlačenje).
+  2. `PLANT_RADIUS_STOPS` najmanje 2,5 / 5 / 7 px (zoom 4 / 10 / 15); prsten 2 px, ispuna `HOLLOW_FILL` 30 %
+     (vrijedi i za planirane trafostanice i podatkovne centre, isti pomoćnik).
+  3. `map/plantIcons.ts`: 13 vlastitih znakova (24×24), SDF u pregledniku, `setMissingStyleImageResolver`
+     (događaj `styleimagemissing` stiže prekasno: prve pločice ostanu bez znakova, viđeno lokalno);
+     slojevi `plant-signs` i `plant-signs-planned` od zooma 7, samo na krugovima ≥ 5 px.
+  4. Legenda: vrste su gumbi (`legendChoice.ts`: iz „sve” klik prikaže samo tu, zatim dodaje/miče, zadnja
+     maknuta vraća sve), „Sve”, prazan prsten za isključenu vrstu, uputa ispod; klik uključi i sloj elektrana.
+     Čipovi „Tehnologija” (i najmanja snaga) iznad Statusa.
+  - Testovi: `plantIcons.test.ts` (+4), `legendChoice.test.ts` (+3), `Legend.test.tsx` (+1), `style.test.ts` (+2).
+  - Lokalno (Chrome, Playwright): tamna i svijetla tema na zoomu 8,3 i 10; legenda na 1280 px i iPhone 13.
+- [ ] Na gridatlas.eu nakon spajanja (podloga i natpisi se na previewu ne vide).
+
+## Pristiglo 2026-12-02: strelice plina na karti
+- „Ovo sa strelicama od plina je užas, barem da ima neke interaktivnosti, da je animirano … ovako je ko prst u oko”.
+  Sljedeće nakon vrsta elektrana; prije plana snimka sadašnjih strelica (`gas-border-*`, `gas-flow-*` slojevi).

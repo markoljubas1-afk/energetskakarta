@@ -274,6 +274,51 @@ export function FiltersPanel({
         </div>
       </Section>
 
+      {/* the plant types first after the layers: the question most readers bring (which plants, where) */}
+      <fieldset className={styles.fieldset} disabled={!plantsOn}>
+        <Section title={t("technology")} actions={technologyBulk}>
+          <div className={styles.chips}>
+            {TECHNOLOGIES.map((tech) => (
+              <Chip
+                key={tech}
+                pressed={state.technologies.has(tech)}
+                onClick={() => {
+                  update((s) => ({ technologies: toggled(s.technologies, tech) }));
+                }}
+                swatch={
+                  <span
+                    className={styles.dotSwatch}
+                    style={{ background: palette.technology[tech] }}
+                    aria-hidden="true"
+                  />
+                }
+              >
+                {i18n.technology(tech)}
+              </Chip>
+            ))}
+          </div>
+        </Section>
+
+        <Section title={t("minCapacity")}>
+          <select
+            name="min-capacity"
+            className={styles.select}
+            aria-label={t("minCapacity")}
+            value={state.minMw}
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              update(() => ({ minMw: value }));
+            }}
+          >
+            {MIN_MW_STEPS.map((mw) => (
+              <option key={mw} value={mw}>
+                {mw === 0 ? t("anyCapacity") : `≥ ${i18n.power(mw)}`}
+              </option>
+            ))}
+          </select>
+        </Section>
+      </fieldset>
+
       <Section title={t("status")}>
         <div className={styles.chips}>
           {STATUSES.map((status) => (
@@ -326,50 +371,6 @@ export function FiltersPanel({
           ))}
         </div>
       </Section>
-
-      <fieldset className={styles.fieldset} disabled={!plantsOn}>
-        <Section title={t("technology")} actions={technologyBulk}>
-          <div className={styles.chips}>
-            {TECHNOLOGIES.map((tech) => (
-              <Chip
-                key={tech}
-                pressed={state.technologies.has(tech)}
-                onClick={() => {
-                  update((s) => ({ technologies: toggled(s.technologies, tech) }));
-                }}
-                swatch={
-                  <span
-                    className={styles.dotSwatch}
-                    style={{ background: palette.technology[tech] }}
-                    aria-hidden="true"
-                  />
-                }
-              >
-                {i18n.technology(tech)}
-              </Chip>
-            ))}
-          </div>
-        </Section>
-
-        <Section title={t("minCapacity")}>
-          <select
-            name="min-capacity"
-            className={styles.select}
-            aria-label={t("minCapacity")}
-            value={state.minMw}
-            onChange={(event) => {
-              const value = Number(event.target.value);
-              update(() => ({ minMw: value }));
-            }}
-          >
-            {MIN_MW_STEPS.map((mw) => (
-              <option key={mw} value={mw}>
-                {mw === 0 ? t("anyCapacity") : `≥ ${i18n.power(mw)}`}
-              </option>
-            ))}
-          </select>
-        </Section>
-      </fieldset>
 
       <Section title={t("timeMachine")}>
         <p className={styles.hint}>{timeMachine ? t("timeMachineHint") : t("timeMachineNone")}</p>

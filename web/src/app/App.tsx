@@ -1280,6 +1280,11 @@ function Explorer({
               cities={state.layers.has("cities")}
               inView={seen}
               onSpotlight={setSpotlight}
+              technologies={state.technologies}
+              plantsOn={state.layers.has("plants")}
+              onTechnologies={(technologies) => {
+                setState((s) => ({ ...s, technologies, layers: new Set([...s.layers, "plants"]) }));
+              }}
             />
           </div>
 
