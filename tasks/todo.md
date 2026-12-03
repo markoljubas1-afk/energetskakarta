@@ -4019,8 +4019,8 @@ oznaku privremenog podatka.
 | Nafta, godišnje | Eurostat `nrg_ti_oil` / `nrg_te_oil` | isto | do 2024. | svih 8 |
 
 **Pristup**
-1. Pipeline `eurostat/trade.py`: jedan čitač za šest skupova (zajednički JSON-stat čitač izdvojen iz
-   `renewables.py` u `eurostat/jsonstat.py`, ne kopiran). Dokument `eurostat/trade.json`: po zemlji, robi, smjeru,
+1. Pipeline `eurostat/trade.py`: jedan čitač za deset skupova (JSON-stat čitač se uvozi iz `renewables.py`,
+   kao u `households.py` i `solar_capita.py`). Dokument `eurostat/trade.json`: po zemlji, robi, smjeru,
    partneru i razdoblju vrijednost i oznaka (p, e…). Nule i prazno se razlikuju. Plin u GWh, nafta u tisućama
    tona; LNG (G3200) je dio plina (G3000) i nikad se ne zbraja s njim. Validacija: zbroj partnera ≈ TOTAL,
    nijedna zemlja ne gubi razdoblja u odnosu na objavljeno; inače se ne objavljuje.
@@ -4051,3 +4051,16 @@ granicama izvan karte, da zbroj struje bude potpun; C) struja su fizički tokovi
   IT–MT. Točan popis provjerava se prema ENTSO-E susjedstvima (entsoe-py `NEIGHBOURS`) prije koda.
 - Koraci (zaseban PR za svaki): R-1 Eurostat razmjena (plin, nafta, struja godišnje) → R-2 ENTSO-E mjesečna
   razmjena struje po granici → R-3 stranica po zemlji.
+
+### R-1 napravljeno (2026-12-03)
+- [x] `eurostat/trade.py` → `eurostat/trade.json` (oko 250 kB): po zemlji nizovi (roba × smjer × godišnje/mjesečno),
+  ukupno, oznaka po razdoblju i vrijednost po partneru. Partneri u ISO kodovima (Eurostatovi EL i UK postaju GR i GB);
+  ostaci („ostale europske zemlje”, „nije navedeno”) imaju Eurostatov engleski naziv. Grupe partnera (EU27_2020,
+  EU28, AME_LAT, ASI_NME) se izostavljaju: na živom API-ju su udvostručile izvoz sirove nafte HR → HU.
+- [x] Svako razdoblje: zbroj partnera = ukupno (±0,5 % ili 0,5 jedinica), inače se ništa ne objavljuje. Objava se
+  odbija ako niz nestane ili mu zadnje razdoblje ode unatrag.
+- [x] CLI `eurostat trade-fetch | trade-publish-r2 | trade-publish-dir`; korak u `eurostat-update` (sad svaki
+  ponedjeljak zbog mjesečnih podataka) s `if: !cancelled()`.
+- Provjereno na živom API-ju 2026-12-03: HR 2024. uvoz struje 13.010,2 GWh (SI 6.295,8, HU 4.023,8, BA 2.049,2,
+  RS 641,4); plin 2026-10 1.968,9 GWh (SAD 1.322,6, HU 646,3, privremeno); sirova nafta 2024. 1.807,2 kt
+  (Azerbajdžan 1.237,7). 7 testova sa stvarnim (skraćenim) odgovorima.
