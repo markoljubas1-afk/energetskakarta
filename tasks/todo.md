@@ -4257,3 +4257,63 @@ Vlasnik: „kad negdje klikneš trebao bi možda pokazati koji su to kapaciteti,
 - Redoslijed objave: nakon spajanja web i podaci idu istodobno; stranica učitana prije novog weba ne
   prepoznaje `stopped` i pokaže grešku sloja dok se ne osvježi.
 - Provjereno lokalno: Chrome 1280 px (tamna, svijetla) klik i prelazak mišem; iPhone 13 dodir. Bez grešaka.
+## Skladišta plina: analiza popunjenosti i kartice na mobitelu (2026-12-03)
+
+Korisnik: „Skladišta plina – analiza popunjenosti, koliko se troši sad i usporedba s prošlom godinom. Kartice
+na mobitelu su užasne, ne možeš ih povećati ni smanjiti.”
+
+### Stanje
+- `live/gasstorage.json`: 9 skladišta (AT, HR, HU, IT), samo zadnjih 30 dana (`DEFAULT_DAYS = 30`). Kartica
+  pokazuje popunjenost, utiskivanje/povlačenje danas i krivulju za 30 dana. Usporedbe s lani nema.
+- `gas/storage-months.json`: popunjenost na kraju mjeseca po zemlji od 2024-09; koristi je samo mjesečni izvještaj.
+- Mobitel: kartice su u doku visokom najviše 50 % ekrana; može se samo „Sakrij kartice”. Ne može se povećati,
+  smanjiti ni povećati graf.
+
+### Cilj
+Za zemlju (zadano HR, može AT, HU, IT): koliko je puno danas i koliko je bilo isti dan lani, koliko se ovih dana
+povlači iz skladišta u odnosu na isto razdoblje lani, i cijela sezona ove godine naspram prošle. Na mobitelu
+kartica se može povećati i smanjiti.
+
+### Pristup
+1. **S-1 pipeline, dnevni niz po zemlji:** zbroj skladišta zemlje (upit po zemlji AGSI ne dokumentira); dvije plinske godine (od 1. 10.
+   pretprošle godine) za zemlje s podacima. Novi `gas/storage-daily.json`: dan, popunjenost %, zaliha TWh,
+   utiskivanje i povlačenje GWh/dan. Pydantic validacija (rupe, raspon 0–110 %, poredak dana); loš dan ne
+   objavljuje se, ostaje zadnji dobar. Novi korak u poslu `storage` u `gas-daily`; isti ključ, isti navod GIE-a.
+2. **S-2 kartica „Analiza”** (u kartici skladišta, prekidač Danas / Analiza):
+   - danas X %, isti dan lani Y % (razlika u postotnim bodovima);
+   - povlačenje: prosjek zadnjih 7 dana naspram istih 7 dana lani (GWh/dan);
+   - graf: popunjenost kroz plinsku godinu (listopad–rujan), ova i prošla sezona, klik ističe dan (kao u #44);
+   - tablica: kraj mjeseca ove i prošle godine;
+   - slika za dijeljenje, na hrvatskom i engleskom.
+3. **S-3 kartice na mobitelu:** dok ima ručku; povlačenjem ili dodirom ide u tri visine (mala ≈ 25 %, srednja
+   ≈ 50 %, velika ≈ 85 % ekrana). Vrijedi za sve kartice, ne samo plin. Grafovi u kartici dobivaju „Povećaj”
+   koje ih otvara preko cijelog ekrana.
+
+### Što ovo nije
+- „Koliko se troši” ovdje znači koliko se povlači iz skladišta, ne ukupnu potrošnju plina u zemlji: dio
+  plina dolazi izravno iz uvoza i domaće proizvodnje. Ukupna mjesečna potrošnja po zemlji (Eurostat) ide u
+  stavku „tko kome prodaje”.
+
+### Alternative
+- Usporedba samo s krajem mjeseca (podaci već postoje): bez novog izvora, ali ne daje „isti dan lani” ni
+  dnevnu krivulju. Odbačeno kao glavno, ostaje kao tablica.
+- Produžiti `gasstorage.json` na 400 dana po skladištu: 9× veća datoteka koju karta učita odmah. Zato
+  zaseban, manji niz po zemlji koji se učita tek kad se otvori „Analiza”.
+
+### Rizici
+- Kvota AGSI-ja: dvije godine × 4 zemlje jednom, poslije samo nedostajući dani.
+- Povlačenje ručkom ne smije kolidirati s pomicanjem karte i sadržaja kartice (pointer events, ne touch).
+
+### Provjera
+- pytest i mypy za S-1; vitest za izračune (isti dan lani, prijestupna godina, rupe u podacima);
+- Chrome 1280 px i iPhone 13: Analiza, klik na graf, tri visine doka, Povećaj; svijetla i tamna tema.
+- [x] Plan potvrđen (2026-12-03, redom S-1 → S-2 → S-3)
+
+### S-1 napravljeno (2026-12-03)
+- [x] `pipeline/src/energymap/gas/storage_days.py` → `gas/storage-days.json`: od 1. 10. prošle plinske godine,
+  dan po dan; zemlja ima dan samo ako su ga javila sva njezina skladišta s volumenima (inače null); dan je
+  „procjena” ako ga je ijedno skladište javilo kao E. Svjež dan zamjenjuje objavljeni (AGSI ispravlja E → C).
+  Obično čita 14 dana; ako objavljeno ne seže do početka prozora, jednom pročita cijeli prozor (bez ručnog
+  punjenja). Pydantic model; ne objavljuje se ako je zadnji dan stariji od 7 dana ili nema nijedne zemlje.
+- [x] CLI `energymap gas storage-days-r2|-dir [--days N]`; korak u `gas-daily` (`if: !cancelled()`, L-058).
+- [x] 9 testova (zbroj po volumenu, rupa → null, ispravak, prozor, ustajali podaci, neusklađen niz).
