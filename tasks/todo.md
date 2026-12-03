@@ -4326,3 +4326,43 @@ kartica se može povećati i smanjiti.
   s novim `points` i `max`); tablica krajeva mjeseca; dijeljenje (slika, CSV po danima); navod GIE-a.
 - [x] Lokalno: Chrome 1280 px (tamna, svijetla) i iPhone 13 s izmišljenim nizom presretnutim u pregledniku
   (pravi se objavljuje tek nakon #50). Na mobitelu dvije kartice dijele pola ekrana → S-3.
+## Projekcije za 5 godina (2027.–2031.) — PRIJEDLOG 2026-12-03 (vlasnik: „može, kreni s projekcijama za 5 godina”)
+Povod: zalijepljeni prijedlog (2026-12-02): tri scenarija (konzervativni 40–50 %, osnovni 70–75 %, ambiciozni
+90–100 % realizacije planiranog), po godini instalirana snaga (MW) po tehnologiji i okvirna proizvodnja (GWh)
+preko faktora iskorištenja, odnos sunca i vjetra prema baterijama; poluautomatsko ažuriranje svakih 6 mjeseci
+iz jednog izvora istine (popis planiranih projekata); prikaz kao zaseban „Projekcije (5g)” s rasponom i tri
+linije; uvijek vidljive pretpostavke i datum; jasno da je scenarij, a ne jamstvo.
+
+**Što podaci kažu (izmjereno 2026-12-03 na objavljenom izdanju 20261130T134045Z):**
+| Zemlja | planirano/u gradnji s godinom 2027.–2031. | s godinom ≤ 2026. (kasni) | bez godine |
+|---|---|---|---|
+| HR | 435 MW | 938 MW | 2.955 MW |
+| SI | 710 | 33 | 417 |
+| HU | 1.668 | 337 | 70 |
+| RS | 4.411 | 1.019 | 7.000 |
+| BA | 1.302 | 451 | 5.243 |
+| ME | 642 | 573 | 3.428 |
+| IT | 7.114 | 2.162 | 110.189 |
+| AT | 117 | 627 | 895 |
+- Većina planiranog nema godinu (GEM; OSM gotovo nikad). Baterija u planiranim projektima nema (GEM ih ne
+  prati). Popis projekata zato ne može sam nositi model: brojka bi ovisila o tome kamo se smjeste projekti bez
+  godine, a to je pretpostavka, ne podatak.
+- Što je izmjereno i pouzdano: instalirana snaga po tehnologiji i godini od 2015. (ENTSO-E A68,
+  `energy/capacity` i `installed.json`) i proizvodnja (ENTSO-E A75) → stvarni godišnji prirast i stvarni
+  faktor iskorištenja po zemlji i tehnologiji.
+
+**Predloženi pristup (čeka odluke A–D):**
+1. Početak = zadnja godina ENTSO-E A68 po zemlji i tehnologiji (službeno, isto što i stranica kapaciteta).
+2. Prirast po godini iz dva izmjerena dijela: (a) trend = prosječni neto prirast zadnje tri godine (A68);
+   (b) projekti s godinom 2027.–2031. (GEM/OSM, u gradnji i planirano), zakašnjeli (≤ 2026.) pomaknuti na 2027.
+   Scenariji: konzervativni = pola trenda; osnovni = trend; ambiciozni = trend + projekti s godinom
+   (u gradnji 100 %, planirano 75 %). Faktori su pretpostavke i stoje uz graf.
+3. Proizvodnja = MW × izmjereni faktor iskorištenja (prosjek zadnje tri pune godine, ENTSO-E A75 / A68).
+4. Dokument `projections/5y.json` (pipeline, pydantic, provenance za svaki ulaz), posao svakog 1. lipnja i
+   1. prosinca + issue „provjeri nove planove”; ručni popis `overrides/projects.yaml` za projekte s izvorom koje
+   GEM nema (npr. baterije).
+5. Prikaz: kartica „Projekcije (5 god.)” u Analizi (raspon konzervativni–ambiciozni, tri linije, preklopnik
+   tehnologije), „Pretpostavke” uvijek otvorive, datum modela; napomena „scenarij, ne prognoza ni jamstvo”.
+
+**Otvorena pitanja (vlasnik):** A) osnova prirasta (trend / projekti / oboje); B) baterije; C) zemlje;
+D) gdje se prikazuje.
