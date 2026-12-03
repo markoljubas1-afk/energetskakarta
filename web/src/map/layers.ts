@@ -1114,6 +1114,8 @@ export function dataLayers({
         palette.geoPhase.potential_confirmed,
         "exploration",
         palette.geoPhase.exploration,
+        "stopped",
+        palette.geoPhase.stopped,
         palette.geoPhase.local_project,
       ],
       "circle-stroke-color": palette.casing,

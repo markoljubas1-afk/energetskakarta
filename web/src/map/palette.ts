@@ -60,7 +60,10 @@ export interface Palette {
    */
   capacity: Record<"none" | "A" | "B" | "C" | "D", string> & { ring: string; noneRing: string };
   /** Geothermal sites by phase: what runs is solid and strong, what is coming is lighter. */
-  geoPhase: Record<"operating" | "project" | "potential_confirmed" | "exploration" | "local_project", string>;
+  geoPhase: Record<
+    "operating" | "project" | "potential_confirmed" | "exploration" | "local_project" | "stopped",
+    string
+  >;
   /**
    * The first-visit intro (Faza 22) is always at night, whatever the theme: a veil darkens the basemap under
    * the data, the region's borders glow, the grid glows at `glow`, cities give off a warm light, and around
@@ -185,6 +188,7 @@ const light: Palette = {
     potential_confirmed: "#C7922B",
     exploration: "#8A949E",
     local_project: "#8A949E",
+    stopped: "#4E5862",
   },
   intro: INTRO,
 };
@@ -281,6 +285,7 @@ const dark: Palette = {
     potential_confirmed: "#E0B65C",
     exploration: "#9AA6B2",
     local_project: "#9AA6B2",
+    stopped: "#5E6A76",
   },
   intro: INTRO,
 };

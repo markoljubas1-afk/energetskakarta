@@ -26,6 +26,8 @@ class Phase(StrEnum):
     POTENTIAL_CONFIRMED = "potential_confirmed"
     EXPLORATION = "exploration"
     LOCAL_PROJECT = "local_project"
+    # a plant that no longer runs, or exploration given up: kept on the map with the reason in its note
+    STOPPED = "stopped"
 
 
 class Use(StrEnum):

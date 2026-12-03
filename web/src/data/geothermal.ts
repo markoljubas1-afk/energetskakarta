@@ -14,6 +14,7 @@ export const PHASES = [
   "potential_confirmed",
   "exploration",
   "local_project",
+  "stopped",
 ] as const;
 export type Phase = (typeof PHASES)[number];
 export const USES = ["electricity", "heating", "greenhouses", "spa"] as const;
@@ -153,6 +154,8 @@ export function heatLevel(q: number): HeatLevel {
 export interface GeoTotals {
   /** electricity in operation, MW */
   operatingMw: number;
+  /** power plants that stand still: their MW no longer counts as today's */
+  stoppedMw: number;
   /** electricity planned in projects with a stated capacity, MW */
   plannedMw: number;
   /** sites using geothermal heat today */
@@ -168,6 +171,7 @@ export function totals(doc: Geothermal): GeoTotals {
   const power = doc.sites.filter((site) => site.kind === "power");
   return {
     operatingMw: sum(power.filter((site) => site.status === "operating")),
+    stoppedMw: sum(power.filter((site) => site.status === "stopped")),
     plannedMw: sum(power.filter((site) => site.status === "project")),
     heatSites: doc.sites.filter((site) => site.kind === "heat" && site.status === "operating").length,
     confirmed: doc.sites.filter((site) => site.status === "potential_confirmed").length,

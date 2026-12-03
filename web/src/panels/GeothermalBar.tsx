@@ -195,6 +195,7 @@ export function GeothermalBar({
               mw: mw(sum.operatingMw),
               heat: i18n.plural("geoHeatSites", sum.heatSites),
             })}
+            {sum.stoppedMw > 0 && ` · ${t("geoTodayStopped", { mw: mw(sum.stoppedMw) })}`}
           </dd>
         </div>
         <div>

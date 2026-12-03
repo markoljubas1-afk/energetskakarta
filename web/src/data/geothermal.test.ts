@@ -10,6 +10,7 @@ describe("geothermal", () => {
   it("adds up what runs today and what is coming", () => {
     expect(totals(DOC)).toEqual({
       operatingMw: 16.5,
+      stoppedMw: 0,
       plannedMw: 98,
       heatSites: 1,
       confirmed: 1,
@@ -37,6 +38,14 @@ describe("geothermal", () => {
 
   it("names a heat flow by the bounds of the map's colours", () => {
     expect([40, 60, 80, 92, 120].map(heatLevel)).toEqual(["low", "usual", "high", "high", "veryHigh"]);
+  });
+
+  it("no longer counts a stopped plant as today's electricity, but keeps its MW apart", () => {
+    const stopped = {
+      ...DOC,
+      sites: DOC.sites.map((site) => ({ ...site, status: site.id === "velika-1" ? "stopped" : site.status })),
+    } as typeof DOC;
+    expect(totals(stopped)).toMatchObject({ operatingMw: 0, stoppedMw: 16.5, plannedMw: 98 });
   });
 
   it("works without a heat-flow grid", () => {

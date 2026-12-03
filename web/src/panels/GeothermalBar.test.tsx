@@ -105,6 +105,26 @@ describe("GeothermalBar", () => {
     expect(screen.getByRole("status")).toHaveTextContent("premalo mjerenja u blizini");
   });
 
+  it("says how much stands still next to today's electricity, and names the phase", () => {
+    const stopped = {
+      status: "ready",
+      value: {
+        kind: "ready",
+        geothermal: {
+          ...doc,
+          sites: doc.sites.map((site) =>
+            site.id === "velika-1" ? { ...site, status: "stopped" as const } : site,
+          ),
+        },
+      },
+    } as const;
+    renderWithI18n(
+      <GeothermalBar data={stopped} theme="light" selected={null} onSelect={vi.fn()} onRetry={vi.fn()} />,
+    );
+    expect(screen.getByText(/0 MW struje · 1 lokacija s toplinom · 16,5 MW stoji/)).toBeInTheDocument();
+    expect(screen.getByText("Zaustavljeno")).toBeInTheDocument();
+  });
+
   it("says a site's capacity is not published rather than leaving a gap", () => {
     renderWithI18n(
       <GeothermalBar data={data} theme="light" selected="velika-1" onSelect={vi.fn()} onRetry={vi.fn()} />,

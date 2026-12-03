@@ -20,6 +20,7 @@ const COPY = {
     heading: "Geotermalna energija u Hrvatskoj",
     linkText: "Geotermalna energija: elektrane, toplina i potencijal",
     today: (mw: string, heat: string) => `U pogonu: ${mw} geotermalne struje i ${heat}.`,
+    stopped: (mw: string) => `Elektrane od ${mw} trenutačno ne rade.`,
     coming: (mw: string) => `U pripremi su elektrane od ukupno ${mw}.`,
     confirmed: (cities: string) => `Potencijal za grijanje potvrđen je u ${cities}.`,
     heatSites: [
@@ -34,6 +35,7 @@ const COPY = {
       potential_confirmed: "Potvrđen potencijal za grijanje",
       exploration: "Istraživanje",
       local_project: "Lokalni projekti",
+      stopped: "Zaustavljeno",
     } satisfies Record<Phase, string>,
     potentialHeading: "Potencijal: toplinski tok",
     potential: (points: string, radius: string) =>
@@ -62,6 +64,7 @@ const COPY = {
     heading: "Geothermal energy in Croatia",
     linkText: "Geothermal energy: power plants, heat and potential",
     today: (mw: string, heat: string) => `In operation: ${mw} of geothermal electricity and ${heat}.`,
+    stopped: (mw: string) => `Plants of ${mw} are not running at present.`,
     coming: (mw: string) => `Power plants totalling ${mw} are being prepared.`,
     confirmed: (cities: string) => `Potential for district heating is confirmed in ${cities}.`,
     heatSites: [
@@ -76,6 +79,7 @@ const COPY = {
       potential_confirmed: "Potential for heating confirmed",
       exploration: "Exploration",
       local_project: "Local projects",
+      stopped: "Stopped",
     } satisfies Record<Phase, string>,
     potentialHeading: "Potential: heat flow",
     potential: (points: string, radius: string) =>
@@ -154,6 +158,7 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
   });
   const lead = [
     copy.today(mw(sum.operatingMw), counted(lang, sum.heatSites, copy.heatSites)),
+    ...(sum.stoppedMw > 0 ? [copy.stopped(mw(sum.stoppedMw))] : []),
     ...(sum.plannedMw > 0 ? [copy.coming(mw(sum.plannedMw))] : []),
     ...(sum.confirmed > 0 ? [copy.confirmed(counted(lang, sum.confirmed, copy.cities))] : []),
   ]

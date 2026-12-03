@@ -4246,10 +4246,14 @@ Vlasnik: „kad negdje klikneš trebao bi možda pokazati koji su to kapaciteti,
 - [x] Korak 4: u `overrides/geothermal.yaml` upisane samo brojke koje je izvor pročitan doslovno
   (Slatina 2: 20 MW, 180 °C; Osijek: ≈ 5 MW topline; Bjelovar: 6 MW topline, 83 °C; Križevci: 3 MW topline,
   79,5 °C; Legrad: dodan izvor za 98 MW). Pregled liste: 2026-12-03.
-- Otvoreno, odluka korisnika:
-  - Velika 1 ne radi od 20. 5. 2023. (tportal, 21. 1. 2026.), a na karti je „U pogonu”. Shema nema fazu
-    „zaustavljena”; ne mijenjam bez dogovora.
-  - AZU PDF-ovi po lokaciji (Velika Gorica, Vinkovci, Zaprešić, Sisak, Vukovar) i elaborat za Topusko nisu
-    pročitani do kraja (preveliki / tekst se ne izvlači); brojke iz njih nisu upisane. Za Sisak i Vukovar
-    drugi agent navodi da ih je AZU ocijenio visokorizičnima, nepotvrđeno.
+- [x] Faza „Zaustavljeno” (`stopped`; dogovor 2026-12-03): pipeline, shema, boja na karti, legenda, kartica,
+  SEO stranica. „Danas” više ne broji zaustavljene MW nego ih navodi zasebno („16,5 MW stoji”).
+  - Velika 1 → zaustavljeno (ne radi od 20. 5. 2023., tportal 21. 1. 2026.).
+  - Sisak → zaustavljeno (AZU: visokorizičan, bez daljnjih istraživanja; PDF pročitan).
+  - Vukovar ostaje lokalni projekt (tportal, 8/2026) uz bilješku da je AZU svoj prostor ocijenio visokorizičnim.
+- [x] AZU PDF-ovi pročitani (`pypdf` u venvu pipelinea, samo kao alat, ne kao ovisnost): Velika Gorica
+  5,5–7,6 MW topline po modelu; Osijek 84,3 °C na ušću; Vinkovci 100,5 °C; Zaprešić 70,6 °C.
+- Topusko: elaborat (>10 MB) nije pročitan; ostaje 65 °C iz MDPI rada.
+- Redoslijed objave: nakon spajanja web i podaci idu istodobno; stranica učitana prije novog weba ne
+  prepoznaje `stopped` i pokaže grešku sloja dok se ne osvježi.
 - Provjereno lokalno: Chrome 1280 px (tamna, svijetla) klik i prelazak mišem; iPhone 13 dodir. Bez grešaka.

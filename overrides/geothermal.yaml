@@ -5,7 +5,8 @@
 # rejects the whole file if any entry breaks a rule. Review at least every quarter and update `reviewed`.
 #
 # kind: power (electricity) | heat (heating, spa)
-# status: operating | project | potential_confirmed | exploration | local_project
+# status: operating | project | potential_confirmed | exploration | local_project | stopped
+#   (stopped: a plant that no longer runs, or exploration given up; the note says since when and why)
 # uses: electricity | heating | greenhouses | spa (what the site uses the hot water for)
 version: 1
 reviewed: "2026-12-03"
@@ -16,10 +17,13 @@ sites:
     lon: 16.88
     lat: 45.87
     kind: power
-    status: operating
+    status: stopped
     electric_mw: 16.5
+    note_hr: Ne radi od 20. svibnja 2023. (sigurnosni razlozi i financiranje održavanja). Do tada je u mrežu isporučivala 10 MW.
+    note_en: Not running since 20 May 2023 (safety, and funding for maintenance). Until then it delivered 10 MW to the grid.
     uses: [electricity]
     sources:
+      - https://www.tportal.hr/biznis/clanak/najveca-geotermalna-elektrana-u-groznom-stanju-umjesto-da-proizvodi-potrosit-ce-milijune-20260121
       - https://balkangreenenergynews.com/croatias-first-geothermal-power-plant-velika-1-officially-unveiled/
       - https://ippjournal.com/update/mb-holding-opens-of-165-mw-velika-ciglena-geothermal-power-project-in-bjelovar
   - id: legrad-1
@@ -71,8 +75,12 @@ sites:
     lat: 45.71
     kind: heat
     status: potential_confirmed
+    thermal_mw: 7.6
+    note_hr: Bušotina VGGT-1 dosegla je 125 °C na 3.085 m. Prema modelu daje 5,5–7,6 MW topline (25–35 l/s).
+    note_en: Well VGGT-1 reached 125 °C at 3,085 m. The model gives 5.5–7.6 MW of heat (25–35 l/s).
     uses: [heating]
-    sources: &azu
+    sources:
+      - https://azu.hr/media/o2ektguo/geotermalni-potencijal-pip-velika-gorica.pdf
       - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
       - https://balkangreenenergynews.com/rs/hrvatska-ulaze-50-miliona-evra-u-geotermalnu-energiju-u-blizini-sest-gradova
   - id: osijek
@@ -83,10 +91,12 @@ sites:
     kind: heat
     status: potential_confirmed
     thermal_mw: 5
-    note_hr: Ležište toplije od 100 °C, procijenjena toplinska snaga gotovo 5 MW (AZU, 2026.).
-    note_en: A reservoir above 100 °C, with an estimated heat output of almost 5 MW (AZU, 2026).
+    temperature_c: 84.3
+    note_hr: Bušotina OsGT-1 ima 107 °C na 2.202 m i 84,3 °C na ušću; procijenjena toplinska snaga gotovo 5 MW (AZU, 2026.).
+    note_en: Well OsGT-1 has 107 °C at 2,202 m and 84.3 °C at the wellhead; estimated heat output almost 5 MW (AZU, 2026).
     uses: [heating]
     sources:
+      - https://azu.hr/media/roxnumz5/geotermalni-potencijal-pip-osijek.pdf
       - https://azu.hr/hr-hr/novosti/cetiri-od-cetiri-projekt-agencije-za-ugljikovodike-zavrsava-sa-stopostotnim-ucinkom-zapresic-potvrdio-geotermalni-potencijal/
       - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: vinkovci
@@ -96,8 +106,13 @@ sites:
     lat: 45.29
     kind: heat
     status: potential_confirmed
+    temperature_c: 100.5
+    note_hr: Bušotina Vinkovci GT-1 ima 131,8 °C na 2.700 m; voda na ušću dosegla je 100,5 °C.
+    note_en: Well Vinkovci GT-1 has 131.8 °C at 2,700 m; the water at the wellhead reached 100.5 °C.
     uses: [heating]
-    sources: *azu
+    sources:
+      - https://www.azu.hr/media/obnezwek/geotermalni-potencijal-pip-vinkovci.pdf
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: zapresic
     name: Zaprešić
     place: Zaprešić
@@ -105,17 +120,25 @@ sites:
     lat: 45.86
     kind: heat
     status: potential_confirmed
+    temperature_c: 70.6
+    note_hr: Na 2.488 m izmjereno 90,5 °C; s pumpom bušotina daje 37,6 l/s vode od 70,6 °C.
+    note_en: 90.5 °C measured at 2,488 m; with a pump the well gives 37.6 l/s of water at 70.6 °C.
     uses: [heating]
-    sources: *azu
+    sources:
+      - https://www.azu.hr/media/i2mbwxed/geotermalni-potencijal-pip-zapresic.pdf
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: sisak
     name: Sisak
     place: Sisak
     lon: 16.37
     lat: 45.47
     kind: heat
-    status: exploration
+    status: stopped
+    note_hr: AZU je istražni prostor ocijenio visokorizičnim i dalje ga nije istraživao.
+    note_en: AZU judged the exploration area high-risk and did not explore it further.
     uses: [heating]
     sources:
+      - https://www.azu.hr/media/sfqmovww/geotermalni-potencijal-pip-sisak.pdf
       - https://balkangreenenergynews.com/rs/hrvatska-ulaze-50-miliona-evra-u-geotermalnu-energiju-u-blizini-sest-gradova
   - id: bjelovar
     name: Bjelovar
@@ -182,8 +205,12 @@ sites:
     lat: 45.35
     kind: heat
     status: local_project
+    note_hr: AZU je svoj istražni prostor Vukovar (ležište 40–90 °C) ocijenio visokorizičnim i dalje ga nije istraživao.
+    note_en: AZU judged its Vukovar exploration area (reservoir 40–90 °C) high-risk and did not explore it further.
     uses: [heating]
-    sources: *local
+    sources:
+      - https://www.azu.hr/media/w4ckjjsp/geotermalni-potencijal-pip-vukovar.pdf
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: dugo-selo
     name: Dugo Selo
     place: Dugo Selo
