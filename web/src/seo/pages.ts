@@ -42,6 +42,7 @@ import { geothermalPages } from "./geothermal";
 import { reportPages } from "./report";
 import { supportPages } from "./support";
 import { transitionPages } from "./transition";
+import { projectionPages } from "./projectionPages";
 import { gasPages } from "./gasPages";
 import { gasPlacePages } from "./gasPlaces";
 import { tradePages } from "./tradePages";
@@ -72,6 +73,7 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...capacityPages(site, capacity));
   pages.push(...energyPages(site));
   pages.push(...transitionPages(site));
+  pages.push(...projectionPages(site));
   pages.push(...gasPages(site));
   pages.push(...gasPlacePages(site));
   pages.push(...tradePages(site));

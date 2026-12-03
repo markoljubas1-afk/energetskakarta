@@ -4448,3 +4448,12 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
   izmjerene godine puni stupci, projicirane blijedi stupac konzervativni–ambiciozni s crtom osnovnog.
 - Licenca: Eurostat CC BY 4.0 i uvjeti ENTSO-E-a; stranica kaže da je scenarij, ne prognoza.
 - Provjera: vitest (stranice, graf, Markdown blizanac), tsc, eslint, snimka stranice.
+
+### P-3 napravljeno (2026-12-03)
+- `seo/projectionPages.ts`: 16 stranica (`/projekcije/{zemlja}/`, `/en/projections/{zemlja}/`) kad dokument
+  postoji; bez njega nijedne. Uvod = FAQ; odjeljak po tehnologiji s grafom `rangeColumns` (izmjereni stupci,
+  raspon konzervativni–ambiciozni s crtom osnovnog), rečenicom o proizvodnji i tablicom; baterije samo gdje
+  ih ENTSO-E prijavljuje; „Kako je izračunato” s licencama izvora. Poveznica sa stranice zemlje.
+- Kad su sva tri scenarija ista (HR hidro: nema prirasta ni projekata), tekst to kaže umjesto „od X do X”.
+- Provjereno: vitest (`src/seo`), tsc, eslint, snimke HR (desktop, tamno) i BA (mobitel, svijetlo).
+
