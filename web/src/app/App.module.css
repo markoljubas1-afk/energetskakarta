@@ -167,6 +167,11 @@
   display: none;
 }
 
+/* the handle that sizes the cards exists only on a phone, where the cards take their space from the map */
+.dockHandle {
+  display: none;
+}
+
 /* with the details panel or the welcome card open the bars end where that column begins (56 + 320 + 12) */
 @media (min-width: 1001px) {
   .details ~ .dock {
@@ -234,7 +239,9 @@
     position: static;
     order: 1;
     align-items: stretch;
-    flex: none;
+    /* gives way to the map's least height when the cards are made large */
+    flex: 0 1 auto;
+    min-height: 0;
     /* the map keeps at least half of the screen */
     max-height: 50dvh;
     pointer-events: auto;
@@ -245,11 +252,76 @@
     margin: 6px 0;
   }
 
+  /* three heights for the cards (DockHandle.tsx: DOCK_SHARE); the map keeps the rest */
+  .dock[data-size="small"] {
+    max-height: 28dvh;
+  }
+
+  .dock[data-size="large"] {
+    max-height: 85dvh;
+  }
+
+  /* large cards leave the map only the strip its status bar needs (MapView.module.css reads this) */
+  .main:has(> .dock[data-size="large"]:not([data-folded])),
+  .main:has(> .dock[data-dragging]) {
+    --map-least: 10dvh;
+  }
+
+  /* a wide strip to drag or tap, its grip in the middle; touch-action keeps the page from scrolling */
+  .dockHandle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    height: 24px;
+    margin-bottom: -6px;
+    background: var(--canvas);
+    border-top: 1px solid var(--line);
+    touch-action: none;
+    cursor: ns-resize;
+  }
+
+  .dockHandle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .dockGrip {
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--muted);
+    opacity: 0.6;
+  }
+
   .liveSlot {
     max-width: none;
     padding: 8px;
     border-top: 1px solid var(--line);
     background: var(--canvas);
+  }
+
+  /*
+   * One scroll for all the cards: each card is shown whole, one under the other, and the dock scrolls
+   * (a frame per card, each a few lines high, was what made them unreadable). The handle stays at the
+   * top while the cards scroll under it; the fold button scrolls with them (a floating one hid the text).
+   */
+  .dock:not([data-folded]) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dock .liveSlot {
+    flex: none;
+  }
+
+  .dock .liveSlot > * {
+    overflow-y: visible;
+  }
+
+  .dock .dockHandle {
+    position: sticky;
+    top: 0;
+    z-index: 1;
   }
 
   .mobileBar {

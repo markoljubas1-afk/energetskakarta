@@ -4492,3 +4492,13 @@ Razmotreno:
   i netočna tvrdnja da ENTSO-E „ubraja sve priključene elektrane, i male na krovovima” (stranice i komentar).
   Testovi +3 (`installed.test.ts`).
 
+### S-3 napravljeno (2026-12-03)
+- [x] Mobitel (≤ 720 px): ručka iznad kartica (`app/DockHandle.tsx`), tri visine (≈ 28 / 50 / 85 % ekrana);
+  povlačenje ide u smjeru povlačenja (40 px = jedna veličina, dugo povlačenje dvije), dodir ide redom, strelice
+  gore i dolje; `role="slider"` s nazivom veličine.
+- [x] Karta zadržava najmanje 22 % ekrana (10 % dok su kartice velike ili se povlače), s trakom stanja.
+- [x] Cijele kartice jedna ispod druge, jedan zajednički skrol; ručka ostaje na vrhu.
+- Odstupanje od plana: zaseban „Povećaj” za grafove nije napravljen. S velikim karticama i cijelim karticama
+  u jednom skrolu graf je već preko cijele širine i ~40 % visine; pitati korisnika treba li još.
+- Provjereno: iPhone 13 (Playwright, Chrome): srednje 332 px → povlačenje gore 429 px (velike) → dodir 186 px
+  (male); skrol kroz obje kartice plina; na 1280 px ručka se ne prikazuje.
