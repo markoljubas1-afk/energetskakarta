@@ -38,6 +38,7 @@ import { solarCapitaSentence, transitionLinks } from "./transition";
 import { krskoCountryLead } from "./krsko";
 import { KRSKO_ID } from "../data/krsko";
 import { gasLinks } from "./gasPages";
+import { tradeLinks } from "./tradePages";
 import { energyLinks } from "./energyPages";
 import { installedComparison, installedFigure } from "./installed";
 import { DATASET_LICENSE } from "./license";
@@ -197,6 +198,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
       },
       ...([
         ...energyLinks(site, lang, code),
+        ...tradeLinks(site, lang, code),
         ...(code === "HR" ? [...transitionLinks(site, lang), ...gasLinks(site, lang)] : []),
       ].length > 0
         ? [
@@ -204,6 +206,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
               heading: copy.country.energyHeading,
               html: list([
                 ...energyLinks(site, lang, code),
+                ...tradeLinks(site, lang, code),
                 ...(code === "HR" ? [...transitionLinks(site, lang), ...gasLinks(site, lang)] : []),
               ]),
             },
