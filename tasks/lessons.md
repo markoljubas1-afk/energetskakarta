@@ -560,3 +560,24 @@
   `pipeline/tests`.
 - Rule going forward: nakon svake promjene u `.github/workflows` (i prije commita uopće) ponovno cijeli pytest; novi
   zakazani radni tok dobiva prekidač i u `test_workflow_rules.EXPECTED`.
+
+### L-090 — Capacity and production from sources that do not count the same plants (2026-12-03)
+- What happened: the projections plan took installed capacity from ENTSO-E A68 and production from A75 to
+  get a capacity factor. Measured before any code, solar came out at 0.05 in Slovenia and 0.5 in Italy: A68
+  counts rooftop plants in some countries and not in others, A75 only what the grid operator meters. A68 also
+  steps by reclassification (Hungary's solar 4,029 → 8,281 MW in one year), and the live capacity page shows
+  Italy's solar at 8,922 MW against Eurostat's 35,437 MW. Also caught in review: projects still planned for
+  2025-2026 were placed in years already over.
+- Root cause: two figures were divided because they had the same unit and country, without checking that
+  they describe the same set of plants; and "late" was measured from the data's last year, not from today.
+- Rule going forward: before dividing or comparing capacity and production, check that both come from one
+  scope (same statistic, rooftop counted in both) by computing the ratio for every country and looking at
+  its range. A project not built by the time the model is made counts from the first year of the horizon.
+
+### L-091 — A new scheduled workflow without its switch in the rule test (2026-12-03)
+- What happened: P-1 added `projections.yml` with a `schedule`, but not to `EXPECTED` in
+  `pipeline/tests/test_workflow_rules.py`; CI on PR #56 failed and the PR was listed as ready to merge.
+- Root cause: locally I ran only `test_projections.py`, not the whole pipeline suite, and did not read the
+  PR's checks before reporting it.
+- Rule going forward: a new or changed workflow → run `tests/test_workflow_rules.py`; read `gh pr checks` of
+  every PR before calling it ready or giving a merge order.

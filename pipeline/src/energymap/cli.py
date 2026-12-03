@@ -6,6 +6,7 @@ energymap publish r2               upload a build to Cloudflare R2
 energymap eurostat fetch|publish-* official renewable shares (Eurostat)
 energymap energy capacity-*         installed capacity per type and year (ENTSO-E)
 energymap images update            photographs of plants from Wikimedia Commons
+energymap projections fetch|publish-* five-year scenarios of capacity and production
 energymap solar fetch|publish-*    solar potential (Global Solar Atlas)
 energymap solar home-*             daily shapes of sun (PVGIS) and of a household (HEP ODS)
 energymap solar planes-*           what a roof loses to the way it faces (PVGIS, one file per grid cell)
@@ -27,7 +28,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import ValidationError
 
 from energymap import build as pipeline
-from energymap import config, diff, log, publish, sources, tiles
+from energymap import config, diff, log, projections, publish, sources, tiles
 from energymap.baseline import BaselineError, fetch_published, iter_layer
 from energymap.cities import read as cities_read
 from energymap.conflate import OverridesError
@@ -435,6 +436,33 @@ def parser() -> argparse.ArgumentParser:
     )
     images_update.add_argument("--allow-drop", action="store_true", help="accept a large drop in photographs")
 
+    projected = groups.add_parser(
+        "projections", help="five-year scenarios of capacity and production (Eurostat and dated projects)"
+    ).add_subparsers(dest="step", required=True)
+    for name, text in (
+        ("fetch", "compute the scenarios into data/projections/5y.json"),
+        ("publish-r2", "publish data/projections/5y.json to Cloudflare R2"),
+        ("publish-dir", "publish data/projections/5y.json to a local mirror"),
+    ):
+        step = projected.add_parser(name, help=text)
+        _data_dir(step)
+        if name == "fetch":
+            step.add_argument(
+                "--baseline-url",
+                required=True,
+                help="public address of the published data (plants and battery capacity are read from it)",
+            )
+            step.add_argument(
+                "--projects",
+                type=Path,
+                default=Path("../overrides/projects.yaml"),
+                help="hand-kept dated projects (YAML)",
+            )
+        else:
+            step.add_argument("--allow-drop", action="store_true", help="accept losing a published series")
+        if name == "publish-dir":
+            step.add_argument("--out", type=Path, required=True, help="target directory, e.g. ../web/.data")
+
     eurostat = groups.add_parser(
         "eurostat", help="official share of energy from renewable sources (Eurostat nrg_ind_ren)"
     ).add_subparsers(dest="step", required=True)
@@ -789,6 +817,39 @@ def run(args: argparse.Namespace) -> None:
                 publish.R2Store.from_env() if args.step == "publish-r2" else publish.DirectoryStore(args.out)
             )
             geothermal_publish.publish_geothermal(geo_store, read_json(geo_file))
+    elif args.group == "projections":
+        projections_file = paths.root / "projections" / "5y.json"
+        if args.step == "fetch":
+            kept = projections.load_kept(args.projects)
+            with make_client() as client:
+                published = fetch_published(client, args.baseline_url)
+                if published is None:
+                    raise BuildValidationError([f"nothing is published at {args.baseline_url}"])
+                response = client.get(published.url("energy/capacity.json"))
+                if response.status_code != 200:
+                    raise BaselineError(f"energy/capacity.json returned HTTP {response.status_code}")
+                scenarios = projections.projections_document(
+                    projections.fetch_eurostat(client, projections.CAPACITY, projections.CAPACITY_FIXED),
+                    projections.fetch_eurostat(client, projections.GENERATION, projections.GENERATION_FIXED),
+                    response.json(),
+                    iter_layer(client, published, "plants"),
+                    kept,
+                    published.build_id,
+                    datetime.now(UTC),
+                )
+            write_json_atomic(projections_file, projections.dump(scenarios), compact=True)
+            print(json.dumps(projections.summary(scenarios)))
+        else:
+            if not projections_file.exists():
+                raise BuildValidationError(
+                    [f"{projections_file} not found; run `energymap projections fetch` first"]
+                )
+            projections_store: publish.ObjectStore = (
+                publish.R2Store.from_env() if args.step == "publish-r2" else publish.DirectoryStore(args.out)
+            )
+            projections.publish_projections(
+                projections_store, projections.parse(read_json(projections_file)), allow_drop=args.allow_drop
+            )
     elif args.group == "images":
         images_store: publish.ObjectStore = (
             publish.DirectoryStore(args.out) if args.out is not None else publish.R2Store.from_env()
@@ -1134,6 +1195,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         entsog.GasDataError,
         gas_flows.FlowDataError,
         GeothermalDataError,
+        projections.ProjectionsDataError,
         hep_capacity.HepSourceError,
         hep_capacity.HepDataError,
         eurostat_renewables.EurostatSourceError,

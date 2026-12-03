@@ -4326,3 +4326,85 @@ kartica se može povećati i smanjiti.
   s novim `points` i `max`); tablica krajeva mjeseca; dijeljenje (slika, CSV po danima); navod GIE-a.
 - [x] Lokalno: Chrome 1280 px (tamna, svijetla) i iPhone 13 s izmišljenim nizom presretnutim u pregledniku
   (pravi se objavljuje tek nakon #50). Na mobitelu dvije kartice dijele pola ekrana → S-3.
+## Projekcije za 5 godina (2027.–2031.) — PRIJEDLOG 2026-12-03 (vlasnik: „može, kreni s projekcijama za 5 godina”)
+## Projekcije za 5 godina (2027.–2031.) — POTVRĐENO 2026-12-03 (vlasnik: „može, kreni s projekcijama za 5 godina”)
+Povod: zalijepljeni prijedlog (2026-12-02): tri scenarija (konzervativni 40–50 %, osnovni 70–75 %, ambiciozni
+90–100 % realizacije planiranog), po godini instalirana snaga (MW) po tehnologiji i okvirna proizvodnja (GWh)
+preko faktora iskorištenja, odnos sunca i vjetra prema baterijama; poluautomatsko ažuriranje svakih 6 mjeseci
+iz jednog izvora istine (popis planiranih projekata); prikaz kao zaseban „Projekcije (5g)” s rasponom i tri
+linije; uvijek vidljive pretpostavke i datum; jasno da je scenarij, a ne jamstvo.
+
+**Što podaci kažu (izmjereno 2026-12-03 na objavljenom izdanju 20261130T134045Z):**
+| Zemlja | planirano/u gradnji s godinom 2027.–2031. | s godinom ≤ 2026. (kasni) | bez godine |
+|---|---|---|---|
+| HR | 435 MW | 938 MW | 2.955 MW |
+| SI | 710 | 33 | 417 |
+| HU | 1.668 | 337 | 70 |
+| RS | 4.411 | 1.019 | 7.000 |
+| BA | 1.302 | 451 | 5.243 |
+| ME | 642 | 573 | 3.428 |
+| IT | 7.114 | 2.162 | 110.189 |
+| AT | 117 | 627 | 895 |
+- Većina planiranog nema godinu (GEM; OSM gotovo nikad). Baterija u planiranim projektima nema (GEM ih ne
+  prati). Popis projekata zato ne može sam nositi model: brojka bi ovisila o tome kamo se smjeste projekti bez
+  godine, a to je pretpostavka, ne podatak.
+- Što je izmjereno i pouzdano: instalirana snaga po tehnologiji i godini od 2015. (ENTSO-E A68,
+  `energy/capacity` i `installed.json`) i proizvodnja (ENTSO-E A75) → stvarni godišnji prirast i stvarni
+  faktor iskorištenja po zemlji i tehnologiji.
+
+**Predloženi pristup (čeka odluke A–D):**
+1. Početak = zadnja godina ENTSO-E A68 po zemlji i tehnologiji (službeno, isto što i stranica kapaciteta).
+2. Prirast po godini iz dva izmjerena dijela: (a) trend = prosječni neto prirast zadnje tri godine (A68);
+   (b) projekti s godinom 2027.–2031. (GEM/OSM, u gradnji i planirano), zakašnjeli (≤ 2026.) pomaknuti na 2027.
+   Scenariji: konzervativni = pola trenda; osnovni = trend; ambiciozni = trend + projekti s godinom
+   (u gradnji 100 %, planirano 75 %). Faktori su pretpostavke i stoje uz graf.
+3. Proizvodnja = MW × izmjereni faktor iskorištenja (prosjek zadnje tri pune godine, ENTSO-E A75 / A68).
+4. Dokument `projections/5y.json` (pipeline, pydantic, provenance za svaki ulaz), posao svakog 1. lipnja i
+   1. prosinca + issue „provjeri nove planove”; ručni popis `overrides/projects.yaml` za projekte s izvorom koje
+   GEM nema (npr. baterije).
+5. Prikaz: kartica „Projekcije (5 god.)” u Analizi (raspon konzervativni–ambiciozni, tri linije, preklopnik
+   tehnologije), „Pretpostavke” uvijek otvorive, datum modela; napomena „scenarij, ne prognoza ni jamstvo”.
+
+**Odluke vlasnika (2026-12-03):** A) trend + projekti s godinom (kako je predloženo); B) baterije: trend iz
+ENTSO-E (B25) gdje ga ima + ručni popis s izvorom; C) svih 8 zemalja; D) kartica u Analizi + statična stranica.
+### Promjena plana (2026-12-03): izvor kapaciteta i faktora iskorištenja
+Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_epcrw` + `nrg_bal_peh` GEP):
+- **ENTSO-E ne može dati faktor iskorištenja za sunce**: proizvodnja i snaga ne pokrivaju iste elektrane.
+  SI 0,05–0,06, AT 0,08–0,09, HR 0,09–0,14 (krovne snaga ima, proizvodnje nema); IT 0,43–0,53 (obrnuto:
+  A68 za IT sunce 8.922 MW, stvarno ~35 GW).
+- **ENTSO-E A68 kao početak i trend je krivo za više zemalja**: HU sunce 4.029 → 8.281 MW u jednoj godini
+  (prijava, ne gradnja); početkom 2025. prema Eurostatu krajem 2024.: HR sunce 450 / 902 MW, RS sunce 73 / 181,
+  BA sunce 244 / 608, ME sunce — / 64, IT sunce 8.922 / 35.437; slaže se samo SI i AT sunce (±7 %).
+  Isti problem ima i postojeća stranica kapaciteta (IT sunce) → inbox.
+- **Eurostat je dosljedan**: snaga i proizvodnja iz iste statistike (uključuje krovne). Faktor 2022.–2024.:
+  sunce 0,10–0,18 u svih 8 zemalja; vjetar 0,20–0,33; hidro 0,14–0,45 ovisno o godini (kiša).
+  Nedostatak: zadnja godina je 2024. (snaga ažurirana 2026-10, proizvodnja 2026-06).
+- **Baterije**: ENTSO-E B25 ima samo jednu godinu (2026.: HR 66, IT 1.680, AT 1.100 MW) — nema trenda.
+  Odluka B se zato svodi na: trenutni MW + ručni popis s izvorom; za baterije nema GWh.
+- **Hidro**: snaga skoro ne raste, proizvodnja ovisi o kiši (HR 0,28–0,42) → GWh kao „prosječna godina”,
+  raspon scenarija ne pokriva sušnu ni kišnu godinu; to piše uz graf. Hidro bez crpnih (RA110 + RA120 bez RA130).
+- Odluka vlasnika (2026-12-03): početak modela je **Eurostat svugdje** (kraj 2024.); 2025.–2026. su dio
+  projekcije.
+
+- Koraci (PR za svaki): P-1 model u pipelineu (`projections/5y.json`, posao svakih 6 mjeseci) → P-2 kartica u
+  Analizi → P-3 stranica po zemlji.
+
+### P-1 napravljeno (2026-12-03): model u pipelineu
+- [x] `pipeline/src/energymap/projections.py` → `projections/5y.json`; CLI `energymap projections
+  fetch|publish-r2|publish-dir`; posao `.github/workflows/projections.yml` (1. lipnja i 1. prosinca, ručno
+  uvijek; nakon uspjeha issue „provjeri nove planove”, nakon neuspjeha issue, ništa se ne objavljuje).
+- Sunce, vjetar, hidro (bez crpnih) iz Eurostata za svih 8 zemalja; baterije samo gdje ENTSO-E prijavljuje
+  snagu (HR 66, IT 1.680, AT 1.100 MW, A68 1. 1. 2026. = kraj 2025.), bez proizvodnje.
+- `overrides/projects.yaml` počinje prazan, namjerno: za HR baterije provjereno 2026-12-03 — Šibenik (60 MW)
+  već radi, Petrinja (40 MWh) i Novska objavljene bez snage u MW. Unos samo s MW, godinom i izvorom.
+- Zakašnjeli projekti (godina prije prve godine horizonta, npr. još planirano za 2025.–2026.) broje se od
+  2027.: HR sunce 357 MW, HR vjetar 581 MW. Licence planiranih elektrana uzimaju se iz njihove provenance.
+- Hidro: crpne se oduzimaju i iz snage i iz proizvodnje samo gdje zemlja prijavljuje čistu crpnu snagu (IT,
+  RS…); HR i AT je vode kao mješovitu, pa ostaje u oba.
+- Geotermalne nisu u modelu (nisu bile u prijedlogu; HR 10 MW). Projekti bez godine se ne raspoređuju.
+- Probni izračun na živim podacima (izdanje 20261130T134045Z): HR sunce 902 MW (2024.), trend 255 MW/god.,
+  faktor 0,124 → 2031.: 1.793 / 2.683 / 3.112 MW; HR hidro kreće od 2023. (Eurostat za 2024. piše 0).
+- Provjereno: pytest (7 novih, cijeli skup; 6 starih padova samo na Windowsima: gem_build ©, sources,
+  tiles), mypy, ruff.
+- [ ] P-2 kartica u Analizi, [ ] P-3 stranica po zemlji. Inbox: postojeća stranica kapaciteta pokazuje IT
+  sunce iz ENTSO-E A68 (8.922 MW umjesto ~35 GW).

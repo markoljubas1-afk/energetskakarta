@@ -1,0 +1,15 @@
+# Dated projects the map's sources do not carry, for the five-year projections (plan 2026-12-03).
+#
+# Batteries chiefly: neither Global Energy Monitor nor OpenStreetMap lists planned battery storage. Hand-kept,
+# like geothermal.yaml: an entry goes in only when a public page states its power in MW and the year it is to
+# start, and that page is linked in `sources`. A project known only in MWh, or without a year, stays out.
+# The projections job rejects the whole file if one entry breaks a rule. Review every six months (the job
+# opens an issue on 1 June and 1 December) and update `reviewed`.
+#
+# technology: solar | wind | hydro | battery
+# status: construction | planned
+version: 1
+reviewed: "2026-12-03"
+# Checked 2026-12-03 for Croatia: Šibenik (NGEN, 60 MW) is already operating; Petrinja (40 MWh, Q1 2027) and
+# Novska (Q4 2026) are announced without their power in MW, so none of them can be entered yet.
+projects: []
