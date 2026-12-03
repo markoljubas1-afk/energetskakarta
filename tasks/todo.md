@@ -4486,4 +4486,9 @@ Razmotreno:
 - Zamijeniti ENTSO-E sunce Eurostatovim: miješa izvore u jednom zbroju i godini; odbijeno.
 - Samo ručna napomena za Italiju: zastari i ne hvata BA/HR/RS; odbijeno.
 - Izbaciti IT sunce: gubi podatak; odbijeno.
+- [x] Napravljeno (2026-12-03, grana `kapaciteti-eurostat`, vlasnik: „radi kako si predložio”):
+  `sourceGaps` u `seo/installed.ts` (A68 za početak Y prema Eurostatu za kraj Y−1, najnoviji par, prag 25 %);
+  rečenica s obje brojke i zašto se razlikuju na `/proizvodnja/{zemlja}/` i `/zemlja/{zemlja}/`. Ispravljena je
+  i netočna tvrdnja da ENTSO-E „ubraja sve priključene elektrane, i male na krovovima” (stranice i komentar).
+  Testovi +3 (`installed.test.ts`).
 

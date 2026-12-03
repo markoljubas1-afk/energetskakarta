@@ -265,7 +265,7 @@ describe("installed capacity (ENTSO-E)", () => {
     expect(plain(hr.figures ?? "")).toContain("na početku 2026., bez polovice NE Krško");
     const capacity = section("/zemlja/hr/", "Instalirana snaga po tehnologiji");
     expect(capacity).toContain("Prema ENTSO-E-u, na početku 2026. u Hrvatskoj je bilo instalirano 4,64 GW.");
-    expect(capacity).toContain("male sunčane elektrane na krovovima kojih na karti nema");
+    expect(capacity).toContain("ponegdje i male elektrane na krovovima, kojih na karti nema");
     expect(plain(at("/en/country/si/").figures ?? "")).toContain("at the start of 2027, with all of Krško");
   });
 

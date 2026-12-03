@@ -5,6 +5,7 @@
  * from the sum of the plants on the map. Croatia's and Slovenia's say where Krško is counted.
  */
 import { installedCountry, type Installed, type InstalledCountry } from "../data/installed";
+import { seriesFor, type Projections } from "../data/projections";
 import { KRSKO_HOST, KRSKO_PARTNER, KRSKO_PARTNER_SHARE } from "../data/krsko";
 import type { CountryCode, Technology } from "../domain";
 import { createI18n, type I18n } from "../i18n";
@@ -40,6 +41,15 @@ interface InstalledCopy {
   figureKrskoSi: string;
   compare: (year: number, where: string, total: string) => string;
   whyDifferent: string;
+  /** ENTSO-E and Eurostat apart: one source's two figures, or ENTSO-E without the source at all */
+  gap: (v: {
+    source: Compared;
+    entsoe: string | null;
+    start: number;
+    eurostat: string;
+    end: number;
+  }) => string;
+  gapWhy: string;
 }
 
 const COPY: Record<Lang, InstalledCopy> = {
@@ -54,7 +64,7 @@ const COPY: Record<Lang, InstalledCopy> = {
     newSource: "novo",
     year: "Početak godine",
     total: "Ukupno",
-    note: "Izvor: ENTSO-E Transparency Platform, instalirana snaga po vrsti proizvodnje. Brojka godine je snaga na njezinu početku. Ubraja sve priključene elektrane, i male na krovovima, pa je veća od zbroja elektrana na karti.",
+    note: "Izvor: ENTSO-E Transparency Platform, instalirana snaga po vrsti proizvodnje. Brojka godine je snaga na njezinu početku. Što se ubraja, ovisi o operatoru: neki prijavljuju i male elektrane na krovovima, neki ne.",
     krskoHr: (whole, half) =>
       `NE Krško nije u ovom zbroju: ENTSO-E cijelu njezinu snagu (${whole}) vodi u Sloveniji, a polovica, oko ${half}, pripada Hrvatskoj (HEP).`,
     krskoSi: (whole, half) =>
@@ -68,7 +78,15 @@ const COPY: Record<Lang, InstalledCopy> = {
     compare: (year, where, total) =>
       `Prema ENTSO-E-u, na početku ${year}. ${where} je bilo instalirano ${total}.`,
     whyDifferent:
-      "Zbroj s karte je drukčiji: ENTSO-E broji svu priključenu snagu, i male sunčane elektrane na krovovima kojih na karti nema, a karta zbraja elektrane u pogonu kojima izvori upisuju snagu.",
+      "Zbroj s karte je drukčiji: ENTSO-E broji priključenu snagu koju prijavi operator (ponegdje i male elektrane na krovovima, kojih na karti nema), a karta zbraja elektrane u pogonu kojima izvori upisuju snagu.",
+    gap: (v) => {
+      const name = { solar: "sunčane elektrane", wind: "vjetroelektrane" }[v.source];
+      return v.entsoe === null
+        ? `ENTSO-E ne navodi ${name}, a Eurostat ih na kraju ${String(v.end)}. bilježi ${v.eurostat}.`
+        : `Za ${name} ENTSO-E na početku ${String(v.start)}. navodi ${v.entsoe}, a Eurostat na kraju ${String(v.end)}. ${v.eurostat}.`;
+    },
+    gapWhy:
+      "Izvori ne broje iste elektrane: ENTSO-E-u snagu prijavljuje operator prijenosnog sustava, često bez malih elektrana na krovovima, a Eurostatova brojka dolazi iz nacionalne statistike.",
   },
   en: {
     heading: "Installed capacity by source",
@@ -81,7 +99,7 @@ const COPY: Record<Lang, InstalledCopy> = {
     newSource: "new",
     year: "Start of year",
     total: "Total",
-    note: "Source: ENTSO-E Transparency Platform, installed capacity per production type. A year's figure is the capacity at its start. It counts every plant connected, the small rooftop ones too, so it is larger than the sum of the plants on the map.",
+    note: "Source: ENTSO-E Transparency Platform, installed capacity per production type. A year's figure is the capacity at its start. What it counts is the operator's: some report small rooftop plants, some do not.",
     krskoHr: (whole, half) =>
       `The Krško nuclear plant is not in this sum: ENTSO-E counts all of its capacity (${whole}) in Slovenia, and half of it, about ${half}, belongs to Croatia (HEP).`,
     krskoSi: (whole, half) =>
@@ -95,9 +113,78 @@ const COPY: Record<Lang, InstalledCopy> = {
     compare: (year, where, total) =>
       `According to ENTSO-E, ${where} had ${total} installed at the start of ${String(year)}.`,
     whyDifferent:
-      "The sum on the map differs: ENTSO-E counts all capacity connected, small rooftop solar too, which is not on the map, while the map adds up the operating plants whose sources state their capacity.",
+      "The sum on the map differs: ENTSO-E counts the connected capacity the operator reports (in places small rooftop plants too, which are not on the map), while the map adds up the operating plants whose sources state their capacity.",
+    gap: (v) =>
+      v.entsoe === null
+        ? `ENTSO-E lists no ${v.source}, while Eurostat records ${v.eurostat} at the end of ${String(v.end)}.`
+        : `For ${v.source}, ENTSO-E gives ${v.entsoe} at the start of ${String(v.start)} and Eurostat ${v.eurostat} at the end of ${String(v.end)}.`,
+    gapWhy:
+      "The sources do not count the same plants: the transmission system operator reports to ENTSO-E, often without small rooftop plants, while Eurostat's figure comes from national statistics.",
   },
 };
+
+/** The sources set against Eurostat: the two whose small plants an operator may leave out. */
+type Compared = "solar" | "wind";
+const COMPARED: readonly Compared[] = ["solar", "wind"];
+
+/** ENTSO-E and Eurostat further apart than this share of Eurostat's figure are named on the page. */
+export const GAP_SHARE = 0.25;
+
+export interface SourceGap {
+  tech: Compared;
+  /** ENTSO-E's MW at the start of `start`, null when it lists none of the source */
+  entsoe: number | null;
+  start: number;
+  /** Eurostat's MW at the end of `start - 1` */
+  eurostat: number;
+}
+
+/**
+ * Solar and wind where ENTSO-E and Eurostat disagree (2026-12-03): Italy's solar is 8.9 GW in A68 and 35.4 GW
+ * in Eurostat. A68 for the start of a year is set against Eurostat for the end of the year before, the
+ * newest such pair; Eurostat's figures are the measured years of the projections (data/projections.ts).
+ */
+export function sourceGaps(doc: Installed, projections: Projections | null, code: CountryCode): SourceGap[] {
+  const years = doc.countries[code];
+  if (!projections || !years) return [];
+  return COMPARED.flatMap((tech) => {
+    const series = seriesFor(projections, code, tech)[0]?.series;
+    if (series?.source !== "eurostat") return [];
+    const pair = [...series.measured].reverse().flatMap((measured) => {
+      const year = years.find((each) => each.year === measured.year + 1);
+      return year ? [{ year, measured }] : [];
+    })[0];
+    if (!pair || !(pair.measured.mw > 0)) return [];
+    const entsoe = pair.year.mw[tech] ?? null;
+    const apart = entsoe === null || Math.abs(entsoe / pair.measured.mw - 1) > GAP_SHARE;
+    return apart ? [{ tech, entsoe, start: pair.year.year, eurostat: pair.measured.mw }] : [];
+  });
+}
+
+/** The gaps in words, and why the sources differ; null when they agree (or Eurostat is not there). */
+function gapSentence(
+  doc: Installed,
+  projections: Projections | null,
+  lang: Lang,
+  code: CountryCode,
+): string | null {
+  const gaps = sourceGaps(doc, projections, code);
+  if (gaps.length === 0) return null;
+  const i18n = createI18n(lang);
+  const copy = COPY[lang];
+  return [
+    ...gaps.map((gap) =>
+      copy.gap({
+        source: gap.tech,
+        entsoe: gap.entsoe === null ? null : i18n.power(gap.entsoe),
+        start: gap.start,
+        eurostat: i18n.power(gap.eurostat),
+        end: gap.start - 1,
+      }),
+    ),
+    copy.gapWhy,
+  ].join(" ");
+}
 
 /** Croatian prose says "u Hrvatskoj"; English the country's name. */
 function where(lang: Lang, code: CountryCode, i18n: I18n): string {
@@ -172,7 +259,12 @@ export interface InstalledSection {
 }
 
 /** The section of a country's generation page; null when the document has nothing for the country. */
-export function installedSection(doc: Installed, lang: Lang, code: CountryCode): InstalledSection | null {
+export function installedSection(
+  doc: Installed,
+  lang: Lang,
+  code: CountryCode,
+  projections: Projections | null = null,
+): InstalledSection | null {
   const country = installedCountry(doc, code);
   const lead = installedLead(doc, lang, code);
   if (!country || lead === null) return null;
@@ -203,7 +295,12 @@ export function installedSection(doc: Installed, lang: Lang, code: CountryCode):
       }),
     ]),
   );
-  const paragraphs = [lead, growthSentence(country, lang, i18n), krskoSentence(doc, lang, code, i18n)]
+  const paragraphs = [
+    lead,
+    growthSentence(country, lang, i18n),
+    gapSentence(doc, projections, lang, code),
+    krskoSentence(doc, lang, code, i18n),
+  ]
     .filter((text): text is string => text !== null)
     .map((text) => `<p>${e(text)}</p>`)
     .join("");
@@ -231,16 +328,23 @@ export function installedFigure(doc: Installed, lang: Lang, code: CountryCode): 
 }
 
 /** The sentence under the map's capacity on the country page: ENTSO-E's figure, and why the two differ. */
-export function installedComparison(doc: Installed, lang: Lang, code: CountryCode): string {
+export function installedComparison(
+  doc: Installed,
+  lang: Lang,
+  code: CountryCode,
+  projections: Projections | null = null,
+): string {
   const country = installedCountry(doc, code);
   if (!country) return "";
   const i18n = createI18n(lang);
   const copy = COPY[lang];
   const krskoText = krskoSentence(doc, lang, code, i18n);
+  const gapText = gapSentence(doc, projections, lang, code);
   return `<p>${e(
     [
       copy.compare(country.latest.year, where(lang, code, i18n), i18n.power(country.latest.total)),
       copy.whyDifferent,
+      ...(gapText ? [gapText] : []),
       ...(krskoText ? [krskoText] : []),
     ].join(" "),
   )}</p>`;
