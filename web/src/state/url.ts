@@ -3,6 +3,12 @@
  * Defaults are omitted from the URL to keep links short.
  */
 import { rangeDays } from "../data/energy";
+import {
+  PROJECTION_MEASURES,
+  PROJECTION_TECHNOLOGIES,
+  type ProjectionMeasure,
+  type ProjectionTechnology,
+} from "../data/projections";
 import { STORY_KEYS, type StoryKey } from "../stories/keys";
 import { useCallback, useSyncExternalStore } from "react";
 
@@ -34,7 +40,7 @@ export const ENERGY_SHOWS = ["chart", "table"] as const;
 export type EnergyShow = (typeof ENERGY_SHOWS)[number];
 export const ENERGY_AREAS = ["ALL", ...SCOPE_COUNTRIES] as const;
 /** The energy page's cards, by the id their links open at; with `embed` one of them is shown alone (Faza 23-5). */
-export const ENERGY_CHARTS = ["mix", "ring", "compare", "range"] as const;
+export const ENERGY_CHARTS = ["mix", "ring", "compare", "range", "projections"] as const;
 export type EnergyChart = (typeof ENERGY_CHARTS)[number];
 export type EnergyArea = (typeof ENERGY_AREAS)[number];
 
@@ -48,6 +54,9 @@ export interface EnergyState {
   show: EnergyShow;
   /** the one card an embedded page shows; null shows them all */
   chart: EnergyChart | null;
+  /** the projections card's technology and whether it shows capacity or production */
+  projTech: ProjectionTechnology;
+  projMeasure: ProjectionMeasure;
 }
 
 /**
@@ -116,7 +125,16 @@ export function defaultState(lang: Lang): AppState {
     lang,
     panel: "filters",
     page: "map",
-    energy: { area: "ALL", unit: "month", tech: "solar", range: null, show: "chart", chart: null },
+    energy: {
+      area: "ALL",
+      unit: "month",
+      tech: "solar",
+      range: null,
+      show: "chart",
+      chart: null,
+      projTech: "solar",
+      projMeasure: "mw",
+    },
     compare: { area: "HR", month: null, years: null, unit: "month", period: null },
     live: false,
     liveHour: null,
@@ -207,6 +225,8 @@ export function parseState(search: string, fallbackLang: Lang): AppState {
       range: parseRange(params.get("er")),
       show: pick(ENERGY_SHOWS, params.get("es"), defaults.energy.show),
       chart: pickOrNull(ENERGY_CHARTS, params.get("ec")),
+      projTech: pick(PROJECTION_TECHNOLOGIES, params.get("ep"), defaults.energy.projTech),
+      projMeasure: pick(PROJECTION_MEASURES, params.get("eg"), defaults.energy.projMeasure),
     },
     compare: parseCompare(params, defaults.compare),
   };
@@ -292,6 +312,8 @@ export function serializeState(state: AppState, fallbackLang: Lang): string {
   if (energy.range) params.set("er", `${energy.range.from},${energy.range.to}`);
   if (energy.show !== defaults.energy.show) params.set("es", energy.show);
   if (energy.chart) params.set("ec", energy.chart);
+  if (energy.projTech !== defaults.energy.projTech) params.set("ep", energy.projTech);
+  if (energy.projMeasure !== defaults.energy.projMeasure) params.set("eg", energy.projMeasure);
   const compare = state.compare;
   if (compare.area !== defaults.compare.area) params.set("ca", compare.area);
   if (compare.month !== null) params.set("cm", String(compare.month));

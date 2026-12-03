@@ -304,3 +304,17 @@
     clip-path: inset(50%);
   }
 }
+
+/* the projections card's assumptions: one click away, quiet until opened */
+.assumptions {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary, inherit);
+}
+.assumptions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.assumptions p {
+  margin: 0.5rem 0;
+}

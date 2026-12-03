@@ -142,10 +142,12 @@ describe("energy view state", () => {
         range: { from: "2025-06-01", to: "2025-08-31" },
         show: "table" as const,
         chart: null,
+        projTech: "wind" as const,
+        projMeasure: "gwh" as const,
       },
     };
     const query = serializeState(custom, "hr");
-    expect(query).toBe("?p=energy&ea=HR&eu=year&et=hydro&er=2025-06-01%2C2025-08-31&es=table");
+    expect(query).toBe("?p=energy&ea=HR&eu=year&et=hydro&er=2025-06-01%2C2025-08-31&es=table&ep=wind&eg=gwh");
     expect(parseState(query, "hr")).toEqual(custom);
   });
 
@@ -157,7 +159,10 @@ describe("energy view state", () => {
   });
 
   it("ignores invalid values", () => {
-    const state = parseState("?p=admin&ea=XX&eu=week&et=fusion&er=2025-09-01,2025-01-01&es=pdf&ec=pie", "hr");
+    const state = parseState(
+      "?p=admin&ea=XX&eu=week&et=fusion&er=2025-09-01,2025-01-01&es=pdf&ec=pie&ep=coal&eg=twh",
+      "hr",
+    );
     expect(state.page).toBe("map");
     expect(state.energy).toEqual(parseState("", "hr").energy);
     expect(parseState("?er=2025-01-01", "hr").energy.range).toBeNull();
