@@ -4317,3 +4317,12 @@ kartica se može povećati i smanjiti.
   punjenja). Pydantic model; ne objavljuje se ako je zadnji dan stariji od 7 dana ili nema nijedne zemlje.
 - [x] CLI `energymap gas storage-days-r2|-dir [--days N]`; korak u `gas-daily` (`if: !cancelled()`, L-058).
 - [x] 9 testova (zbroj po volumenu, rupa → null, ispravak, prozor, ustajali podaci, neusklađen niz).
+
+### S-2 napravljeno (2026-12-03)
+- [x] `web/src/data/storageDays.ts`: učitavanje tek kad se otvori „Analiza”; isti dan lani (29. 2. → 28. 2.),
+  neto povlačenje kroz 7 dana (najmanje 5 dana s tokovima), dvije sezone po kalendarskom danu, krajevi mjeseca
+  (dan ili dva ranije ako zadnji dan nema zbroj).
+- [x] Kartica skladišta: prekidač Danas / Analiza; države; brojke; graf ova i prošla sezona (`LinesChart`
+  s novim `points` i `max`); tablica krajeva mjeseca; dijeljenje (slika, CSV po danima); navod GIE-a.
+- [x] Lokalno: Chrome 1280 px (tamna, svijetla) i iPhone 13 s izmišljenim nizom presretnutim u pregledniku
+  (pravi se objavljuje tek nakon #50). Na mobitelu dvije kartice dijele pola ekrana → S-3.

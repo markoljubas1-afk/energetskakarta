@@ -948,6 +948,28 @@ export const en: Dictionary = {
   storageEstimated: "operator's estimate",
   storageNote:
     "The level at the end of the gas day as the storage operator reported it; published in the evening for the day before. Source:",
+  storageViewToday: "Today",
+  storageViewAnalysis: "Analysis",
+  storageViews: "Storage view",
+  storageAnalysisTitle: "Gas storage: this season and last",
+  storageAnalysisCountry: "Country",
+  storageAnalysisToday: "Today ({date})",
+  storageAnalysisLastYear: "Same day last year ({date})",
+  storageAnalysisDifference: "Difference",
+  storageAnalysisPoints: "{value} percentage points",
+  storageAnalysisDraw: "Average of the last 7 days",
+  storageAnalysisDrawValue: "{now}; a year ago {before}",
+  storageAnalysisNoFigure: "no figure",
+  storageAnalysisSeason: "{from}/{to}",
+  storageAnalysisChart:
+    "How full storage ({country}) was through the gas year, 1 October to 30 September: season {current} and season {previous}.",
+  storageAnalysisMonths: "End of month",
+  storageAnalysisMonth: "Month",
+  storageAnalysisDay: "Day",
+  storageAnalysisNote:
+    "The sum of all the country's storage; a day one facility did not report stays empty. Withdrawal is what left storage, not the country's total gas use. Source:",
+  storageAnalysisNone: "The daily series by country is not published yet.",
+  storageAnalysisFailed: "The storage analysis did not load.",
   detailsExtractionNote:
     "Location from OpenStreetMap. There are no production figures: the status only says the site is not tagged as closed.",
   layer_distribution: "Distribution network",

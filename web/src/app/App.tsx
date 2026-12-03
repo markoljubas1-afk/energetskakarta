@@ -22,6 +22,7 @@ import {
   loadGasFlows,
 } from "../data/gasFlows";
 import { GAS_STORAGE_KEY, loadGasStorage, storageOverlay } from "../data/gasStorage";
+import { loadStorageDays, STORAGE_DAYS_KEY } from "../data/storageDays";
 import { alerts, closedAlerts, rememberClosed, type Alert } from "../data/alerts";
 import {
   hourKey,
@@ -58,7 +59,7 @@ import { StoryCard } from "../panels/StoryCard";
 import { GreenLight } from "../panels/GreenLight";
 import { GasCrossingBar } from "../panels/GasCrossingBar";
 import { GasFlowBar } from "../panels/GasFlowBar";
-import { GasStorageBar } from "../panels/GasStorageBar";
+import { GasStorageBar, type StorageView } from "../panels/GasStorageBar";
 import { SolarBar } from "../panels/SolarBar";
 import { HOME_KEY, loadHomeShapes, nearestCell } from "../data/homeFlow";
 import { loadRoofPlanes, planesKey } from "../data/roofPlanes";
@@ -595,6 +596,12 @@ function Explorer({
     loadGasStorage(config.dataBaseUrl, signal),
   );
   const storageShown = storageData?.status === "ready" && storageData.value.kind === "ready";
+  // the storage card's analysis: its daily series by country is read only once the analysis is opened
+  const [storageView, setStorageView] = useState<StorageView>("today");
+  const [storageDays, retryStorageDays] = useAsync(
+    gasOn && storageView === "analysis" ? STORAGE_DAYS_KEY : null,
+    (signal) => loadStorageDays(config.dataBaseUrl, signal),
+  );
   // what entered the gas system and where it went rides on the gas layer too, and on the pictures
   const [flowData] = useAsync(gasOn || dayCardOpen ? GAS_FLOWS_KEY : null, (signal) =>
     loadGasFlows(config.dataBaseUrl, signal),
@@ -1401,7 +1408,16 @@ function Explorer({
             {storageShown && (
               <div className={styles.liveSlot}>
                 <ErrorBoundary area="gas storage" fallback={panelFallback}>
-                  <GasStorageBar data={storageData} onClose={closeGas} picked={storagePick} />
+                  <GasStorageBar
+                    data={storageData}
+                    onClose={closeGas}
+                    picked={storagePick}
+                    theme={theme}
+                    view={storageView}
+                    onView={setStorageView}
+                    analysis={storageDays}
+                    onRetryAnalysis={retryStorageDays}
+                  />
                 </ErrorBoundary>
               </div>
             )}

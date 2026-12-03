@@ -165,9 +165,22 @@ export function StackedChart(props: StackedProps) {
 
 export interface LinesProps extends Common {
   lines: BarSeries[];
+  /** a dot on every value; off for long daily series, where the dots would be the line */
+  points?: boolean;
+  /** the top of the value axis, when it is known (100 for a fill in %) */
+  max?: number;
 }
 
-export function LinesChart({ labels, lines, description, format, ink, grid }: LinesProps) {
+export function LinesChart({
+  labels,
+  lines,
+  description,
+  format,
+  ink,
+  grid,
+  points = true,
+  max,
+}: LinesProps) {
   const canvas = useChart(
     () => ({
       type: "line",
@@ -179,7 +192,8 @@ export function LinesChart({ labels, lines, description, format, ink, grid }: Li
           borderColor: line.color,
           backgroundColor: line.color,
           borderWidth: 2,
-          pointRadius: 3,
+          pointRadius: points ? 3 : 0,
+          pointHitRadius: points ? 3 : 6,
           spanGaps: false,
           tension: 0.25,
         })),
@@ -190,9 +204,10 @@ export function LinesChart({ labels, lines, description, format, ink, grid }: Li
         animation: reducedMotion() ? false : { duration: 300 },
         interaction: { mode: "index", intersect: false },
         scales: {
-          x: { grid: { display: false }, ticks: { color: ink } },
+          x: { grid: { display: false }, ticks: { color: ink, maxTicksLimit: points ? undefined : 7 } },
           y: {
             beginAtZero: true,
+            ...(max === undefined ? {} : { max }),
             grid: { color: grid },
             ticks: { color: ink, callback: (value) => format(Number(value)) },
           },
@@ -213,7 +228,7 @@ export function LinesChart({ labels, lines, description, format, ink, grid }: Li
         },
       },
     }),
-    [labels, lines, format, ink, grid],
+    [labels, lines, format, ink, grid, points, max],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
 }
