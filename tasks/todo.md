@@ -4064,3 +4064,20 @@ granicama izvan karte, da zbroj struje bude potpun; C) struja su fizički tokovi
 - Provjereno na živom API-ju 2026-12-03: HR 2024. uvoz struje 13.010,2 GWh (SI 6.295,8, HU 4.023,8, BA 2.049,2,
   RS 641,4); plin 2026-10 1.968,9 GWh (SAD 1.322,6, HU 646,3, privremeno); sirova nafta 2024. 1.807,2 kt
   (Azerbajdžan 1.237,7). 7 testova sa stvarnim (skraćenim) odgovorima.
+
+### Promjena plana (2026-12-03): R-2 u dva dijela
+Za granice izvan karte ENTSO-E nema jedan par kodova: Njemačka je do 1. 10. 2018. bila zona s Austrijom
+(DE-AT-LU), danas DE-LU (uz kod zemlje i četiri operatora); Italija neke granice objavljuje kao zemlja, a
+neke po zoni u koju vod ulazi; Ukrajina je do 2022. imala „otok Burštin”; Kosovo je postalo zasebno
+područje. Uzeti prvi kod koji odgovori bilo bi nesigurno: par koji odgovara, a mjeri nešto drugo, prošao bi
+neopaženo. Zato:
+- [x] **R-2a izviđanje** (`entsoe/exchange.py`, posao `exchange-survey`, ništa ne objavljuje): za svaku od 31
+  granice, svaki par kandidata i oba smjera: cijela 2024. i mjeseci prije i poslije svake promjene (2016-03,
+  2018-09, 2018-11, 2021-06, 2023-03, zadnji puni mjesec). 2024. se uspoređuje s Eurostatovom razmjenom po
+  partneru (R-1). Mjesečni zbroj (`monthly`) je već prava funkcija za R-2b: lokalni mjeseci, svaki interval
+  po svojoj duljini (i 15-minutni), pokrivenost iznad 1 znači preklopljene nizove.
+- [ ] **Vlasnik:** nakon spajanja pokrenuti Actions → exchange-survey (sve zemlje; ako istekne, po zemljama).
+- [ ] **R-2b** razmjena po granici i smjeru (bruto, ne neto), tablica granica → par → od kada do kada iz
+  izviđanja, bez zamjene u radu. Mjesec zemlje je potpun tek kad je svaka njezina granica ≥ 98 %.
+- [ ] **R-3** stranica može krenuti odmah s Eurostatom (plin, nafta, struja godišnje); mjesečna struja ulazi
+  nakon R-2b.
