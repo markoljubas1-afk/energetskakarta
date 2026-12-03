@@ -267,6 +267,50 @@ describe("spotlight", () => {
   });
 });
 
+describe("gas border arrows", () => {
+  const options = {
+    palette: PALETTES.dark,
+    labels: ["Noto Sans Regular"],
+    maskOutside: false,
+    optIn: NOTHING_OPTED_IN,
+  };
+  const layerOf = (layers: ReturnType<typeof dataLayers>, id: string) =>
+    layers.find((candidate) => candidate.id === id);
+  const paintOf = (layers: ReturnType<typeof dataLayers>, id: string): Record<string, unknown> => {
+    const layer = layerOf(layers, id);
+    return layer && "paint" in layer ? { ...layer.paint } : {};
+  };
+  const gas = parseState("?l=gas", "hr");
+
+  it("move dashes only where gas went, are found by a wide unseen band, and name crossings only closer in", () => {
+    const layers = dataLayers({ state: gas, ...options });
+    const dashes = layerOf(layers, "energymap-gas-border-dashes");
+    expect(JSON.stringify(dashes && "filter" in dashes ? dashes.filter : null)).toContain('"kwh"');
+    expect(paintOf(layers, "energymap-gas-border-dashes")["line-dasharray"]).toBeDefined();
+    expect(paintOf(layers, "energymap-gas-border-hit")).toMatchObject({
+      "line-width": 24,
+      "line-opacity": 0,
+    });
+    expect(layerOf(layers, "energymap-gas-border-labels")?.minzoom).toBe(7);
+    // the width comes with each arrow (gasArrows.ts), so one figure sets it for the map and the head
+    expect(paintOf(layers, "energymap-gas-border-arrows")["line-width"]).toEqual(["get", "width"]);
+  });
+
+  it("light one crossing while the others recede, and are as always with none lit", () => {
+    const lit = dataLayers({ state: gas, ...options, gasLit: "rogatec" });
+    expect(paintOf(lit, "energymap-gas-border-arrows")["line-opacity"]).toEqual([
+      "case",
+      ["==", ["get", "id"], "rogatec"],
+      1,
+      0.24,
+    ]);
+    const plain = dataLayers({ state: gas, ...options });
+    expect(paintOf(plain, "energymap-gas-border-arrows")["line-opacity"]).toBe(0.8);
+    const style = composeStyle(fallbackStyle(PALETTES.dark), dataSources(tiles, {}), lit);
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+});
+
 describe("plants of some types", () => {
   const options = { palette: PALETTES.dark, labels: null, maskOutside: false, optIn: NOTHING_OPTED_IN };
   const layerOf = (layers: ReturnType<typeof dataLayers>, id: string) =>

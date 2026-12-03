@@ -184,6 +184,56 @@ describe("the gas flow bar", () => {
     );
   });
 
+  it("lets a border crossing's row light its arrow on the map and open its card", () => {
+    const onCrossing = vi.fn();
+    const onPickCrossing = vi.fn();
+    const withBorder: GasFlows = {
+      ...FLOWS,
+      borders: [
+        {
+          id: "rogatec",
+          label: "Rogatec",
+          country: "HR",
+          neighbour: "SI",
+          operator: "Plinacro Ltd",
+          points: ["ITP-00042"],
+          place: {
+            lon: 15.75,
+            lat: 46.21,
+            source: "openstreetmap",
+            sourceId: "way/1",
+            license: "ODbL-1.0",
+            retrievedAt: "2026-11-27",
+            what: "where the pipeline crosses the border",
+          },
+          inside: [15.75, 46.1],
+          netKwhPerDay: [-24.9e6, -25.3e6, null],
+          status: ["P", "P", null],
+        },
+      ],
+    };
+    renderWithI18n(
+      <GasFlowBar
+        data={ready(withBorder)}
+        onClose={vi.fn()}
+        onCrossing={onCrossing}
+        onPickCrossing={onPickCrossing}
+      />,
+    );
+    // both of Rogatec's rows are the crossing; Dravaszerdahely is not drawn on the map here, so stays text
+    const rows = screen.getAllByRole("button", { name: /Rogatec \(Slovenija\)/ });
+    expect(rows).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /Dravaszerdahely/ })).toBeNull();
+    const [row] = rows;
+    if (!row) throw new Error("no row");
+    fireEvent.mouseEnter(row);
+    expect(onCrossing).toHaveBeenLastCalledWith("rogatec");
+    fireEvent.mouseLeave(row);
+    expect(onCrossing).toHaveBeenLastCalledWith(null);
+    fireEvent.click(row);
+    expect(onPickCrossing).toHaveBeenCalledWith("rogatec");
+  });
+
   it("shows nothing while there is nothing to show", () => {
     const { container } = renderWithI18n(<GasFlowBar data={null} onClose={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();

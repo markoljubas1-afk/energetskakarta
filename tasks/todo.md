@@ -4144,3 +4144,70 @@ one jasno prikazuju”; „kreni s vrstama elektrana na karti”)
 ## Pristiglo 2026-12-02: strelice plina na karti
 - „Ovo sa strelicama od plina je užas, barem da ima neke interaktivnosti, da je animirano … ovako je ko prst u oko”.
   Sljedeće nakon vrsta elektrana; prije plana snimka sadašnjih strelica (`gas-border-*`, `gas-flow-*` slojevi).
+## Strelice plina na granicama: mirnije, žive i klikabilne (2026-12-03)
+
+Vlasnik: „ovo sa strelicama od plina je užas, barem da ima neke interaktivnosti da je animirano… ko prst u oko”.
+
+**Zašto sad smetaju** (gridatlas.eu, z6–7, tamna i svijetla):
+- Strelica je zadana u stupnjevima (`ARROW_HALF` 0,2°, `HEAD` 0,1°, `data/gasFlows.ts borderOverlay`): sa svakim
+  zoomom dvostruko veća. Na z5 je mrlja, na z7 oko 100 px, na z9–10 stotine px i prekriva grad.
+- Puna debela crta boje plina, ravni krajevi i ispunjen trokut: najglasniji znak na karti, jači od elektrana.
+- Ne reagira na pokazivač ni klik (nije u `INTERACTIVE_LAYERS`); detalji su samo u kartici „što je ušlo…”.
+
+**Cilj:** strelica uvijek iste veličine na ekranu, tiša od mreže i elektrana, s tokom koji se vidi kao kretanje,
+i klik koji kaže koliko je prešlo i kako se mijenjalo zadnjih 30 dana.
+
+**Pristup** (jedna faza, grana `karta-plin-strelice` s `main`):
+1. **Veličina u pikselima:** `borderOverlay` dobiva `degreesPerPixel`; geometrija (drška i vrh) računa se iz
+   trenutnog zooma i obnavlja na `zoom` (najviše jednom po sličici, 17 prijelaza → zanemarivo). Dužina oko 56 px,
+   debljina po GWh s gornjom granicom (2–6 px). Vrh ostaje poligon, pa ne treba nova slika (ne dira
+   `setMissingStyleImageResolver` iz PR-a #47).
+2. **Tiše:** drška 85 % prozirnosti, zaobljeni krajevi, tanji tamni obrub; natpis samo od z7 ili na hover.
+3. **Tok koji teče:** crtice na drški klize od susjeda prema zemlji koja prima (`line-dasharray` koraci
+   svakih ~70 ms, samo promjena boje/paint, bez ponovnog rasporeda). Smjer slijedi redoslijed koordinata, pa
+   „Plinski dan” i dalje okreće strelicu. Bez toka (0 GWh) nema kretanja. Stoji kad je
+   `prefers-reduced-motion`, kad je kartica skrivena (`document.hidden`) ili kad je sloj plina isključen; petlja
+   se ponovno veže nakon promjene stila (tema, jezik). Slika karte za dijeljenje crta mirnu strelicu.
+4. **Interakcija:**
+   - Nevidljivi široki sloj za pogodak (prst ne pogodi crtu od 3 px), pokazivač ruke.
+   - Hover: ta strelica svijetli, ostale se povuku (kao isticanje u grafovima).
+   - Klik: kartica prijelaza — ime, operator, smjer i GWh za prikazani dan, mali graf neto toka za zadnjih 30
+     dana (`netKwhPerDay`; godinu unatrag podaci nemaju, pa toga nema). Odabir ide u URL kao i ostali objekti.
+   - Veza s karticom „što je ušlo…”: pokazivač na redak „Rogatec (Slovenija)” osvijetli tu strelicu na karti.
+
+**Razmotreno i odbačeno:**
+- Ikona strelice (SDF) s `icon-rotate`: veličina u px dolazi sama, ali traži drugi resolver slika (sukob s #47)
+  i ne može animirati pomak duž strelice.
+- Točkice koje putuju (`setData` svake sličice): ljepše, ali skuplje na mobitelu; crtice daju isti dojam.
+- `line-gradient` s pomičnim prijelazom: traži `lineMetrics` i ne radi s `line-dasharray`.
+- Tok po stvarnim plinovodima: pločice cjevovoda ne znaju koji prijelaz nose; zasebna veća stvar.
+
+**Izvan opsega:** kartice plina koje na mobitelu prekrivaju kartu (stavka „Skladišta plina” u Pristiglo).
+
+**Datoteke:** `data/gasFlows.ts` (+test), `map/layers.ts`, `map/layerStyle.ts`, `map/sources.ts`, novi
+`map/gasFlowMotion.ts` (+test koraka), `map/MapView.tsx`, `map/selection.ts`, panel za prijelaz, `GasFlowBar.tsx`,
+`i18n`, `style.test.ts` (imena slojeva, L-084: `e2e/` ne koristi `gas-border`).
+
+**Rizici:** sukob s #45/#47 u `layers.ts` i `style.test.ts` (rebase nakon spajanja); stalna animacija troši
+bateriju (zato pauze i ~14 sličica/s).
+
+**Provjera:** testovi (geometrija u px za dva zooma, smjer, koraci crtica, mirno kod reduced-motion); lokalno
+Playwright na prikazu s Rogatcem i istočnim prijelazima na z6, z8 i z10 (ista veličina), računalo i iPhone 13,
+tamna i svijetla, s `reducedMotion: "reduce"`; klik na prijelaz; preview, pa gridatlas.eu.
+- [x] Plan potvrđen 2026-12-03 („može, kreni”)
+- [x] Napravljeno 2026-12-03 (grana `karta-plin-strelice`):
+  - `borderOverlay` daje točku po prijelazu sa smjerom (`east`, `north`); `map/gasArrows.ts` crta dršku i vrh za
+    trenutni zoom (56 px, vrh 12 px, širina 2–6 px po GWh). Izvor u stilu ostaje prazan, `MapView` postavlja
+    podatke nakon svakog stila, promjene dana i zooma (najviše jednom po sličici).
+  - Crtice na drški (`gas-border-dashes`) idu istom petljom kao „Tokovi uživo” (`flowAnimation.ts`); stoje kod
+    `prefers-reduced-motion`, u skrivenoj kartici i kad je sloj isključen.
+  - Nevidljivi sloj od 24 px (`gas-border-hit`): pokazivač, oblačić s imenom i tokom, klik otvara
+    `GasCrossingBar` (dan, graf neto toka za ~30 dana, ukupno u oba smjera, izvor). Kartica ide prva i ne
+    stišće se (`.liveSlot.pinned`). Odabir nije u URL-u, kao kod skladišta.
+  - `gasLit`: prijelaz pod pokazivačem (karta ili redak u kartici „što je ušlo…”) ili otvoren svijetli,
+    ostali na 30 %. Natpisi prijelaza tek od z7.
+  - Testovi: `gasArrows.test.ts` (+4), `gasFlows.test.ts` (prepisani + povijest), `style.test.ts` (+2),
+    `GasCrossingBar.test.tsx` (+2), `GasFlowBar.test.tsx` (+1).
+  - Lokalno (Playwright, Chrome): ista veličina na z6, z8, z10; pikseli se mijenjaju između sličica;
+    `reducedMotion` → stoji; hover i klik na Rogatec na 1280 px, dodir na iPhone 13; tamna i svijetla.
+- [ ] Na gridatlas.eu nakon spajanja (natpisi prijelaza vide se samo s MapTiler fontovima).

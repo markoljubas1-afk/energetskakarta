@@ -1,5 +1,5 @@
 /** Layers for our own data, built from state + theme; merged into whichever basemap is active. */
-import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from "maplibre-gl";
 
 import { TECHNOLOGIES, type CountryCode, type LayerKey } from "../domain";
 import { en } from "../i18n/en";
@@ -23,7 +23,6 @@ import { plantSignImage, SIGN_CSS } from "./plantIcons";
 import {
   CITY_RADIUS_STOPS,
   DATACENTER_RADIUS_STOPS,
-  GAS_BORDER_WIDTH,
   GAS_FLOW_RADIUS,
   GAS_RADIUS,
   LINE_WIDTH_STOPS,
@@ -57,7 +56,9 @@ import { priceFill } from "./priceScale";
 import {
   BOUNDARY_SOURCE,
   CAPACITY_LAYER,
+  GAS_BORDER_HIT_LAYER,
   GAS_BORDER_SOURCE,
+  GAS_DASH_LAYER,
   GAS_FLOW_LAYER,
   GAS_FLOW_SOURCE,
   GAS_STORAGE_LAYER,
@@ -92,6 +93,8 @@ export {
   CAPACITY_SOURCE,
   CHARGER_OVERVIEW_LAYER,
   CHARGER_OVERVIEW_SOURCE,
+  GAS_BORDER_HIT_LAYER,
+  GAS_DASH_LAYER,
   GAS_FLOW_LAYER,
   GAS_FLOW_SOURCE,
   GAS_STORAGE_LAYER,
@@ -142,6 +145,8 @@ export interface LayerOptions {
   livePrices?: Partial<Record<CountryCode, number>> | null;
   /** one technology or voltage lit, the rest receding (spotlight.ts); null: everything as it is */
   spotlight?: Spotlight;
+  /** one gas border crossing lit (pointed at on the map or in the gas bar), the others receding */
+  gasLit?: string | null;
   /**
    * The zoom from which single charging stations are in the tiles; below it they are drawn added up by
    * cell. Null when the build has no such overview: then nothing is drawn below that zoom, as before.
@@ -195,6 +200,7 @@ export function dataLayers({
   optIn,
   livePrices = null,
   spotlight = null,
+  gasLit = null,
   chargerOverviewBelow = null,
   around = null,
   solar = false,
@@ -993,24 +999,50 @@ export function dataLayers({
     });
   }
 
-  // Gas across the borders: a short arrow where the pipeline crosses, the way the gas went net that gas day;
-  // its width follows the GWh, the shaft without a head means nothing went across.
+  // Gas across the borders (map/gasArrows.ts): an arrow of a fixed size on the screen where the pipeline
+  // crosses, the way the gas went net that gas day, its width by the GWh (capped). Quieter than the grid
+  // and the plants; dashes move along it with the gas. One crossing may be lit, the others recede.
+  const crossingShare = (full: number): number | ExpressionSpecification =>
+    gasLit === null ? full : ["case", ["==", ["get", "id"], gasLit], 1, Math.round(full * 0.3 * 100) / 100];
+  const shaft: FilterSpecification = ["==", ["geometry-type"], "LineString"];
   layers.push(
     {
       id: `${LAYER_PREFIX}gas-border-casing`,
       type: "line",
       source: GAS_BORDER_SOURCE,
-      filter: ["==", ["geometry-type"], "LineString"],
-      layout: { visibility: show("gas"), "line-cap": "butt" },
-      paint: { "line-color": palette.casing, "line-width": ["+", GAS_BORDER_WIDTH, 2] },
+      filter: shaft,
+      layout: { visibility: show("gas"), "line-cap": "round" },
+      paint: {
+        "line-color": palette.casing,
+        "line-width": ["+", ["get", "width"], 2],
+        "line-opacity": crossingShare(0.7),
+      },
     },
     {
       id: `${LAYER_PREFIX}gas-border-arrows`,
       type: "line",
       source: GAS_BORDER_SOURCE,
-      filter: ["==", ["geometry-type"], "LineString"],
+      filter: shaft,
+      layout: { visibility: show("gas"), "line-cap": "round" },
+      paint: {
+        "line-color": palette.gas,
+        "line-width": ["get", "width"],
+        "line-opacity": crossingShare(0.8),
+      },
+    },
+    {
+      // only where gas went across; butt caps, so a zero-length dash of the pattern draws nothing
+      id: GAS_DASH_LAYER,
+      type: "line",
+      source: GAS_BORDER_SOURCE,
+      filter: ["all", shaft, [">", ["get", "kwh"], 0]],
       layout: { visibility: show("gas"), "line-cap": "butt" },
-      paint: { "line-color": palette.gas, "line-width": GAS_BORDER_WIDTH },
+      paint: {
+        "line-color": palette.casing,
+        "line-width": ["max", 1, ["*", ["get", "width"], 0.5]],
+        "line-opacity": crossingShare(0.75),
+        "line-dasharray": [...stepPattern(0)],
+      },
     },
     {
       id: `${LAYER_PREFIX}gas-border-heads`,
@@ -1018,7 +1050,20 @@ export function dataLayers({
       source: GAS_BORDER_SOURCE,
       filter: ["==", ["geometry-type"], "Polygon"],
       layout: { visibility: show("gas") },
-      paint: { "fill-color": palette.gas, "fill-outline-color": palette.casing },
+      paint: {
+        "fill-color": palette.gas,
+        "fill-outline-color": palette.casing,
+        "fill-opacity": crossingShare(0.9),
+      },
+    },
+    {
+      // unseen and wide: a 3 px arrow is too thin to tap
+      id: GAS_BORDER_HIT_LAYER,
+      type: "line",
+      source: GAS_BORDER_SOURCE,
+      filter: shaft,
+      layout: { visibility: show("gas"), "line-cap": "round" },
+      paint: { "line-color": palette.gas, "line-width": 24, "line-opacity": 0 },
     },
   );
   if (labels) {
@@ -1027,19 +1072,22 @@ export function dataLayers({
       type: "symbol",
       source: GAS_BORDER_SOURCE,
       filter: ["==", ["geometry-type"], "Point"],
+      // a name and a figure at every crossing would crowd the region's view; closer, they have room
+      minzoom: 7,
       layout: {
         visibility: show("gas"),
-        "text-field": ["get", "text"],
+        "text-field": ["concat", ["get", "name"], "\n", ["get", "detail"]],
         "text-font": labels,
         "text-size": 11,
         "text-variable-anchor": ["left", "right", "top", "bottom"],
-        "text-radial-offset": 1.2,
+        "text-radial-offset": 1.6,
         "text-max-width": 12,
       },
       paint: {
         "text-color": palette.labelText,
         "text-halo-color": palette.labelHalo,
         "text-halo-width": 1.4,
+        "text-opacity": crossingShare(1),
       },
     });
   }

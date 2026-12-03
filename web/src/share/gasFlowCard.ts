@@ -54,19 +54,16 @@ export function flowPointText(row: FlowRow, i18n: I18n): string {
   return `${flowName(row, i18n)}\n${flow}`;
 }
 
-/** A border crossing's label on the map: its name, and under it which way the gas went net and how much. */
-export function borderFlowText(flow: BorderFlow, i18n: I18n): string {
+/** What went across a border crossing on its day: which way the gas went net and how much (or nothing). */
+export function borderFlowDetail(flow: BorderFlow, i18n: I18n): string {
   const { t } = i18n;
-  const across =
-    flow.kwh > 0
-      ? t("gasBorderFlow", {
-          from: i18n.country(flow.from),
-          to: i18n.country(flow.to),
-          value: gwh(flow.kwh, i18n),
-        })
-      : t("gasFlowPointIdle");
-  return `${flow.border.label}
-${across}`;
+  return flow.kwh > 0
+    ? t("gasBorderFlow", {
+        from: i18n.country(flow.from),
+        to: i18n.country(flow.to),
+        value: gwh(flow.kwh, i18n),
+      })
+    : t("gasFlowPointIdle");
 }
 
 /** What the picture says, in the reader's language. */

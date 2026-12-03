@@ -56,6 +56,7 @@ import { NOTHING_IN_VIEW, nothingShown } from "../map/inView";
 import type { Spotlight } from "../map/spotlight";
 import { StoryCard } from "../panels/StoryCard";
 import { GreenLight } from "../panels/GreenLight";
+import { GasCrossingBar } from "../panels/GasCrossingBar";
 import { GasFlowBar } from "../panels/GasFlowBar";
 import { GasStorageBar } from "../panels/GasStorageBar";
 import { SolarBar } from "../panels/SolarBar";
@@ -80,7 +81,7 @@ import { AlertBanner } from "../panels/AlertBanner";
 import { DayCardDialog } from "../panels/DayCardDialog";
 import { askedGasPicture } from "../share/gasCard";
 import { askedSolarPicture } from "../share/solarCapitaCard";
-import { borderFlowText, flowPointText } from "../share/gasFlowCard";
+import { borderFlowDetail, flowPointText } from "../share/gasFlowCard";
 import { askedPictureMonth } from "../share/sourcesCard";
 import { DetailsPanel } from "../panels/DetailsPanel";
 import { ShortcutsHelp } from "../panels/ShortcutsHelp";
@@ -619,15 +620,28 @@ function Explorer({
   }, [gasOn, flowData, flowDay, i18n]);
   // the borders on the day the bar shows (its first country's latest day until the reader moves it), or,
   // without a bar, on the latest day they have figures for
-  const borderArrows = useMemo(() => {
-    if (!gasOn || flowData?.status !== "ready" || flowData.value.kind !== "ready") return null;
-    const { flows } = flowData.value;
-    const first = flowCountries(flows, SCOPE_COUNTRIES)[0];
-    const shown = first === undefined ? null : (gasBalance(flows, first)?.day ?? null);
-    const day =
-      flowDay !== null && flows.days.includes(flowDay.day) ? flowDay.day : (shown ?? latestBorderDay(flows));
-    return day === null ? null : borderOverlay(flows, day, (flow) => borderFlowText(flow, i18n));
-  }, [gasOn, flowData, flowDay, i18n]);
+  const shownFlows =
+    gasOn && flowData?.status === "ready" && flowData.value.kind === "ready" ? flowData.value.flows : null;
+  const borderDay = useMemo(() => {
+    if (shownFlows === null) return null;
+    const first = flowCountries(shownFlows, SCOPE_COUNTRIES)[0];
+    const shown = first === undefined ? null : (gasBalance(shownFlows, first)?.day ?? null);
+    return flowDay !== null && shownFlows.days.includes(flowDay.day)
+      ? flowDay.day
+      : (shown ?? latestBorderDay(shownFlows));
+  }, [shownFlows, flowDay]);
+  const borderArrows = useMemo(
+    () =>
+      shownFlows === null || borderDay === null
+        ? null
+        : borderOverlay(shownFlows, borderDay, (flow) => borderFlowDetail(flow, i18n)),
+    [shownFlows, borderDay, i18n],
+  );
+  // a border crossing pointed at (on the map or in the gas bar) is lit, and so is the one whose card is open;
+  // the card is a moment, not a view: not in the URL, like a storage facility's
+  const [gasHover, setGasHover] = useState<string | null>(null);
+  const [crossingPick, setCrossingPick] = useState<string | null>(null);
+  const gasLit = gasHover ?? crossingPick;
   const storagePoints = useMemo(
     () =>
       storageData?.status === "ready" && storageData.value.kind === "ready"
@@ -723,6 +737,16 @@ function Explorer({
     },
     [setStoragePick, setFoldedBars],
   );
+  const pickCrossing = useCallback(
+    (id: string) => {
+      setCrossingPick(id);
+      setFoldedBars(null);
+    },
+    [setCrossingPick, setFoldedBars],
+  );
+  const closeCrossing = useCallback(() => {
+    setCrossingPick(null);
+  }, []);
   const pickGeoSite = useCallback(
     (id: string | null) => {
       setGeoSite(id);
@@ -1050,7 +1074,10 @@ function Explorer({
             gasStorage={gasOn ? storagePoints : null}
             gasFlow={flowPoints}
             gasBorder={borderArrows}
+            gasLit={gasLit}
             onGasStorage={pickStorage}
+            onGasCrossing={pickCrossing}
+            onGasHover={setGasHover}
             onGeothermalSite={pickGeoSite}
             attribution={i18n.attribution(sources)}
             theme={theme}
@@ -1336,10 +1363,29 @@ function Explorer({
                 </ErrorBoundary>
               </div>
             )}
+            {/* a crossing just opened from its arrow comes first, above the gas bars */}
+            {shownFlows !== null && crossingPick !== null && (
+              <div className={`${styles.liveSlot} ${styles.pinned}`}>
+                <ErrorBoundary area="gas crossing" fallback={panelFallback}>
+                  <GasCrossingBar
+                    flows={shownFlows}
+                    id={crossingPick}
+                    day={borderDay}
+                    onClose={closeCrossing}
+                  />
+                </ErrorBoundary>
+              </div>
+            )}
             {flowsShown && (
               <div className={styles.liveSlot}>
                 <ErrorBoundary area="gas flows" fallback={panelFallback}>
-                  <GasFlowBar data={flowData} onClose={closeGas} onDay={showFlowDay} />
+                  <GasFlowBar
+                    data={flowData}
+                    onClose={closeGas}
+                    onDay={showFlowDay}
+                    onCrossing={setGasHover}
+                    onPickCrossing={pickCrossing}
+                  />
                 </ErrorBoundary>
               </div>
             )}

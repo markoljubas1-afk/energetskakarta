@@ -38,6 +38,10 @@ export const GAS_FLOW_SOURCE = "energymap-gas-flow";
 export const GAS_FLOW_LAYER = `${LAYER_PREFIX}gas-flow`;
 /** the net gas flow across each border crossing (data/gasFlows.ts `borderOverlay`), shown with the gas layer */
 export const GAS_BORDER_SOURCE = "energymap-gas-border";
+/** the dashes moving along the border arrows with the gas (flowAnimation.ts), and the arrows' wide, unseen
+ * band that a finger or the pointer finds them by */
+export const GAS_DASH_LAYER = `${LAYER_PREFIX}gas-border-dashes`;
+export const GAS_BORDER_HIT_LAYER = `${LAYER_PREFIX}gas-border-hit`;
 /** charging stations added up by area, drawn below the zoom where single stations are in the tiles */
 export const CHARGER_OVERVIEW_LAYER = `${LAYER_PREFIX}chargers-overview`;
 /** retired plants for the time machine (data/timeline.ts); a GeoJSON source like the live layer */

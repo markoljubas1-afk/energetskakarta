@@ -129,6 +129,12 @@
   overscroll-behavior: contain;
 }
 
+/* the card the reader just opened from the map (a gas border crossing) keeps its height; the others give way */
+.liveSlot.pinned {
+  flex-shrink: 0;
+  max-height: 100%;
+}
+
 /* One small button folds the bars away and brings them back: the map is what the reader came for. */
 .dockFold {
   align-self: center;
