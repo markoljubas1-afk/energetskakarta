@@ -4327,6 +4327,7 @@ kartica se može povećati i smanjiti.
 - [x] Lokalno: Chrome 1280 px (tamna, svijetla) i iPhone 13 s izmišljenim nizom presretnutim u pregledniku
   (pravi se objavljuje tek nakon #50). Na mobitelu dvije kartice dijele pola ekrana → S-3.
 ## Projekcije za 5 godina (2027.–2031.) — PRIJEDLOG 2026-12-03 (vlasnik: „može, kreni s projekcijama za 5 godina”)
+## Projekcije za 5 godina (2027.–2031.) — POTVRĐENO 2026-12-03 (vlasnik: „može, kreni s projekcijama za 5 godina”)
 Povod: zalijepljeni prijedlog (2026-12-02): tri scenarija (konzervativni 40–50 %, osnovni 70–75 %, ambiciozni
 90–100 % realizacije planiranog), po godini instalirana snaga (MW) po tehnologiji i okvirna proizvodnja (GWh)
 preko faktora iskorištenja, odnos sunca i vjetra prema baterijama; poluautomatsko ažuriranje svakih 6 mjeseci
@@ -4364,5 +4365,7 @@ linije; uvijek vidljive pretpostavke i datum; jasno da je scenarij, a ne jamstvo
 5. Prikaz: kartica „Projekcije (5 god.)” u Analizi (raspon konzervativni–ambiciozni, tri linije, preklopnik
    tehnologije), „Pretpostavke” uvijek otvorive, datum modela; napomena „scenarij, ne prognoza ni jamstvo”.
 
-**Otvorena pitanja (vlasnik):** A) osnova prirasta (trend / projekti / oboje); B) baterije; C) zemlje;
-D) gdje se prikazuje.
+**Odluke vlasnika (2026-12-03):** A) trend + projekti s godinom (kako je predloženo); B) baterije: trend iz
+ENTSO-E (B25) gdje ga ima + ručni popis s izvorom; C) svih 8 zemalja; D) kartica u Analizi + statična stranica.
+- Koraci (PR za svaki): P-1 model u pipelineu (`projections/5y.json`, posao svakih 6 mjeseci) → P-2 kartica u
+  Analizi → P-3 stranica po zemlji.
