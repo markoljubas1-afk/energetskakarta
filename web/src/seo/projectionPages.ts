@@ -247,7 +247,7 @@ function chart(ctx: Context, rows: ProjectionRows): string {
     };
   });
   const top = Math.max(...columns.map((column) => Math.max(column.measured ?? 0, column.range?.high ?? 0)));
-  const max = roundUp(top);
+  const max = roundUp(top, "fine");
   return rangeColumns(columns, max, [mw(ctx, max), mw(ctx, max / 2), mw(ctx, 0)], ctx.copy.legend);
 }
 

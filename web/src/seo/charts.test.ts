@@ -121,6 +121,11 @@ describe("charts", () => {
     expect(roundUp(304)).toBe(500);
     expect(roundUp(0.42)).toBe(0.5);
     expect(roundUp(0)).toBe(1);
+    expect(roundUp(3112.3, "fine")).toBe(4000);
+    expect(roundUp(1020, "fine")).toBe(1500);
+    expect(roundUp(2190, "fine")).toBe(3000);
+    expect(roundUp(0.14, "fine")).toBe(0.15);
+    expect(roundUp(7.2, "fine")).toBe(8);
     const html = valueColumns(
       [
         { label: "a", value: 50 },

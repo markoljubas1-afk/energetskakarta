@@ -137,12 +137,19 @@ export function shareColumns(columns: readonly Column[], gap: string): string {
   return valueColumns(columns, 1, ["100 %", "50 %", "0 %"], gap);
 }
 
-/** The smallest "round" number (1, 2 or 5 times a power of ten) not below `value`: the top of an axis. */
-export function roundUp(value: number): number {
+/** The steps of a coarse axis (1, 2, 5) and of a fine one, whose halves stay round too (plan P-3). */
+const AXIS_STEPS = { coarse: [1, 2, 5, 10], fine: [1, 1.5, 2, 3, 4, 5, 6, 8, 10] } as const;
+
+/**
+ * The smallest "round" number (a step times a power of ten) not below `value`: the top of an axis. The fine
+ * steps leave less of a chart empty (3.1 GW → 4 GW rather than 5 GW).
+ */
+export function roundUp(value: number, steps: keyof typeof AXIS_STEPS = "coarse"): number {
   if (!(value > 0)) return 1;
   const power = 10 ** Math.floor(Math.log10(value));
-  const step = [1, 2, 5, 10].find((each) => each * power >= value) ?? 10;
-  return step * power;
+  const step = AXIS_STEPS[steps].find((each) => each * power >= value) ?? 10;
+  // 1.5 × 0.1 is 0.15000000000000002 in floating point
+  return Number((step * power).toPrecision(12));
 }
 
 /**

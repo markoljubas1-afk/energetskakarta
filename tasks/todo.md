@@ -4456,4 +4456,6 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
   ih ENTSO-E prijavljuje; „Kako je izračunato” s licencama izvora. Poveznica sa stranice zemlje.
 - Kad su sva tri scenarija ista (HR hidro: nema prirasta ni projekata), tekst to kaže umjesto „od X do X”.
 - Provjereno: vitest (`src/seo`), tsc, eslint, snimke HR (desktop, tamno) i BA (mobitel, svijetlo).
+- Os grafa projekcija ide finijim koracima (1; 1,5; 2; 3; 4; 5; 6; 8 × 10ⁿ), vlasnik 2026-12-03: HR sunce
+  3,1 GW → os do 4 GW umjesto 5 GW. Ostali grafovi zadržavaju korake 1, 2, 5.
 
