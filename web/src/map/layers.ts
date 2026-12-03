@@ -74,6 +74,7 @@ import {
   FLOW_HALO_LAYER,
   GAS_SOURCE,
   GEOTHERMAL_SITES_LAYER,
+  GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SOURCE,
   GRID_SOURCE,
   LAYER_PREFIX,
@@ -109,6 +110,7 @@ export {
   FLOW_HALO_LAYER,
   GAS_SOURCE,
   GEOTHERMAL_SITES_LAYER,
+  GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SOURCE,
   GRID_SOURCE,
   INTERACTIVE_LAYERS,
@@ -271,7 +273,7 @@ export function dataLayers({
   // Geothermal potential (Faza 21): heat-flow cells under the grid, translucent, only near measurements.
   const heatStops = palette.heatFlow.stops.flatMap(([q, color]) => [q, color]);
   layers.push({
-    id: `${LAYER_PREFIX}geothermal-potential`,
+    id: GEOTHERMAL_POTENTIAL_LAYER,
     type: "fill",
     source: GEOTHERMAL_SOURCE,
     filter: ["==", ["geometry-type"], "Polygon"],

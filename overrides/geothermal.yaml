@@ -8,7 +8,7 @@
 # status: operating | project | potential_confirmed | exploration | local_project
 # uses: electricity | heating | greenhouses | spa (what the site uses the hot water for)
 version: 1
-reviewed: "2026-11-15"
+reviewed: "2026-12-03"
 sites:
   - id: velika-1
     name: Geotermalna elektrana Velika 1
@@ -35,6 +35,7 @@ sites:
     uses: [electricity]
     sources:
       - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
+      - https://www.thinkgeoenergy.com/turkish-soyak-group-to-develop-98-mw-project-in-croatia/
   - id: slatina-2
     name: Slatina 2
     place: Slatina
@@ -42,11 +43,14 @@ sites:
     lat: 45.70
     kind: power
     status: project
-    note_hr: Ključna faza istraživanja je završena; priprema se gradnja.
-    note_en: The key exploration phase is complete; construction is being prepared.
+    electric_mw: 20
+    temperature_c: 180
+    note_hr: Planirana elektrana GTE Zagocha od 20 MW. Bušotina PSGT-6beta daje 180 °C na površini, 211 °C na dnu.
+    note_en: The planned 20 MW GTE Zagocha plant. Well PSGT-6beta gives 180 °C at the surface, 211 °C at its bottom.
     uses: [electricity]
     sources:
       - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
+      - https://balkangreenenergynews.com/enna-measures-even-higher-temperatures-at-its-zagocha-geothermal-well/
   - id: topusko
     name: Toplice Topusko
     place: Topusko
@@ -78,8 +82,13 @@ sites:
     lat: 45.55
     kind: heat
     status: potential_confirmed
+    thermal_mw: 5
+    note_hr: Ležište toplije od 100 °C, procijenjena toplinska snaga gotovo 5 MW (AZU, 2026.).
+    note_en: A reservoir above 100 °C, with an estimated heat output of almost 5 MW (AZU, 2026).
     uses: [heating]
-    sources: *azu
+    sources:
+      - https://azu.hr/hr-hr/novosti/cetiri-od-cetiri-projekt-agencije-za-ugljikovodike-zavrsava-sa-stopostotnim-ucinkom-zapresic-potvrdio-geotermalni-potencijal/
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: vinkovci
     name: Vinkovci
     place: Vinkovci
@@ -115,8 +124,13 @@ sites:
     lat: 45.90
     kind: heat
     status: local_project
+    thermal_mw: 6
+    temperature_c: 83
+    note_hr: Bušotina Korenovo GT-1 daje vodu od 83 °C (30 l/s); od nje se očekuje oko 6 MW topline.
+    note_en: Well Korenovo GT-1 gives water at 83 °C (30 l/s); about 6 MW of heat is expected from it.
     uses: [heating]
-    sources: &local
+    sources:
+      - https://www.thinkgeoenergy.com/testing-completed-on-geothermal-wells-in-bjelovar-croatia/
       - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: krizevci
     name: Križevci
@@ -125,8 +139,14 @@ sites:
     lat: 46.02
     kind: heat
     status: local_project
+    thermal_mw: 3
+    temperature_c: 79.5
+    note_hr: Na ušću bušotine izmjereno 79,5 °C; prema prvim procjenama bušotina može dati 3 MW topline.
+    note_en: 79.5 °C measured at the wellhead; first estimates give the well 3 MW of heat.
     uses: [heating]
-    sources: *local
+    sources:
+      - https://www.thinkgeoenergy.com/detailed-tests-ongoing-for-geothermal-heating-at-krizevci-croatia/
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: lipik
     name: Lipik
     place: Lipik
@@ -135,7 +155,8 @@ sites:
     kind: heat
     status: local_project
     uses: [heating]
-    sources: *local
+    sources: &local
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: kutina
     name: Kutina
     place: Kutina

@@ -114,7 +114,7 @@ def test_the_grid_interpolates_only_near_measurements() -> None:
 def test_the_document_validates_and_publishes(tmp_path: Path) -> None:
     doc = geo_publish.document(load_sites(SITES), lattice(), NOW)
     geo_publish.validate(doc)
-    assert doc["heatFlow"]["license"] == "CC-BY-4.0" and doc["sitesReviewed"] == "2026-11-15"
+    assert doc["heatFlow"]["license"] == "CC-BY-4.0" and doc["sitesReviewed"] == "2026-12-03"
     store = tmp_path / "bucket"
     from energymap.publish import DirectoryStore
 

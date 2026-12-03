@@ -23,6 +23,7 @@ export const GAS_SOURCE = "energymap-gas";
 /** geothermal potential cells and sites (data/geothermal.ts), loaded while the layer is on */
 export const GEOTHERMAL_SOURCE = "energymap-geothermal";
 export const GEOTHERMAL_SITES_LAYER = `${LAYER_PREFIX}geothermal-sites`;
+export const GEOTHERMAL_POTENTIAL_LAYER = `${LAYER_PREFIX}geothermal-potential`;
 /** HEP ODS substations by acceptance category (data/hep.ts), loaded while the layer is on (Faza 25) */
 export const CAPACITY_SOURCE = "energymap-capacity";
 /** the point of light of a guided story and its trail (stories/travel.ts); filled by MapApi.showTraveller */

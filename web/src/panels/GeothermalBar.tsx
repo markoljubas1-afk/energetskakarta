@@ -4,6 +4,8 @@ import type { AsyncState } from "../app/useAsync";
 import {
   activeSteps,
   CASCADE,
+  heatAt,
+  heatLevel,
   PHASES,
   totals,
   type GeoSite,
@@ -24,6 +26,9 @@ interface Props {
   onRetry: () => void;
   /** switches the layer off: the bar has its own way out, like the capacity bar */
   onClose?: () => void;
+  /** a place clicked on the map: its heat flow is read off the grid */
+  point?: { lng: number; lat: number } | null;
+  onClearPoint?: () => void;
 }
 
 const STEP_X = [20, 92, 164, 236, 308, 380];
@@ -87,7 +92,16 @@ function Cascade({ site }: { site: GeoSite }) {
 }
 
 /** The geothermal layer's bar: headline figures, the potential's legend, the sites and a site's cascade. */
-export function GeothermalBar({ data, theme, selected, onSelect, onRetry, onClose }: Props) {
+export function GeothermalBar({
+  data,
+  theme,
+  selected,
+  onSelect,
+  onRetry,
+  onClose,
+  point = null,
+  onClearPoint,
+}: Props) {
   const i18n = useI18n();
   const { t } = i18n;
   const close = onClose && (
@@ -130,6 +144,17 @@ export function GeothermalBar({ data, theme, selected, onSelect, onRetry, onClos
   const stops = palette.heatFlow.stops;
   const [lo, hi] = [stops[0]?.[0] ?? 40, stops[stops.length - 1]?.[0] ?? 120];
   const gradient = `linear-gradient(90deg, ${stops.map(([q, color]) => `${color} ${(((q - lo) / (hi - lo)) * 100).toFixed(0)}%`).join(", ")})`;
+  // the place clicked on the map: its cell's heat flow, or null where the grid has no estimate
+  const here = point === null ? undefined : heatAt(doc, point.lng, point.lat);
+  const at = here ? Math.min(100, Math.max(0, ((here.q - lo) / (hi - lo)) * 100)) : null;
+  const siteFigures = (candidate: GeoSite): string =>
+    [
+      candidate.electricMw ? mw(candidate.electricMw) : null,
+      candidate.thermalMw ? t("geoThermal", { value: i18n.number(candidate.thermalMw, 1) }) : null,
+      candidate.temperatureC ? t("geoTemperature", { value: i18n.number(candidate.temperatureC) }) : null,
+    ]
+      .filter((part): part is string => part !== null)
+      .join(" · ") || t("geoNoPower");
 
   return (
     <section className={styles.bar} aria-label={t("layer_geothermal")}>
@@ -189,11 +214,42 @@ export function GeothermalBar({ data, theme, selected, onSelect, onRetry, onClos
       {doc.heatFlow && (
         <div className={styles.scale}>
           <span className={styles.muted}>{t("geoPotential")}</span>
-          <span className={styles.scaleBar} style={{ background: gradient }} aria-hidden="true" />
-          <span className={styles.scaleTicks} aria-hidden="true">
-            <span>{lo}</span>
-            <span>{hi}+ mW/m²</span>
+          <span className={styles.scaleBar} style={{ background: gradient }} aria-hidden="true">
+            {at !== null && <i className={styles.scaleMark} style={{ left: `${at.toFixed(1)}%` }} />}
           </span>
+          <span className={styles.scaleTicks} aria-hidden="true">
+            {stops.map(([q], index) => (
+              <span key={q}>
+                {q}
+                {index === stops.length - 1 ? "+" : ""}
+              </span>
+            ))}
+          </span>
+          <span className={styles.muted}>{t("geoScaleNote")}</span>
+          {here === undefined ? (
+            <span className={styles.muted}>{t("geoHerePick")}</span>
+          ) : (
+            <span className={styles.here} role="status">
+              <strong>{t("geoHere")}:</strong>{" "}
+              {here === null
+                ? t("geoHereNone")
+                : t("geoHereValue", {
+                    q: i18n.number(here.q),
+                    level: t(`geoLevel_${heatLevel(here.q)}`),
+                    points: i18n.number(here.points),
+                  })}
+              {onClearPoint && (
+                <button
+                  type="button"
+                  className={styles.close}
+                  onClick={onClearPoint}
+                  aria-label={t("geoHereClear")}
+                >
+                  <X size={13} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              )}
+            </span>
+          )}
           <span className={styles.muted}>
             {t("geoPotentialNote", { points: i18n.number(doc.heatFlow.points) })}{" "}
             <a href={doc.heatFlow.url} target="_blank" rel="noopener">
@@ -246,8 +302,7 @@ export function GeothermalBar({ data, theme, selected, onSelect, onRetry, onClos
             </button>
           </div>
           <p className={styles.muted}>
-            {site.place} · {t(`geoPhase_${site.status}`)}
-            {site.electricMw ? ` · ${mw(site.electricMw)}` : ""}
+            {site.place} · {t(`geoPhase_${site.status}`)} · {siteFigures(site)}
           </p>
           {(i18n.lang === "hr" ? site.noteHr : site.noteEn) && (
             <p className={styles.muted}>{i18n.lang === "hr" ? site.noteHr : site.noteEn}</p>

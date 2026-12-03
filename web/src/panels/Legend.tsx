@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { BAND_LIMITS } from "../data/greenShare";
+import { PHASES } from "../data/geothermal";
 import { SUBSTANCES, TECHNOLOGIES, VOLTAGE_CLASSES, type Technology } from "../domain";
 import { useI18n } from "../i18n";
 import { NOTHING_IN_VIEW, type InView } from "../map/inView";
@@ -23,6 +24,8 @@ interface Props {
   chargersBanded?: boolean;
   /** The extraction sites layer is on. */
   extraction: boolean;
+  /** The geothermal layer is on: its heat-flow scale and its sites' phases are explained. */
+  geothermal?: boolean;
   /** The gas production layer is on. */
   gas: boolean;
   /** The cities layer is on. */
@@ -45,6 +48,7 @@ export function Legend({
   chargers,
   chargersBanded = false,
   extraction,
+  geothermal = false,
   gas,
   cities,
   inView = NOTHING_IN_VIEW,
@@ -206,6 +210,38 @@ export function Legend({
             ))}
           </ul>
           <p className={styles.note}>{t("legendExtractionNote")}</p>
+        </>
+      )}
+      {geothermal && (
+        <>
+          <h3>{t("geoPotential")}</h3>
+          <span
+            className={styles.heatScale}
+            style={{
+              background: `linear-gradient(90deg, ${palette.heatFlow.stops.map(([, color]) => color).join(", ")})`,
+            }}
+            aria-hidden="true"
+          />
+          <span className={styles.heatTicks}>
+            {palette.heatFlow.stops.map(([q], index) => (
+              <span key={q}>
+                {q}
+                {index === palette.heatFlow.stops.length - 1 ? "+" : ""}
+              </span>
+            ))}
+          </span>
+          <ul className={styles.technologies}>
+            {PHASES.map((phase) => (
+              <li key={phase}>
+                <span
+                  className={styles.dot}
+                  style={{ background: palette.geoPhase[phase] }}
+                  aria-hidden="true"
+                />
+                {t(`geoPhase_${phase}`)}
+              </li>
+            ))}
+          </ul>
         </>
       )}
       {gas && (
