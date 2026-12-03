@@ -4367,5 +4367,23 @@ linije; uvijek vidljive pretpostavke i datum; jasno da je scenarij, a ne jamstvo
 
 **Odluke vlasnika (2026-12-03):** A) trend + projekti s godinom (kako je predloženo); B) baterije: trend iz
 ENTSO-E (B25) gdje ga ima + ručni popis s izvorom; C) svih 8 zemalja; D) kartica u Analizi + statična stranica.
+### Promjena plana (2026-12-03): izvor kapaciteta i faktora iskorištenja
+Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_epcrw` + `nrg_bal_peh` GEP):
+- **ENTSO-E ne može dati faktor iskorištenja za sunce**: proizvodnja i snaga ne pokrivaju iste elektrane.
+  SI 0,05–0,06, AT 0,08–0,09, HR 0,09–0,14 (krovne snaga ima, proizvodnje nema); IT 0,43–0,53 (obrnuto:
+  A68 za IT sunce 8.922 MW, stvarno ~35 GW).
+- **ENTSO-E A68 kao početak i trend je krivo za više zemalja**: HU sunce 4.029 → 8.281 MW u jednoj godini
+  (prijava, ne gradnja); početkom 2025. prema Eurostatu krajem 2024.: HR sunce 450 / 902 MW, RS sunce 73 / 181,
+  BA sunce 244 / 608, ME sunce — / 64, IT sunce 8.922 / 35.437; slaže se samo SI i AT sunce (±7 %).
+  Isti problem ima i postojeća stranica kapaciteta (IT sunce) → inbox.
+- **Eurostat je dosljedan**: snaga i proizvodnja iz iste statistike (uključuje krovne). Faktor 2022.–2024.:
+  sunce 0,10–0,18 u svih 8 zemalja; vjetar 0,20–0,33; hidro 0,14–0,45 ovisno o godini (kiša).
+  Nedostatak: zadnja godina je 2024. (snaga ažurirana 2026-10, proizvodnja 2026-06).
+- **Baterije**: ENTSO-E B25 ima samo jednu godinu (2026.: HR 66, IT 1.680, AT 1.100 MW) — nema trenda.
+  Odluka B se zato svodi na: trenutni MW + ručni popis s izvorom; za baterije nema GWh.
+- **Hidro**: snaga skoro ne raste, proizvodnja ovisi o kiši (HR 0,28–0,42) → GWh kao „prosječna godina”,
+  raspon scenarija ne pokriva sušnu ni kišnu godinu; to piše uz graf. Hidro bez crpnih (RA110 + RA120 bez RA130).
+- Otvoreno pitanje za vlasnika: početak modela (Eurostat svugdje / mješovito).
+
 - Koraci (PR za svaki): P-1 model u pipelineu (`projections/5y.json`, posao svakih 6 mjeseci) → P-2 kartica u
   Analizi → P-3 stranica po zemlji.
