@@ -4211,3 +4211,49 @@ tamna i svijetla, s `reducedMotion: "reduce"`; klik na prijelaz; preview, pa gri
   - Lokalno (Playwright, Chrome): ista veličina na z6, z8, z10; pikseli se mijenjaju između sličica;
     `reducedMotion` → stoji; hover i klik na Rogatec na 1280 px, dodir na iPhone 13; tamna i svijetla.
 - [ ] Na gridatlas.eu nakon spajanja (natpisi prijelaza vide se samo s MapTiler fontovima).
+## Geotermalna energija: brojke na klik (2026-12-03)
+
+Vlasnik: „kad negdje klikneš trebao bi možda pokazati koji su to kapaciteti, boja ništa ne znači bez brojki”.
+
+**Što je na karti** (`geothermal/current.json`):
+- Obojena polja nisu kapacitet nego **toplinski tok** iz podzemlja, mW/m², u ćelijama 0,1° (4439 ćelija,
+  7–156 mW/m², 287 mjerenja; uz svaku ćeliju i broj mjerenja u blizini). Klik na polje sad ne radi ništa;
+  ljestvica u kartici ima samo „40” i „120+ mW/m²”.
+- 16 lokacija (krugovi): klik otvara put topline u kartici. Električnu snagu (MW) imaju samo 2, toplinsku
+  0, temperaturu 1 — za ostale izvori koje imamo brojku ne navode.
+
+**Prijedlog:**
+1. **Klik/dodir na obojeno polje:** u kartici geotermalne energije redak „Ovdje: ≈ 92 mW/m² · visok za
+   regiju · iz 4 mjerenja u blizini”, s oznakom tog mjesta na ljestvici; na računalu isto u oblačiću pod
+   pokazivačem. Riječi (nizak / srednji / visok / vrlo visok) iz istih granica kao boje.
+2. **Ljestvica s brojkama:** 40 · 60 · 80 · 100 · 120+ mW/m² i jedna rečenica što to znači (prosjek
+   kontinentalne kore oko 60–65; Panonski bazen iznad 80). Ista ljestvica u legendi karte.
+3. **Lokacije:** oblačić na prijelaz mišem (ime, faza, MW i °C gdje postoje); u kartici jasno „snaga nije
+   objavljena” umjesto praznine.
+4. **(Odluka vlasnika, zasebno)** dopuniti MW i °C po lokaciji iz izvora (Ministarstvo, HEP, operateri
+   projekata) — ručni posao provjere izvora za 14 lokacija; bez izvora ne upisujem brojku.
+
+**Datoteke:** `map/MapView.tsx` (klik/hover na `geothermal-potential`), `data/geothermal.ts` (+test
+`heatAt`, riječ za razinu), `panels/GeothermalBar.tsx` (+test), `panels/Legend.tsx`, `map/tooltip.ts`, i18n.
+**Provjera:** testovi; lokalno Playwright klik na računalu i dodir na iPhone 13, tamna i svijetla; preview.
+- [x] Plan potvrđen 2026-12-03 („može, kreni s 1–3, i traži izvore za 4”)
+
+### Napravljeno (2026-12-03)
+- [x] Koraci 1–3: klik ili dodir na obojeno polje → u kartici „Ovdje: ≈ X mW/m² · razina · iz N mjerenja u blizini”
+  i oznaka na ljestvici; isti tekst kao oblačić pod mišem; oblačić za lokaciju (ime, faza, MW/°C ili
+  „snaga nije objavljena”); ljestvica 40·60·80·100·120+ i rečenica što znači; ista ljestvica i boje faza u legendi.
+  Usput: „15. studenoga 2026..” (dvije točke) u kartici.
+- [x] Korak 4: u `overrides/geothermal.yaml` upisane samo brojke koje je izvor pročitan doslovno
+  (Slatina 2: 20 MW, 180 °C; Osijek: ≈ 5 MW topline; Bjelovar: 6 MW topline, 83 °C; Križevci: 3 MW topline,
+  79,5 °C; Legrad: dodan izvor za 98 MW). Pregled liste: 2026-12-03.
+- [x] Faza „Zaustavljeno” (`stopped`; dogovor 2026-12-03): pipeline, shema, boja na karti, legenda, kartica,
+  SEO stranica. „Danas” više ne broji zaustavljene MW nego ih navodi zasebno („16,5 MW stoji”).
+  - Velika 1 → zaustavljeno (ne radi od 20. 5. 2023., tportal 21. 1. 2026.).
+  - Sisak → zaustavljeno (AZU: visokorizičan, bez daljnjih istraživanja; PDF pročitan).
+  - Vukovar ostaje lokalni projekt (tportal, 8/2026) uz bilješku da je AZU svoj prostor ocijenio visokorizičnim.
+- [x] AZU PDF-ovi pročitani (`pypdf` u venvu pipelinea, samo kao alat, ne kao ovisnost): Velika Gorica
+  5,5–7,6 MW topline po modelu; Osijek 84,3 °C na ušću; Vinkovci 100,5 °C; Zaprešić 70,6 °C.
+- Topusko: elaborat (>10 MB) nije pročitan; ostaje 65 °C iz MDPI rada.
+- Redoslijed objave: nakon spajanja web i podaci idu istodobno; stranica učitana prije novog weba ne
+  prepoznaje `stopped` i pokaže grešku sloja dok se ne osvježi.
+- Provjereno lokalno: Chrome 1280 px (tamna, svijetla) klik i prelazak mišem; iPhone 13 dodir. Bez grešaka.

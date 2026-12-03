@@ -35,7 +35,7 @@ def test_the_curated_file_is_valid_and_every_site_names_a_source() -> None:
     assert {r["id"] for r in records} >= {"velika-1", "legrad-1", "topusko"}
     assert all(r["sources"] for r in records)
     velika = next(r for r in records if r["id"] == "velika-1")
-    assert velika["electricMw"] == 16.5 and velika["status"] == "operating"
+    assert velika["electricMw"] == 16.5 and velika["status"] == "stopped"  # not running since May 2023
 
 
 @pytest.mark.parametrize(
@@ -114,7 +114,7 @@ def test_the_grid_interpolates_only_near_measurements() -> None:
 def test_the_document_validates_and_publishes(tmp_path: Path) -> None:
     doc = geo_publish.document(load_sites(SITES), lattice(), NOW)
     geo_publish.validate(doc)
-    assert doc["heatFlow"]["license"] == "CC-BY-4.0" and doc["sitesReviewed"] == "2026-11-15"
+    assert doc["heatFlow"]["license"] == "CC-BY-4.0" and doc["sitesReviewed"] == "2026-12-03"
     store = tmp_path / "bucket"
     from energymap.publish import DirectoryStore
 

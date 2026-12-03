@@ -197,4 +197,25 @@ describe("Legend", () => {
     expect(screen.getByText("Punionica, bez svježih podataka o struji")).toBeInTheDocument();
     expect(screen.getByText(/bez uvoza\. Nije podatak o samoj punionici/)).toBeInTheDocument();
   });
+
+  it("gives the geothermal colours their mW/m² and names the sites' phases while the layer is on", () => {
+    const props = {
+      theme: "dark" as const,
+      compact: false,
+      distribution: false,
+      chargers: false,
+      extraction: false,
+      gas: false,
+      cities: false,
+    };
+    const view = renderWithI18n(<Legend {...props} />);
+    expect(screen.queryByText("120+")).not.toBeInTheDocument();
+    view.rerender(
+      <I18nProvider lang="hr">
+        <Legend {...props} geothermal />
+      </I18nProvider>,
+    );
+    for (const tick of ["40", "60", "80", "100", "120+"]) expect(screen.getByText(tick)).toBeInTheDocument();
+    expect(screen.getByText("U pogonu")).toBeInTheDocument();
+  });
 });

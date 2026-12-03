@@ -38,6 +38,7 @@ import {
   GAS_BORDER_HIT_LAYER,
   GAS_DASH_LAYER,
   GAS_STORAGE_LAYER,
+  GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SITES_LAYER,
   GRID_SOURCE,
   INTERACTIVE_LAYERS,
@@ -75,7 +76,7 @@ import { fromProperties, toSelection, type Selection } from "./selection";
 import { canvasToBlob, composeSnapshot } from "./snapshot";
 import { FLOW_CYCLE_MS, FLOW_STEPS, stepAt, stepPattern } from "./flowAnimation";
 import { arrowShapes } from "./gasArrows";
-import { timelineTooltip, tooltipFor } from "./tooltip";
+import { geoSiteTooltip, heatTooltip, timelineTooltip, tooltipFor } from "./tooltip";
 import { useMediaQuery } from "../app/useMediaQuery";
 import styles from "./MapView.module.css";
 
@@ -465,6 +466,18 @@ export function MapView(props: Props) {
       crossingHovered = id;
       callbacks.current.onGasHover?.(id);
     };
+    const geothermalHit = (point: Point): { title: string; detail: string | null } | null => {
+      for (const [layer, describe] of [
+        [GEOTHERMAL_SITES_LAYER, geoSiteTooltip],
+        [GEOTHERMAL_POTENTIAL_LAYER, heatTooltip],
+      ] as const) {
+        if (!map.getLayer(layer)) continue;
+        const feature = map.queryRenderedFeatures(point, { layers: [layer] })[0];
+        const tip = feature ? describe(feature.properties, i18nRef.current) : null;
+        if (tip) return tip;
+      }
+      return null;
+    };
     map.on("mousemove", (event) => {
       const feature = hit(event.point);
       const overlay = overlayHit(event.point);
@@ -480,6 +493,12 @@ export function MapView(props: Props) {
             : undefined;
         if (crossing) {
           placeTooltip({ title: crossing.properties.name, detail: crossing.properties.detail }, event.point);
+          return;
+        }
+        // geothermal: a site's name and figures, or the heat flow of the coloured area under the pointer
+        const geothermal = geothermalHit(event.point);
+        if (geothermal) {
+          placeTooltip(geothermal, event.point);
           return;
         }
         const retired = timelineHit(event.point);

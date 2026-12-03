@@ -662,6 +662,8 @@ function Explorer({
     geoFeaturesOf,
   );
   const [geoSite, setGeoSite] = useState<string | null>(null);
+  // a place clicked on the map while the geothermal layer is on: the bar reads its heat flow; a moment, not a view
+  const [geoPoint, setGeoPoint] = useState<{ lng: number; lat: number } | null>(null);
   // Solar potential: the picture goes to the map, a click on the map to the bar, which reads a value there.
   const solarOn = state.layers.has("solar");
   const {
@@ -716,13 +718,18 @@ function Explorer({
   const [foldedBars, setFoldedBars] = useState<string | null>(null);
   const barsFolded = openBars !== "" && foldedBars === openBars;
   // a click on the map that a bar answers brings the bars back
-  const pickSolarPoint = useCallback(
-    (point: { lng: number; lat: number } | null) => {
-      setSolarPoint(point);
+  // a click that hit nothing is answered by every bar that reads a value off a place
+  const pickPoint = useCallback(
+    (point: { lng: number; lat: number }) => {
+      if (solarOn) setSolarPoint(point);
+      if (geoOn) setGeoPoint(point);
       setFoldedBars(null);
     },
-    [setSolarPoint, setFoldedBars],
+    [solarOn, geoOn, setSolarPoint, setFoldedBars],
   );
+  const clearGeoPoint = useCallback(() => {
+    setGeoPoint(null);
+  }, []);
   const pickCapStation = useCallback(
     (id: string | null) => {
       setCapStation(id);
@@ -1021,6 +1028,7 @@ function Explorer({
 
   const closeGeothermal = useCallback(() => {
     setGeoSite(null);
+    setGeoPoint(null);
     setState((s) => ({ ...s, layers: new Set([...s.layers].filter((layer) => layer !== "geothermal")) }));
   }, [setState, setGeoSite]);
 
@@ -1063,7 +1071,7 @@ function Explorer({
             around={around}
             chargerBands={chargerBands}
             solar={solarPicture}
-            {...(solarOn ? { onPoint: pickSolarPoint } : {})}
+            {...(solarOn || geoOn ? { onPoint: pickPoint } : {})}
             maptilerKey={config.maptilerKey}
             live={liveOverlay}
             gas={gasFeatures}
@@ -1303,6 +1311,7 @@ function Explorer({
               chargers={state.layers.has("chargers")}
               chargersBanded={chargerBands !== null}
               extraction={state.layers.has("extraction")}
+              geothermal={state.layers.has("geothermal")}
               gas={state.layers.has("gas")}
               cities={state.layers.has("cities")}
               inView={seen}
@@ -1406,6 +1415,8 @@ function Explorer({
                     onSelect={setGeoSite}
                     onRetry={retryGeo}
                     onClose={closeGeothermal}
+                    point={geoPoint}
+                    onClearPoint={clearGeoPoint}
                   />
                 </ErrorBoundary>
               </div>

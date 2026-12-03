@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createI18n } from "../i18n";
 import { fromProperties } from "./selection";
-import { timelineTooltip, tooltipFor } from "./tooltip";
+import { geoSiteTooltip, heatTooltip, timelineTooltip, tooltipFor } from "./tooltip";
 
 const i18n = createI18n("hr");
 const en = createI18n("en");
@@ -109,5 +109,26 @@ describe("timelineTooltip (Faza 27)", () => {
     });
     expect(timelineTooltip({ name: "TE X", retiredYear: 2015 }, i18n)?.detail).toBe("zatvorena 2015.");
     expect(timelineTooltip({ retiredYear: 2015 }, i18n)).toBeNull();
+  });
+});
+
+describe("geothermal tooltips", () => {
+  it("give a coloured area's heat flow in figures and words, and what it rests on", () => {
+    expect(heatTooltip({ q: 92, n: 5 }, i18n)).toEqual({
+      title: "Toplinski tok iz podzemlja",
+      detail: "≈ 92 mW/m² · visok · iz 5 mjerenja u blizini",
+    });
+    expect(heatTooltip({}, i18n)).toBeNull();
+  });
+
+  it("give a site's phase and the figures its sources state, or say none is published", () => {
+    expect(
+      geoSiteTooltip({ name: "Velika 1", status: "operating", mw: 16.5, temperatureC: 170 }, i18n),
+    ).toEqual({ title: "Velika 1", detail: "U pogonu · 16,5 MW · ≈ 170 °C" });
+    expect(geoSiteTooltip({ name: "Lipik", status: "local_project", mw: 0 }, en)).toEqual({
+      title: "Lipik",
+      detail: "Local project · capacity not published",
+    });
+    expect(geoSiteTooltip({ name: "X", status: "nonsense" }, i18n)).toBeNull();
   });
 });

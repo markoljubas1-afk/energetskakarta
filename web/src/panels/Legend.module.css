@@ -129,3 +129,20 @@
 .technologies li[data-off] {
   opacity: 0.5;
 }
+
+/* the geothermal heat flow: the map's colours, evenly spaced, with their mW/m² under them */
+.heatScale {
+  display: block;
+  height: 8px;
+  margin-top: 2px;
+  border-radius: 4px;
+}
+
+.heatTicks {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 0 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}

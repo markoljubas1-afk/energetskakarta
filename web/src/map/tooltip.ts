@@ -3,6 +3,7 @@
  * that matters for its kind. Everything else waits for a click (DetailsPanel).
  */
 import { latest } from "../data/gas";
+import { heatLevel, PHASES } from "../data/geothermal";
 import { isOneOf, TECHNOLOGIES } from "../domain";
 import type { I18n } from "../i18n";
 import { expansionNote, type Selection } from "./selection";
@@ -119,4 +120,32 @@ export function timelineTooltip(properties: Record<string, unknown>, i18n: I18n)
       ? i18n.t("timelineYears", { from: String(commissioningYear), to: String(retiredYear) })
       : i18n.t("timelineClosed", { year: String(retiredYear) });
   return { title: name, detail: join(tech, mw, years) };
+}
+
+/** A cell of the geothermal potential: its heat flow, in words too, and what it rests on. */
+export function heatTooltip(properties: Record<string, unknown>, i18n: I18n): Tooltip | null {
+  const { q, n } = properties;
+  if (typeof q !== "number") return null;
+  const { t } = i18n;
+  return {
+    title: t("geoHeatTitle"),
+    detail: t("geoHereValue", {
+      q: i18n.number(q),
+      level: t(`geoLevel_${heatLevel(q)}`),
+      points: i18n.number(typeof n === "number" ? n : 0),
+    }),
+  };
+}
+
+/** A geothermal site: its name, its phase, and the figures its sources state (or that none is published). */
+export function geoSiteTooltip(properties: Record<string, unknown>, i18n: I18n): Tooltip | null {
+  const { name, status, mw, thermalMw, temperatureC } = properties;
+  if (typeof name !== "string" || typeof status !== "string" || !isOneOf(PHASES, status)) return null;
+  const { t } = i18n;
+  const figures = join(
+    typeof mw === "number" && mw > 0 ? `${i18n.number(mw, 1)} MW` : null,
+    typeof thermalMw === "number" ? t("geoThermal", { value: i18n.number(thermalMw, 1) }) : null,
+    typeof temperatureC === "number" ? t("geoTemperature", { value: i18n.number(temperatureC) }) : null,
+  );
+  return { title: name, detail: join(t(`geoPhase_${status}`), figures ?? t("geoNoPower")) };
 }
