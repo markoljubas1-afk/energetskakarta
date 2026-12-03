@@ -1,13 +1,15 @@
 # Official share of energy from renewable sources (Eurostat, nrg_ind_ren) for the energy transition page
 # (Faza 28): overall, electricity, heating and cooling, transport, for the eight countries and the EU. The data
-# are annual (a year comes out about a year later, revisions in between), so once a month is plenty; an
-# unchanged answer is not rewritten. If the answer is not the expected JSON-stat dataset, validation fails here
+# are annual (a year comes out about a year later, revisions in between); the run is weekly because of the
+# monthly trade data at the end. An unchanged answer is not rewritten. If the answer is not the expected JSON-stat dataset, validation fails here
 # (red run, e-mail) and the published document stays as it was. No API key is needed.
 name: eurostat-update
 
 on:
   schedule:
-    - cron: "17 4 12 * *" # 12th of each month, 04:17 UTC
+    # every Monday, 04:17 UTC: the monthly gas and oil trade (eurostat/trade.json) comes out within weeks of
+    # the month and is revised for a while; the yearly datasets do not mind being asked more often
+    - cron: "17 4 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +25,7 @@ jobs:
     # manual runs always run. Start one by hand first: it shows whether the API answers as expected.
     if: github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: pipeline
@@ -72,3 +74,17 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: energymap eurostat solar-publish-r2 --data-dir data
+      # Imports and exports by partner (nrg_ti_*/nrg_te_*: electricity, gas, oil), for the country pages.
+      # A failed step above does not hold this one back (L-058), and its own failure publishes nothing.
+      - name: Fetch imports and exports by partner
+        id: trade
+        if: ${{ !cancelled() }}
+        run: energymap eurostat trade-fetch --data-dir data >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish imports and exports by partner
+        if: ${{ !cancelled() && steps.trade.outcome == 'success' }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: energymap eurostat trade-publish-r2 --data-dir data

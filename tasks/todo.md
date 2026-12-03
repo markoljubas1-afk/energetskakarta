@@ -4003,4 +4003,64 @@ se popuni redak „ENTSO-E kapaciteti, mjesečno” u rasporedu ažuriranja.
     jednom godišnje).
   - **Provjera:** pytest s lažnim API-jem, vitest za stranice, pa ručno pokretanje i preview.
 
+## Uvoz i izvoz po zemlji: struja, plin, nafta — POTVRĐENO 2026-12-03 (vlasnik: „može, kreni s izvještajima uvoz/izvoz”)
+**Cilj:** za svaku zemlju na karti: koliko je struje, plina i nafte uvezla i izvezla, od koga i kome, po mjesecu
+(gdje izvor to ima) i po godini, uz usporedbu s istim razdobljem lani. Svaka brojka nosi izvor, razdoblje i
+oznaku privremenog podatka.
 
+**Što izvori daju (provjereno 2026-12-03 na živom API-ju, našim čitačem JSON-stata):**
+| Što | Izvor | Partner znači | Razdoblje | Zemlje |
+|---|---|---|---|---|
+| Struja, mjesečno | ENTSO-E A11 fizički tokovi po granici (već ih čitamo za živi sloj) | susjed preko granice | sat → mjesec, od 2015., kasni ~1 dan | sve granice u `live.BORDERS` |
+| Struja, godišnje | Eurostat `nrg_ti_eh` / `nrg_te_eh` (GWh) | susjed | do 2024. | svih 8 |
+| Plin, mjesečno | Eurostat `nrg_ti_gasm` / `nrg_te_gasm` (TJ GCV → GWh) | zemlja podrijetla gdje je poznata (HR 2026-10: SAD 4.762 TJ, Mađarska 2.327) | HR, SI, AT, IT do 2026-10; HU, RS do 2026-09; BA nema | 6 od 8 |
+| Plin, godišnje | Eurostat `nrg_ti_gas` / `nrg_te_gas` | isto | do 2024. | svih 8 (ME 0) |
+| Nafta, mjesečno | Eurostat `nrg_ti_oilm` / `nrg_te_oilm` (tisuće tona), sirova nafta i derivati odvojeno | podrijetlo za sirovu, zemlja otpreme za derivate | HR do 2026-09; ostali do 2026-08/10; BA nema | 7 od 8 |
+| Nafta, godišnje | Eurostat `nrg_ti_oil` / `nrg_te_oil` | isto | do 2024. | svih 8 |
+
+**Pristup**
+1. Pipeline `eurostat/trade.py`: jedan čitač za deset skupova (JSON-stat čitač se uvozi iz `renewables.py`,
+   kao u `households.py` i `solar_capita.py`). Dokument `eurostat/trade.json`: po zemlji, robi, smjeru,
+   partneru i razdoblju vrijednost i oznaka (p, e…). Nule i prazno se razlikuju. Plin u GWh, nafta u tisućama
+   tona; LNG (G3200) je dio plina (G3000) i nikad se ne zbraja s njim. Validacija: zbroj partnera ≈ TOTAL,
+   nijedna zemlja ne gubi razdoblja u odnosu na objavljeno; inače se ne objavljuje.
+2. Pipeline `entsoe/exchange.py`: mjesečni zbroj fizičkih tokova po granici i smjeru (GWh) s pokrivenošću
+   (mjesec s rupom se tako i označi), godišnje datoteke kao `energy/daily`. Punjenje od 2015. samo na GitHubu
+   (pokretanje po zemljama, kao kapaciteti), dnevno samo tekući i prošli mjesec.
+3. Web: stranica po zemlji „Uvoz i izvoz” (statična, kao ostale stranice zemalja): tri odjeljka (struja, plin,
+   nafta), za svaki zadnji mjesec i lani, 12 mjeseci po partneru (stupci uvoz/izvoz), godišnja tablica, CSV.
+   Napomena o Krškom za HR i SI. Rečenica uz struju: „fizički tok preko granice, ne ugovorena prodaja”.
+4. Dnevni posao: Eurostat jednom tjedno, ENTSO-E razmjena u postojećem dnevnom poslu.
+
+**Razmotreno i odbačeno:** ENTSOG po plinskim točkama za plin (pokazuje granicu preko koje je plin ušao, ne tko
+ga je prodao: plin iz SAD-a ulazi na Krku, ruski preko Mađarske); računati uvoz struje iz razlike proizvodnje i
+potrošnje (ne kaže od koga).
+
+**Rizici:** ENTSO-E za zemlje čije granice nisu sve na karti (RS, ME, HU, AT, IT) daje nepotpun zbroj — vidi
+pitanje B. Eurostat mijenja privremene brojke: zadnji mjeseci se svaki tjedan čitaju iznova. Licenca: Eurostat
+CC BY 4.0 s navođenjem izvora; podaci za RS, BA, ME (zemlje kandidatkinje) smiju se koristiti.
+
+**Provjera:** pytest za čitač i zbrojeve (snimljeni odgovori Eurostata), mypy, ruff; vitest za stranicu;
+pokretanje na GitHubu i usporedba s HERA/HOPS godišnjim izvještajem za HR 2024. (Eurostat 2024: uvoz struje
+13.010 GWh, izvoz 8.652 GWh).
+
+**Odluke vlasnika (2026-12-03):** A) statična stranica „Uvoz i izvoz” po zemlji; B) svih 8 zemalja odmah, s
+granicama izvan karte, da zbroj struje bude potpun; C) struja su fizički tokovi (A11).
+- Granice izvan karte (za razmjenu, ne za živi sloj): AT–DE, AT–CZ, AT–CH; HU–SK, HU–UA, HU–RO; RS–RO, RS–BG,
+  RS–MK, RS–AL (i Kosovo kao zasebno ENTSO-E područje ako ga platforma ima); ME–AL, ME–XK; IT–FR, IT–CH, IT–GR,
+  IT–MT. Točan popis provjerava se prema ENTSO-E susjedstvima (entsoe-py `NEIGHBOURS`) prije koda.
+- Koraci (zaseban PR za svaki): R-1 Eurostat razmjena (plin, nafta, struja godišnje) → R-2 ENTSO-E mjesečna
+  razmjena struje po granici → R-3 stranica po zemlji.
+
+### R-1 napravljeno (2026-12-03)
+- [x] `eurostat/trade.py` → `eurostat/trade.json` (oko 250 kB): po zemlji nizovi (roba × smjer × godišnje/mjesečno),
+  ukupno, oznaka po razdoblju i vrijednost po partneru. Partneri u ISO kodovima (Eurostatovi EL i UK postaju GR i GB);
+  ostaci („ostale europske zemlje”, „nije navedeno”) imaju Eurostatov engleski naziv. Grupe partnera (EU27_2020,
+  EU28, AME_LAT, ASI_NME) se izostavljaju: na živom API-ju su udvostručile izvoz sirove nafte HR → HU.
+- [x] Svako razdoblje: zbroj partnera = ukupno (±0,5 % ili 0,5 jedinica), inače se ništa ne objavljuje. Objava se
+  odbija ako niz nestane ili mu zadnje razdoblje ode unatrag.
+- [x] CLI `eurostat trade-fetch | trade-publish-r2 | trade-publish-dir`; korak u `eurostat-update` (sad svaki
+  ponedjeljak zbog mjesečnih podataka) s `if: !cancelled()`.
+- Provjereno na živom API-ju 2026-12-03: HR 2024. uvoz struje 13.010,2 GWh (SI 6.295,8, HU 4.023,8, BA 2.049,2,
+  RS 641,4); plin 2026-10 1.968,9 GWh (SAD 1.322,6, HU 646,3, privremeno); sirova nafta 2024. 1.807,2 kt
+  (Azerbajdžan 1.237,7). 7 testova sa stvarnim (skraćenim) odgovorima.

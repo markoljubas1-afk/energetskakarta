@@ -46,6 +46,7 @@ from energymap.entsoe.store import EnergyDataError
 from energymap.eurostat import households as eurostat_households
 from energymap.eurostat import renewables as eurostat_renewables
 from energymap.eurostat import solar_capita as eurostat_solar
+from energymap.eurostat import trade as eurostat_trade
 from energymap.files import read_json, write_json_atomic
 from energymap.gas import agsi, entsog, storage_months
 from energymap.gas import flows as gas_flows
@@ -423,6 +424,15 @@ def parser() -> argparse.ArgumentParser:
         step = eurostat.add_parser(name, help=text)
         _data_dir(step)
         if name == "solar-publish-dir":
+            step.add_argument("--out", type=Path, required=True)
+    for name, text in (
+        ("trade-fetch", "fetch imports and exports by partner into data/eurostat/trade.json"),
+        ("trade-publish-r2", "publish data/eurostat/trade.json to Cloudflare R2"),
+        ("trade-publish-dir", "publish data/eurostat/trade.json to a local mirror"),
+    ):
+        step = eurostat.add_parser(name, help=text)
+        _data_dir(step)
+        if name == "trade-publish-dir":
             step.add_argument("--out", type=Path, required=True)
     for name, text in (
         ("fetch", "fetch the shares into data/eurostat/renewables.json"),
@@ -869,6 +879,24 @@ def run(args: argparse.Namespace) -> None:
                 else publish.DirectoryStore(args.out)
             )
             eurostat_solar.publish_solar_capita(capita_store, eurostat_solar.parse(read_json(solar_file)))
+    elif args.group == "eurostat" and args.step.startswith("trade-"):
+        trade_file = paths.root / "eurostat" / "trade.json"
+        if args.step == "trade-fetch":
+            with make_client() as client:
+                trade_document = eurostat_trade.collect(client, datetime.now(UTC))
+            write_json_atomic(trade_file, eurostat_trade.dump(trade_document), compact=True)
+            print(json.dumps(eurostat_trade.summary(trade_document), ensure_ascii=False))
+        else:
+            if not trade_file.exists():
+                raise BuildValidationError(
+                    [f"{trade_file} not found; run `energymap eurostat trade-fetch` first"]
+                )
+            trade_store: publish.ObjectStore = (
+                publish.R2Store.from_env()
+                if args.step == "trade-publish-r2"
+                else publish.DirectoryStore(args.out)
+            )
+            eurostat_trade.publish_trade(trade_store, eurostat_trade.parse(read_json(trade_file)))
     elif args.group == "eurostat":
         shares_file = paths.root / "eurostat" / "renewables.json"
         if args.step == "fetch":
