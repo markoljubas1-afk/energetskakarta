@@ -4502,3 +4502,8 @@ Razmotreno:
   u jednom skrolu graf je već preko cijele širine i ~40 % visine; pitati korisnika treba li još.
 - Provjereno: iPhone 13 (Playwright, Chrome): srednje 332 px → povlačenje gore 429 px (velike) → dodir 186 px
   (male); skrol kroz obje kartice plina; na 1280 px ručka se ne prikazuje.
+- S-3 e2e (2026-12-04): na mobitelu se kartice pomiču zajedno u docku, pa je traka uživo s otvorenom tablicom
+  viša od docka; `e2e/layout.spec.ts` je mjerio i njezin nevidljivi dio i javljao „live bar × settings
+  button”. Mjeri se sad samo vidljivi dio (kutija odrezana svakim okvirom koji se pomiče). Lokalno e2e pada
+  isto i na mainu (stari testni podaci), pa je provjera u CI-ju.
+

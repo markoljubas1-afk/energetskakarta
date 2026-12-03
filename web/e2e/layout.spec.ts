@@ -40,13 +40,34 @@ function floating(page: Page): Record<string, Locator> {
   };
 }
 
+/**
+ * The part of an element that can be seen: its box cut to every scrolling box around it. On a phone the
+ * cards scroll together in the dock (S-3), so a card taller than the dock reaches past it unseen; only the
+ * part the dock shows can cover anything.
+ */
+async function shownBox(locator: Locator): Promise<Omit<Box, "name"> | null> {
+  return locator.evaluate((element) => {
+    let { left, top, right, bottom } = element.getBoundingClientRect();
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      const { overflowX, overflowY } = getComputedStyle(parent);
+      if (overflowX === "visible" && overflowY === "visible") continue;
+      const clip = parent.getBoundingClientRect();
+      if (overflowX !== "visible") [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+      if (overflowY !== "visible") [top, bottom] = [Math.max(top, clip.top), Math.min(bottom, clip.bottom)];
+    }
+    return right > left && bottom > top
+      ? { x: left, y: top, width: right - left, height: bottom - top }
+      : null;
+  });
+}
+
 /** Boxes of the named elements that are on screen now; `required` must be among them. */
 async function visibleBoxes(page: Page, required: readonly string[]): Promise<Box[]> {
   const boxes: Box[] = [];
   for (const [name, locator] of Object.entries(floating(page))) {
     if (required.includes(name)) await expect(locator, name).toBeVisible();
     if (!(await locator.isVisible())) continue;
-    const box = await locator.boundingBox();
+    const box = await shownBox(locator);
     if (box !== null) boxes.push({ name, ...box });
   }
   return boxes;
