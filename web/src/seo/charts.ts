@@ -137,12 +137,19 @@ export function shareColumns(columns: readonly Column[], gap: string): string {
   return valueColumns(columns, 1, ["100 %", "50 %", "0 %"], gap);
 }
 
-/** The smallest "round" number (1, 2 or 5 times a power of ten) not below `value`: the top of an axis. */
-export function roundUp(value: number): number {
+/** The steps of a coarse axis (1, 2, 5) and of a fine one, whose halves stay round too (plan P-3). */
+const AXIS_STEPS = { coarse: [1, 2, 5, 10], fine: [1, 1.5, 2, 3, 4, 5, 6, 8, 10] } as const;
+
+/**
+ * The smallest "round" number (a step times a power of ten) not below `value`: the top of an axis. The fine
+ * steps leave less of a chart empty (3.1 GW → 4 GW rather than 5 GW).
+ */
+export function roundUp(value: number, steps: keyof typeof AXIS_STEPS = "coarse"): number {
   if (!(value > 0)) return 1;
   const power = 10 ** Math.floor(Math.log10(value));
-  const step = [1, 2, 5, 10].find((each) => each * power >= value) ?? 10;
-  return step * power;
+  const step = AXIS_STEPS[steps].find((each) => each * power >= value) ?? 10;
+  // 1.5 × 0.1 is 0.15000000000000002 in floating point
+  return Number((step * power).toPrecision(12));
 }
 
 /**
@@ -194,6 +201,61 @@ function drawColumns(
     .join("");
   const [top, middle, bottom] = axis;
   return `<div class="columns${tone === "neutral" ? " neutral" : ""}" aria-hidden="true"><div class="axis"><span>${e(top)}</span><span>${e(middle)}</span><span>${e(bottom)}</span></div>${svg(`<g class="grid">${grid}</g>${rects}`, 200)}<div class="ticks">${labels}</div></div>`;
+}
+
+export interface RangeColumn {
+  /** the year under the column, or "" to leave it unlabelled */
+  label: string;
+  /** a measured year's value, or null when the year is projected (or not measured) */
+  measured: number | null;
+  /** a projected year's three scenarios; null for a measured year */
+  range: { low: number; base: number; high: number } | null;
+  /** a label that a phone leaves out */
+  minor?: boolean;
+}
+
+/**
+ * Measured years as full columns, projected years as a pale column from the lowest to the highest scenario
+ * with a line across it at the middle one (Faza P-3): a range, not a forecast, drawn with rect and line only
+ * (markdown.ts). Values are in the unit of `max`; `axis` names the top, the middle and the bottom.
+ */
+export function rangeColumns(
+  columns: readonly RangeColumn[],
+  max: number,
+  axis: readonly [string, string, string],
+  legend: { measured: string; range: string; base: string },
+): string {
+  const count = columns.length;
+  if (count === 0 || !(max > 0)) return "";
+  const width = 1000 / count;
+  const y = (value: number): number => 200 - Math.min(1, Math.max(0, value / max)) * 200;
+  const grid = [0, 25, 50, 75, 100]
+    .map(
+      (level) => `<line x1="0" x2="1000" y1="${String(200 - level * 2)}" y2="${String(200 - level * 2)}"/>`,
+    )
+    .join("");
+  const marks = columns
+    .map((column, index) => {
+      const x = index * width + width * 0.14;
+      const w = width * 0.72;
+      if (column.measured !== null) {
+        const top = y(column.measured);
+        return `<rect class="col cur" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, 200 - top).toFixed(1)}" rx="3"/>`;
+      }
+      if (column.range === null) return "";
+      const top = y(column.range.high);
+      const bottom = y(column.range.low);
+      const middle = y(column.range.base).toFixed(1);
+      return `<rect class="rng" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(2, bottom - top).toFixed(1)}" rx="3"/><line class="mid" x1="${x.toFixed(1)}" x2="${(x + w).toFixed(1)}" y1="${middle}" y2="${middle}"/>`;
+    })
+    .join("");
+  const labels = columns
+    .map((column) => `<span${column.minor ? ' class="minor"' : ""}>${e(column.label)}</span>`)
+    .join("");
+  const [top, middle, bottom] = axis;
+  // a div, not a paragraph: the Markdown copy reads every <p> as a sentence, and the table says it all
+  const key = `<div class="rkey" aria-hidden="true"><span><i class="k-col"></i>${e(legend.measured)}</span><span><i class="k-rng"></i>${e(legend.range)}</span><span><i class="k-mid"></i>${e(legend.base)}</span></div>`;
+  return `<div class="columns ranged" aria-hidden="true"><div class="axis"><span>${e(top)}</span><span>${e(middle)}</span><span>${e(bottom)}</span></div>${svg(`<g class="grid">${grid}</g>${marks}`, 200)}<div class="ticks">${labels}</div></div>${key}`;
 }
 
 export interface RankRow {

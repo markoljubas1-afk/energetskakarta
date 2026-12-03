@@ -8,6 +8,7 @@ import type { GasFlows } from "../data/gasFlows";
 import type { GasStorage } from "../data/gasStorage";
 import type { SolarCapita } from "../data/solarCapita";
 import type { Trade } from "../data/trade";
+import type { Projections } from "../data/projections";
 import type { Installed } from "../data/installed";
 import type { Outlines } from "../data/outlines";
 import type { StorageMonths } from "../data/storageMonths";
@@ -84,6 +85,8 @@ export interface SiteData {
   storageMonths?: StorageMonths | null;
   /** solar electricity per inhabitant by country and year (Eurostat, Faza 46), when the bucket has it */
   solarCapita?: SolarCapita | null;
+  /** five-year projections of capacity and generation (plan P-3), when the bucket has them */
+  projections?: Projections | null;
   /** installed capacity per source by country and year (ENTSO-E A68), when the bucket has it */
   installed?: Installed | null;
   /** simplified country outlines for the map picture of the country and topic pages (D4-B), when the build has them */
@@ -182,6 +185,7 @@ interface Paths {
   reports: string;
   /** a month's report: "2026-10" */
   report: (month: string) => string;
+  projections: (code: string) => string;
   country: (code: string) => string;
   hub: (code: string, key: HubKey) => string;
   asset: (slug: string) => string;
@@ -250,6 +254,7 @@ export const PATHS: Record<Lang, Paths> = {
     support: "/podrska/",
     reports: "/izvjestaji/",
     report: (month) => `/izvjestaji/${month}/`,
+    projections: (code) => `/projekcije/${code}/`,
     country: (code) => `/zemlja/${code}/`,
     hub: (code, key) => `/zemlja/${code}/${HUB_SLUGS.hr[key]}/`,
     asset: (slug) => `/objekt/${slug}/`,
@@ -273,6 +278,7 @@ export const PATHS: Record<Lang, Paths> = {
     support: "/en/support/",
     reports: "/en/reports/",
     report: (month) => `/en/reports/${month}/`,
+    projections: (code) => `/en/projections/${code}/`,
     country: (code) => `/en/country/${code}/`,
     hub: (code, key) => `/en/country/${code}/${HUB_SLUGS.en[key]}/`,
     asset: (slug) => `/en/asset/${slug}/`,

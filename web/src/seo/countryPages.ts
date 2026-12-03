@@ -40,6 +40,7 @@ import { KRSKO_ID } from "../data/krsko";
 import { gasLinks } from "./gasPages";
 import { tradeLinks } from "./tradePages";
 import { energyLinks } from "./energyPages";
+import { projectionLinks } from "./projectionPages";
 import { installedComparison, installedFigure } from "./installed";
 import { DATASET_LICENSE } from "./license";
 import { mapPicture, type PictureDot } from "./mapPicture";
@@ -199,6 +200,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
       ...([
         ...energyLinks(site, lang, code),
         ...tradeLinks(site, lang, code),
+        ...projectionLinks(site, lang, code),
         ...(code === "HR" ? [...transitionLinks(site, lang), ...gasLinks(site, lang)] : []),
       ].length > 0
         ? [
@@ -207,6 +209,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
               html: list([
                 ...energyLinks(site, lang, code),
                 ...tradeLinks(site, lang, code),
+                ...projectionLinks(site, lang, code),
                 ...(code === "HR" ? [...transitionLinks(site, lang), ...gasLinks(site, lang)] : []),
               ]),
             },
