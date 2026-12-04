@@ -4608,3 +4608,9 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   podtab „Projekcije (5g)” s rasponom i tri crte, uz datum i pretpostavke; jasna napomena da je model, ne jamstvo.
 - Prije plana: što od „planiranih” već imamo (GEM/OSM statusi, ENTSO-E A68), odakle faktori iskorištenja
   (izmjereni iz ENTSO-E proizvodnje / A68 po zemlji umjesto pretpostavljenih), i odluka o postotcima realizacije.
+
+### LNG-1 — prvo pokretanje pregleda (2026-12-04)
+- ALSI daje popis terminala (HR: Krk; IT: Rovigo, Panigaglia, OLT Toscana, Piombino, Ravenna), ali za svaki skup
+  podataka odgovor bez redaka. Pregled je zapisao samo imena polja (`error`, `message`, `total`, `last_page`).
+- Ispravak: prazan odgovor sad zapisuje vrijednosti tih polja; pregled se ponovno pokreće da se vidi pravi razlog
+  prije LNG-2.
