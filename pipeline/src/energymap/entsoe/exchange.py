@@ -183,7 +183,9 @@ def candidates(country: str, neighbour: str) -> dict[str, str]:
 
 def windows(now: datetime) -> list[tuple[str, datetime, datetime]]:
     """The whole of 2024 (compared with Eurostat), and months on both sides of every change of areas."""
-    last = _month_of(now.replace(day=1) - timedelta(days=1))
+    # the month before the local one now is in (in UTC, the first of a month can still be the month before)
+    local_first = now.astimezone(TIMEZONE).replace(day=1, hour=12)
+    last = _month_of(local_first - timedelta(days=1))
     chosen = ["2016-03", "2018-09", "2018-11", "2021-06", "2023-03", last]
     year_start, _ = month_bounds("2024-01")
     _, year_end = month_bounds("2024-12")

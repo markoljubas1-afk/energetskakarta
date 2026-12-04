@@ -4711,3 +4711,31 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
 - **Odstupanja od pristupa:** stranica Krka i dalje postoji samo uz ENTSOG tokove (bez njih nema stranice plina
   pod kojom visi); gumb za sliku u LNG traci nije dodan (slike se otvaraju iz dijaloga i poveznicom `?pic=lng`,
   kao slika skladišta); stupac „Plinski dan” u tablici terminala prikazuje se samo kad se dani razlikuju.
+
+### R-2b — mjesečna razmjena struje po granici: pristup (2026-12-04, „može, kreni s R-2b”)
+- **Što je pokazalo izviđanje** (run 47229381131, 3. 12.): za svaku granicu dovoljan je jedan par nacionalnih
+  kodova, s punom pokrivenošću u svim razdobljima u kojima granica postoji; zamjena para u radu nije potrebna.
+  Italija: nacionalni `10YIT-GRTN-----B` (zone daju isto ili manje). Njemačka: `10Y1001A1001A83F` (DE) pokriva
+  i razdoblje prije listopada 2018. (DE-LU i DE-AT-LU ne). Ukrajina: `10Y1001C--00003F` (od 2018.). Kosovo:
+  vlastito područje (od 2021.). Granice bez podataka do nekog datuma (HU–SI do kraja 2022., ME–IT do kraja
+  2019., RS–XK i ME–XK do 2021.) tada nisu postojale ili su bile unutar jednog područja: niz počinje prvim
+  mjesecom s podacima. RS–AL nema podataka ni u jednom razdoblju: izostavlja se.
+- **Usporedba s Eurostatom 2024.:** većina granica unutar 1–3 %; SI→HR, BA→HR, AT–CZ, IT–FR, IT–CH i HU–SK
+  znatno odstupaju jer Eurostat broji trgovinu (i tranzit po ugovoru), a A11 fizički tok. Stranica to kaže.
+- **Dokument `energy/exchange.json`:** mjeseci (lokalni, od 2015-01, bez rupa), po granici kodovi i za oba smjera
+  niz GWh i niz pokrivenosti (udio sati s podatkom). Jedan dokument (~300 kB), ne godišnje datoteke: stranica
+  zemlje treba sve godine odjednom, a dnevno se mijenjaju samo dva mjeseca.
+- **Dohvat:** po granici i smjeru jedan zahtjev za najviše 12 uzastopnih mjeseci (`monthly` dijeli na lokalne
+  mjesece). Novi posao `exchange-monthly`: svaki dan tekući i prošli mjesec (62 zahtjeva), ručno do 144 mjeseca
+  unatrag (punjenje od 2015., oko 750 zahtjeva).
+- **Spajanje s objavljenim:** mjesec s manjom pokrivenošću od objavljenog ne zamjenjuje objavljeni (platforma
+  ponekad privremeno izgubi povijest); granica čiji dohvat padne zadržava objavljene mjesece.
+- **Validacija (ne objavljuje se ništa ako ne prođe):** mjeseci bez rupa, nizovi iste duljine, GWh ≥ 0,
+  pokrivenost 0–1,001 (mjesec s preklopljenim nizovima ispušta se uz zapis u logu), zadnji mjesec s podacima
+  ne stariji od 45 dana, barem jedna granica s podacima.
+- **Web (drugi PR, nakon punjenja):** stranica „Uvoz i izvoz” dobiva mjesečnu struju po susjedu (zadnji
+  potpuni mjesec, isti lani, 12 mjeseci); mjesec zemlje je potpun tek kad je svaka njezina postojeća granica
+  ≥ 98 %.
+- **Usput:** izviđanje je za „zadnji puni mjesec” uzimalo tekući (UTC → lokalno vrijeme); ispravljeno.
+- **Provjera:** pytest s lažnom platformom (spajanje, pokrivenost, granica koja pada, validacija), mypy, ruff,
+  test pravila radnih tokova; ručno pokretanje punjenja na GitHubu.
