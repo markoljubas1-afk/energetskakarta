@@ -4616,3 +4616,33 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   prije LNG-2.
 - Drugo pokretanje (run 47290010038): ALSI za svaki skup vraća `access denied`, „Invalid or missing API key”
   (HTTP 200). AGSI ključ otvara samo popis. Dodan je secret `ALSI_API_KEY`; pregled ga sad čita umjesto AGSI ključa.
+- Treće pokretanje (run 47304549167, s `ALSI_API_KEY`): svih 12 skupova vraća retke. Polja retka: `gasDayStart`,
+  `gasDayEnd`, `inventory` {`lng`, `gwh`}, `sendOut`, `dtmi` {`lng`, `gwh`}, `dtrs`, `contractedCapacity`,
+  `availableCapacity`, `status`, `latitude`, `longitude`, `name`, `type`, `updatedAt`, `info`, `url`.
+  Jedinice (alsi.gie.eu/data-definition): zaliha i DTMI u 10³ m³ LNG-a, send-out i DTRS u GWh/d; `gwh` inačice su
+  ista količina u energiji (GCV). Panigaglia je dvaput: GNL Italia (povijest do 1. 3. 2025.) i SNAM LNG.
+
+### LNG-2 — dnevni dokument: pristup (2026-12-04, plan potvrđen 2026-12-02; dopune iz pregleda)
+- **Kod:** novi `gas/lng.py` (pregled ostaje u `gas/alsi.py`) s `collect`/`merge`/`publish_lng` po uzoru na `storage_days` (pydantic modeli, isto
+  slaganje s objavljenim dokumentom): običan dan čita 14 dana, a prvi put (ili kad objavljeno ne seže do početka
+  prozora) cijelih 400 dana, stranicu po stranicu (`storage_months.history_rows` dobiva adresu platforme).
+- **Dokument `gas/lng.json`:** `days` (bez rupa), po terminalu `id` (EIC), ime, operater, zemlja, vrsta
+  (FSRU/LAND), koordinate iz ALSI-ja (unutar regije karte), i po danu `inventoryLng`, `inventoryGwh`, `sendOutGwh`,
+  `dtmiLng`, `dtmiGwh`, `dtrsGwh`, `estimated`; uz `source`, `sourceUrl`, `attribution`, `license`, `generatedAt`.
+  Ugovoreni i slobodni kapacitet ne uzimam: jedinica im nije objavljena, a LNG-3 ih ne treba.
+- **Isti terminal dvaput (Panigaglia):** ključ je EIC terminala, pa se skupovi s istim EIC-om spajaju; povijesni
+  skup ionako ispada jer su mu svi dani prije početka prozora.
+- **Validacija (promjena prema planu):** plan je rekao da send-out iznad dvostrukog DTRS-a ruši objavu. Jedan pogrešan
+  dan jednog operatora tada bi 400 dana blokirao sve terminale. Umjesto toga se pri čitanju odbacuje samo ta
+  nemoguća brojka (zapisano u log), a model dokumenta i dalje odbija sve što prelazi granice (negativno, send-out >
+  2 × DTRS, zaliha > 1,2 × DTMI), pa se nemoguća brojka nikad ne objavi. Cijela objava pada ako je najnoviji dan
+  stariji od 7 dana ili je u budućnosti. Terminal koji se ne može pročitati zadržava objavljene dane (L-058).
+- **Posao:** vlastiti job `lng` u `gas-daily.yml` (secret `ALSI_API_KEY`, R2), naredbe `energymap gas lng-r2` i
+  `lng-dir`. Shema `SCHEDULE_GAS` već pokriva `gas-daily.yml`.
+- **Provjera:** pytest s lažnim ALSI-jem (spajanje, prozor, Panigaglia, odbačena brojka, svježina, objava ne
+  dira staro kad validacija padne), mypy, ruff; nakon spajanja ručno pokretanje `gas-daily`.
+- [x] LNG-2 napravljeno: `gas/lng.py` (`collect`, `merge`, `validate`, `publish_lng`, modeli `TerminalDay`,
+  `Terminal`, `TerminalSeries`, `LngDays`), `storage_months.history_rows` s adresom platforme, naredbe
+  `energymap gas lng-r2`/`lng-dir`, job `lng` u `gas-daily.yml`, upute u `infra/README.md` (D3). Testovi +5
+  (`test_gas_lng.py`).
+- [ ] Nakon spajanja: ručno pokrenuti `gas-daily` (prvi put čita 400 dana) i provjeriti `gas/lng.json`.

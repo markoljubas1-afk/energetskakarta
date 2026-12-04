@@ -54,12 +54,15 @@ class StorageMonthsError(ValueError):
     """The document is not publishable."""
 
 
-def history_rows(client: httpx.Client, key: str, url: str, days: int) -> list[dict[str, Any]]:
-    """The latest ``days`` daily rows of one dataset, newest first, read page by page."""
+def history_rows(
+    client: httpx.Client, key: str, url: str, days: int, base: str = BASE_URL
+) -> list[dict[str, Any]]:
+    """The latest ``days`` daily rows of one dataset (its address relative to ``base``: AGSI's, or ALSI's),
+    newest first, read page by page."""
     rows: list[dict[str, Any]] = []
     page = 1
     while len(rows) < days:
-        answer = _get(client, urljoin(BASE_URL, url), key, {"size": min(PAGE_SIZE, days), "page": page})
+        answer = _get(client, urljoin(base, url), key, {"size": min(PAGE_SIZE, days), "page": page})
         data = answer.get("data") if isinstance(answer, dict) else None
         if not isinstance(data, list):
             raise AgsiError(f"{url}: no 'data' list in the answer")
