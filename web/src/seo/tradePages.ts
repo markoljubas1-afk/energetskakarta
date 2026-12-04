@@ -8,6 +8,13 @@
  * the electricity came; the country of origin of gas and crude oil, where the reporting country knows it;
  * mostly the country oil products were shipped from. A page exists when the document has the country.
  */
+import {
+  countryMonths,
+  latestComplete,
+  yearEarlier,
+  type Exchange,
+  type NeighbourFlow,
+} from "../data/exchange";
 import { KRSKO_HOST, KRSKO_PARTNER, krskoHalfOfPeriod } from "../data/krsko";
 import {
   lastTwelveMonths,
@@ -66,6 +73,16 @@ interface TradeCopy {
   net: (amount: string, way: "import" | "export") => string;
   electricity: { heading: string; what: string; note: string; krskoHr: string; krskoSi: string };
   krskoAmount: (year: string, amount: string) => string;
+  flows: {
+    heading: string;
+    question: (country: string) => string;
+    came: (inPeriod: string, amount: string, largest: string, out: string) => string;
+    before: (period: string, came: string, out: string) => string;
+    columns: { month: string; neighbour: string; came: string; out: string; net: string };
+    chart: string;
+    note: string;
+    method: string;
+  };
   questions: Record<"electricity" | "gas" | "oil", (country: string) => string>;
   gas: { heading: string; what: string; note: string };
   oil: {
@@ -131,6 +148,25 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
         "Dio izvoza u Hrvatsku je hrvatska polovica proizvodnje Nuklearne elektrane Krško (HEP): elektrana je u Sloveniji, pa se ta struja vodi kao izvoz.",
     },
     krskoAmount: (year, amount) => `U ${year}. ta je polovica bila oko ${amount}.`,
+    flows: {
+      heading: "Struja po mjesecima: tokovi preko granica",
+      question: (country) => `${country}: koliko je struje mjesečno ušlo i izašlo preko granica?`,
+      came: (inPeriod, amount, largest, out) =>
+        `${inPeriod} preko granica je u zemlju ušlo ${amount} struje${largest}, a izašlo ${out}.`,
+      before: (period, came, out) =>
+        `Istog mjeseca godinu ranije (${period}) ušlo je ${came}, a izašlo ${out}.`,
+      columns: {
+        month: "Mjesec",
+        neighbour: "Susjed",
+        came: "Ušlo",
+        out: "Izašlo",
+        net: "Neto (ušlo − izašlo)",
+      },
+      chart: "Struja koja je ušla, po mjesecu",
+      note: "Izvor: ENTSO-E Transparency Platform, fizički tokovi (A11) koje mjere operatori prijenosnih sustava, po granici i smjeru. To je struja koja je stvarno prešla granicu, ne ugovorena trgovina: ugovor između dvije zemlje može se isporučiti preko treće, pa se ove brojke na nekim granicama razlikuju od Eurostatovih godišnjih. Mjesec se prikazuje kad su sve granice zemlje izmjerene za barem 98 % sati u oba smjera.",
+      method:
+        "Mjesečna struja: ENTSO-E Transparency Platform, fizički tokovi po granici (A11), od 2015.; ažurira se svaki dan za tekući i prošli mjesec. Uvjeti korištenja ENTSO-E Transparency Platforme.",
+    },
     questions: {
       electricity: (country) => `Koliko je struje uvezla i izvezla ${country}, i od koga?`,
       gas: (country) => `Koliko je plina uvezla ${country}, i odakle?`,
@@ -217,6 +253,20 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
         "Part of the exports to Croatia is Croatia's half of the Krško nuclear plant's output (HEP): the plant is in Slovenia, so that electricity counts as an export.",
     },
     krskoAmount: (year, amount) => `In ${year}, that half was about ${amount}.`,
+    flows: {
+      heading: "Electricity by month: flows across the borders",
+      question: (country) =>
+        `How much electricity came into ${country} across its borders each month, and how much went out?`,
+      came: (inPeriod, amount, largest, out) =>
+        `${inPeriod} ${amount} of electricity came into the country across its borders${largest}, and ${out} went out.`,
+      before: (period, came, out) =>
+        `In the same month a year earlier (${period}), ${came} came in and ${out} went out.`,
+      columns: { month: "Month", neighbour: "Neighbour", came: "In", out: "Out", net: "Net (in − out)" },
+      chart: "Electricity that came in, by month",
+      note: "Source: ENTSO-E Transparency Platform, the physical flows (A11) the transmission system operators measure, by border and direction. This is electricity that actually crossed a border, not contracted trade: a contract between two countries may be delivered across a third, so on some borders these figures differ from Eurostat's yearly ones. A month is shown when every border of the country was measured for at least 98% of its hours in both directions.",
+      method:
+        "Monthly electricity: ENTSO-E Transparency Platform, physical flows by border (A11), from 2015; updated daily for the current and the previous month. ENTSO-E Transparency Platform terms of use.",
+    },
     questions: {
       electricity: (country) => `How much electricity did ${country} import and export, and from whom?`,
       gas: (country) => `How much natural gas did ${country} import, and from where?`,
@@ -500,6 +550,92 @@ function electricitySection(ctx: Context, site: SiteData): Built | null {
   };
 }
 
+/** Electricity by month from ENTSO-E's physical flows (R-2b): the newest whole month, by neighbour. */
+function flowsSection(ctx: Context, exchange: Exchange): Built | null {
+  const months = countryMonths(exchange, ctx.code);
+  const now = latestComplete(months);
+  if (!now) return null;
+  const copy = ctx.copy.flows;
+  const shares = (pick: (each: NeighbourFlow) => number | null, total: number): Share[] =>
+    now.neighbours
+      .flatMap((each) => {
+        const value = pick(each);
+        return value === null || value <= 0
+          ? []
+          : [{ partner: each.neighbour, value, share: total > 0 ? value / total : 0 }];
+      })
+      .sort((a, b) => b.value - a.value);
+  const gwh = (value: number): string => amount(ctx, value, "GWh");
+  const before = yearEarlier(months, now);
+  const answer = [
+    copy.came(
+      ctx.copy.inPeriod(now.month),
+      gwh(now.imported),
+      named(
+        ctx,
+        shares((each) => each.imported, now.imported),
+        "GWh",
+      ),
+      gwh(now.exported),
+    ),
+    ...(before
+      ? [copy.before(ctx.copy.period(before.month), gwh(before.imported), gwh(before.exported))]
+      : []),
+  ].join(" ");
+  const words = CHART_COPY[ctx.lang];
+  const shown = months.slice(-MONTHS_DRAWN);
+  const top = roundUp(Math.max(1, ...shown.map((each) => (each.complete ? each.imported : 0))));
+  const chart = valueColumns(
+    shown.map((each, index) => ({
+      label: index % 3 === (shown.length - 1) % 3 ? ctx.i18n.period(each.month) : "",
+      minor: (shown.length - 1 - index) % 6 !== 0,
+      value: each.complete ? each.imported : null,
+      ...(each.month === now.month ? { mark: "now" as const } : {}),
+      ...(each.month === before?.month ? { mark: "then" as const } : {}),
+    })),
+    top,
+    [`${ctx.i18n.number(top)} GWh`, ctx.i18n.number(top / 2), "0"],
+    "",
+    "neutral",
+  );
+  const signedGwh = (value: number): string => `${value < 0 ? "−" : ""}${gwh(Math.abs(value))}`;
+  const byNeighbour = table(
+    [copy.columns.neighbour, copy.columns.came, copy.columns.out],
+    [...now.neighbours]
+      .sort((a, b) => (b.imported ?? 0) + (b.exported ?? 0) - ((a.imported ?? 0) + (a.exported ?? 0)))
+      .map((each) => [
+        ctx.i18n.country(each.neighbour),
+        each.imported === null ? "–" : gwh(each.imported),
+        each.exported === null ? "–" : gwh(each.exported),
+      ]),
+  );
+  const byMonth = table(
+    [copy.columns.month, copy.columns.came, copy.columns.out, copy.columns.net],
+    months
+      .filter((each) => each.complete)
+      .slice(-12)
+      .reverse()
+      .map((each) => [
+        ctx.copy.period(each.month),
+        gwh(each.imported),
+        gwh(each.exported),
+        signedGwh(each.imported - each.exported),
+      ]),
+  );
+  const html =
+    `<p>${e(answer)}</p>` +
+    `<h3>${e(copy.chart)}</h3>${chart}` +
+    tableBehind(`${words.table} · ${ctx.copy.period(now.month)}`, byNeighbour) +
+    tableBehind(`${words.table} · ${copy.columns.month}`, byMonth) +
+    `<p>${e(copy.note)}</p>`;
+  return {
+    section: { heading: copy.heading, html },
+    question: copy.question(ctx.country),
+    answer,
+    figure: null,
+  };
+}
+
 /** A commodity with monthly imports where Eurostat has them, yearly otherwise. */
 function preferred(ctx: Context, commodity: Commodity, flow: "import" | "export"): TradeSeries | null {
   return (
@@ -637,9 +773,12 @@ function tradePage(site: SiteData, doc: Trade, code: CountryCode, lang: Lang): S
   const i18n = createI18n(lang);
   const copy = TRADE_COPY[lang];
   const ctx: Context = { doc, code, lang, i18n, copy, country: i18n.country(code) };
-  const built = [electricitySection(ctx, site), gasSection(ctx), oilSection(ctx)].filter(
-    (each): each is Built => each !== null,
-  );
+  const built = [
+    electricitySection(ctx, site),
+    site.exchange ? flowsSection(ctx, site.exchange) : null,
+    gasSection(ctx),
+    oilSection(ctx),
+  ].filter((each): each is Built => each !== null);
   if (built.length === 0) return null;
   const updated = newest(doc);
   const path = PATHS[lang].trade(code.toLowerCase());
@@ -658,7 +797,11 @@ function tradePage(site: SiteData, doc: Trade, code: CountryCode, lang: Lang): S
     },
     {
       heading: copy.method.heading,
-      html: list(copy.method.items(i18n.date(updated)).map((item) => e(item))),
+      html: list(
+        [...copy.method.items(i18n.date(updated)), ...(site.exchange ? [copy.flows.method] : [])].map(
+          (item) => e(item),
+        ),
+      ),
     },
   ];
   const periods = Object.values(doc.countries[code] ?? []).flatMap((each) => each.periods);
@@ -689,7 +832,10 @@ function tradePage(site: SiteData, doc: Trade, code: CountryCode, lang: Lang): S
         dateModified: updated,
         spatialCoverage: { "@type": "Place", name: ctx.country },
         variableMeasured: copy.variables.map((variable) => ({ "@type": "PropertyValue", name: variable })),
-        isBasedOn: Object.values(doc.datasets).map((each) => each.url),
+        isBasedOn: [
+          ...Object.values(doc.datasets).map((each) => each.url),
+          ...(site.exchange ? [site.exchange.sourceUrl] : []),
+        ],
         license: SOURCE_TERMS.ccBy,
         publisher: publisher(site, i18n),
         ...(site.siteUrl ? { url: site.siteUrl + path } : {}),

@@ -5,6 +5,7 @@
 import { createI18n } from "../i18n";
 import type { PriceMonths } from "../data/priceMonths";
 import type { GasFlows } from "../data/gasFlows";
+import type { Exchange } from "../data/exchange";
 import type { GasStorage } from "../data/gasStorage";
 import type { Lng } from "../data/lngTerminals";
 import type { SolarCapita } from "../data/solarCapita";
@@ -97,6 +98,8 @@ export interface SiteData {
   gasStorage?: GasStorage | null;
   /** the LNG terminals per gas day (GIE ALSI, plan "LNG"), when the bucket has them */
   lng?: Lng | null;
+  /** electricity across each border by month (ENTSO-E A11, R-2b), when the bucket has it */
+  exchange?: Exchange | null;
   /** imports and exports of electricity, gas and oil by partner (Eurostat, R-3), when the bucket has them */
   trade?: Trade | null;
   /** when ENTSO-E's monthly and yearly totals were last updated (the energy pointer), when known */
