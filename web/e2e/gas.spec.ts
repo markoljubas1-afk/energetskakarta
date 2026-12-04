@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SAMPLE_LNG } from "../src/data/lngTerminals.fixture";
 
 /** Synthetic gas data from pipeline/scripts/web_fixture.py: Croatia reports every gas day but the last,
  * Italy every day; nobody else has a production point. */
@@ -26,7 +27,7 @@ test("the document is fetched only once the layer is switched on", async ({ page
 
   const toggle = page.getByRole("button", { name: "Filtri i pregled" });
   if (await toggle.isVisible()) await toggle.click();
-  await page.getByRole("checkbox", { name: "Plin: proizvodnja i skladišta (dnevno)" }).check();
+  await page.getByRole("checkbox", { name: "Plin: proizvodnja, skladišta i LNG (dnevno)" }).check();
   await expect(page).toHaveURL(/l=[^&]*gas/);
   await expect.poll(() => requests.length, { timeout: 15_000 }).toBeGreaterThan(0);
 });
@@ -309,4 +310,31 @@ test("the path of gas on the learning page names its sources and opens the wells
   // the map opens on Podravina with the extraction layer on, and nothing else asked for
   await expect(page).toHaveURL(/l=extraction/);
   await expect(page).toHaveURL(/v=46\.09/);
+});
+
+test("LNG terminals ride on the gas layer: a point on the map, a bar with the send-out, and ALSI named", async ({
+  page,
+}) => {
+  // the test data has no LNG document (it needs a personal key); hand the page the published one, cut
+  await page.route(/\/local-data\/gas\/lng\.json/, (route) => route.fulfill({ json: SAMPLE_LNG }));
+  // centred on Krk's point, so a click in the middle of the map is a click on the terminal
+  await open(page, "l=gas&v=45.199449,14.534393,9");
+  const bar = page.getByRole("region", { name: "LNG terminali: koliko isporučuju" });
+  await expect(bar.getByText("Krk LNG Terminal (FSRU LNG CROATIA)")).toBeVisible();
+  await expect(bar).toContainText("isporuka u mrežu 94,5 GWh/dan");
+  await expect(bar).toContainText("(izračun)");
+  await expect(bar.getByText("Terminali u drugim zemljama (2)")).toBeVisible();
+  await expect(bar.getByRole("link", { name: SAMPLE_LNG.attribution })).toHaveAttribute(
+    "href",
+    "https://alsi.gie.eu/",
+  );
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("ALSI");
+
+  // folded away, the bar leaves the map free; a click on the terminal brings it back, opened
+  await page.getByRole("button", { name: "Sakrij kartice" }).click();
+  await expect(bar).toBeHidden();
+  const box = await page.locator(".maplibregl-canvas").boundingBox();
+  if (!box) throw new Error("the map has no box");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(bar.locator("li[data-picked]")).toContainText("Krk LNG Terminal");
 });

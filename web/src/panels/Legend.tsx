@@ -265,6 +265,14 @@ export function Legend({
               />
               {t("legendGasStorage")}
             </li>
+            <li>
+              <span
+                className={styles.dot}
+                style={{ background: palette.gas, boxShadow: `0 0 0 2px ${palette.casing}` }}
+                aria-hidden="true"
+              />
+              {t("legendLng")}
+            </li>
           </ul>
         </>
       )}

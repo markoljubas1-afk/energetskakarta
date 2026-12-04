@@ -38,6 +38,7 @@ import {
   GAS_BORDER_HIT_LAYER,
   GAS_DASH_LAYER,
   GAS_STORAGE_LAYER,
+  LNG_LAYER,
   GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SITES_LAYER,
   GRID_SOURCE,
@@ -153,6 +154,8 @@ interface Props {
   onCapacityStation?: (id: string) => void;
   /** gas storage facilities as points, while the gas layer is on (data/gasStorage.ts) */
   gasStorage?: FeatureCollection | null;
+  /** LNG terminals as points, while the gas layer is on (data/lngTerminals.ts) */
+  lngTerminals?: FeatureCollection | null;
   /** the gas system's points with the shown day's flow, while the gas layer is on (data/gasFlows.ts) */
   gasFlow?: FeatureCollection | null;
   /** the net flow across each gas border crossing on that day, drawn as arrows (data/gasFlows.ts, gasArrows.ts) */
@@ -161,6 +164,8 @@ interface Props {
   gasLit?: string | null;
   /** a storage facility was clicked: the gas layer's bar opens it */
   onGasStorage?: (id: string) => void;
+  /** an LNG terminal was clicked: its bar opens it */
+  onLng?: (id: string) => void;
   /** a border crossing was clicked: its card opens */
   onGasCrossing?: (id: string) => void;
   /** the pointer came onto a border crossing (its id) or left it (null) */
@@ -216,10 +221,11 @@ export function MapView(props: Props) {
   const geothermal = props.geothermal ?? null;
   const capacity = props.capacity ?? null;
   const gasStorage = props.gasStorage ?? null;
+  const lngTerminals = props.lngTerminals ?? null;
   const gasFlow = props.gasFlow ?? null;
   const gasBorder = props.gasBorder ?? null;
   const gasLit = props.gasLit ?? null;
-  const { onGasStorage, onGasCrossing, onGasHover } = props;
+  const { onGasStorage, onLng, onGasCrossing, onGasHover } = props;
   const solar = props.solar ?? null;
   const { onViewChange, onSelect, onBasemap, onReady, onInView, onGeothermalSite, onCapacityStation } = props;
   const { onPoint, onSelectionMissing } = props;
@@ -249,6 +255,7 @@ export function MapView(props: Props) {
     onGeothermalSite,
     onCapacityStation,
     onGasStorage,
+    onLng,
     onGasCrossing,
     onGasHover,
     onPoint,
@@ -270,6 +277,7 @@ export function MapView(props: Props) {
       onGeothermalSite,
       onCapacityStation,
       onGasStorage,
+      onLng,
       onGasCrossing,
       onGasHover,
       onPoint,
@@ -369,7 +377,14 @@ export function MapView(props: Props) {
     // geothermal sites and HEP ODS substations open their card instead of the asset details (they are not
     // in the tiles); the first layer listed that has something under the pointer wins
     const overlayHit = (point: Point): { layer: string; id: string } | null => {
-      for (const layer of [CAPACITY_LAYER, GEOTHERMAL_SITES_LAYER, GAS_STORAGE_LAYER, GAS_BORDER_HIT_LAYER]) {
+      const layers = [
+        CAPACITY_LAYER,
+        GEOTHERMAL_SITES_LAYER,
+        LNG_LAYER,
+        GAS_STORAGE_LAYER,
+        GAS_BORDER_HIT_LAYER,
+      ];
+      for (const layer of layers) {
         if (!map.getLayer(layer)) continue;
         const id: unknown = map.queryRenderedFeatures(point, { layers: [layer] })[0]?.properties.id;
         if (typeof id === "string") return { layer, id };
@@ -395,9 +410,11 @@ export function MapView(props: Props) {
           ? callbacks.current.onCapacityStation
           : overlay?.layer === GAS_STORAGE_LAYER
             ? callbacks.current.onGasStorage
-            : overlay?.layer === GAS_BORDER_HIT_LAYER
-              ? callbacks.current.onGasCrossing
-              : callbacks.current.onGeothermalSite;
+            : overlay?.layer === LNG_LAYER
+              ? callbacks.current.onLng
+              : overlay?.layer === GAS_BORDER_HIT_LAYER
+                ? callbacks.current.onGasCrossing
+                : callbacks.current.onGeothermalSite;
       if (overlay && open) {
         open(overlay.id);
         return;
@@ -760,6 +777,7 @@ export function MapView(props: Props) {
           geothermal,
           capacity,
           gasStorage,
+          lng: lngTerminals,
           gasFlow,
           // always empty here: the arrows depend on the zoom, so they are set on the map itself (below)
           gasBorder: null,
@@ -794,6 +812,7 @@ export function MapView(props: Props) {
     geothermal,
     capacity,
     gasStorage,
+    lngTerminals,
     gasFlow,
     solar,
     reducedMotion,

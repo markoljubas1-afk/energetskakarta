@@ -22,6 +22,7 @@ import {
   loadGasFlows,
 } from "../data/gasFlows";
 import { GAS_STORAGE_KEY, loadGasStorage, storageOverlay } from "../data/gasStorage";
+import { LNG_KEY, lngOverlay, loadLng } from "../data/lngTerminals";
 import { loadStorageDays, STORAGE_DAYS_KEY } from "../data/storageDays";
 import { alerts, closedAlerts, rememberClosed, type Alert } from "../data/alerts";
 import {
@@ -60,6 +61,7 @@ import { GreenLight } from "../panels/GreenLight";
 import { GasCrossingBar } from "../panels/GasCrossingBar";
 import { GasFlowBar } from "../panels/GasFlowBar";
 import { GasStorageBar, type StorageView } from "../panels/GasStorageBar";
+import { LngBar } from "../panels/LngBar";
 import { SolarBar } from "../panels/SolarBar";
 import { HOME_KEY, loadHomeShapes, nearestCell } from "../data/homeFlow";
 import { loadRoofPlanes, planesKey } from "../data/roofPlanes";
@@ -597,6 +599,16 @@ function Explorer({
     loadGasStorage(config.dataBaseUrl, signal),
   );
   const storageShown = storageData?.status === "ready" && storageData.value.kind === "ready";
+  // the LNG terminals ride on the gas layer as well; a failure only means their bar is not shown
+  const [lngData] = useAsync(gasOn ? LNG_KEY : null, (signal) => loadLng(config.dataBaseUrl, signal));
+  const lngShown = lngData?.status === "ready" && lngData.value.kind === "ready";
+  const lngPoints = useMemo(
+    () =>
+      lngData?.status === "ready" && lngData.value.kind === "ready" ? lngOverlay(lngData.value.lng) : null,
+    [lngData],
+  );
+  // a terminal clicked on the map; a moment, not a view: not in the URL, like a storage facility's
+  const [lngPick, setLngPick] = useState<string | null>(null);
   // the storage card's analysis: its daily series by country is read only once the analysis is opened
   const [storageView, setStorageView] = useState<StorageView>("today");
   const [storageDays, retryStorageDays] = useAsync(
@@ -717,7 +729,7 @@ function Explorer({
     capOn && "capacity",
     solarOn && "solar",
     geoOn && "geothermal",
-    (storageShown || flowsShown) && "gas",
+    (storageShown || flowsShown || lngShown) && "gas",
     state.year !== null && "time",
     state.live && "live",
   ]
@@ -762,6 +774,13 @@ function Explorer({
       setFoldedBars(null);
     },
     [setStoragePick, setFoldedBars],
+  );
+  const pickLng = useCallback(
+    (id: string) => {
+      setLngPick(id);
+      setFoldedBars(null);
+    },
+    [setLngPick, setFoldedBars],
   );
   const pickCrossing = useCallback(
     (id: string) => {
@@ -1099,10 +1118,12 @@ function Explorer({
             capacity={capOn ? capFeatures : null}
             onCapacityStation={pickCapStation}
             gasStorage={gasOn ? storagePoints : null}
+            lngTerminals={gasOn ? lngPoints : null}
             gasFlow={flowPoints}
             gasBorder={borderArrows}
             gasLit={gasLit}
             onGasStorage={pickStorage}
+            onLng={pickLng}
             onGasCrossing={pickCrossing}
             onGasHover={setGasHover}
             onGeothermalSite={pickGeoSite}
@@ -1438,6 +1459,13 @@ function Explorer({
                     analysis={storageDays}
                     onRetryAnalysis={retryStorageDays}
                   />
+                </ErrorBoundary>
+              </div>
+            )}
+            {lngShown && (
+              <div className={styles.liveSlot}>
+                <ErrorBoundary area="LNG terminals" fallback={panelFallback}>
+                  <LngBar data={lngData} onClose={closeGas} picked={lngPick} />
                 </ErrorBoundary>
               </div>
             )}
