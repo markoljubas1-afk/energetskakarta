@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { AsyncState } from "../app/useAsync";
 import {
@@ -39,6 +39,11 @@ interface Props {
   /** the record day being shown; null: today */
   day?: LiveDay | null;
   onDay?: (date: string | null) => void;
+  /**
+   * the bar was opened without an hour of its own (no shared link to one): once the data is there, the day
+   * plays by itself from its first hour (00:00), so the flows move on the map without a press of Play
+   */
+  autoplay?: boolean;
 }
 
 const DAY_KEYS = { [-1]: "liveYesterday", 0: "liveToday", 1: "liveTomorrow" } as const;
@@ -59,6 +64,7 @@ export function LiveBar({
   days = null,
   day = null,
   onDay,
+  autoplay = false,
 }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -67,6 +73,25 @@ export function LiveBar({
   // "Play the day": one hour per step to the end of the selected day. Each step is a normal hour change,
   // so the URL, the map and the table follow; a visitor's own choice of hour stops it (Faza 18-2).
   const [playing, setPlaying] = useState(false);
+  // once per opening of the bar; not for a reader who asked the system for less motion
+  const [autoplayed, setAutoplayed] = useState(false);
+  const [startHour, setStartHour] = useState<string | null>(null);
+  if (autoplay && !autoplayed && ready) {
+    setAutoplayed(true);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const [first] = dayRange(ready, index);
+      const start = ready.hours[first];
+      if (start && first !== index) setStartHour(hourKey(start));
+      setPlaying(true);
+    }
+  }
+  // the day starts at its first hour: the parent moves the hour, once
+  const startedAt = useRef<string | null>(null);
+  useEffect(() => {
+    if (startHour === null || startedAt.current === startHour) return;
+    startedAt.current = startHour;
+    onHour(startHour);
+  }, [startHour, onHour]);
   useEffect(() => {
     if (!playing || !ready) return;
     const [, end] = dayRange(ready, index);
@@ -302,7 +327,17 @@ export function LiveBar({
           </button>
         )}
       </div>
-      {days && days.days.length > 0 && onDay && <RecordDays days={days} day={day} onDay={onDay} />}
+      {days && days.days.length > 0 && onDay && (
+        <RecordDays
+          days={days}
+          day={day}
+          onDay={(date) => {
+            // another day opens at its own hour, still: the day being played is left behind
+            setPlaying(false);
+            onDay(date);
+          }}
+        />
+      )}
       {body}
     </section>
   );

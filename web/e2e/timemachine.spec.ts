@@ -31,7 +31,8 @@ test("the live bar explains the price colours on the map", async ({ page }) => {
   await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
   const bar = page.getByRole("region", { name: "Tokovi preko granica i cijene po satu" });
   await expect(bar.getByText("Boja zemlje: cijena u satu (€/MWh)")).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Pusti dan" })).toBeVisible();
+  // opened without an hour of its own, the day plays by itself; the same button stops it
+  await expect(bar.getByRole("button", { name: "Zaustavi" })).toBeVisible();
 });
 
 test("the live bar says what the grid's electricity is made of", async ({ page }) => {

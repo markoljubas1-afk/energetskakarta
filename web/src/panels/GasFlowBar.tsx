@@ -31,6 +31,11 @@ interface Props {
   onCrossing?: (id: string | null) => void;
   /** a border crossing's row is clicked: its card opens */
   onPickCrossing?: (id: string) => void;
+  /**
+   * the cards are folded away to see the map: only the day and its controls stay, one row high, so the
+   * arrows can be watched while the days are played
+   */
+  folded?: boolean;
 }
 
 /**
@@ -51,6 +56,7 @@ function Bar({
   onDay,
   onCrossing,
   onPickCrossing,
+  folded = false,
 }: { flows: GasFlows } & Omit<Props, "data">) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -112,6 +118,50 @@ function Bar({
     if (at >= last) setChosen(days[0]?.day ?? null);
     setPlaying(true);
   };
+  const dayLine = t(day.provisional ? "gasFlowDayProvisional" : "gasFlowDay", {
+    date: i18n.date(day.day),
+    operator: day.operator,
+  });
+  const controls =
+    days.length > 1 ? (
+      <div className={styles.days}>
+        <button
+          type="button"
+          className={styles.play}
+          onClick={play}
+          aria-label={t(playing ? "gasFlowPause" : "gasFlowPlay", { days: String(days.length) })}
+          title={t(playing ? "gasFlowPause" : "gasFlowPlay", { days: String(days.length) })}
+        >
+          {playing ? (
+            <Pause size={16} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Play size={16} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </button>
+        <input
+          name="gas-flow-day"
+          type="range"
+          min={0}
+          max={last}
+          step={1}
+          value={at}
+          aria-label={t("gasFlowDayPick")}
+          aria-valuetext={i18n.date(day.day)}
+          onChange={(event) => {
+            setPlaying(false);
+            const picked = Number(event.target.value);
+            setChosen(picked >= last ? null : (days[picked]?.day ?? null));
+          }}
+        />
+      </div>
+    ) : null;
+  if (folded)
+    return (
+      <section className={`${styles.bar} ${styles.folded}`} aria-label={title}>
+        <p className={styles.day}>{dayLine}</p>
+        {controls}
+      </section>
+    );
   return (
     <section className={styles.bar} aria-label={title}>
       <div className={styles.head}>
@@ -120,12 +170,7 @@ function Bar({
           <X size={16} strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
-      <p className={styles.day}>
-        {t(day.provisional ? "gasFlowDayProvisional" : "gasFlowDay", {
-          date: i18n.date(day.day),
-          operator: day.operator,
-        })}
-      </p>
+      <p className={styles.day}>{dayLine}</p>
       {countries.length > 1 && (
         <label className={styles.country}>
           {t("dayCardCountry")}
@@ -146,38 +191,7 @@ function Bar({
           </select>
         </label>
       )}
-      {days.length > 1 && (
-        <div className={styles.days}>
-          <button
-            type="button"
-            className={styles.play}
-            onClick={play}
-            aria-label={t(playing ? "gasFlowPause" : "gasFlowPlay", { days: String(days.length) })}
-            title={t(playing ? "gasFlowPause" : "gasFlowPlay", { days: String(days.length) })}
-          >
-            {playing ? (
-              <Pause size={16} strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <Play size={16} strokeWidth={1.75} aria-hidden="true" />
-            )}
-          </button>
-          <input
-            name="gas-flow-day"
-            type="range"
-            min={0}
-            max={last}
-            step={1}
-            value={at}
-            aria-label={t("gasFlowDayPick")}
-            aria-valuetext={i18n.date(day.day)}
-            onChange={(event) => {
-              setPlaying(false);
-              const picked = Number(event.target.value);
-              setChosen(picked >= last ? null : (days[picked]?.day ?? null));
-            }}
-          />
-        </div>
-      )}
+      {controls}
       <div className={styles.sides}>
         <h3 className={styles.entered}>{t("gasFlowEntered", { value: gwh(day.enteredKwh, i18n) })}</h3>
         <h3 className={styles.left}>{t("gasFlowLeft", { value: gwh(day.leftKwh, i18n) })}</h3>

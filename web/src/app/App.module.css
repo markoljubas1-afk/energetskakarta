@@ -167,6 +167,11 @@
   display: none;
 }
 
+/* the gas day folds to one row instead: played, its arrows move on the map */
+.dock[data-folded] .liveSlot.staysFolded {
+  display: flex;
+}
+
 /* the handle that sizes the cards exists only on a phone, where the cards take their space from the map */
 .dockHandle {
   display: none;

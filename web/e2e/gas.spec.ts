@@ -263,6 +263,17 @@ test("the gas layer shows what entered the system and where it went, and a pictu
   expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
   await bar.screenshot({ path: testInfo.outputPath("gas-flow-bar.png") });
 
+  // folded to see the arrows, the gas day stays as one row: the day, Play and the slider, nothing else
+  await page.getByRole("button", { name: "Sakrij kartice" }).click();
+  await expect(bar).toContainText("Plinski dan 17. studenoga 2026.");
+  await expect(bar.getByRole("button", { name: /^Pusti sve dane redom/ })).toBeVisible();
+  await expect(bar.getByRole("slider", { name: "Plinski dan" })).toBeVisible();
+  await expect(bar.getByRole("list")).toHaveCount(0);
+  const row = await bar.boundingBox();
+  expect(row?.height ?? 999).toBeLessThan(110);
+  await page.getByRole("button", { name: "Prikaži kartice" }).click();
+  await expect(entered).toBeVisible();
+
   // the same day as a picture: "?pic=gasflow" opens the dialog on it
   await page.goto("/?pic=gasflow");
   const dialog = page.getByRole("dialog", { name: "Slika za dijeljenje" });

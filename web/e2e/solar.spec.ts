@@ -95,10 +95,13 @@ test("a click on the map reads the expected yearly output there, with the caveat
     "https://re.jrc.ec.europa.eu/pvg_tools/en/",
   );
 
-  // closing the bar switches the layer off
-  await bar.getByRole("button", { name: "Zatvori sunčani potencijal" }).click();
+  // the X closes the card only: the layer stays on until it is switched off in the filters, and a new
+  // click on the map opens the card again with that place's reading
+  await bar.getByRole("button", { name: "Zatvori karticu sunčanog potencijala" }).click();
   await expect(bar).toHaveCount(0);
-  await expect(page).not.toHaveURL(/solar/);
+  await expect(page).toHaveURL(/solar/);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+  await expect(bar.getByText("1.250", { exact: true })).toBeVisible();
 });
 
 test("the bar folds away and a click on the map brings it back with the reading", async ({ page }) => {

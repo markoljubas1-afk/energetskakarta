@@ -4746,3 +4746,13 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   (rečenica sa zadnjim potpunim mjesecom i najvećim susjedima, isti mjesec lani, stupci 24 mjeseca, tablice po
   susjedu i po mjesecu, napomena fizički tok ≠ trgovina), FAQ i `isBasedOn` ENTSO-E, stavka u metodi. Stranice se
   grade svaki dan nakon `prices-daily` (13:25), poslije `exchange-monthly` (06:10): novi okidač nije potreban.
+
+### Kartice i puštanje na karti (2026-12-04, na zahtjev)
+- [x] Plin: „Sakrij kartice” više ne skriva dan tokova plina; ostaje jedan red (dan, Pusti, klizač), pa se
+  strelice vide dok se dani puštaju.
+- [x] Sunčani potencijal: X zatvara samo karticu; sloj ostaje uključen do gašenja u filtrima, novi klik na
+  kartu opet otvara karticu.
+- [x] „Tokovi i cijene struje uživo” (novi naziv); otvoreno bez sata u poveznici, dan se sam pušta od 00:00
+  (ne uz „manje pokreta” ni u ugrađenoj karti; poveznica na sat ostaje na tom satu; promjena dana zaustavlja).
+- [x] Projekcije: posao `projections` radi i 1. siječnja, pa se horizont (godina + 5) pomiče odmah s novom
+  godinom, ne tek 1. lipnja.

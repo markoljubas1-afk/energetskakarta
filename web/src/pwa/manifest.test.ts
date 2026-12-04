@@ -27,7 +27,7 @@ describe("the web app manifest (Faza 59)", () => {
     expect(manifest.shortcuts.map((shortcut) => shortcut.name)).toEqual([
       "Karta",
       "Proizvodnja kroz vrijeme",
-      "Tokovi i cijene uživo",
+      "Tokovi i cijene struje uživo",
     ]);
     const states = manifest.shortcuts.map((shortcut) =>
       parseState(new URL(shortcut.url, "https://x.test").search, "hr"),
