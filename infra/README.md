@@ -242,6 +242,20 @@ okruženja jer MapTiler tamo nije dostupan.
 Uvjet korištenja (priručnik API-ja v007): podaci se smiju koristiti i prerađivati, uz obvezno navođenje GIE-a
 (AGSI) kao izvora svugdje gdje se prikazuju. Bez navođenja izvora GIE može isključiti ključ.
 
+# D3. Ključ za GIE ALSI (LNG terminali)
+
+ALSI traži vlastiti ključ: s ključem za AGSI daje samo popis terminala, a dnevne podatke odbija („Invalid or
+missing API key”, provjereno 2026-12-04).
+
+1. Registracija na <https://alsi.gie.eu/account>; nakon prijave ključ je na stranici računa („API key”).
+2. GitHub → Settings → Secrets and variables → **Actions** → **`ALSI_API_KEY`** (ne Cloudflare: podatke
+   dohvaća GitHub).
+3. **Actions → gas-lng-survey → Run workflow** ispiše što ALSI ima za zemlje karte (ne objavljuje ništa).
+4. Posao `lng` u **gas-daily** objavljuje `gas/lng.json`: prvi put 400 dana, zatim svaki dan zadnja dva tjedna
+   (uz `SCHEDULE_GAS=true`).
+
+Uvjet korištenja je isti kao za AGSI: GIE (ALSI) se navodi kao izvor svugdje gdje se podaci prikazuju.
+
 # D. ENTSO-E token (proizvodnja i potrošnja kroz vrijeme)
 
 1. Registracija na <https://transparency.entsoe.eu> (gore desno *Login → Register*).
