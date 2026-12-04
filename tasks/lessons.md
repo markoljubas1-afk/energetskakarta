@@ -581,7 +581,8 @@
   PR's checks before reporting it.
 - Rule going forward: a new or changed workflow → run `tests/test_workflow_rules.py`; read `gh pr checks` of
   every PR before calling it ready or giving a merge order.
-### L-090 — Prettier preformatirao cijeli `tasks/todo.md` (2026-12-02)
+
+### L-092 — Prettier preformatirao cijeli `tasks/todo.md` (2026-12-02)
 - What happened: `prettier --write` pokrenut je i na `tasks/todo.md` da se uredi novi odjeljak; prepisao je tablice i
   razmake u cijeloj datoteci (oko 1900 redaka razlike). Primijećeno u `git diff --stat` i vraćeno prije commita.
 - Root cause: Prettier nije dio provjere za `tasks/*.md`; pokrenut je na datoteci koja nikad nije bila formatirana.
