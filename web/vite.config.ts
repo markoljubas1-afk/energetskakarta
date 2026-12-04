@@ -38,7 +38,8 @@ export default defineConfig(({ command, mode, isSsrBuild }) => {
       ...(isSsrBuild
         ? {}
         : {
-            rollupOptions: {
+            // Vite 8 bundles with Rolldown; the same input and output options, under their new name
+            rolldownOptions: {
               // the service worker (Faza 59) too: it must live at the root, under a name that never changes
               input: { main: "index.html", "learn-live": "src/widgets/learnLive.ts", sw: "src/pwa/sw.ts" },
               output: {

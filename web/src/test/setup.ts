@@ -25,7 +25,10 @@ Object.defineProperty(window, "matchMedia", {
       onchange: null,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
+      // the old pair is still called by libraries written for older browsers: the stub answers it too
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- a stub of the browser's API, not a use of it
       addListener: () => undefined,
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- as above
       removeListener: () => undefined,
       dispatchEvent: () => false,
     }) as MediaQueryList,
