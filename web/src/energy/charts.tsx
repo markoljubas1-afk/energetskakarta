@@ -3,6 +3,7 @@
  * view and component tests can replace it.
  */
 import {
+  type ActiveElement,
   BarController,
   BarElement,
   CategoryScale,
@@ -15,9 +16,14 @@ import {
   PointElement,
   Tooltip,
   type ChartConfiguration,
+  type ChartEvent,
+  type Plugin,
+  type ScriptableContext,
   type TooltipItem,
 } from "chart.js";
 import { useEffect, useRef } from "react";
+
+import { emphasis, nextChoice } from "./highlight";
 
 Chart.register(
   BarController,
@@ -60,11 +66,101 @@ export interface StackedProps extends Common {
   max?: number;
 }
 
-function useChart(config: () => ChartConfiguration, deps: unknown[]) {
+/** The column (period) chosen by a click or a tap; null when none is. */
+type Chosen = () => number | null;
+
+function inside(box: { left: number; right: number; top: number; bottom: number }, x: number, y: number) {
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
+/**
+ * The column under a click, or null for a click beside the columns; undefined for a click on the legend, which
+ * keeps its own meaning (it hides a series) and leaves the choice as it is.
+ */
+function clickedColumn(
+  chart: Chart,
+  event: ChartEvent,
+  elements: readonly ActiveElement[],
+): number | null | undefined {
+  const { x, y } = event;
+  if (x === null || y === null) return null;
+  const legend = chart.legend;
+  if (legend && inside(legend, x, y)) return undefined;
+  if (!inside(chart.chartArea, x, y)) return null;
+  // the chart's interaction is by index, so these are the elements of the column under the click
+  return elements[0]?.index ?? null;
+}
+
+/** A soft band behind the chosen column, so it stands out even where its bars or points are small. */
+function chosenBand(chosen: Chosen, colour: string): Plugin {
+  return {
+    id: "chosenBand",
+    beforeDatasetsDraw(chart) {
+      const index = chosen();
+      const scale = chart.scales.x;
+      const count = chart.data.labels?.length ?? 0;
+      if (index === null || !scale || count === 0) return;
+      const width = (chart.chartArea.right - chart.chartArea.left) / count;
+      const x = scale.getPixelForValue(index);
+      const { ctx } = chart;
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = colour;
+      ctx.fillRect(x - width / 2, chart.chartArea.top, width, chart.chartArea.bottom - chart.chartArea.top);
+      ctx.restore();
+    },
+  };
+}
+
+/**
+ * A Chart.js chart on the returned canvas, made again when `deps` change. A click or a tap on a column chooses
+ * it (the config draws it with `chosen`); on it again, or beside the columns, clears. New data clears too.
+ */
+function useChart(config: (chosen: Chosen) => ChartConfiguration, band: string, deps: unknown[]) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!canvas.current) return;
-    const chart = new Chart(canvas.current, config());
+    let current: number | null = null;
+    const chosen: Chosen = () => current;
+    const made = config(chosen);
+    const legend = made.options?.plugins?.legend;
+    const chart = new Chart(canvas.current, {
+      ...made,
+      options: {
+        ...made.options,
+        plugins: {
+          ...made.options?.plugins,
+          legend: {
+            ...legend,
+            labels: {
+              ...legend?.labels,
+              // the legend's swatch reads the style of the first column: draw it as if nothing were chosen
+              generateLabels: (owner) => {
+                const kept = current;
+                current = null;
+                try {
+                  return Chart.defaults.plugins.legend.labels.generateLabels(owner);
+                } finally {
+                  current = kept;
+                }
+              },
+            },
+          },
+        },
+        onClick: (event, elements, owner) => {
+          const clicked = clickedColumn(owner, event, elements);
+          if (clicked === undefined) return;
+          current = nextChoice(current, clicked);
+          owner.update("none");
+        },
+        onHover: (event, _elements, owner) => {
+          const { x, y } = event;
+          owner.canvas.style.cursor =
+            x !== null && y !== null && inside(owner.chartArea, x, y) ? "pointer" : "default";
+        },
+      },
+      plugins: [...(made.plugins ?? []), chosenBand(chosen, band)],
+    });
     return () => {
       chart.destroy();
     };
@@ -72,6 +168,11 @@ function useChart(config: () => ChartConfiguration, deps: unknown[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return canvas;
+}
+
+/** The column of a drawn element; undefined for the dataset itself (the legend's swatch). */
+function columnOf(ctx: { type: string; dataIndex: number }): number | undefined {
+  return ctx.type === "data" ? ctx.dataIndex : undefined;
 }
 
 function alpha(hex: string, value: number): string {
@@ -84,7 +185,7 @@ const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion:
 export function StackedChart(props: StackedProps) {
   const { labels, bars, line, coverage, note, description, format, ink, grid, max } = props;
   const canvas = useChart(
-    () => ({
+    (chosen) => ({
       type: "bar",
       data: {
         labels,
@@ -94,9 +195,17 @@ export function StackedChart(props: StackedProps) {
             label: bar.label,
             data: bar.values,
             stack: "generation",
-            // incomplete periods are paler, so a short bar is never mistaken for low generation
-            backgroundColor: coverage.map((c) => alpha(bar.color, c >= 1 ? 0.88 : 0.35)),
-            borderColor: bar.color,
+            // incomplete periods are paler, so a short bar is never mistaken for low generation; while a
+            // column is chosen, the others fade
+            backgroundColor: (ctx: ScriptableContext<"bar">) => {
+              const at = columnOf(ctx);
+              if (at === undefined) return alpha(bar.color, 0.88);
+              return alpha(bar.color, ((coverage[at] ?? 1) >= 1 ? 0.88 : 0.35) * emphasis(at, chosen()));
+            },
+            borderColor: (ctx: ScriptableContext<"bar">) => {
+              const at = columnOf(ctx);
+              return at === undefined ? bar.color : alpha(bar.color, emphasis(at, chosen()));
+            },
             borderWidth: coverage.map((c) => (c >= 1 ? 0 : 1)),
           })),
           ...(line
@@ -108,7 +217,11 @@ export function StackedChart(props: StackedProps) {
                   borderColor: line.color,
                   backgroundColor: line.color,
                   borderWidth: 2,
-                  pointRadius: coverage.map((c) => (c >= 1 ? 2 : 4)),
+                  pointRadius: (ctx: ScriptableContext<"line">) => {
+                    const at = columnOf(ctx);
+                    if (at === undefined) return 2;
+                    return at === chosen() ? 6 : (coverage[at] ?? 1) >= 1 ? 2 : 4;
+                  },
                   // incomplete periods: hollow point, dashed segments, like the paler bars
                   pointBackgroundColor: coverage.map((c) => (c >= 1 ? line.color : "rgba(0,0,0,0)")),
                   segment: {
@@ -160,6 +273,7 @@ export function StackedChart(props: StackedProps) {
         },
       },
     }),
+    ink,
     [labels, bars, line, coverage, note, format, ink, grid, max],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
@@ -184,7 +298,7 @@ export function LinesChart({
   max,
 }: LinesProps) {
   const canvas = useChart(
-    () => ({
+    (chosen) => ({
       type: "line",
       data: {
         labels,
@@ -194,8 +308,17 @@ export function LinesChart({
           borderColor: line.color,
           backgroundColor: line.color,
           borderWidth: 2,
-          pointRadius: points ? 3 : 0,
+          // the chosen column's points are larger; the rest fade
+          pointRadius: points ? (ctx: ScriptableContext<"line">) => (columnOf(ctx) === chosen() ? 6 : 3) : 0,
           pointHitRadius: points ? 3 : 6,
+          pointBackgroundColor: (ctx: ScriptableContext<"line">) => {
+            const at = columnOf(ctx);
+            return at === undefined ? line.color : alpha(line.color, emphasis(at, chosen()));
+          },
+          pointBorderColor: (ctx: ScriptableContext<"line">) => {
+            const at = columnOf(ctx);
+            return at === undefined ? line.color : alpha(line.color, emphasis(at, chosen()));
+          },
           spanGaps: false,
           tension: 0.25,
         })),
@@ -230,6 +353,7 @@ export function LinesChart({
         },
       },
     }),
+    ink,
     [labels, lines, format, ink, grid, points, max],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
@@ -365,6 +489,7 @@ export function ProjectionChart(props: ProjectionProps) {
         },
       },
     }),
+    ink,
     [labels, color, measured, base, conservative, ambitious, rangeLabel, format, ink, grid],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
