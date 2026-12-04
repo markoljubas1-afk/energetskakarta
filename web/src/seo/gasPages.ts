@@ -22,6 +22,7 @@ import { flowName, gwh } from "../share/gasFlowCard";
 import { LANGS, type Lang } from "../state/url";
 import { SOURCE_TERMS } from "./license";
 import { gasPlaceLinks } from "./gasPlaces";
+import { lngLinks } from "./lngPages";
 import { e, list, table } from "./markup";
 import { CHART_COPY, keyFigures, rankBars, roundUp, tableBehind, valueColumns } from "./charts";
 import { ogImage } from "./ogImages";
@@ -127,6 +128,7 @@ export const GAS_COPY: Record<Lang, GasCopy> = {
         ["Slika za dijeljenje: odakle je plin ušao", "gasflow"],
         ["Slika za dijeljenje: plin isporučen kupcima", "gasuse"],
         ["Slika za dijeljenje: zalihe plina", "gas"],
+        ["Slika za dijeljenje: LNG terminali", "lng"],
       ],
     },
     method: {
@@ -206,6 +208,7 @@ export const GAS_COPY: Record<Lang, GasCopy> = {
         ["Picture to share: where the gas came in", "gasflow"],
         ["Picture to share: gas delivered to customers", "gasuse"],
         ["Picture to share: gas in storage", "gas"],
+        ["Picture to share: LNG terminals", "lng"],
       ],
     },
     method: {
@@ -517,6 +520,7 @@ function gasPage(site: SiteData, flows: GasFlows, storage: GasStorage | null, la
       heading: copy.more.heading,
       html: list([
         ...gasPlaceLinks(site, lang),
+        ...lngLinks(site, lang),
         `<a href="${e(PATHS[lang].learn)}">${e(copy.more.learn)}</a>`,
         ...copy.more.pictures.map(([text, pic]) => `<a href="${e(mapLink(lang, { pic }))}">${e(text)}</a>`),
       ]),

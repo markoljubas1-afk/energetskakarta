@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_LNG } from "./lngTerminals.fixture";
 import {
   latestTerminal,
+  lngCountries,
+  lngMonths,
   lngOverlay,
+  lngTotal,
+  monthBefore,
   lngReadings,
   parseLng,
   PLACES,
@@ -115,5 +119,42 @@ describe("the map's points", () => {
       expect(place.sourceId).toMatch(/^way\/\d+$/);
       expect(place.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+});
+
+describe("months and totals", () => {
+  it("adds a terminal's days up by month and marks a month that is not whole", () => {
+    const months = lngMonths(SAMPLE_LNG, terminal(KRK));
+    // the sample starts on 25 November 2025 and ends on 2 December 2026
+    expect(months[0]).toMatchObject({ month: "2025-11", days: 6, complete: false });
+    expect(months.at(-1)).toMatchObject({ month: "2026-12", days: 2, complete: false });
+    const november = months.find((each) => each.month === "2026-11");
+    expect(november?.complete).toBe(true);
+    expect(november?.days).toBe(30);
+    const krk = terminal(KRK);
+    const at = SAMPLE_LNG.days.flatMap((day, index) => (day.startsWith("2026-11") ? [index] : []));
+    const sent = at.reduce((sum, index) => sum + (krk.sendOutGwh[index] ?? 0), 0);
+    const declared = at.reduce((sum, index) => sum + (krk.dtrsGwh[index] ?? 0), 0);
+    expect(november?.sendOutGwh).toBeCloseTo(sent, 6);
+    expect(november?.utilization).toBeCloseTo((sent / declared) * 100, 6);
+    expect(monthBefore("2026-01")).toBe("2025-01");
+  });
+
+  it("adds a country's terminals up on the last day every one of them reported", () => {
+    const italy = lngTotal(SAMPLE_LNG, "IT");
+    expect(italy?.terminals.map((each) => each.id)).toEqual([PANIGAGLIA, RAVENNA]);
+    expect(italy?.day).toBe("2026-12-02");
+    const at = SAMPLE_LNG.days.length - 1;
+    const sum = (id: string) => terminal(id).sendOutGwh[at] ?? 0;
+    expect(italy?.sendOut).toBeCloseTo(sum(PANIGAGLIA) + sum(RAVENNA), 6);
+    // one terminal silent on the last day: the total is of the day before, not a mix of two days
+    const lng = structuredClone(SAMPLE_LNG);
+    const ravenna = lng.terminals[2];
+    if (!ravenna) throw new Error("no Ravenna");
+    ravenna.sendOutGwh[at] = null;
+    expect(lngTotal(lng, "IT")?.day).toBe("2026-12-01");
+    expect(lngTotal(lng, "HR")?.yearAgo).toEqual({ day: "2025-12-02", sendOut: 102.4 });
+    expect(lngCountries(SAMPLE_LNG, ["HR", "SI", "IT"])).toEqual(["HR", "IT"]);
+    expect(lngTotal(SAMPLE_LNG, "SI")).toBeNull();
   });
 });

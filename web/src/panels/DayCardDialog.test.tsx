@@ -6,6 +6,7 @@ import type { GasStorage } from "../data/gasStorage";
 import { GREEN_LIVE } from "../data/greenShare.fixture";
 import type { Live } from "../data/live";
 import { dayCard, figureFonts, wrap } from "../share/dayCard";
+import { SAMPLE_LNG } from "../data/lngTerminals.fixture";
 import { renderWithI18n } from "../test/render";
 import { DayCardDialog, presentable } from "./DayCardDialog";
 
@@ -249,6 +250,30 @@ describe("the day in three figures", () => {
       );
       await userEvent.click(screen.getByRole("button", { name: "Preuzmi sliku (PNG)" }));
       expect(names).toEqual([expect.stringMatching(/^gridatlas-plin-at-2026-11-15-\d{4}-\d{2}-\d{2}\.png$/)]);
+    });
+
+    it("draws the LNG terminals of a country with a terminal, and says so for one without", async () => {
+      renderWithI18n(
+        <DayCardDialog
+          open
+          onClose={vi.fn()}
+          live={null}
+          storage={null}
+          lng={SAMPLE_LNG}
+          start="lng"
+          now={NOW}
+          dataBaseUrl={new URL("https://data.test/")}
+        />,
+      );
+      expect(screen.getByRole("img")).toHaveAccessibleName(
+        /^GridAtlas: LNG terminali\. Hrvatska · 2\. prosinca 2026\.: 94,5 GWh\/dan isporuka u mrežu .*Izvor: GIE ALSI \(alsi\.gie\.eu\) · gridatlas\.eu$/,
+      );
+      const country = screen.getByRole("combobox", { name: "Zemlja" });
+      expect([...country.querySelectorAll("option")].map((option) => option.value)).toEqual(["HR", "IT"]);
+      await userEvent.selectOptions(country, "IT");
+      expect(screen.getByRole("img")).toHaveAccessibleName(
+        /Italija · 2\. prosinca 2026\.: .*2 terminala zajedno/,
+      );
     });
 
     it("says whether the gas in storage is still loading or is not there", () => {

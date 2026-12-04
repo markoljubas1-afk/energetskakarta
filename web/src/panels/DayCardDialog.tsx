@@ -24,6 +24,8 @@ import { gasFlowCardText, gasUseCardText } from "../share/gasFlowCard";
 import { solarCapitaCard, solarCapitaCardText } from "../share/solarCapitaCard";
 import { drawSourcesCard, latestDay, latestMonth, sourcesCountries } from "../share/sourcesCard";
 import { loadSources, periodName, sourcesSummary, sourcesText } from "../share/sourcesText";
+import { lngCountries, lngTotal, type Lng } from "../data/lngTerminals";
+import { lngCardText } from "../share/lngCard";
 import styles from "./DayCardDialog.module.css";
 
 interface Props {
@@ -41,6 +43,9 @@ interface Props {
   /** solar electricity per inhabitant by country and year; null while loading or when there is none */
   solar?: SolarCapita | null;
   solarWaiting?: boolean;
+  /** the LNG terminals per gas day; null while loading or when there is none */
+  lng?: Lng | null;
+  lngWaiting?: boolean;
   now: Date;
   /** where the daily and monthly totals behind the "sources" pictures are read from */
   dataBaseUrl: URL;
@@ -56,9 +61,19 @@ interface Props {
  * What the picture shows: the three figures of this moment, what the electricity of the latest complete
  * day or month was made of (Faza 41), the gas in storage on the last gas day, where the gas that
  * entered the system that day came in, how much of it was delivered to consumers (Faza 44), or a
- * year's solar electricity per inhabitant against the region (Faza 46).
+ * year's solar electricity per inhabitant against the region (Faza 46), or what a country's LNG terminals sent
+ * into the grid on their last gas day (plan "LNG", step LNG-4).
  */
-export const CARD_KINDS = ["figures", "day", "month", "gas", "gasflow", "gasuse", "solarhead"] as const;
+export const CARD_KINDS = [
+  "figures",
+  "day",
+  "month",
+  "gas",
+  "gasflow",
+  "gasuse",
+  "lng",
+  "solarhead",
+] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
 /**
@@ -130,7 +145,14 @@ export function cardSummary(text: CardText): string {
 /** The day in three figures as a picture to save and share, in a native modal dialog. */
 export function DayCardDialog(props: Props) {
   const { open, onClose, live, storage, now, dataBaseUrl, home = "HR", month = null } = props;
-  const { storageWaiting = false, start = "figures", flows = null, flowsWaiting = false } = props;
+  const {
+    storageWaiting = false,
+    start = "figures",
+    flows = null,
+    flowsWaiting = false,
+    lng = null,
+    lngWaiting = false,
+  } = props;
   const { solar = null, solarWaiting = false } = props;
   const usesSources = (each: CardKind): boolean => each === "day" || each === "month";
   const i18n = useI18n();
@@ -161,13 +183,17 @@ export function DayCardDialog(props: Props) {
           ? flows
             ? flowCountries(flows, SCOPE_COUNTRIES)
             : []
-          : kind === "solarhead"
-            ? solar
-              ? solarCapitaCountries(solar, SCOPE_COUNTRIES)
+          : kind === "lng"
+            ? lng
+              ? lngCountries(lng, SCOPE_COUNTRIES)
               : []
-            : totals
-              ? sourcesCountries(totals.periods, SCOPE_COUNTRIES)
-              : [];
+            : kind === "solarhead"
+              ? solar
+                ? solarCapitaCountries(solar, SCOPE_COUNTRIES)
+                : []
+              : totals
+                ? sourcesCountries(totals.periods, SCOPE_COUNTRIES)
+                : [];
   const country = countries.includes(chosen) ? chosen : (countries[0] ?? chosen);
   let picture: Picture | null = null;
   if (kind === "figures") {
@@ -218,6 +244,18 @@ export function DayCardDialog(props: Props) {
         slug: `gridatlas-plin-kupci-${country}-${day.day}`,
       };
     }
+  } else if (kind === "lng") {
+    const total = lng ? lngTotal(lng, country) : null;
+    if (total) {
+      const text = lngCardText(total, i18n);
+      picture = {
+        summary: cardSummary(text),
+        draw: (ctx, font, shape) => {
+          drawDayCard(ctx, text, font, shape);
+        },
+        slug: `gridatlas-lng-${country}-${total.day}`,
+      };
+    }
   } else if (kind === "solarhead") {
     const card = solar ? solarCapitaCard(solar, country) : null;
     if (card) {
@@ -258,9 +296,11 @@ export function DayCardDialog(props: Props) {
         ? storage === null && storageWaiting
         : kind === "gasflow" || kind === "gasuse"
           ? flows === null && flowsWaiting
-          : kind === "solarhead"
-            ? solar === null && solarWaiting
-            : sources === null || sources.status === "loading";
+          : kind === "lng"
+            ? lng === null && lngWaiting
+            : kind === "solarhead"
+              ? solar === null && solarWaiting
+              : sources === null || sources.status === "loading";
   const failedToLoad = usesSources(kind) && sources?.status === "error";
 
   useEffect(() => {
@@ -399,9 +439,11 @@ export function DayCardDialog(props: Props) {
                       ? "gasFlowCardNone"
                       : kind === "gasuse"
                         ? "gasUseCardNone"
-                        : kind === "solarhead"
-                          ? "solarHeadCardNone"
-                          : "sourcesNone",
+                        : kind === "lng"
+                          ? "lngCardNone"
+                          : kind === "solarhead"
+                            ? "solarHeadCardNone"
+                            : "sourcesNone",
           )}
         </p>
       )}

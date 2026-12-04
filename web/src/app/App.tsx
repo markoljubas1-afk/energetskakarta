@@ -600,8 +600,10 @@ function Explorer({
   );
   const storageShown = storageData?.status === "ready" && storageData.value.kind === "ready";
   // the LNG terminals ride on the gas layer as well; a failure only means their bar is not shown
-  const [lngData] = useAsync(gasOn ? LNG_KEY : null, (signal) => loadLng(config.dataBaseUrl, signal));
-  const lngShown = lngData?.status === "ready" && lngData.value.kind === "ready";
+  const [lngData] = useAsync(gasOn || dayCardOpen ? LNG_KEY : null, (signal) =>
+    loadLng(config.dataBaseUrl, signal),
+  );
+  const lngShown = gasOn && lngData?.status === "ready" && lngData.value.kind === "ready";
   const lngPoints = useMemo(
     () =>
       lngData?.status === "ready" && lngData.value.kind === "ready" ? lngOverlay(lngData.value.lng) : null,
@@ -1538,6 +1540,10 @@ function Explorer({
                       : null
                   }
                   flowsWaiting={flowData === null || flowData.status === "loading"}
+                  lng={
+                    lngData?.status === "ready" && lngData.value.kind === "ready" ? lngData.value.lng : null
+                  }
+                  lngWaiting={lngData === null || lngData.status === "loading"}
                   storageWaiting={storageData === null || storageData.status === "loading"}
                   live={liveDoc}
                   storage={

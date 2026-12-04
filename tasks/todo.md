@@ -4680,3 +4680,34 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   terminali (Adriatic LNG, OLT Toscana, Ravenna) stoje na ALSI-jevoj točki na obali; točne točke iz OSM-a nisu
   dohvaćene (Overpass preopterećen 2026-12-04) i ostaju za kasnije.
 - Naziv sloja promijenjen u „Plin: proizvodnja, skladišta i LNG (dnevno)” (dogovor 2026-12-04); legenda i opis sloja spominju LNG.
+
+### LNG-4 — stranice i slika za dijeljenje: pristup (2026-12-04, „može, kreni s LNG-4”)
+- **Podaci za stranice:** prerender čita i `gas/lng.json` (neobavezno, kao skladišta); bez njega se ništa novo ne gradi.
+- **Mjeseci** (`lngMonths` u `data/lngTerminals.ts`): po terminalu i kalendarskom mjesecu zbroj isporuke (GWh),
+  broj prijavljenih dana i prosječna iskorištenost (zbroj isporuke / zbroj DTRS-a istih dana). Mjesec koji nema
+  sve dane (tekući, ili prvi u prozoru od 400 dana) označen je kao nepotpun; usporedba s istim mjesecem lani
+  samo kad su oba potpuna.
+- **`/plin/lng-terminal-krk/` (en `/en/gas/krk-lng-terminal/`):** postojeća stranica (ENTSOG: koliko ulazi u
+  sustav) dobiva ALSI odjeljak: rečenica za citiranje (isporuka, iskorištenost, spremnici, dani do praznog kao
+  izračun, isti dan lani), tablica po mjesecima s lanjskim mjesecom. `Dataset` navodi i ALSI. Stranica postoji
+  kad postoji bilo koji od dva izvora.
+- **Nova `/plin/lng-terminali/` (en `/en/gas/lng-terminals/`):** svi terminali regije (HR + IT): zbroj isporuke
+  zadnjeg dana koji su svi prijavili i udio Krka, tablica po terminalu (isporuka, iskorištenost, spremnici, isti
+  dan lani), tablica po mjesecima po zemlji. `Dataset` + FAQ; poveznica sa stranice plina i Krka; u sitemapu.
+- **Slika za dijeljenje** `?pic=lng`, vrsta „LNG terminali: zadnji plinski dan” u dijalogu slika, po zemlji s
+  terminalom (HR, IT): isporuka (GWh/dan, uz iskorištenost), zaliha u spremnicima (% deklarirane), promjena
+  prema istom danu lani. Zemlja s više terminala zbraja se samo na dan koji su svi prijavili. Podnožje imenuje
+  GIE ALSI (uvjet korištenja). Gumb u LNG traci otvara sliku za zemlju prvog terminala.
+- **Licenca:** `SOURCE_TERMS.gieAlsi = https://alsi.gie.eu/data-usage` (provjereno, 200).
+- **Razmotreno:** zasebna stranica za svaki talijanski terminal: odbijeno za sada (karta je hrvatska; regionalna
+  stranica ih pokriva tablicom). Isticanje klikom u traci (#44): izvan opsega.
+- **Provjera:** vitest (data, seo, share, panels), tsc, eslint, prettier; prerender lokalno s uzorkom; e2e za
+  sliku; snimka stranice i slike.
+- [x] LNG-4 napravljeno: `data/lngTerminals.ts` (`lngMonths`, `monthBefore`, `lngTotal`, `lngCountries`),
+  `seo/lngPages.ts` (ALSI odjeljak Krka s tablicom po mjesecima i lanjskim mjesecom; nova regionalna stranica
+  s tablicom po terminalu i po zemlji/mjesecu, metodom, `Dataset` s `SOURCE_TERMS.gieAlsi` i FAQ), prerender
+  čita `gas/lng.json` uz `parseLng`, poveznice sa stranice plina (stranica i slika), llms popis; slika
+  `share/lngCard.ts` u dijalogu (`?pic=lng`). Testovi: +2 podaci, +2 slika, +1 dijalog, +2 stranice.
+- **Odstupanja od pristupa:** stranica Krka i dalje postoji samo uz ENTSOG tokove (bez njih nema stranice plina
+  pod kojom visi); gumb za sliku u LNG traci nije dodan (slike se otvaraju iz dijaloga i poveznicom `?pic=lng`,
+  kao slika skladišta); stupac „Plinski dan” u tablici terminala prikazuje se samo kad se dani razlikuju.

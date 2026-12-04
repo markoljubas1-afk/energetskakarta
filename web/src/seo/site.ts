@@ -6,6 +6,7 @@ import { createI18n } from "../i18n";
 import type { PriceMonths } from "../data/priceMonths";
 import type { GasFlows } from "../data/gasFlows";
 import type { GasStorage } from "../data/gasStorage";
+import type { Lng } from "../data/lngTerminals";
 import type { SolarCapita } from "../data/solarCapita";
 import type { Trade } from "../data/trade";
 import type { Projections } from "../data/projections";
@@ -94,6 +95,8 @@ export interface SiteData {
   /** the gas system's daily flows (ENTSOG) and the storage fill (GIE AGSI), for the gas page (Faza 47) */
   gasFlows?: GasFlows | null;
   gasStorage?: GasStorage | null;
+  /** the LNG terminals per gas day (GIE ALSI, plan "LNG"), when the bucket has them */
+  lng?: Lng | null;
   /** imports and exports of electricity, gas and oil by partner (Eurostat, R-3), when the bucket has them */
   trade?: Trade | null;
   /** when ENTSO-E's monthly and yearly totals were last updated (the energy pointer), when known */

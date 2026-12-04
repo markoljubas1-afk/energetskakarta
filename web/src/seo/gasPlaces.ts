@@ -14,6 +14,7 @@ import { gwh } from "../share/gasFlowCard";
 import { LANGS, type Lang } from "../state/url";
 import { SOURCE_TERMS } from "./license";
 import { LEARN_COPY } from "./learnPages";
+import { krkPart } from "./lngPages";
 import { e, list, table } from "./markup";
 import { ogImage } from "./ogImages";
 import {
@@ -203,6 +204,8 @@ function terminalPage(site: SiteData, flows: GasFlows, lang: Lang): StaticPage |
     (day.provisional ? ` ${COPY[lang].provisional}` : "");
   const what = LEARN_COPY[lang].gasPath[1] ?? "";
   const path = GAS_PLACE_PATHS[lang].terminal;
+  // what the terminal itself reports (GIE ALSI), next to what the system operator measured coming in
+  const alsi = site.lng ? krkPart(site.lng, lang) : null;
   return {
     path,
     lang,
@@ -227,6 +230,7 @@ function terminalPage(site: SiteData, flows: GasFlows, lang: Lang): StaticPage |
               }),
           ),
       },
+      ...(alsi ? [alsi.section] : []),
       { heading: copy.what, html: `<p>${e(what)}</p>` + sourcesHtml(lang, LEARN_COPY[lang].gasPathSources) },
       {
         heading: copy.map,
@@ -247,15 +251,12 @@ function terminalPage(site: SiteData, flows: GasFlows, lang: Lang): StaticPage |
         temporalCoverage: day.day,
         dateModified: flows.generatedAt,
         spatialCoverage: { "@type": "Place", name: copy.heading },
-        isBasedOn: [flows.sourceUrl],
+        isBasedOn: [flows.sourceUrl, ...(alsi ? [alsi.sourceUrl] : [])],
         license: SOURCE_TERMS.entsog,
         publisher: publisher(site, i18n),
         ...(site.siteUrl ? { url: site.siteUrl + path } : {}),
       },
-      faqLd(lang, [
-        [copy.perDay.heading, sent],
-        [copy.what, what],
-      ]),
+      faqLd(lang, [[copy.perDay.heading, sent], ...(alsi ? [alsi.faq] : []), [copy.what, what]]),
     ],
     lastModified: flows.generatedAt,
     image: ogImage("gas", lang),

@@ -6,6 +6,7 @@ import { GasStorageSchema, type GasStorage } from "../data/gasStorage";
 import { gasLinks, gasPages, hasGasPage } from "./gasPages";
 import { buildPages } from "./pages";
 import { bareSite } from "./site.fixture";
+import { SAMPLE_LNG } from "../data/lngTerminals.fixture";
 
 const DAYS = [10, 11, 12, 13, 14, 15, 16, 17, 18].map((day) => `2026-11-${String(day)}`);
 
@@ -433,5 +434,71 @@ describe("the picture a shared link shows", () => {
     const plain = { ...page("hr") };
     delete plain.image;
     expect(renderPage(plain, site)).toContain("https://karta.example/og-gridatlas.png");
+  });
+});
+
+describe("the LNG terminals on the pages (GIE ALSI)", () => {
+  const withLng = bareSite({ gasFlows: FLOWS, gasStorage: STORAGE, lng: SAMPLE_LNG });
+
+  it("add what the terminal itself reports to the Krk page, with its months and ALSI named", async () => {
+    const { gasPlacePages } = await import("./gasPlaces");
+    const krk = gasPlacePages(withLng).find((each) => each.path === "/plin/lng-terminal-krk/");
+    if (!krk) throw new Error("no Krk page");
+    const section = krk.sections.find((each) => each.heading.startsWith("Što terminal sam javlja"));
+    expect(text(section?.html ?? "")).toContain(
+      "Plinskog dana 2. prosinca 2026. LNG terminal na Krku isporučio je u mrežu 94,5 GWh plina, 92 % kapaciteta isporuke koji je operator deklarirao; u spremnicima je bilo 126,6 tisuća m³ LNG-a od najviše 140. Uz takvu isporuku i bez novog tereta zaliha bi trajala oko 9 dana (naš izračun, ne podatak operatora). Istog dana lani (2. prosinca 2025.) isporučeno je 102,4 GWh.",
+    );
+    // the month in progress is marked, a whole one is not
+    expect(section?.html).toContain('<th scope="row">prosinac 2026.</th><td class="num">193 (nepotpun)</td>');
+    expect(section?.html).toContain(
+      '<th scope="row">studeni 2026.</th><td class="num">3.010</td><td class="num">98 %</td>',
+    );
+    expect(section?.html).toContain('href="https://alsi.gie.eu/"');
+    expect(section?.html).toContain('href="/plin/lng-terminali/"');
+    const dataset = krk.jsonLd.find((ld) => ld["@type"] === "Dataset") as { isBasedOn: string[] };
+    expect(dataset.isBasedOn).toContain("https://alsi.gie.eu/");
+    const faq = krk.jsonLd.find((ld) => ld["@type"] === "FAQPage") as {
+      mainEntity: { acceptedAnswer: { text: string } }[];
+    };
+    const body = text(krk.sections.map((each) => each.html).join(" "));
+    for (const question of faq.mainEntity) expect(body).toContain(question.acceptedAnswer.text);
+    // without the document the page is what it was
+    const plain = gasPlacePages(site).find((each) => each.path === "/plin/lng-terminal-krk/");
+    expect(plain?.sections.some((each) => each.html.includes("alsi.gie.eu"))).toBe(false);
+  });
+
+  it("give the region's terminals a page of their own, in both languages, linked from the gas page", async () => {
+    const { lngPages } = await import("./lngPages");
+    const pages = lngPages(withLng);
+    expect(pages.map((each) => each.path)).toEqual(["/plin/lng-terminali/", "/en/gas/lng-terminals/"]);
+    const [hr, en] = pages;
+    if (!hr || !en) throw new Error("no pages");
+    expect(hr.alternatePath).toBe("/en/gas/lng-terminals/");
+    expect(text(hr.lead)).toMatch(
+      /^ Plinskog dana 2\. prosinca 2026\. 3 LNG terminala u Hrvatskoj i Italiji isporučilo je u mrežu ukupno [\d,]+ GWh plina, \d+ % kapaciteta isporuke koji su operatori deklarirali\. Terminal na Krku isporučio je 94,5 GWh, \d+ % od toga\. $/,
+    );
+    const [terminals, months] = hr.sections.map((each) => each.html);
+    // Croatia's terminal first
+    expect(terminals?.indexOf("Krk LNG Terminal")).toBeLessThan(terminals?.indexOf("Ravenna") ?? 0);
+    expect(terminals).toContain("GIE (Gas Infrastructure Europe), ALSI platform");
+    expect(months).toContain(
+      '<th scope="col" class="num">Hrvatska</th><th scope="col" class="num">Italija</th>',
+    );
+    expect(hr.jsonLd.find((ld) => ld["@type"] === "Dataset")).toMatchObject({
+      license: SOURCE_TERMS.gieAlsi,
+      isBasedOn: ["https://alsi.gie.eu/"],
+    });
+    for (const each of pages) expect(each.title.length).toBeLessThanOrEqual(60);
+    expect(text(en.lead)).toContain("LNG terminals in Croatia and Italy sent");
+    expect(buildPages(withLng).map((each) => each.path)).toContain("/plin/lng-terminali/");
+    expect(
+      gasPages(withLng)
+        .find((each) => each.lang === "hr")
+        ?.sections.map((each) => each.html)
+        .join(""),
+    ).toContain('href="/plin/lng-terminali/"');
+    // no document, or no gas page to hang under: no page
+    expect(lngPages(site)).toEqual([]);
+    expect(lngPages(bareSite({ lng: SAMPLE_LNG }))).toEqual([]);
   });
 });
