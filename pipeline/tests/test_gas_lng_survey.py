@@ -77,7 +77,7 @@ def client() -> httpx.Client:
 def test_lists_the_lng_terminals_in_scope_and_keeps_one_whole_row_of_each(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv(agsi.KEY_ENV, KEY)
+    monkeypatch.setenv(alsi.KEY_ENV, KEY)
     document = alsi.survey(client(), NOW, SCOPE)
 
     found = [(d["country"], d["company"], d["facility"], d["kind"]) for d in document["datasets"]]
@@ -105,7 +105,7 @@ def test_lists_the_lng_terminals_in_scope_and_keeps_one_whole_row_of_each(
 def test_a_long_row_is_cut_in_the_table_but_kept_whole_in_the_document(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv(agsi.KEY_ENV, KEY)
+    monkeypatch.setenv(alsi.KEY_ENV, KEY)
     document = alsi.survey(client(), NOW, SCOPE)
     document["datasets"][1]["latest"] = {**ROW, "info": "x" * 1000}
     line = next(line for line in alsi.markdown(document).splitlines() if "| Terminal Primjer |" in line)
@@ -113,10 +113,10 @@ def test_a_long_row_is_cut_in_the_table_but_kept_whole_in_the_document(
 
 
 def test_a_refused_key_and_an_empty_listing_are_errors(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(agsi.KEY_ENV, "wrong")
+    monkeypatch.setenv(alsi.KEY_ENV, "wrong")
     with pytest.raises(agsi.AgsiError, match="HTTP 401"):
         alsi.survey(client(), NOW, SCOPE)
-    monkeypatch.setenv(agsi.KEY_ENV, KEY)
+    monkeypatch.setenv(alsi.KEY_ENV, KEY)
     with pytest.raises(agsi.AgsiError, match="no LNG terminal for ME"):
         alsi.survey(client(), NOW, frozenset({"ME"}))
 
@@ -131,7 +131,7 @@ def test_an_answer_without_rows_says_why(monkeypatch: pytest.MonkeyPatch) -> Non
                   "last_page": 0},
         )  # fmt: skip
 
-    monkeypatch.setenv(agsi.KEY_ENV, KEY)
+    monkeypatch.setenv(alsi.KEY_ENV, KEY)
     document = alsi.survey(httpx.Client(transport=httpx.MockTransport(empty)), NOW, SCOPE)
     reasons = [entry["error"] for entry in document["datasets"] if entry["url"]]
     assert reasons and all("message='no data for this period', total=0, last_page=0" in r for r in reasons)
