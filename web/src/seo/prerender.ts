@@ -20,6 +20,7 @@ import { EnergyPointerSchema, PeriodsSchema } from "../data/energy";
 import { PRICE_MONTHS_KEY, PriceMonthsSchema } from "../data/priceMonths";
 import { GAS_FLOWS_KEY, GasFlowsSchema } from "../data/gasFlows";
 import { GAS_STORAGE_KEY, GasStorageSchema } from "../data/gasStorage";
+import { LNG_KEY, LngSchema, parseLng } from "../data/lngTerminals";
 import { SOLAR_CAPITA_KEY, SolarCapitaSchema } from "../data/solarCapita";
 import { TRADE_KEY, TradeSchema } from "../data/trade";
 import { PROJECTIONS_KEY, ProjectionsSchema } from "../data/projections";
@@ -173,6 +174,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     solarCapita,
     gasFlows,
     gasStorage,
+    lng,
     trade,
     installed,
     projections,
@@ -194,6 +196,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     loadOptionalJson(options, SOLAR_CAPITA_KEY, SolarCapitaSchema),
     loadOptionalJson(options, GAS_FLOWS_KEY, GasFlowsSchema),
     loadOptionalJson(options, GAS_STORAGE_KEY, GasStorageSchema),
+    loadOptionalJson(options, LNG_KEY, LngSchema),
     loadOptionalJson(options, TRADE_KEY, TradeSchema),
     loadOptionalJson(options, INSTALLED_KEY, InstalledSchema),
     loadOptionalJson(options, PROJECTIONS_KEY, ProjectionsSchema),
@@ -223,6 +226,8 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     solarCapita,
     gasFlows,
     gasStorage,
+    // the same check as the map's loader: a column short of a day must not reach a page
+    lng: lng ? parseLng(lng) : null,
     trade,
     installed,
     projections,

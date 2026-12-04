@@ -22,6 +22,7 @@ export const SOURCE_TERMS = {
   entsoe: "https://transparencyplatform.zendesk.com/hc/en-us/article_attachments/40921869376401",
   entsog: "https://transparency.entsog.eu/pdf/TRA0394_20161115_ENTSOG_TP_TC_of_Use_Rev_2_KNS_LG_KNS.pdf",
   gieAgsi: "https://agsi.gie.eu/data-usage",
+  gieAlsi: "https://alsi.gie.eu/data-usage",
   hepOds: "https://www.hep.hr/ods/impressum/588",
   osm: "https://opendatacommons.org/licenses/odbl/1-0/",
   ccBy: "https://creativecommons.org/licenses/by/4.0/",

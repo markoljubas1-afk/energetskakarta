@@ -108,9 +108,9 @@ export function gasCountries(storage: GasStorage, order: readonly string[]): str
 
 /**
  * The gas pictures a link can open: the storage ("?pic=gas"), what entered the system ("?pic=gasflow") and
- * what was delivered to consumers ("?pic=gasuse").
+ * what was delivered to consumers ("?pic=gasuse") and the LNG terminals ("?pic=lng").
  */
-export const GAS_PICTURES = ["gas", "gasflow", "gasuse"] as const;
+export const GAS_PICTURES = ["gas", "gasflow", "gasuse", "lng"] as const;
 export type GasPicture = (typeof GAS_PICTURES)[number];
 
 /** The gas picture the address the page was opened with asks for; null without one. */

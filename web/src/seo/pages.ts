@@ -45,6 +45,7 @@ import { transitionPages } from "./transition";
 import { projectionPages } from "./projectionPages";
 import { gasPages } from "./gasPages";
 import { gasPlacePages } from "./gasPlaces";
+import { lngPages } from "./lngPages";
 import { tradePages } from "./tradePages";
 
 /** Every static page of a release, both languages: about, API, cities, the largest plants, countries with
@@ -76,6 +77,7 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...projectionPages(site));
   pages.push(...gasPages(site));
   pages.push(...gasPlacePages(site));
+  pages.push(...lngPages(site));
   pages.push(...tradePages(site));
   pages.push(...reportPages(site));
   pages.push(...geothermalPages(site));
