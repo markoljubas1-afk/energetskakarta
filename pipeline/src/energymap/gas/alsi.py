@@ -6,9 +6,9 @@ conditions apply: free use on condition that GIE is named as the source wherever
 
 The fields of a terminal's row are not assumed here: ``survey`` asks the listing which LNG operators and
 terminals exist for the countries of the map and keeps one day's whole row of each, so that the layer is
-built against the platform's real answer (the plan "LNG", step LNG-1). It publishes nothing. Whether the
-AGSI key opens ALSI too is one of the things it finds out: a refusal is reported, not hidden. The key is
-never written anywhere.
+built against the platform's real answer (the plan "LNG", step LNG-1). It publishes nothing. ALSI needs its
+own key: the AGSI key lists the terminals but is refused their rows ("Invalid or missing API key", run of
+2026-12-04). A refusal is reported, not hidden. The key is never written anywhere.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ log = logging.getLogger("energymap")
 BASE_URL = "https://alsi.gie.eu/api"
 LISTING_URL = f"{BASE_URL}/about"
 SOURCE = "GIE ALSI"
+KEY_ENV = "ALSI_API_KEY"
 ATTRIBUTION = "GIE (Gas Infrastructure Europe), ALSI platform"
 #: how much of a row the job summary shows; the whole row is in the JSON artifact
 SHOWN_CHARS = 400
@@ -41,7 +42,7 @@ SHOWN_CHARS = 400
 
 def survey(client: httpx.Client, now: datetime, scope: frozenset[str]) -> dict[str, Any]:
     """What ALSI has for the countries in ``scope``: each LNG operator and terminal, with one day's row."""
-    key = api_key()
+    key = api_key(KEY_ENV, "alsi.gie.eu")
     listing = _get(client, LISTING_URL, key, {"show": "listing"})
     found = datasets(listing, scope, LNG_OPERATORS)
     if not found:

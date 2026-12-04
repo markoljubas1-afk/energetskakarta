@@ -78,10 +78,11 @@ class StorageDataError(ValueError):
     """The storage document is not publishable."""
 
 
-def api_key() -> str:
-    key = os.environ.get(KEY_ENV, "").strip()
+def api_key(env: str = KEY_ENV, site: str = "agsi.gie.eu") -> str:
+    """The personal key in ``env``: each GIE platform answers its data only with its own key."""
+    key = os.environ.get(env, "").strip()
     if not key:
-        raise AgsiError(f"{KEY_ENV} is not set: AGSI answers only with a personal key (agsi.gie.eu/account)")
+        raise AgsiError(f"{env} is not set: the platform answers only with a personal key ({site}/account)")
     return key
 
 

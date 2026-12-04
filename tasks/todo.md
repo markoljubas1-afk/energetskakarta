@@ -4614,3 +4614,5 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   podataka odgovor bez redaka. Pregled je zapisao samo imena polja (`error`, `message`, `total`, `last_page`).
 - Ispravak: prazan odgovor sad zapisuje vrijednosti tih polja; pregled se ponovno pokreće da se vidi pravi razlog
   prije LNG-2.
+- Drugo pokretanje (run 47290010038): ALSI za svaki skup vraća `access denied`, „Invalid or missing API key”
+  (HTTP 200). AGSI ključ otvara samo popis. Dodan je secret `ALSI_API_KEY`; pregled ga sad čita umjesto AGSI ključa.

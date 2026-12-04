@@ -2,7 +2,7 @@
 # terminals it lists for the countries of the map, the fields it returns, and one day's whole row of each.
 # The LNG layer is matched against this real answer before it is built. Publishes nothing: the table goes
 # to the job summary and the JSON to the run's artifacts. Started by hand only.
-# Needs the AGSI_API_KEY secret (GIE's personal key); whether it opens ALSI too is part of the survey.
+# Needs the ALSI_API_KEY secret (GIE's personal key for ALSI; the AGSI key is refused its rows).
 name: gas-lng-survey
 
 on:
@@ -22,10 +22,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check configuration
         env:
-          HAS_KEY: ${{ secrets.AGSI_API_KEY != '' }}
+          HAS_KEY: ${{ secrets.ALSI_API_KEY != '' }}
         run: |
           if [ "$HAS_KEY" != "true" ]; then
-            echo "::error::Not configured: the AGSI_API_KEY secret is required"
+            echo "::error::Not configured: the ALSI_API_KEY secret is required"
             exit 1
           fi
       - uses: actions/setup-python@v5
@@ -36,7 +36,7 @@ jobs:
       - run: python -m pip install -e .
       - name: Survey the LNG terminals
         env:
-          AGSI_API_KEY: ${{ secrets.AGSI_API_KEY }}
+          ALSI_API_KEY: ${{ secrets.ALSI_API_KEY }}
         run: energymap gas lng-survey --data-dir data >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
