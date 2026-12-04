@@ -34,6 +34,7 @@ from energymap.cities import read as cities_read
 from energymap.conflate import OverridesError
 from energymap.entsoe import capacity as energy_capacity
 from energymap.entsoe import exchange as energy_exchange
+from energymap.entsoe import exchange_months as energy_exchange_months
 from energymap.entsoe import fetch as energy_fetch
 from energymap.entsoe import installed as energy_installed
 from energymap.entsoe import live as energy_live
@@ -210,6 +211,27 @@ def parser() -> argparse.ArgumentParser:
             help="how many months back, the current one included; default 2",
         )
         if name == "prices-dir":
+            step.add_argument("--out", type=Path, required=True)
+
+    for name, text in (
+        ("exchange-r2", "fetch monthly physical flows by border and publish them to Cloudflare R2"),
+        ("exchange-dir", "the same, into a local mirror"),
+    ):
+        step = energy.add_parser(name, help=text)
+        _data_dir(step)
+        step.add_argument(
+            "--months",
+            type=_bounded_int(1, 150),
+            default=2,
+            help="how many months back, the current one included; default 2 (from 2015: 144 or more)",
+        )
+        step.add_argument(
+            "--countries",
+            type=_countries,
+            default=list(config.COUNTRIES),
+            help="only the borders touching these countries (comma separated); default: all",
+        )
+        if name == "exchange-dir":
             step.add_argument("--out", type=Path, required=True)
 
     capacity_survey = energy.add_parser(
@@ -1120,6 +1142,23 @@ def run(args: argparse.Namespace) -> None:
                 now,
             )
         print(json.dumps(sorted(price_document["zones"][energy_prices.HOME]["months"])))
+    elif args.group == "energy" and args.step.startswith("exchange-") and args.step != "exchange-survey":
+        now = datetime.now(UTC)
+        exchange_store: publish.ObjectStore = (
+            publish.R2Store.from_env() if args.step == "exchange-r2" else publish.DirectoryStore(args.out)
+        )
+        chosen = {country.code for country in args.countries}
+        with EntsoeClient.from_env() as client:
+            exchange_document = energy_exchange_months.publish_exchange(
+                exchange_store,
+                client,
+                energy_exchange_months.months_back(now.astimezone(ENERGY_TZ).date(), args.months),
+                now,
+                [border for border in energy_exchange_months.BORDERS if chosen & set(border)],
+            )
+        print(
+            json.dumps({"months": len(exchange_document["months"]), "last": exchange_document["months"][-1]})
+        )
     elif args.group == "energy" and args.step.startswith("publish"):
         target_store: publish.ObjectStore = (
             publish.R2Store.from_env() if args.step == "publish-r2" else publish.DirectoryStore(args.out)

@@ -1,0 +1,83 @@
+# Electricity across each border, month by month (ENTSO-E A11 physical flows, R-2b): every day the current and
+# the previous month are fetched again for every border and laid over the published energy/exchange.json. Run
+# by hand with more months to fill the history: 144 reaches back to 2015 (about 750 requests, one to three
+# hours; split by countries if it runs out). A border that cannot be fetched keeps its published months; a
+# document that fails validation is not published.
+name: exchange-monthly
+
+on:
+  schedule:
+    - cron: "10 6 * * *" # 06:10 UTC, after energy-daily
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "How many months back, the current one included (144 or more: from 2015)"
+        default: "2"
+        required: true
+      countries:
+        description: "Only the borders touching these countries (comma separated codes)"
+        default: "HR,SI,HU,RS,BA,ME,AT,IT"
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: exchange-publish
+  cancel-in-progress: false
+
+jobs:
+  exchange:
+    # Opt-in with the other ENTSO-E jobs (SCHEDULE_ENTSOE=true); manual runs always run.
+    if: github.event_name != 'schedule' || vars.SCHEDULE_ENTSOE == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check configuration
+        env:
+          HAS_TOKEN: ${{ secrets.ENTSOE_TOKEN != '' }}
+          HAS_R2: ${{ secrets.R2_ACCOUNT_ID != '' && secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.R2_BUCKET != '' }}
+        run: |
+          missing=""
+          [ "$HAS_TOKEN" = "true" ] || missing="$missing secret ENTSOE_TOKEN;"
+          [ "$HAS_R2" = "true" ] || missing="$missing secrets R2_*;"
+          if [ -n "$missing" ]; then
+            echo "::error::Not configured:$missing see infra/README.md"
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
+      - run: python -m pip install -e .
+      - name: Fetch and publish the monthly exchange
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          MONTHS: ${{ inputs.months || '2' }}
+          COUNTRIES: ${{ inputs.countries || 'HR,SI,HU,RS,BA,ME,AT,IT' }}
+        run: energymap energy exchange-r2 --data-dir data --months "$MONTHS" --countries "$COUNTRIES"
+      - name: Report failure as an issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Mjesečna razmjena struje po granici nije ažurirana"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Ponovno nije uspjelo: $run_url"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
+              --body "Posao: $run_url. Objavljeni podaci nisu promijenjeni."
+          fi
