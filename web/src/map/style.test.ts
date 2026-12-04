@@ -265,6 +265,36 @@ describe("spotlight", () => {
     expect(Array.isArray(stations) && stations[0]).toBe("case");
     expect(paintOf(layers, "energymap-plants")["circle-opacity"]).toBe(0.276);
   });
+
+  it("keeps only the lit technology's plant names, and fades the names with the plants for a voltage", () => {
+    const named = { ...options, labels: ["Noto Sans Regular"] };
+    const layerOf = (layers: ReturnType<typeof dataLayers>, id: string) =>
+      layers.find((candidate) => candidate.id === id);
+    const hydro = { kind: "technology", value: "hydro" } as const;
+    const lit = dataLayers({ ...named, spotlight: hydro });
+    const style = composeStyle(fallbackStyle(PALETTES.dark), dataSources(tiles, {}), lit);
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+    for (const id of ["energymap-plant-labels", "energymap-plant-expansion-labels"]) {
+      const usual = layerOf(dataLayers(named), id);
+      const layer = layerOf(lit, id);
+      expect(layer && "filter" in layer && layer.filter).toEqual([
+        "all",
+        usual && "filter" in usual ? usual.filter : null,
+        ["==", ["get", "technology"], "hydro"],
+      ]);
+    }
+    const voltage = dataLayers({ ...named, spotlight: { kind: "voltage", value: "380+" } });
+    expect(paintOf(voltage, "energymap-plant-labels")["text-opacity"]).toBe(0.3);
+    const usual = layerOf(voltage, "energymap-plant-labels");
+    expect(usual && "filter" in usual && usual.filter).toEqual(
+      (() => {
+        const plain = layerOf(dataLayers(named), "energymap-plant-labels");
+        return plain && "filter" in plain && plain.filter;
+      })(),
+    );
+    // nothing lit: the names exactly as they always were
+    expect(paintOf(dataLayers(named), "energymap-plant-labels")["text-opacity"]).toBeUndefined();
+  });
 });
 
 describe("gas border arrows", () => {

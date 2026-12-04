@@ -34,6 +34,15 @@ export function plantOpacity(spotlight: Spotlight, full: number): Opacity {
   return ["case", ["==", ["get", "technology"], spotlight.value], full, round(full * RECEDED)];
 }
 
+/**
+ * Which plant names stay on the map while a technology is lit: only its own. The names of the plants that
+ * recede would read as part of the answer, and would take the room the lit plants' names need; their marks
+ * stay, faded. Null: every name, as usual (a lit voltage fades the names with the plants instead).
+ */
+export function plantLabelFilter(spotlight: Spotlight): ExpressionSpecification | null {
+  return spotlight?.kind === "technology" ? ["==", ["get", "technology"], spotlight.value] : null;
+}
+
 /** Opacity of a line or substation mark that is `full` when nothing is spotlighted. */
 export function gridOpacity(spotlight: Spotlight, full: number): Opacity {
   if (spotlight === null) return full;

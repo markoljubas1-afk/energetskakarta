@@ -48,7 +48,14 @@ import {
   voltageColor,
   type Expr,
 } from "./layerStyle";
-import { BACKGROUND, gridOpacity, plantOpacity, TIME_MACHINE_GRID, type Spotlight } from "./spotlight";
+import {
+  BACKGROUND,
+  gridOpacity,
+  plantLabelFilter,
+  plantOpacity,
+  TIME_MACHINE_GRID,
+  type Spotlight,
+} from "./spotlight";
 import type { Band } from "../data/greenShare";
 import type { Around } from "../data/nearby";
 import type { Palette } from "./palette";
@@ -1225,13 +1232,19 @@ export function dataLayers({
         "text-color": palette.labelText,
         "text-halo-color": palette.labelHalo,
         "text-halo-width": 1.4,
+        // the names follow their plants: a lit technology keeps only its own names (below), a lit voltage
+        // lets them step back with the plants
+        ...(spotlight === null ? {} : { "text-opacity": plantOpacity(spotlight, 1) }),
       },
     };
+    const litNames = plantLabelFilter(spotlight);
+    const named = (filter: ExpressionSpecification): ExpressionSpecification =>
+      litNames === null ? filter : ["all", filter, litNames];
     const plantLabelSize: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 7, 10.5, 12, 12.5];
     layers.push({
       ...plantLabel,
       id: `${LAYER_PREFIX}plant-labels`,
-      filter: ["all", ["has", "name"], ["!", ["has", "expansionOf"]], plantFilter(state, true)],
+      filter: named(["all", ["has", "name"], ["!", ["has", "expansionOf"]], plantFilter(state, true)]),
       layout: {
         visibility: show("plants"),
         "text-field": ["get", "name"],
@@ -1250,7 +1263,7 @@ export function dataLayers({
     layers.push({
       ...plantLabel,
       id: `${LAYER_PREFIX}plant-expansion-labels`,
-      filter: ["all", ["has", "name"], ["has", "expansionOf"], plantFilter(state, false)],
+      filter: named(["all", ["has", "name"], ["has", "expansionOf"], plantFilter(state, false)]),
       layout: {
         visibility: show("plants"),
         "text-field": [
