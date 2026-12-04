@@ -309,9 +309,7 @@ export function LinesChart({
           backgroundColor: line.color,
           borderWidth: 2,
           // the chosen column's points are larger; the rest fade
-          pointRadius: points
-            ? (ctx: ScriptableContext<"line">) => (columnOf(ctx) === chosen() ? 6 : 3)
-            : 0,
+          pointRadius: points ? (ctx: ScriptableContext<"line">) => (columnOf(ctx) === chosen() ? 6 : 3) : 0,
           pointHitRadius: points ? 3 : 6,
           pointBackgroundColor: (ctx: ScriptableContext<"line">) => {
             const at = columnOf(ctx);
