@@ -24,6 +24,8 @@ from __future__ import annotations
 import json
 import logging
 import math
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -48,6 +50,13 @@ GAS_DAY_START_HOUR = 6
 FRESH_DAYS = 7
 MAX_DAYS = 60
 
+#: ENTSOG refuses a request while too many others run ("Too many exports are running. Retry later.", HTTP 503;
+#: every flows run from 2026-12-02 to 12-04 failed on it, the production job, run alongside, now and then):
+#: waits before the same request is sent again, in seconds
+RETRY_WAITS_S: tuple[float, ...] = (5.0, 20.0, 60.0)
+#: the answers that mean "later", not "no"
+BUSY = frozenset({429, 503})
+
 GAS_KEY = "live/gas.json"
 # Daily updates: an hour in caches is nothing against a day of freshness.
 GAS_META = ObjectMeta("application/json; charset=utf-8", "public, max-age=3600, must-revalidate")
@@ -71,9 +80,24 @@ class ProductionPoint:
     operator_label: str
 
 
-def _get(client: httpx.Client, resource: str, params: dict[str, str | int]) -> list[dict[str, Any]]:
-    """The rows of one resource, or ``[]`` for the platform's 404-means-empty answer."""
-    response = client.get(BASE_URL + resource, params=params)
+def _get(
+    client: httpx.Client,
+    resource: str,
+    params: dict[str, str | int],
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+) -> list[dict[str, Any]]:
+    """The rows of one resource, or ``[]`` for the platform's 404-means-empty answer. A busy platform is
+    asked again after a wait; one still busy after the last wait is an error."""
+    for wait in (*RETRY_WAITS_S, None):
+        response = client.get(BASE_URL + resource, params=params)
+        if response.status_code not in BUSY or wait is None:
+            break
+        log.warning(
+            "ENTSOG is busy, trying again",
+            extra={"resource": resource, "status": response.status_code, "wait_s": wait},
+        )
+        sleep(wait)
     if response.status_code == 404:
         return []
     if response.status_code != 200:

@@ -4646,3 +4646,9 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   `energymap gas lng-r2`/`lng-dir`, job `lng` u `gas-daily.yml`, upute u `infra/README.md` (D3). Testovi +5
   (`test_gas_lng.py`).
 - [ ] Nakon spajanja: ručno pokrenuti `gas-daily` (prvi put čita 400 dana) i provjeriti `gas/lng.json`.
+
+### Plin: tokovi padaju na ENTSOG 503 (2026-12-04)
+- Uzrok: ENTSOG odgovara 503 „Too many exports are running. Retry later.” kad više upita radi istodobno (`gas` i
+  `flows` rade usporedno). `flows` je padao od 2. 12. popodne.
+- [x] `entsog._get` ponavlja 429/503 nakon 5, 20 i 60 s; ostali odgovori ostaju greška. Test za ponavljanje i za
+  500 bez čekanja; u testovima se ne čeka (conftest). Stvarni `flows.collect` prošao uz četiri ponavljanja.

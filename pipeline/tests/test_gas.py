@@ -238,3 +238,37 @@ def test_cli_gas_fetch_and_publish(
     assert json.loads((out / "live" / "gas.json").read_text())["version"] == 1
     platform.status = 503
     assert cli.main(["gas", "fetch", "--data-dir", str(tmp_path)]) == cli.EXIT_FAILED
+
+
+def test_a_busy_platform_is_asked_again_and_a_refusal_is_not(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(entsog, "RETRY_WAITS_S", (5.0, 20.0, 60.0))
+    answers = iter(
+        [
+            httpx.Response(503, json={"message": "Too many exports are running. Retry later."}),
+            httpx.Response(429),
+            httpx.Response(200, json={"operationalData": [{"x": 1}]}),
+        ]
+    )
+    waits: list[float] = []
+    with httpx.Client(transport=httpx.MockTransport(lambda _: next(answers))) as busy:
+        assert entsog._get(busy, "operationalData", {}, sleep=waits.append) == [{"x": 1}]
+    assert waits == [5.0, 20.0]
+    asked = 0
+
+    def always_busy(_: httpx.Request) -> httpx.Response:
+        nonlocal asked
+        asked += 1
+        return httpx.Response(503)
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(always_busy)) as busy,
+        pytest.raises(entsog.EntsogError, match="HTTP 503"),
+    ):
+        entsog._get(busy, "operationalData", {}, sleep=lambda _: None)
+    assert asked == 4
+    # a refusal that is not "busy" is not asked again
+    with (
+        httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(500))) as broken,
+        pytest.raises(entsog.EntsogError, match="HTTP 500"),
+    ):
+        entsog._get(broken, "operationalData", {}, sleep=lambda _: pytest.fail("no wait for a 500"))
