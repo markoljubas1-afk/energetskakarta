@@ -34,6 +34,9 @@ export const CAPACITY_LAYER = `${LAYER_PREFIX}capacity`;
 /** gas storage facilities (data/gasStorage.ts), shown with the gas layer; a click opens them in its bar */
 export const GAS_STORAGE_SOURCE = "energymap-gas-storage";
 export const GAS_STORAGE_LAYER = `${LAYER_PREFIX}gas-storage`;
+/** LNG terminals (data/lngTerminals.ts), shown with the gas layer; a click opens them in their bar */
+export const LNG_SOURCE = "energymap-lng";
+export const LNG_LAYER = `${LAYER_PREFIX}lng`;
 /** the points of the gas system that are one place (data/gasFlows.ts), sized by the day's flow */
 export const GAS_FLOW_SOURCE = "energymap-gas-flow";
 export const GAS_FLOW_LAYER = `${LAYER_PREFIX}gas-flow`;
@@ -150,6 +153,7 @@ export interface Overlays {
   geothermal?: FeatureCollection | null;
   capacity?: FeatureCollection | null;
   gasStorage?: FeatureCollection | null;
+  lng?: FeatureCollection | null;
   gasFlow?: FeatureCollection | null;
   gasBorder?: FeatureCollection | null;
   /** the solar potential picture and its corners, while that layer is on */
@@ -165,6 +169,7 @@ export function dataSources(
     geothermal = null,
     capacity = null,
     gasStorage = null,
+    lng = null,
     gasFlow = null,
     gasBorder = null,
     solar = null,
@@ -213,6 +218,7 @@ export function dataSources(
     [GEOTHERMAL_SOURCE]: { type: "geojson", data: geothermal ?? EMPTY },
     [CAPACITY_SOURCE]: { type: "geojson", data: capacity ?? EMPTY },
     [GAS_STORAGE_SOURCE]: { type: "geojson", data: gasStorage ?? EMPTY },
+    [LNG_SOURCE]: { type: "geojson", data: lng ?? EMPTY },
     [GAS_FLOW_SOURCE]: { type: "geojson", data: gasFlow ?? EMPTY },
     [GAS_BORDER_SOURCE]: { type: "geojson", data: gasBorder ?? EMPTY },
     // always declared and empty; the map fills it directly while a story's light travels, because a new

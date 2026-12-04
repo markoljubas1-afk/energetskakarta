@@ -70,6 +70,8 @@ import {
   GAS_FLOW_SOURCE,
   GAS_STORAGE_LAYER,
   GAS_STORAGE_SOURCE,
+  LNG_LAYER,
+  LNG_SOURCE,
   CHARGER_OVERVIEW_LAYER,
   CAPACITY_SOURCE,
   CHARGER_OVERVIEW_SOURCE,
@@ -107,6 +109,8 @@ export {
   GAS_FLOW_SOURCE,
   GAS_STORAGE_LAYER,
   GAS_STORAGE_SOURCE,
+  LNG_LAYER,
+  LNG_SOURCE,
   CHARGER_SOURCE,
   dataSources,
   DISTRIBUTION_SOURCE,
@@ -999,6 +1003,43 @@ export function dataLayers({
         "text-radial-offset": 1,
         "text-max-width": 12,
         "text-allow-overlap": true,
+      },
+      paint: {
+        "text-color": palette.labelText,
+        "text-halo-color": palette.labelHalo,
+        "text-halo-width": 1.4,
+      },
+    });
+  }
+
+  // LNG terminals (GIE ALSI, plan "LNG"): a disc in the gas colour with the casing's ring, the other way
+  // round from storage, over the flow circles (on Krk the terminal sits in the circle of what it sends into
+  // the Croatian system). The label is the terminal and how much of its declared send-out it used.
+  layers.push({
+    id: LNG_LAYER,
+    type: "circle",
+    source: LNG_SOURCE,
+    layout: { visibility: show("gas") },
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 5, 10, 9],
+      "circle-color": palette.gas,
+      "circle-stroke-color": palette.casing,
+      "circle-stroke-width": 2.5,
+    },
+  });
+  if (labels) {
+    layers.push({
+      id: `${LAYER_PREFIX}lng-labels`,
+      type: "symbol",
+      source: LNG_SOURCE,
+      layout: {
+        visibility: show("gas"),
+        "text-field": ["get", "text"],
+        "text-font": labels,
+        "text-size": 11.5,
+        "text-offset": [0, -1.2],
+        "text-anchor": "bottom",
+        "text-max-width": 12,
       },
       paint: {
         "text-color": palette.labelText,

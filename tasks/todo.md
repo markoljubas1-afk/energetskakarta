@@ -4652,3 +4652,31 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   `flows` rade usporedno). `flows` je padao od 2. 12. popodne.
 - [x] `entsog._get` ponavlja 429/503 nakon 5, 20 i 60 s; ostali odgovori ostaju greška. Test za ponavljanje i za
   500 bez čekanja; u testovima se ne čeka (conftest). Stvarni `flows.collect` prošao uz četiri ponavljanja.
+
+### LNG-3 — terminali na karti: pristup (2026-12-04; vlasnik: „može, kreni s LNG-3”)
+- **Podaci (`web/src/data/lngTerminals.ts`):** zod shema za `gas/lng.json` (oblik iz LNG-2), učitavanje s 404 →
+  nema sloja. Po terminalu zadnji dan s isporukom: isporuka (GWh/d), **iskorištenost = isporuka / DTRS**, zaliha
+  (10³ m³ LNG i udio u DTMI), **dani do praznog = zaliha u GWh / današnja isporuka** (samo kad je isporuka > 0;
+  označeno kao izračun, ne kao podatak operatera), isti dan prije godinu dana (isporuka i iskorištenost) i dnevna
+  isporuka zadnjih 12 mjeseci za mali graf.
+- **Lokacija:** koordinate iz ALSI-ja; Panigaglia ih nema, pa ručna točka iz OSM-a `way/307705926`
+  („Rigassificatore di Panigaglia”, 44,0742 N 9,8315 E, ODbL), zapisana s izvorom kao `PLACES` za ENTSOG.
+- **Karta:** vlastiti izvor i sloj s plinskim slojem: disk u boji plina s rubom podloge (obrnuto od skladišta, da se
+  razlikuju) i natpis „ime / iskorištenost %”. Veličina ostaje rezervirana za tokove. Klik otvara terminal u traci.
+  Krug ENTSOG točke `LNG` na Krku (tok u hrvatski sustav) ostaje: to je drugi podatak (ulaz u mrežu po ENTSOG-u).
+- **Traka „LNG terminali”** uz traku skladišta (isti obrazac `GasStorageBar`): Krk otvoren, talijanski pod
+  „Ostali”; red: isporuka i iskorištenost s trakom, zaliha, dani do praznog (izračun), isto lani, mali graf 12
+  mjeseci (SVG kao `Trend`), datum i oznaka „procjena”. Izvor „GIE (ALSI)” uvijek vidljiv (uvjet GIE).
+- **Izvan ovog koraka:** isticanje klikom kao u #44 vrijedi za Chart.js grafove; mali SVG graf ga nema (kao skladišta).
+  Stranice i slika za dijeljenje su LNG-4.
+- **Provjera:** vitest za izračune (iskorištenost, dani do praznog, isti dan lani, Panigaglia bez koordinata) i
+  traku; tsc, eslint, prettier; pregled u pregledniku na 390 i 1280 px, svijetlo i tamno.
+- [x] LNG-3 napravljeno: `data/lngTerminals.ts` (shema, `latestTerminal`, `lngReadings`, `lngOverlay`, `PLACES`,
+  `shortName`, `yearBefore`) s uzorkom iz objavljenog dokumenta (`lngTerminals.fixture.ts`), sloj `LNG_LAYER` s
+  natpisom i klikom (prije skladišta i tokova), `panels/LngBar.tsx`, prijevodi, `attr_gie` imenuje i ALSI. Testovi:
+  +11 podaci, +3 traka, +1 e2e (desktop i mobitel).
+- **Odstupanje od pristupa:** Krk se ne crta na ALSI-jevoj točki (45,032 N 14,575 E, 19 km od terminala, južno od
+  otoka) nego na OSM točki koju tokovi već koriste za terminal (`way/1042656312`, Omišalj). Talijanski odobalni
+  terminali (Adriatic LNG, OLT Toscana, Ravenna) stoje na ALSI-jevoj točki na obali; točne točke iz OSM-a nisu
+  dohvaćene (Overpass preopterećen 2026-12-04) i ostaju za kasnije.
+- Naziv sloja „Plin: proizvodnja i skladišta (dnevno)” ne spominje LNG; nije mijenjan (e2e i prijevodi ga koriste).
