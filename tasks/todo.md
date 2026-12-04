@@ -4563,3 +4563,48 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
 - Lokalno se natpisi ne vide (podloga bez fontova), pa provjera natpisa na previewu.
 - [x] Napravljeno
 - [ ] Preview provjeren (računalo, mobitel)
+## LNG: terminali, zaliha, iskorištenost — PRIJEDLOG 2026-12-02 (vlasnik: „vidi i za LNG šta možemo oko toga?”; „može, napravi plan za LNG”)
+- **Što već imamo:** dnevni ulaz s terminala Krk u hrvatski sustav (ENTSOG, Plinacro: točka `LNG` u `gas-daily`),
+  krug na Krku na karti i stranica `/plin/lng-terminal-krk/` (činjenice iz Edukacije, bez brojki terminala).
+- **Cilj:** za LNG terminale u opsegu karte pokazati koliko plina danas ulazi u mrežu, koliko je LNG-a u spremnicima,
+  koliko je terminal iskorišten prema svom kapacitetu, i isto prije godinu dana. Na karti, u kartici terminala, na
+  stranici `/plin/lng-terminal-krk/` (i jednoj stranici za sve terminale regije), s tablicom i slikom za dijeljenje.
+- **Izvor:** GIE ALSI (Aggregated LNG Storage Inventory), ista platforma, uvjeti i ključ kao AGSI (`AGSI_API_KEY`,
+  priručnik „API access to AGSI / ALSI” v007: slobodna upotreba uz navod GIE kao izvora). Po terminalu i danu:
+  zaliha LNG-a, send-out, deklarirani kapacitet (DTMI, DTRS). U opsegu očekujem HR (Krk) i IT (Adriatic LNG, Panigaglia,
+  OLT Toscana, Piombino/Ravenna FSRU); SI, HU, AT, RS, BA, ME terminala nemaju. **Polja i popis terminala se ne
+  pretpostavljaju:** prvi korak ih čita s platforme (L-087: najprije provjera, onda kod).
+- **Koraci:**
+  - **LNG-1 izviđanje (pipeline, ništa ne objavljuje):** `energymap gas lng-survey` po uzoru na `agsi.survey`: popis
+    skupova podataka ALSI-ja za zemlje karte, jedan dan svakog terminala, polja koja stvarno dolaze; ručni radni tok
+    `gas-lng-survey.yml` stavlja tablicu u sažetak posla. Testovi s lažnim API-jem. **Tvoj dio:** pokrenuti ga jednom.
+  - **LNG-2 dnevni dokument:** `gas/alsi.py` `collect` (zadnjih 400 dana po terminalu, da postoji „prije godinu dana”),
+    pydantic model, validacija (terminal s danom starijim od 7 dana ili send-out iznad dvostrukog DTRS-a ruši objavu;
+    zadnja dobra ostaje), objava `gas/lng.json` uz provenance (`source`, `source_id`, `license`, `retrieved_at`).
+    Novi posao u `gas-daily.yml` (vlastiti, kao skladišta), upis u `test_workflow_rules.EXPECTED` (L-089).
+  - **LNG-3 karta:** krug terminala (Krk i talijanski) s postotkom iskorištenosti; kartica terminala: send-out danas,
+    zaliha (i dana do praznog uz današnji send-out, jasno označeno kao izračun), iskorištenost, isti dan lani, mali
+    graf zadnjih 12 mjeseci. Isticanje klikom kao u PR #44.
+  - **LNG-4 stranice:** brojke na `/plin/lng-terminal-krk/` (rečenica za citiranje, tablica po mjesecima, usporedba s
+    prošlom godinom, `Dataset`), nova `/plin/lng-terminali/` za regiju (HR + IT), hr i en; slika za dijeljenje.
+- **Razmotreno i izvan opsega:** porijeklo tereta (iz koje zemlje je LNG došao): ALSI ga nema; otvoreni podaci
+  po brodu ne postoje (Kpler i slični su plaćeni). Mjesečni uvoz po partnerskoj zemlji (Eurostat) ide u zaseban
+  posao „tko kome prodaje” (pristiglo 2026-12-02), ne ovdje. Cijene LNG-a (JKM/TTF) nemaju otvoren izvor.
+- **Rizici:** ALSI možda ne daje koordinate (onda ručni popis s izvorom, kao za ENTSOG točke); talijanski terminali
+  ponekad kasne s objavom (validacija po terminalu, ne ruši cijeli dokument; terminal bez svježeg dana se označi);
+  jedinice (GWh/d, tisuće m³ LNG-a, TWh) mijenjati samo na jednom mjestu.
+- **Provjera:** pytest (`mypy src tests`, `ruff check src tests`), vitest, tsc, lint, prettier; ručno pokretanje
+  radnog toka; preview na 360, 390 i 1280 px, svijetlo i tamno.
+- [x] Plan potvrđen 2026-12-02 („može”)
+- [x] LNG-1 napravljeno: `gas/alsi.py` (`survey`, `markdown`; cijeli redak terminala, jer su polja nepoznata),
+  `agsi.datasets` s vrstom operatora (`STORAGE_OPERATORS`, `LNG_OPERATORS`), `agsi.latest_row` s adresom platforme,
+  `energymap gas lng-survey`, ručni `gas-lng-survey.yml`. Testovi +3 (`test_gas_lng_survey.py`).
+- [ ] **Tvoj dio:** nakon spajanja pokrenuti `gas-lng-survey` (Actions → Run workflow) i javiti da je gotov.
+
+## Pristiglo 2026-12-02: projekcije za 5 godina (zalijepljen prijedlog), još bez plana
+- Tri scenarija (konzervativni 40–50 %, osnovni 70–75 %, ambiciozni 90–100 % realizacije planiranog) za MW po
+  tehnologiji (sunce, vjetar, hidro, baterije) i okvirni GWh preko faktora iskorištenja; polugodišnji radni tok
+  koji preračuna `predictions_5y.json` i podsjeti na ručnu provjeru popisa planiranih projekata; prikaz kao zaseban
+  podtab „Projekcije (5g)” s rasponom i tri crte, uz datum i pretpostavke; jasna napomena da je model, ne jamstvo.
+- Prije plana: što od „planiranih” već imamo (GEM/OSM statusi, ENTSO-E A68), odakle faktori iskorištenja
+  (izmjereni iz ENTSO-E proizvodnje / A68 po zemlji umjesto pretpostavljenih), i odluka o postotcima realizacije.
