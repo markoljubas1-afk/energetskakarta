@@ -303,6 +303,7 @@ def test_cli_gas_flows_fetch_and_publish(
     assert cli.main(["gas", "flows-publish-dir", "--data-dir", str(tmp_path), "--out", str(out)]) == 0
     published = json.loads((out / "live" / "gasflows.json").read_text())
     assert published["version"] == 1 and published["source"] == "ENTSOG Transparency Platform"
+    # still busy after every wait: the run fails and publishes nothing
     platform.status = 503
     assert cli.main(["gas", "flows-fetch", "--data-dir", str(tmp_path)]) == cli.EXIT_FAILED
 

@@ -588,3 +588,12 @@
 - Root cause: Prettier nije dio provjere za `tasks/*.md`; pokrenut je na datoteci koja nikad nije bila formatirana.
 - Rule going forward: Prettier samo na izmijenjenim datotekama u `web/`; `tasks/*.md` se ne formatira, a nakon
   svakog `--write` provjeriti `git diff --stat`.
+
+### L-093 — ENTSOG „Too many exports are running” dva dana bez ponovnog pokušaja (2026-12-04)
+- What happened: posao `flows` padao je na svakom pokretanju od 2. 12. popodne (HTTP 503), `gas` povremeno; tokovi
+  plina na karti nisu se osvježili dva dana. Odgovor je bio `{"message":"Too many exports are running. Retry later."}`,
+  a isti upit sekundu kasnije prolazi.
+- Root cause: `entsog._get` je svaki odgovor osim 200 i 404 tretirao kao konačnu grešku; ENTSOG ograničava broj
+  istodobnih izvoza, a `gas` i `flows` u istom workflowu pitaju ga u isto vrijeme.
+- Rule going forward: klijent svakog vanjskog API-ja ponavlja odgovore koji znače „kasnije” (429, 503) s čekanjem,
+  kao ENTSO-E i AGSI klijenti; posao koji pada više dana zaredom s istom greškom znak je za popravak, ne za čekanje.

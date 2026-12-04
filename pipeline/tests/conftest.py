@@ -34,6 +34,12 @@ def _restore_logging() -> Iterator[None]:
         logging.getLogger(name).setLevel(previous)
 
 
+@pytest.fixture(autouse=True)
+def _no_waiting_for_entsog(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test whose mocked ENTSOG answers "busy" still retries, but without the real waits."""
+    monkeypatch.setattr("energymap.gas.entsog.RETRY_WAITS_S", (0.0, 0.0, 0.0))
+
+
 @pytest.fixture
 def fixtures() -> Path:
     return FIXTURES
