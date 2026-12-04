@@ -51,7 +51,7 @@ describe("SolarBar", () => {
     ];
     for (const data of states) {
       const view = renderWithI18n(<SolarBar data={data} point={null} onRetry={onRetry} onClose={onClose} />);
-      fireEvent.click(screen.getByRole("button", { name: "Zatvori sunčani potencijal" }));
+      fireEvent.click(screen.getByRole("button", { name: "Zatvori karticu sunčanog potencijala" }));
       if (data?.status === "error") fireEvent.click(screen.getByRole("button", { name: "Pokušaj ponovno" }));
       view.unmount();
     }

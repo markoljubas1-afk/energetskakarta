@@ -28,7 +28,7 @@ test("the layer is switched on from the layer list and shows flows and prices", 
   await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
   const toggle = page.getByRole("button", { name: "Filtri i pregled" });
   if (await toggle.isVisible()) await toggle.click();
-  await page.getByRole("checkbox", { name: "Tokovi i cijene uživo" }).check();
+  await page.getByRole("checkbox", { name: "Tokovi i cijene struje uživo" }).check();
   await expect(page).toHaveURL(/live=1/);
   if (await page.getByRole("button", { name: "Sakrij filtre i pregled" }).isVisible()) {
     await page.getByRole("button", { name: "Sakrij filtre i pregled" }).click();
@@ -38,6 +38,21 @@ test("the layer is switched on from the layer list and shows flows and prices", 
   await expect(page.locator('[data-live-label^="flow-"]').first()).toBeVisible();
   await expect(page.locator('[data-live-label="price-HR"]')).toContainText("€/MWh");
   await expect(page.locator('[data-live-label="price-BA"]')).toHaveCount(0); // no market, no number
+});
+
+test("opened without an hour, the day plays by itself from 00:00; a link to an hour stays on it", async ({
+  page,
+}) => {
+  await openLive(page);
+  const bar = page.getByRole("region", { name: "Tokovi preko granica i cijene po satu" });
+  await expect(bar.getByRole("button", { name: "Zaustavi" })).toBeVisible();
+  await expect(page).toHaveURL(/[?&]lt=\d{4}-\d{2}-\d{2}T0[0-9]/);
+  await bar.getByRole("button", { name: "Zaustavi" }).click();
+  await expect(bar.getByRole("button", { name: "Pusti dan" })).toBeVisible();
+
+  const all = await hours(page);
+  await openLive(page, `&lt=${all[40]?.slice(0, 13) ?? ""}`);
+  await expect(bar.getByRole("button", { name: "Pusti dan" })).toBeVisible();
 });
 
 test("an hour without data shows no arrow and says so in the table", async ({ page }) => {

@@ -562,6 +562,13 @@ function Explorer({
       : null;
   // a past day opens at its noon; today opens at the present hour
   const shownNow = (recordDay && shownLive ? noonOf(shownLive, recordDay.date) : null) ?? liveNow;
+  // the live bar plays its day from 00:00 by itself when it is opened without an hour of its own (a shared
+  // link to an hour keeps that hour); decided once per opening, from the state the layer was opened with
+  const [liveOpening, setLiveOpening] = useState({ live: false, autoplay: false });
+  if (liveOpening.live !== state.live) {
+    setLiveOpening({ live: state.live, autoplay: state.live && !state.embed && state.liveHour === null });
+  }
+  const liveAutoplay = liveOpening.autoplay;
   const liveIndex = shownLive ? pickHour(shownLive, state.liveHour, shownNow) : 0;
   const liveOverlay = useMemo(
     () => ((state.live || introFlows) && shownLive ? overlay(shownLive, liveIndex) : null),
@@ -702,6 +709,10 @@ function Explorer({
     [solarDoc, config.dataBaseUrl],
   );
   // a door on a static page opens the reading, and the house under it, on a place: "?sun=45.81,15.98", once
+  // the solar card closed with its X while the layer stays on; switching the layer off forgets it
+  const [solarCardShut, setSolarCardShut] = useState(false);
+  if (!solarOn && solarCardShut) setSolarCardShut(false);
+  const solarShown = solarOn && !solarCardShut;
   const [solarPoint, setSolarPoint] = useState<{ lng: number; lat: number } | null>(() =>
     askedSunPoint(window.location.search),
   );
@@ -729,7 +740,7 @@ function Explorer({
   // half of the screen). Remembered for the bars that were open: opening another one shows them again.
   const openBars = [
     capOn && "capacity",
-    solarOn && "solar",
+    solarShown && "solar",
     geoOn && "geothermal",
     (storageShown || flowsShown || lngShown) && "gas",
     state.year !== null && "time",
@@ -754,7 +765,10 @@ function Explorer({
   // a click that hit nothing is answered by every bar that reads a value off a place
   const pickPoint = useCallback(
     (point: { lng: number; lat: number }) => {
-      if (solarOn) setSolarPoint(point);
+      if (solarOn) {
+        setSolarPoint(point);
+        setSolarCardShut(false);
+      }
       if (geoOn) setGeoPoint(point);
       setFoldedBars(null);
     },
@@ -1057,10 +1071,12 @@ function Explorer({
     [setState, setCapStation],
   );
 
+  // the card's X closes the card, not the layer: the map stays coloured until the filter is switched off,
+  // and a new click on the map opens the card again
   const closeSolar = useCallback(() => {
     setSolarPoint(null);
-    setState((s) => ({ ...s, layers: new Set([...s.layers].filter((layer) => layer !== "solar")) }));
-  }, [setState]);
+    setSolarCardShut(true);
+  }, []);
 
   const closeGas = useCallback(() => {
     setState((s) => ({ ...s, layers: new Set([...s.layers].filter((layer) => layer !== "gas")) }));
@@ -1406,7 +1422,7 @@ function Explorer({
                 </ErrorBoundary>
               </div>
             )}
-            {solarOn && (
+            {solarShown && (
               <div className={styles.liveSlot}>
                 <ErrorBoundary area="solar" fallback={panelFallback}>
                   <SolarBar
@@ -1436,9 +1452,11 @@ function Explorer({
               </div>
             )}
             {flowsShown && (
-              <div className={styles.liveSlot}>
+              // folded, the gas day stays as one row: its arrows are what the reader folded the cards to see
+              <div className={`${styles.liveSlot} ${styles.staysFolded}`}>
                 <ErrorBoundary area="gas flows" fallback={panelFallback}>
                   <GasFlowBar
+                    folded={barsFolded}
                     data={flowData}
                     onClose={closeGas}
                     onDay={showFlowDay}
@@ -1516,6 +1534,7 @@ function Explorer({
                     onRetry={recordDay ? retryDay : retryLive}
                     onClose={closeLive}
                     learnHref={PATHS[i18n.lang].learn}
+                    autoplay={liveAutoplay}
                   />
                 </ErrorBoundary>
               </div>

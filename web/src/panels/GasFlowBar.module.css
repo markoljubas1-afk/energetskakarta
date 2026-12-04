@@ -270,3 +270,21 @@
 .note a {
   color: var(--accent);
 }
+
+/* folded with the other cards: one row with the day and its controls, the arrows on the map stay in view */
+.bar.folded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 12px;
+}
+
+.bar.folded .day,
+.bar.folded .days {
+  margin: 0;
+}
+
+.bar.folded .days {
+  flex: 1 1 220px;
+}

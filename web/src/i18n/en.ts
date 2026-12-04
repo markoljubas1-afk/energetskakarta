@@ -704,7 +704,7 @@ export const en: Dictionary = {
   welcomeSupport: "An independent open-data project.",
   welcomeSupportLink: "Support it",
   welcomeClose: "Close the welcome",
-  layer_live: "Flows and prices (live)",
+  layer_live: "Electricity flows and prices (live)",
   liveTitle: "Hourly cross-border flows and prices",
   liveClose: "Turn off live flows",
   liveHour: "Hour",
@@ -833,7 +833,7 @@ export const en: Dictionary = {
   layer_solar_note:
     "The expected yearly output of a solar plant per installed kilowatt, from the Global Solar Atlas. A model's long-term average, not a measurement. Click the map for the value at that place.",
   solarTitle: "Solar potential",
-  solarClose: "Close solar potential",
+  solarClose: "Close the solar potential card",
   solarHint: "Click anywhere on the map for the expected yearly output at that place.",
   solarNoValue: "The atlas has no value for this place (the sea, or outside the countries covered).",
   solarUnit: "kWh per kWp a year",
