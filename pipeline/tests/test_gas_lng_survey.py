@@ -119,3 +119,19 @@ def test_a_refused_key_and_an_empty_listing_are_errors(monkeypatch: pytest.Monke
     monkeypatch.setenv(agsi.KEY_ENV, KEY)
     with pytest.raises(agsi.AgsiError, match="no LNG terminal for ME"):
         alsi.survey(client(), NOW, frozenset({"ME"}))
+
+
+def test_an_answer_without_rows_says_why(monkeypatch: pytest.MonkeyPatch) -> None:
+    def empty(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/about":
+            return httpx.Response(200, json=LISTING)
+        return httpx.Response(
+            200,
+            json={"data": [], "dataset": "", "error": "", "message": "no data for this period", "total": 0,
+                  "last_page": 0},
+        )  # fmt: skip
+
+    monkeypatch.setenv(agsi.KEY_ENV, KEY)
+    document = alsi.survey(httpx.Client(transport=httpx.MockTransport(empty)), NOW, SCOPE)
+    reasons = [entry["error"] for entry in document["datasets"] if entry["url"]]
+    assert reasons and all("message='no data for this period', total=0, last_page=0" in r for r in reasons)

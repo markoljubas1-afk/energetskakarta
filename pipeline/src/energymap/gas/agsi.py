@@ -196,9 +196,20 @@ def latest_row(
     answer = _get(client, urljoin(base, url), key, {"size": 1})
     rows = answer.get("data") if isinstance(answer, dict) else None
     if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
-        shape = sorted(answer) if isinstance(answer, dict) else type(answer).__name__
-        raise AgsiError(f"{url}: no 'data' rows in the answer ({shape})")
+        raise AgsiError(f"{url}: no 'data' rows in the answer ({_said(answer)})")
     return rows[0], sorted(answer)
+
+
+#: the fields a platform explains an empty answer with
+_REASON_FIELDS = ("error", "message", "total", "last_page")
+
+
+def _said(answer: Any) -> str:
+    """What an answer without rows says about itself: its reason fields' values, or else its fields' names."""
+    if not isinstance(answer, dict):
+        return type(answer).__name__
+    told = [f"{name}={answer[name]!r}" for name in _REASON_FIELDS if answer.get(name) not in (None, "", [])]
+    return ", ".join(told) if told else f"fields {sorted(answer)}"
 
 
 def survey(client: httpx.Client, now: datetime, scope: frozenset[str]) -> dict[str, Any]:

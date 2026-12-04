@@ -74,7 +74,8 @@ def survey(client: httpx.Client, now: datetime, scope: frozenset[str]) -> dict[s
             entry["latest"] = row
         except AgsiError as exc:
             log.warning("ALSI dataset unavailable", extra={"dataset": dataset.url, "error": str(exc)})
-            entry["error"] = str(exc)[:200]
+            # the reason comes after the address: long enough to keep both
+            entry["error"] = str(exc)[:400]
         entries.append(entry)
     log.info(
         "surveyed LNG terminals",
