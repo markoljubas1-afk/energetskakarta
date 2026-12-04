@@ -4739,3 +4739,10 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
 - **Usput:** izviđanje je za „zadnji puni mjesec” uzimalo tekući (UTC → lokalno vrijeme); ispravljeno.
 - **Provjera:** pytest s lažnom platformom (spajanje, pokrivenost, granica koja pada, validacija), mypy, ruff,
   test pravila radnih tokova; ručno pokretanje punjenja na GitHubu.
+- [x] R-2b pipeline spojen (#66) 2026-12-04; punjenje od 2015. pokrenuto (run 47383780532).
+- [ ] R-3 drugi dio (mjesečna struja na stranici „Uvoz i izvoz”): `data/exchange.ts` (`countryMonths`,
+  `latestComplete`, `yearEarlier`; mjesec zemlje potpun kad je svaka granica koja je tada postojala ≥ 98 % u oba
+  smjera, smjer koji nikad nije javljen ne računa se), odjeljak „Struja po mjesecima: tokovi preko granica”
+  (rečenica sa zadnjim potpunim mjesecom i najvećim susjedima, isti mjesec lani, stupci 24 mjeseca, tablice po
+  susjedu i po mjesecu, napomena fizički tok ≠ trgovina), FAQ i `isBasedOn` ENTSO-E, stavka u metodi. Stranice se
+  grade svaki dan nakon `prices-daily` (13:25), poslije `exchange-monthly` (06:10): novi okidač nije potreban.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { SAMPLE_EXCHANGE } from "../data/exchange.fixture";
 import { SAMPLE_TRADE } from "../data/trade.fixture";
 import { countryPage } from "./countryPages";
 import { buildPages } from "./pages";
@@ -93,5 +94,35 @@ describe("trade pages", () => {
     const country = countryPage(site, "hr", "HR", new Map());
     expect(country.sections.map((each) => each.html).join("")).toContain('href="/uvoz-izvoz/hr/"');
     expect(buildPages(site).filter((each) => each.path.includes("uvoz-izvoz"))).toHaveLength(3);
+  });
+});
+
+describe("electricity by month (ENTSO-E physical flows)", () => {
+  const withFlows = { ...bareSite(), trade: SAMPLE_TRADE, exchange: SAMPLE_EXCHANGE };
+  const pageOf = (path: string) => {
+    const found = tradePages(withFlows).find((each) => each.path === path);
+    if (!found) throw new Error(`no page ${path}`);
+    return found;
+  };
+
+  it("say the newest whole month by neighbour, against the same month a year earlier, as physical flow", () => {
+    const croatia = pageOf("/uvoz-izvoz/hr/");
+    const section = croatia.sections.find(
+      (each) => each.heading === "Struja po mjesecima: tokovi preko granica",
+    );
+    const said =
+      "U studenome 2025. preko granica je u zemlju ušlo 500 GWh struje (najviše: Slovenija, 300 GWh; Mađarska, 200 GWh), a izašlo 150 GWh. Istog mjeseca godinu ranije (studeni 2024.) ušlo je 500 GWh, a izašlo 150 GWh.";
+    expect(text(section?.html ?? "")).toContain(said);
+    expect(text(croatia.lead)).toContain(said);
+    expect(section?.html).toContain("ne ugovorena trgovina");
+    const faq = croatia.jsonLd[1]?.mainEntity as { name: string; acceptedAnswer: { text: string } }[];
+    expect(faq.find((each) => each.acceptedAnswer.text === said)?.name).toBe(
+      "Hrvatska: koliko je struje mjesečno ušlo i izašlo preko granica?",
+    );
+    expect(croatia.jsonLd[0]?.isBasedOn).toContain("https://transparency.entsoe.eu/");
+    // without the document the page is what it was
+    expect(
+      page("/uvoz-izvoz/hr/").sections.some((each) => each.heading.startsWith("Struja po mjesecima")),
+    ).toBe(false);
   });
 });
