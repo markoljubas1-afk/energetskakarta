@@ -4679,4 +4679,4 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   otoka) nego na OSM točki koju tokovi već koriste za terminal (`way/1042656312`, Omišalj). Talijanski odobalni
   terminali (Adriatic LNG, OLT Toscana, Ravenna) stoje na ALSI-jevoj točki na obali; točne točke iz OSM-a nisu
   dohvaćene (Overpass preopterećen 2026-12-04) i ostaju za kasnije.
-- Naziv sloja „Plin: proizvodnja i skladišta (dnevno)” ne spominje LNG; nije mijenjan (e2e i prijevodi ga koriste).
+- Naziv sloja promijenjen u „Plin: proizvodnja, skladišta i LNG (dnevno)” (dogovor 2026-12-04); legenda i opis sloja spominju LNG.
