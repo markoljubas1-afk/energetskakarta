@@ -3,7 +3,9 @@
 One streaming pass with node locations and area assembly:
   * ways            → transmission lines and cables
   * nodes and areas → substations and power plants (areas become a point on their surface)
+  * site relations  → substations and power plants, placed on one of their members (osm/sites.py)
 Closed ways tagged as plants or substations are handled through their assembled area, never as ways.
+A short relations-only pass before it finds the site relations' members, so the main pass can note them.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from shapely.geometry import LineString
 from energymap import config
 from energymap.geo.countries import CountryIndex, length_m
 from energymap.osm import tags as t
+from energymap.osm.sites import Placed, collect_sites
 from energymap.schema import (
     ChargingStation,
     CityEnergy,
@@ -65,6 +68,8 @@ class ExtractResult:
     extraction: dict[str, ExtractionSite] = field(default_factory=dict)
     # cities' energy consumption comes from the Covenant of Mayors release, not from OSM (cities/)
     cities: dict[str, CityEnergy] = field(default_factory=dict)
+    #: plants placed from a site relation (osm/sites.py), for conflate.leave_out_crowded_sites
+    site_plants: set[str] = field(default_factory=set)
     stats: Counter[str] = field(default_factory=Counter)
 
     def lines_for(self, role: t.Role) -> dict[str, TransmissionLine]:
@@ -87,6 +92,7 @@ class ExtractResult:
             + _merge_into(self.pipelines, other.pipelines)
             + _merge_into(self.cities, other.cities)
         )
+        self.site_plants |= other.site_plants
         self.stats.update(other.stats)
 
     def counts(self) -> dict[str, int]:
@@ -147,8 +153,11 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
     # without a valid shape, and would otherwise be lost without a word; the difference is counted and logged
     point_relations: set[int] = set()
     assembled_relations: set[int] = set()
+    sites = collect_sites(path)
 
     for obj in osmium.FileProcessor(str(path)).with_locations().with_areas():
+        # before the tags are looked at: the prefilter strips them from members it did not select
+        sites.note(obj)
         if not obj.tags:
             continue
         tag_map = dict(obj.tags)
@@ -197,8 +206,13 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
                 if tag_map.get("type") == "multipolygon":
                     point_relations.add(obj.id)
                 elif tag_map.get("type") == "site":
-                    # Site relations need member geometry assembly (not in the MVP): counted, not guessed.
-                    result.stats[f"skipped_site_relation_{cycle.kind}"] += 1
+                    placed = sites.place(obj.id, cycle.kind)
+                    if isinstance(placed, Placed):
+                        _add_point(result, ctx, cycle, tag_map, "relation", obj.id, placed.lon, placed.lat)
+                        if asset_id("relation", obj.id) in result.plants:
+                            result.site_plants.add(asset_id("relation", obj.id))
+                    else:
+                        result.stats[f"site_relation_{placed.reason}"] += 1
         except osmium.InvalidLocationError:
             result.stats["invalid_location"] += 1
         except (RuntimeError, shapely.errors.GEOSException) as exc:

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="handwritten-fixture">
+  <!-- 500: wind farm as a site of three turbines and a distant untagged node: placed on the middle turbine -->
+  <node id="501" lat="45.10" lon="15.00" version="1"><tag k="power" v="generator"/><tag k="generator:source" v="wind"/></node>
+  <node id="502" lat="45.10" lon="15.02" version="1"><tag k="power" v="generator"/><tag k="generator:source" v="wind"/></node>
+  <node id="503" lat="45.10" lon="15.04" version="1"><tag k="power" v="generator"/><tag k="generator:source" v="wind"/></node>
+  <node id="504" lat="45.30" lon="15.20" version="1"/>
+  <relation id="500" version="1">
+    <member type="node" ref="501" role=""/>
+    <member type="node" ref="502" role=""/>
+    <member type="node" ref="503" role=""/>
+    <member type="node" ref="504" role=""/>
+    <tag k="type" v="site"/><tag k="power" v="plant"/><tag k="plant:source" v="wind"/>
+    <tag k="plant:output:electricity" v="18.4 MW"/><tag k="name" v="VE Primjer"/>
+  </relation>
+
+  <!-- 510: hydro site without generators: an untagged way (middle vertex 513), a node the prefilter keeps
+       only as a member (its tag is not a power tag), and a distant node; placed on node 515 -->
+  <node id="512" lat="45.19" lon="15.49" version="1"/>
+  <node id="513" lat="45.20" lon="15.50" version="1"/>
+  <node id="514" lat="45.21" lon="15.49" version="1"/>
+  <way id="511" version="1"><nd ref="512"/><nd ref="513"/><nd ref="514"/></way>
+  <node id="515" lat="45.21" lon="15.51" version="1"><tag k="man_made" v="survey_point"/></node>
+  <node id="516" lat="45.40" lon="15.80" version="1"/>
+  <relation id="510" version="1">
+    <member type="way" ref="511" role=""/>
+    <member type="node" ref="515" role=""/>
+    <member type="node" ref="516" role=""/>
+    <tag k="type" v="site"/><tag k="power" v="plant"/><tag k="plant:source" v="hydro"/>
+    <tag k="name" v="HE Primjer"/>
+  </relation>
+
+  <!-- 520: a site whose member is itself the plant: the plant is on the map once, as node 521 -->
+  <node id="521" lat="45.30" lon="16.00" version="1"><tag k="power" v="plant"/><tag k="plant:source" v="solar"/></node>
+  <node id="522" lat="45.30" lon="16.01" version="1"><tag k="power" v="generator"/><tag k="generator:source" v="solar"/></node>
+  <relation id="520" version="1">
+    <member type="node" ref="521" role=""/>
+    <member type="node" ref="522" role=""/>
+    <tag k="type" v="site"/><tag k="power" v="plant"/><tag k="plant:source" v="solar"/>
+  </relation>
+
+  <!-- 530: a site whose only member is not in the extract -->
+  <relation id="530" version="1">
+    <member type="node" ref="999" role=""/>
+    <tag k="type" v="site"/><tag k="power" v="plant"/><tag k="plant:source" v="wind"/>
+  </relation>
+
+  <!-- 540: a substation mapped as a site of two untagged nodes -->
+  <node id="541" lat="45.50" lon="16.20" version="1"/>
+  <node id="542" lat="45.50" lon="16.21" version="1"/>
+  <relation id="540" version="1">
+    <member type="node" ref="541" role=""/>
+    <member type="node" ref="542" role=""/>
+    <tag k="type" v="site"/><tag k="power" v="substation"/><tag k="voltage" v="110000"/>
+  </relation>
+
+  <!-- 550: a site holding a multipolygon plant: the multipolygon is the plant, the site is skipped -->
+  <node id="552" lat="45.60" lon="15.60" version="1"/>
+  <node id="553" lat="45.60" lon="15.61" version="1"/>
+  <node id="554" lat="45.61" lon="15.61" version="1"/>
+  <way id="551" version="1"><nd ref="552"/><nd ref="553"/><nd ref="554"/><nd ref="552"/></way>
+  <relation id="555" version="1">
+    <member type="way" ref="551" role="outer"/>
+    <tag k="type" v="multipolygon"/><tag k="power" v="plant"/><tag k="plant:source" v="biomass"/>
+  </relation>
+  <relation id="550" version="1">
+    <member type="relation" ref="555" role=""/>
+    <tag k="type" v="site"/><tag k="power" v="plant"/><tag k="plant:source" v="biomass"/>
+  </relation>
+</osm>
