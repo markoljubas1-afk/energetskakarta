@@ -217,7 +217,8 @@ Boje izvora (prigušene): hidro, sunce, vjetar, plin, ugljen/lignit, nuklearna, 
 - [x] Demo model mora biti fizikalno dosljedan: neto pozicija zemlje = zbroj tokova preko granica; proizvodnja = potrošnja + neto izvoz
 - [x] Automatska provjera dosljednosti modela prije objave (svih 24 sata, sve zemlje)
 - [x] Pregled snimki zaslona (desktop, tamna tema, mobitel, odabrana zemlja) + test interakcija i pada CDN-a
-- [ ] Povratna informacija korisnika na dizajn
+- [x] Povratna informacija korisnika na dizajn
+  - Pregled 2026-12-05: zastarjelo: prototip je zamijenila prava aplikacija, vlasnik ju je otad pregledao više puta (Faze 32, 35, 57).
 - Izvan prototipa: sloj Jadran (EMODnet) — dolazi sa stvarnim podacima u Fazi 6, ne crta se izmišljen.
 
 ---
@@ -229,7 +230,8 @@ Boje izvora (prigušene): hidro, sunce, vjetar, plin, ugljen/lignit, nuklearna, 
 - [x] CI za pipeline: ruff + mypy --strict + pytest (web CI dolazi s Fazom 4)
 - [x] Ručni workflow `osm-build` za stvarne podatke (bez rasporeda do Faze 5)
 - [x] Licenca koda: **MIT**, nositelj „Energetska karta – suradnici” (odluka korisnika 2026-09-17); podaci ostaju pod licencama izvora (ODbL)
-- [ ] Registracija: ENTSO-E API token, GEM preuzimanje (radiš ti; koraci u `PRIPREMA.md` i Fazi 3)
+- [x] Registracija: ENTSO-E API token, GEM preuzimanje (radiš ti; koraci u `PRIPREMA.md` i Fazi 3)
+  - Pregled 2026-12-05: gotovo: secret `ENTSOE_TOKEN`; GEM uvezen (4.057 jedinica).
 
 ### Faza 1 — OSM pipeline (tehnički plan, 2026-09-16)
 
@@ -260,8 +262,10 @@ napušteni objekti.
 - [x] Dodjela zemlje i detekcija interkonektora (provjereno na stvarnim granicama: MONITA → IT–ME, Ernestinovo–Pécs → HR–HU)
 - [x] Validacija i usporedba s prethodnim buildom
 - [x] Testovi: jedinični + end-to-end na OSM uzorku koji oponaša stvarno tagiranje (98 testova, mypy --strict čist)
-- [ ] Prvo pokretanje na stvarnim izvadcima (tvoje računalo ili GitHub Actions → osm-build; sandbox nema pristup Geofabriku)
+- [x] Prvo pokretanje na stvarnim izvadcima (tvoje računalo ili GitHub Actions → osm-build; sandbox nema pristup Geofabriku)
+  - Pregled 2026-12-05: gotovo: `osm-scheduled` objavio build 20261130T134045Z.
 - [ ] Pregled prvog stvarnog manifesta: brojevi po slojevima, `ambiguous_capacity`, `skipped_site_relation_*`
+  - Pregled 2026-12-05: djelomično: manifest postoji (`skipped_site_relation_plant` 246, `_substation` 1, `ambiguous_capacity` 47), pregled nije zapisan.
 - [ ] Faza 1c: podrška za `type=site` relacije elektrana (ako ih u regiji ima puno)
 
 ### Faza 1b — Vektorske pločice i objava na R2 (tehnički plan, 2026-09-16; zoom pravila ispravljena, vidi L-009)
@@ -286,8 +290,10 @@ napušteni objekti.
 - [x] Testovi: stvarni tippecanoe (CI ga instalira i ne dopušta preskakanje), objava na memorijskoj pohrani, R2 zahtjevi preko botocore Stubbera (146 testova)
 - [x] CI: tippecanoe u provjerama; `osm-build` gradi pločice i (opcionalno) objavljuje
 - [x] `infra/`: CORS pravila za R2 i upute za postavljanje Cloudflarea
-- [ ] **Tvoj dio:** bucket, javni pristup, CORS, API token, GitHub tajne (upute u `infra/README.md`)
-- [ ] Prvo objavljivanje i provjera `current.json` + Range zahtjeva
+- [x] **Tvoj dio:** bucket, javni pristup, CORS, API token, GitHub tajne (upute u `infra/README.md`)
+  - Pregled 2026-12-05: gotovo: secreti `R2_*`, varijabla `DATA_BASE_URL`.
+- [x] Prvo objavljivanje i provjera `current.json` + Range zahtjeva
+  - Pregled 2026-12-05: gotovo: `current.json` živ, gridatlas.eu čita pločice s R2.
 
 ### Faza 2 — GEM + konflacija (tehnički plan, 2026-09-16) — ✅ spremno, čeka pravu GEM datoteku
 
@@ -317,7 +323,8 @@ na jednom mjestu, s alternativama, a nepoznat format ruši uvoz uz popis nađeni
 - [x] `build --gem PATH --overrides PATH`; GEM u manifestu (datoteka, SHA-256), `attributionSources` u `current.json`
 - [x] Pločice i web: `sources`, GEM link, lokalizirana atribucija po izvorima, GEM id-jevi u linkovima
 - [x] Testovi na izmišljenom uzorku (xlsx i csv), integracija, e2e; namjerno pokvarena pravila potvrdila da ih testovi hvataju
-- [ ] **Kad stigne prava datoteka:** pokrenuti uvoz, uskladiti nazive stupaca, pregledati `conflation.json` za HR
+- [x] **Kad stigne prava datoteka:** pokrenuti uvoz, uskladiti nazive stupaca, pregledati `conflation.json` za HR
+  - Pregled 2026-12-05: gotovo: GEM uvezen; spajanje dorađeno kasnije, `overrides/conflation.yaml`.
 - [x] **Faza 2b — GEM datoteka u automatici** (plan 2026-09-16) — napravljeno, testirano:
   - R2: `sources/gem/<sha256>-<ime>` (nepromjenjivo) + pokazivač `sources/gem/current.json` (ime, SHA-256, vrijeme), pokazivač se piše zadnji
   - `energymap sources gem-upload FILE`: prvo provjeri da se datoteka čita i ima elektrane u opsegu, tek onda upload
@@ -325,7 +332,8 @@ na jednom mjestu, s alternativama, a nepoznat format ruši uvoz uz popis nađeni
   - workflow `gem-upload` (ručno, polje za link iz GEM-ova e-maila): korisnik ne treba Python na računalu
   - `osm-scheduled` i `osm-build` koriste GEM kad postoji
   - čišćenje buildova nikad ne dira `sources/`
-- [ ] **Pravno pitanje za kasnije:** baza se objavljuje pod ODbL-om (dopušta komercijalnu upotrebu), a sadrži i CC BY-NC zapise. Licenca je zapisana po zapisu i u `licenseNotes`, ali prije javnog lansiranja treba odlučiti izostavljaju li se ti zapisi iz preuzimanja ili se preuzimanje označava drukčije.
+- [x] **Pravno pitanje za kasnije:** baza se objavljuje pod ODbL-om (dopušta komercijalnu upotrebu), a sadrži i CC BY-NC zapise. Licenca je zapisana po zapisu i u `licenseNotes`, ali prije javnog lansiranja treba odlučiti izostavljaju li se ti zapisi iz preuzimanja ili se preuzimanje označava drukčije.
+  - Pregled 2026-12-05: gotovo: odluka vlasnika 2026-11-08 (CC BY-NC zapisi ostaju u preuzimanju), 17-4 `web/src/seo/license.ts`.
 
 ### Faza 3 — ENTSO-E: proizvodnja i potrošnja kroz vrijeme (tehnički plan, 2026-09-16) — ✅ jezgra gotova, čeka token
 
@@ -370,8 +378,10 @@ koriste isti klijent.
   - tekst u sučelju: "proizvodnja po izvoru", a udio u potrošnji kao posebna brojka (vidi napomenu o značenju)
   - pristupačnost: svaki grafikon ima tablicu s istim brojkama (prebacivanje graf/tablica)
   - testni podaci: pipeline skripta generira označene izmišljene godišnje datoteke samo za razvoj i e2e
-- [ ] **Kad stigne token:** provjeriti Italiju (cijela zemlja ili zone), BA i ME pokrivenost, stvarni oblik odgovora; zatim jednokratno punjenje od 2015.
-- [ ] **Tvoj dio:** registracija na transparency.entsoe.eu i e-mail na transparency@entsoe.eu s naslovom "Restful API access" (odgovor do 3 radna dana); token kao GitHub tajna `ENTSOE_TOKEN`
+- [x] **Kad stigne token:** provjeriti Italiju (cijela zemlja ili zone), BA i ME pokrivenost, stvarni oblik odgovora; zatim jednokratno punjenje od 2015.
+  - Pregled 2026-12-05: gotovo: `energy-backfill` uspio 2026-11-16; Italija nacionalni kod.
+- [x] **Tvoj dio:** registracija na transparency.entsoe.eu i e-mail na transparency@entsoe.eu s naslovom "Restful API access" (odgovor do 3 radna dana); token kao GitHub tajna `ENTSOE_TOKEN`
+  - Pregled 2026-12-05: gotovo: secret `ENTSOE_TOKEN`, `SCHEDULE_ENTSOE=true`.
 - [ ] Planirani prijenosni projekti (TYNDP) — nakon vremenskih serija
 
 ### Faza 4 — Web stranica (tehnički plan, 2026-09-16) — ✅ potvrđeno uz izmjenu podloge
@@ -437,10 +447,14 @@ web/
 - [x] 4e: panel s detaljima, pretraga (bez dijakritika), pregled po zemlji
 - [x] 4f: teme, HR/EN, ARIA (tabovi, combobox, landmarkovi), mobilna traka s listovima; JS: ljuska ~112 KB gzip, karta ~286 KB gzip naknadno
 - [ ] 4f-2: izmjeriti LCP i fps na stvarnim podacima i stvarnom mobitelu (ovdje nije moguće)
+  - Pregled 2026-12-05: djelomično: živa stranica izmjerena 2026-11-16 (karta spremna 4,1 s računalo, 4,6 s mobitel); LCP i fps sa stvarnog mobitela nema.
 - [x] 4g: 20 e2e testova (računalo + mobitel) sa snimkama, `_headers` s CSP-om
-- [ ] 4g-2: prvi produkcijski deploy i provjera MapTiler stila i loga na preglednoj verziji
-- [ ] **Tvoj dio:** Cloudflare Pages projekt `energetska-karta` + API token (Pages: Edit) kao GitHub tajne
-- [ ] **Tvoj dio:** MapTiler račun, API ključ ograničen na `energetska-karta.pages.dev` i `localhost`, spremljen kao GitHub tajna `MAPTILER_KEY`
+- [x] 4g-2: prvi produkcijski deploy i provjera MapTiler stila i loga na preglednoj verziji
+  - Pregled 2026-12-05: gotovo: gridatlas.eu, posao `web` objavljuje svaki dan.
+- [x] **Tvoj dio:** Cloudflare Pages projekt `energetska-karta` + API token (Pages: Edit) kao GitHub tajne
+  - Pregled 2026-12-05: gotovo: secreti `CLOUDFLARE_*`, `PAGES_PROJECT`.
+- [x] **Tvoj dio:** MapTiler račun, API ključ ograničen na `energetska-karta.pages.dev` i `localhost`, spremljen kao GitHub tajna `MAPTILER_KEY`
+  - Pregled 2026-12-05: gotovo: secret `MAPTILER_KEY` (ograničenje domena nije provjerljivo odavde).
 
 ### Faza 5 — Automatsko ažuriranje (tehnički plan, 2026-09-16) — ✅ napravljeno, čeka prvo pokretanje
 
@@ -466,7 +480,8 @@ web/
 - [x] `dependabot.yml` (TypeScript zadržan ispod 6.1 zbog typescript-eslinta)
 - [x] Web: upozorenje za podatke starije od 14 dana
 - [x] Testovi za sve gore (baseline, diff, integracija, CLI, statusna traka); namjerno pokvaren kod potvrdio da ih testovi hvataju
-- [ ] **Tvoj dio (kasnije):** isti R2 podaci kao za `osm-build` + varijabla `DATA_BASE_URL`; nakon prve uspješne objave varijabla `SCHEDULE_OSM=true` (raspored je isključen dok je ne postaviš)
+- [x] **Tvoj dio (kasnije):** isti R2 podaci kao za `osm-build` + varijabla `DATA_BASE_URL`; nakon prve uspješne objave varijabla `SCHEDULE_OSM=true` (raspored je isključen dok je ne postaviš)
+  - Pregled 2026-12-05: gotovo: `DATA_BASE_URL`, `SCHEDULE_OSM=true`, `osm-scheduled` uspješan.
 
 ### Faza 6 — Podaci uživo i proširenja (vidi tablicu "Proširenje")
 - [x] **Faza 6A — tokovi preko granica i cijene (pipeline)** (plan 2026-09-16) — napravljeno i testirano, čeka token:
@@ -494,10 +509,14 @@ web/
   - vjetroelektrane na moru ulaze u sloj elektrana; preskaču se ako na 5 km već postoji vjetroelektrana iz OSM-a ili GEM-a
   - licenca: EMODnet dopušta ponovnu upotrebu uz navođenje izvora → atribucija "EMODnet Human Activities"
   - web: sloj "Cjevovodi (more)" u popisu slojeva, legenda, detalji; testni podaci označeni
-- [ ] Zakazani job za ostale `/live/*.json` s validacijom i "zadnje dobro stanje" logikom
-- [ ] Odabrani slojevi A–M (prema odluci #5)
-- [ ] Statistike po zemlji (miks proizvodnje, planirani kapacitet)
-- [ ] Podatkovni centri, plinovodi
+- [x] Zakazani job za ostale `/live/*.json` s validacijom i "zadnje dobro stanje" logikom
+  - Pregled 2026-12-05: gotovo: `live-hourly.yml` svaki sat.
+- [x] Odabrani slojevi A–M (prema odluci #5)
+  - Pregled 2026-12-05: gotovo: odluka #5: A, F, I; sva tri postoje.
+- [x] Statistike po zemlji (miks proizvodnje, planirani kapacitet)
+  - Pregled 2026-12-05: gotovo: stranice zemalja (54-3), kapaciteti KC2/KC3.
+- [x] Podatkovni centri, plinovodi
+  - Pregled 2026-12-05: gotovo: 7B, 7C (44-4).
 
 ## Pregled i popravci 2026-09-17 (nakon gubitka datoteka iz projekta)
 
@@ -526,10 +545,12 @@ Stanje nakon popravaka: pipeline 462 testa (s tippecanoeom, ništa preskočeno),
 (računalo i mobitel; 61 prolazi, 1 namjerno preskočen jer mali prozor vrijedi samo za računalo), ruff, mypy --strict, ESLint, Prettier, actionlint, produkcijski build — sve prolazi.
 
 ### Dogovoreni opseg koji još nije napravljen (svaki traži vlastiti plan i, većinom, novi ključ)
-- [ ] **Sloj F — plin (GIE AGSI+/ALSI: skladišta i LNG)**: jedini od tri odabrana sloja (odluka #5: A, F, I) bez koda.
+- [x] **Sloj F — plin (GIE AGSI+/ALSI: skladišta i LNG)**: jedini od tri odabrana sloja (odluka #5: A, F, I) bez koda.
   Treba besplatni GIE API ključ → kad krene, dodati račun u `PRIPREMA.md`.
-- [ ] **Sloj A — proizvodnja i potrošnja uživo** (satni miks, neto pozicije, traka ključnih brojki iz prototipa):
+  - Pregled 2026-12-05: gotovo: Faza 37 skladišta, LNG-1 do LNG-4, `gas-daily`.
+- [x] **Sloj A — proizvodnja i potrošnja uživo** (satni miks, neto pozicije, traka ključnih brojki iz prototipa):
   napravljeni su tokovi i cijene (6A/6B) i povijest (Faza 3), ali ne i satni miks/potrošnja.
+  - Pregled 2026-12-05: gotovo: MixCard, „CO₂ sad”, semafor, `live-hourly`.
 - [ ] **Planirani projekti mreže (TYNDP / PCI-PMI)**: u opsegu MVP-a, nema koda. Do tada planirano dolazi samo iz OSM-a i GEM-a.
 - [x] **ENTSO-E kapaciteti, mjesečno**: `capacity-monthly.yml` (2026-11-27, vidi „ENTSO-E kapaciteti”).
 - [ ] Faza 1c (`type=site` relacije): odluka tek nakon prvog stvarnog manifesta.
@@ -591,12 +612,17 @@ zamijeniti opisom vlastitog cilja.
   Podatkovni centri su zadano uključeni (malo ih je), punionice zadano isključene.
 
 ### Predloženi redoslijed (svaki korak je zaseban, provjerljiv i objavljiv)
-- [ ] **7A — mali vodovi i distribucijske trafostanice (OSM)**: uvoz, brojači u manifestu, mjerenje pločica, odluka jedan ili dva PMTiles-a, stil, filtar, e2e
-- [ ] **7B — podatkovni centri**: OSM + `overrides/datacenters.yaml`, novi sloj `datacenters` (ime, operator, snaga u MW kad je javno poznata, status), oznaka nepotpunosti
-- [ ] **7C — plin na kopnu**: OSM plinovodi u postojeći sloj `pipelines` (isti model kao EMODnet), zatim GEM plinski tracker kad ga preuzmeš; ide zajedno sa slojem F
-- [ ] **7D — punionice (OSM)**: točke od z11, zadano isključeno
+- [x] **7A — mali vodovi i distribucijske trafostanice (OSM)**: uvoz, brojači u manifestu, mjerenje pločica, odluka jedan ili dva PMTiles-a, stil, filtar, e2e
+  - Pregled 2026-12-05: gotovo: Faza 7A napravljena 2026-09-17.
+- [x] **7B — podatkovni centri**: OSM + `overrides/datacenters.yaml`, novi sloj `datacenters` (ime, operator, snaga u MW kad je javno poznata, status), oznaka nepotpunosti
+  - Pregled 2026-12-05: gotovo: Faza 7B napravljena 2026-09-18.
+- [x] **7C — plin na kopnu**: OSM plinovodi u postojeći sloj `pipelines` (isti model kao EMODnet), zatim GEM plinski tracker kad ga preuzmeš; ide zajedno sa slojem F
+  - Pregled 2026-12-05: gotovo: 44-4, build 20261123T134649Z.
+- [x] **7D — punionice (OSM)**: točke od z11, zadano isključeno
+  - Pregled 2026-12-05: gotovo: Faza 7D napravljena 2026-09-18.
 - [ ] **7E — planirani prijenosni projekti**: prvo provjera uvjeta EK servisa i TYNDP-a, tek onda kod
 - [ ] **7F — razvoj kroz godine** (nakon GEM-a), rizik od poplava (po želji)
+  - Pregled 2026-12-05: djelomično: vremeplov napravljen (`timeline.json`, `TimeBar`); rizik od poplava (po želji) nije započet.
 - Izostavljamo: telekomunikacijski kabeli, optika, ROW, globus.
 
 **Ovisnosti o tebi:** za 7A, 7B i 7D ništa novo. Za 7C drugo GEM preuzimanje (Global Gas Infrastructure Tracker). Za
@@ -1022,12 +1048,14 @@ konzoli osim očekivanih 404 za neobjavljene ENTSO-E podatke.
 - [x] B4 Kartica objekta: fotografija (Wikimedia Commons preko Wikidata oznake koju već imamo), ključne brojke,
       poveznica na stranicu objekta.
 - [ ] B5 Gumbi za zoom gore desno djeluju odrezano, bez pozadine.
+  - Pregled 2026-12-05: djelomično: dio napravljen (pozadina, 44 px u Fazi 57); pogledati na živoj karti.
 
 ### C. Živa karta
 - [x] C1 Dok nema ENTSO-E tokena: „Tokovi i cijene” i „Proizvodnja kroz vrijeme” su slijepe ulice (prazna
       stranica). Sakriti ili prikazati najavu s onim što već imamo (plin, HEP).
 - [ ] C2 Nakon tokena: animirani tokovi uključeni pri prvom posjetu, traka „sada” u zaglavlju (sastav struje,
       cijena, CO₂).
+  - Pregled 2026-12-05: djelomično: tokovi su i dalje zadano isključeni (`state/url.ts` `live: false`), traka „sada” djelomično kao semafor; čeka odluku vlasnika.
 - [x] C3 Vođene priče umjesto kartice dobrodošlice: 3–4 prizora koja sama lete kartom.
 
 ### D. Uporabljivost
@@ -1040,8 +1068,9 @@ konzoli osim očekivanih 404 za neobjavljene ENTSO-E podatke.
       samo nije bilo označeno. Provjereno na produkciji 2026-11-26 na 360×740, 390×844 i 412×915: Austrija,
       Mađarska, Hrvatska, BiH, Crna Gora, bez Njemačke i Tunisa.
 - [x] D3 Vremeplov: graf je nizak i bez osi; nakon A1 provjeriti čitljivost. → PR #29 (2026-11-26).
-- [ ] D4 Statične stranice (zemlja, tema, gradovi) su gole tablice: dodati ključne brojke, graf i sliku karte.
+- [x] D4 Statične stranice (zemlja, tema, gradovi) su gole tablice: dodati ključne brojke, graf i sliku karte.
       To je prva stranica za posjetitelja s tražilice.
+  - Pregled 2026-12-05: gotovo: D4-A (#30), D4-B slika karte (1374fe4).
 - [x] D5 Raspored 1001–1199 px (već zapisano gore). → Riješeno u 57-C1 (PR #22).
 
 Redoslijed koji predlažem: A (dan), B1–B3 (dva dana), D1–D2, zatim C nakon tokena, D4 na kraju.
@@ -1106,8 +1135,11 @@ sastava struje, disanje svjetla mreže, zadano samo dalekovodi, crveno za HEP be
 
 ### 33-3 Ostalo iz razgovora
 - [ ] Vremeplov kao film (brojač snage, automatsko puštanje).
-- [ ] Vođene ture umjesto kartice dobrodošlice → razrađeno u Fazi 35-2.
-- [ ] Statične stranice zemalja: ključne brojke, graf, slika karte.
+  - Pregled 2026-12-05: djelomično: `TimeBar` ima puštanje i graf snage; brojača snage i automatskog puštanja nema.
+- [x] Vođene ture umjesto kartice dobrodošlice → razrađeno u Fazi 35-2.
+  - Pregled 2026-12-05: gotovo: 35-2 vođene priče, `stories/stories.ts`.
+- [x] Statične stranice zemalja: ključne brojke, graf, slika karte.
+  - Pregled 2026-12-05: gotovo: 54-3 i D4-B.
 - [x] GEM: nepoznata vrsta kao brojač po nazivu u statistici builda i u manifestu (L-069); na tablici iz
       rujna 2026. takvih je 0 od 4057 jedinica. Prazan stupac goriva nije brojan zasebno.
 - [ ] Opća provjera granica builda (svaki objekt unutar regije).
@@ -1618,8 +1650,9 @@ baterija), klizač doba dana, prekidač „Želim i kućnu bateriju” s udjelom
   4. [x] Prikaz, prvi dio: traka „Skladišta plina: koliko su puna” uz sloj plina (`GasStorageBar`): popunjenost,
      smjer i količina (utiskivanje/povlačenje), TWh, dan, oznaka procjene; GIE naveden u traci i u atribuciji
      karte dok je sloj uključen.
-  5. [ ] Prikaz, drugi dio: točke skladišta na karti (koordinate iz AGSI-ja) s karticom i poviješću zadnjih 30
+  5. [x] Prikaz, drugi dio: točke skladišta na karti (koordinate iz AGSI-ja) s karticom i poviješću zadnjih 30
      dana; zbroj po zemlji. Nije napravljeno.
+    - Pregled 2026-12-05: gotovo: 35-11 točke skladišta s karticom i 30 dana povijesti.
 - Razmotreno i odbijeno: animirane čestice po plinovodima (ne znamo kojim cijevima plin ide); Cloudflare
   Worker koji sam zove AGSI (dnevna obrada to već radi, ključ ostaje na jednom mjestu).
 - Rizici: oblik popisa nije dokumentiran do kraja (zato korak 1); operator može kasniti s podatkom (status
@@ -2032,9 +2065,10 @@ pokrenuto ovdje:** ESLint (typescript-eslint nije instaliran), vitest sa stvarni
 to radi CI na pushu (deploy čeka check i e2e). L-053.
 
 **Ostaje (stanje nakon Faze 17):**
-- [ ] 15-5 sloj „Slobodni kapacitet (HEP ODS)" na karti (`capacityOverlay` je spreman) + detalji + legenda +
+- [x] 15-5 sloj „Slobodni kapacitet (HEP ODS)" na karti (`capacityOverlay` je spreman) + detalji + legenda +
   atribucija na karti; 15-6 interaktivni prikaz analitike (grafikoni uz tablice). Traži sesiju s mrežom:
   build, e2e i snimke (L-011).
+  - Pregled 2026-12-05: gotovo: Faza 25 napravljena 2026-11-15.
 - [x] 15-3 poveznica HEP TS ↔ OSM trafostanica (17-7, u prerenderu; `overrides/hep_ts.yaml` nije trebao:
   izjednačeni kandidati ostaju bez para)
 - [~] 15-B PDF povijest — **otpada** (odluka 2026-11-08)
@@ -2045,6 +2079,7 @@ to radi CI na pushu (deploy čeka check i e2e). L-053.
   vezan uz sadržaj (L-054)
 - [ ] 16-C6 dodatni jezici — **odluka**
 - [ ] 16-D (korisnik): Search Console, Bing Webmaster Tools, sitemap, `INDEXNOW_KEY`
+  - Pregled 2026-12-05: djelomično: `INDEXNOW_KEY` postoji, Search Console se koristi (Faza 53); Bing Webmaster Tools bez dokaza.
 
 ## Faza 17 — kvaliteta i funkcionalnost, redom (plan 2026-11-08, potvrđeno „radi sve redom")
 
@@ -2219,7 +2254,8 @@ provjera ugovora pipeline → web, Prettier, `tsc` nad izmijenjenim datotekama.
   `timeline.json` u prerenderu, poveznice (početna, Hrvatska), `llms.txt`, `llms-full.txt`; testovi (+7),
   e2e (+1 u `seo.spec.ts`) · regresija: 255 prolazi, 7 poznatih padova okvira, svi postojeći testovi SEO-a
   prolaze bez izmjena, ugovor u redu, Prettier i `tsc` bez novih grešaka
-- [ ] 20-4 mjesečni izvještaj · [ ] 20-5 Eurostat (službeni udio prema cilju)
+- [x] 20-4 mjesečni izvještaj · [x] 20-5 Eurostat (službeni udio prema cilju)
+  - Pregled 2026-12-05: gotovo: Faza 29 (20-4) i Faza 28 (20-5) napravljene 2026-11-15.
 
 ## Faza 21 — geotermalna energija: „skriveno blago podzemlja” (plan 2026-11-15, korisnik: „ajmo”)
 
@@ -2598,12 +2634,14 @@ izvorom; što se ne može provjeriti, ne radi se napamet.
   operatora u opsegu, polja koja platforma stvarno vraća i zadnji dnevni tok na granicama (ITP/VIP), LNG-u i
   skladištima; radni tok `gas-points.yml` (samo ručno) stavlja tablicu u sažetak posla, a `points.json` u
   artefakte. Ništa ne objavljuje. Testovi `test_gas_points.py` (+4).
-- [ ] **Korak 2 (čeka korak 1):** ti pokreneš `gas-points` i pošalješ `points.json` (ili sažetak). Zatim:
+- [x] **Korak 2 (čeka korak 1):** ti pokreneš `gas-points` i pošalješ `points.json` (ili sažetak). Zatim:
   ručni popis točaka s koordinatama i parom zemalja (ključ = ENTSOG `pointKey`), dnevni tokovi u postojeći
   `gas-daily`, strelice plina na karti kao kod struje (neto tok po granici), krug na Krku (LNG), stranica „Plin u
   Hrvatskoj: LNG Krk, skladište, tokovi”.
-- [ ] **Korak 3 (čeka odluku):** punjenost Okolija iz GIE AGSI+. Treba API ključ (registracija na agsi.gie.eu) i
+  - Pregled 2026-12-05: gotovo: `gas-points` 2026-11-27, Faze 44/45, strelice #48.
+- [x] **Korak 3 (čeka odluku):** punjenost Okolija iz GIE AGSI+. Treba API ključ (registracija na agsi.gie.eu) i
   provjera uvjeta korištenja; ključ ide u tajne repozitorija.
+  - Pregled 2026-12-05: zastarjelo: Okoli ima popunjenost iz AGSI-ja (44-2).
 
 ### Za kasnije (zapisano, redom)
 
@@ -3951,7 +3989,8 @@ se popuni redak „ENTSO-E kapaciteti, mjesečno” u rasporedu ažuriranja.
     - IT ima nemoguće brojke (geotermalna 450.000 MW, sunčane 80.000 MW).
     - HU ima zbirne „jedinice” (MAVIRGYuz 3.934 MW sunca, regulacijski centar 924 MW).
     - RS uključuje TE Kosovo A i B.
-- [ ] Korak 2: PLAN 2026-11-27, potvrđen („može, kreni po planu”).
+- [x] Korak 2: PLAN 2026-11-27, potvrđen („može, kreni po planu”).
+  - Pregled 2026-12-05: gotovo: KC1 f5dda31, KC2/KC3 6cd0bbe, preview 2fd7b53.
   - Redoslijed (dorada 2026-11-27): KC1 ide u zaseban PR. Novi radni tok može se pokrenuti tek s maina, a
     lokalno nema tokena, pa KC2/KC3 rade nad stvarno objavljenim `energy/capacity.json` (drugi PR).
   - Validacija (dorada): umjesto „svaka zemlja ima zadnju godinu” (puca oko Nove godine, kad neki operatori
@@ -4076,11 +4115,14 @@ neopaženo. Zato:
   2018-09, 2018-11, 2021-06, 2023-03, zadnji puni mjesec). 2024. se uspoređuje s Eurostatovom razmjenom po
   partneru (R-1). Mjesečni zbroj (`monthly`) je već prava funkcija za R-2b: lokalni mjeseci, svaki interval
   po svojoj duljini (i 15-minutni), pokrivenost iznad 1 znači preklopljene nizove.
-- [ ] **Vlasnik:** nakon spajanja pokrenuti Actions → exchange-survey (sve zemlje; ako istekne, po zemljama).
-- [ ] **R-2b** razmjena po granici i smjeru (bruto, ne neto), tablica granica → par → od kada do kada iz
+- [x] **Vlasnik:** nakon spajanja pokrenuti Actions → exchange-survey (sve zemlje; ako istekne, po zemljama).
+  - Pregled 2026-12-05: gotovo: run 47229381131.
+- [x] **R-2b** razmjena po granici i smjeru (bruto, ne neto), tablica granica → par → od kada do kada iz
   izviđanja, bez zamjene u radu. Mjesec zemlje je potpun tek kad je svaka njezina granica ≥ 98 %.
-- [ ] **R-3** stranica može krenuti odmah s Eurostatom (plin, nafta, struja godišnje); mjesečna struja ulazi
+  - Pregled 2026-12-05: gotovo: #66.
+- [x] **R-3** stranica može krenuti odmah s Eurostatom (plin, nafta, struja godišnje); mjesečna struja ulazi
   nakon R-2b.
+  - Pregled 2026-12-05: gotovo: #55, #67.
 ### R-3 napravljeno, prvi dio (2026-12-03): stranica iz Eurostata
 - [x] `/uvoz-izvoz/{zemlja}/` i `/en/imports-exports/{zemlja}/` za svaku zemlju koju dokument ima
   (`seo/tradePages.ts`, podaci `data/trade.ts`). Odjeljci: struja (godišnje, uvoz i izvoz po susjedu, neto,
@@ -4406,8 +4448,9 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
   faktor 0,124 → 2031.: 1.793 / 2.683 / 3.112 MW; HR hidro kreće od 2023. (Eurostat za 2024. piše 0).
 - Provjereno: pytest (7 novih, cijeli skup; 6 starih padova samo na Windowsima: gem_build ©, sources,
   tiles), mypy, ruff.
-- [ ] P-2 kartica u Analizi, [ ] P-3 stranica po zemlji. Inbox: postojeća stranica kapaciteta pokazuje IT
+- [x] P-2 kartica u Analizi, [x] P-3 stranica po zemlji. Inbox: postojeća stranica kapaciteta pokazuje IT
   sunce iz ENTSO-E A68 (8.922 MW umjesto ~35 GW).
+  - Pregled 2026-12-05: gotovo: #57 i #58.
 
 ### P-2 pristup (2026-12-03, vlasnik: „može, kreni s karticom u Analizi”)
 - Aplikacija nema stranicu „Analiza”: analitičke kartice su na stranici „Proizvodnja kroz vrijeme”
@@ -4436,7 +4479,8 @@ Izmjereno prije koda (ENTSO-E A68/A75 s objavljenog izdanja, Eurostat `nrg_inf_e
   ErrorBoundary oko kartice.
 - Provjereno: vitest (podaci 5, kartica 3, URL), tsc, eslint, prettier; pregled u pregledniku na lokalnim
   podacima (stvarni izračun) za HR sunce, regiju vjetar GWh i HR hidro na mobitelu.
-- [ ] P-3 stranica po zemlji.
+- [x] P-3 stranica po zemlji.
+  - Pregled 2026-12-05: gotovo: #58, /projekcije/hr/ živa.
 
 ### P-3 pristup (2026-12-03, vlasnik: „može, kreni s P-3”)
 - `/projekcije/{zemlja}/` i `/en/projections/{zemlja}/` za svih 8 (`seo/projectionPages.ts`), po uzoru na
@@ -4599,7 +4643,8 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
 - [x] LNG-1 napravljeno: `gas/alsi.py` (`survey`, `markdown`; cijeli redak terminala, jer su polja nepoznata),
   `agsi.datasets` s vrstom operatora (`STORAGE_OPERATORS`, `LNG_OPERATORS`), `agsi.latest_row` s adresom platforme,
   `energymap gas lng-survey`, ručni `gas-lng-survey.yml`. Testovi +3 (`test_gas_lng_survey.py`).
-- [ ] **Tvoj dio:** nakon spajanja pokrenuti `gas-lng-survey` (Actions → Run workflow) i javiti da je gotov.
+- [x] **Tvoj dio:** nakon spajanja pokrenuti `gas-lng-survey` (Actions → Run workflow) i javiti da je gotov.
+  - Pregled 2026-12-05: gotovo: run 47304549167.
 
 ## Pristiglo 2026-12-02: projekcije za 5 godina (zalijepljen prijedlog), još bez plana
 - Tri scenarija (konzervativni 40–50 %, osnovni 70–75 %, ambiciozni 90–100 % realizacije planiranog) za MW po
@@ -4645,7 +4690,8 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   `Terminal`, `TerminalSeries`, `LngDays`), `storage_months.history_rows` s adresom platforme, naredbe
   `energymap gas lng-r2`/`lng-dir`, job `lng` u `gas-daily.yml`, upute u `infra/README.md` (D3). Testovi +5
   (`test_gas_lng.py`).
-- [ ] Nakon spajanja: ručno pokrenuti `gas-daily` (prvi put čita 400 dana) i provjeriti `gas/lng.json`.
+- [x] Nakon spajanja: ručno pokrenuti `gas-daily` (prvi put čita 400 dana) i provjeriti `gas/lng.json`.
+  - Pregled 2026-12-05: gotovo: `gas/lng.json` na R2: 6 terminala, 398 dana.
 
 ### Plin: tokovi padaju na ENTSOG 503 (2026-12-04)
 - Uzrok: ENTSOG odgovara 503 „Too many exports are running. Retry later.” kad više upita radi istodobno (`gas` i
@@ -4756,3 +4802,30 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   (ne uz „manje pokreta” ni u ugrađenoj karti; poveznica na sat ostaje na tom satu; promjena dana zaustavlja).
 - [x] Projekcije: posao `projections` radi i 1. siječnja, pa se horizont (godina + 5) pomiče odmah s novom
   godinom, ne tek 1. lipnja.
+
+## Pregled otvorenih stavki (2026-12-05)
+Svaka `[ ]` u planu uspoređena je s `git log`, kodom, tajnama i varijablama na GitHubu, pokretanjima poslova i
+živom stranicom (L-094). Od 58 otvorenih stavki 38 je bilo gotovo, a 2 zastarjele; uz svaku je redak
+„Pregled 2026-12-05” s dokazom. Što je stvarno ostalo:
+
+**Kod, bez odluke vlasnika**
+- [ ] Planirani prijenosni projekti TYNDP / PCI-PMI (ista stavka u Fazi 3, MVP-u i 7E): prvo uvjeti
+  korištenja EK servisa i TYNDP-a, tek onda kod.
+- [ ] Opća provjera granica builda: `validate.py` nema provjeru je li svaki objekt unutar regije.
+- [ ] Ostaci: rizik od poplava (7F, po želji), vremeplov kao film (brojač snage, samo se pušta).
+
+**Pogledati na gridatlas.eu (vidi se samo s MapTilerovim fontovima i podlogom)**
+- [ ] Vrste elektrana i legenda (#47).
+- [ ] Natpisi plinskih prijelaza (strelice plina).
+- [ ] „Prikaži na karti: hidro”: natpisi samo osvijetljene tehnologije (#45), računalo i mobitel.
+- [ ] B5 gumbi za zoom.
+
+**Čeka vlasnika**
+- [ ] Faza 1c, relacije `type=site`: u živom manifestu je 246 preskočenih elektrana i 1 trafostanica, pa se
+  može odlučiti.
+- [ ] C2: animirani tokovi uključeni pri prvom posjetu (sad isključeni).
+- [ ] 16-C6 dodatni jezici; 5.2 boje za daltoniste; 50-2 manje fontova.
+- [ ] Bing Webmaster Tools; LCP i fps na stvarnom mobitelu.
+
+Usput: posao `gem-upload` nikad nije pokrenut, a zadnja ručna pokretanja `osm-build` su pala ili otkazana.
+Ništa ne blokiraju: GEM je u objavljenim buildovima, a objavljuje `osm-scheduled`.
