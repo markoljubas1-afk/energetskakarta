@@ -1047,8 +1047,8 @@ konzoli osim očekivanih 404 za neobjavljene ENTSO-E podatke.
       po zoomu, prag snage na malom zoomu.
 - [x] B4 Kartica objekta: fotografija (Wikimedia Commons preko Wikidata oznake koju već imamo), ključne brojke,
       poveznica na stranicu objekta.
-- [ ] B5 Gumbi za zoom gore desno djeluju odrezano, bez pozadine.
-  - Pregled 2026-12-05: djelomično: dio napravljen (pozadina, 44 px u Fazi 57); pogledati na živoj karti.
+- [x] B5 Gumbi za zoom gore desno djeluju odrezano, bez pozadine.
+  - Pregled 2026-12-05: gotovo. Na gridatlas.eu 2026-12-05 (Chrome, 1456 px i iPhone 13, tamna tema): gumbi imaju pozadinu i nisu odrezani, na mobitelu veliki.
 
 ### C. Živa karta
 - [x] C1 Dok nema ENTSO-E tokena: „Tokovi i cijene” i „Proizvodnja kroz vrijeme” su slijepe ulice (prazna
@@ -4181,7 +4181,8 @@ one jasno prikazuju”; „kreni s vrstama elektrana na karti”)
      Čipovi „Tehnologija” (i najmanja snaga) iznad Statusa.
   - Testovi: `plantIcons.test.ts` (+4), `legendChoice.test.ts` (+3), `Legend.test.tsx` (+1), `style.test.ts` (+2).
   - Lokalno (Chrome, Playwright): tamna i svijetla tema na zoomu 8,3 i 10; legenda na 1280 px i iPhone 13.
-- [ ] Na gridatlas.eu nakon spajanja (podloga i natpisi se na previewu ne vide).
+- [x] Na gridatlas.eu nakon spajanja (podloga i natpisi se na previewu ne vide).
+  - Na gridatlas.eu 2026-12-05 (Chrome, 1456 px i iPhone 13, tamna tema): krugovi u boji vrste sa znakom, natpisi elektrana na z8 i z10; legenda „Vrsta elektrane” s uputom o kliku.
 
 ## Pristiglo 2026-12-02: strelice plina na karti
 - „Ovo sa strelicama od plina je užas, barem da ima neke interaktivnosti, da je animirano … ovako je ko prst u oko”.
@@ -4252,7 +4253,8 @@ tamna i svijetla, s `reducedMotion: "reduce"`; klik na prijelaz; preview, pa gri
     `GasCrossingBar.test.tsx` (+2), `GasFlowBar.test.tsx` (+1).
   - Lokalno (Playwright, Chrome): ista veličina na z6, z8, z10; pikseli se mijenjaju između sličica;
     `reducedMotion` → stoji; hover i klik na Rogatec na 1280 px, dodir na iPhone 13; tamna i svijetla.
-- [ ] Na gridatlas.eu nakon spajanja (natpisi prijelaza vide se samo s MapTiler fontovima).
+- [x] Na gridatlas.eu nakon spajanja (natpisi prijelaza vide se samo s MapTiler fontovima).
+  - Na gridatlas.eu 2026-12-05 (Chrome, 1456 px i iPhone 13, tamna tema): na z9 strelica i natpis „Rogatec, Hrvatska → Slovenija: 23,6 GWh”; s „Sakrij kartice” ostaje red s danom.
 ## Geotermalna energija: brojke na klik (2026-12-03)
 
 Vlasnik: „kad negdje klikneš trebao bi možda pokazati koji su to kapaciteti, boja ništa ne znači bez brojki”.
@@ -4606,7 +4608,8 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
   je isti kao prije. Test u `map/style.test.ts`.
 - Lokalno se natpisi ne vide (podloga bez fontova), pa provjera natpisa na previewu.
 - [x] Napravljeno
-- [ ] Preview provjeren (računalo, mobitel)
+- [x] Preview provjeren (računalo, mobitel)
+  - Na gridatlas.eu 2026-12-05 (Chrome, 1456 px i iPhone 13, tamna tema): „Prikaži na karti: vjetar” (tog sata najveći izvor; isti kod kao hidro): natpise imaju samo vjetroelektrane, ostale točke i vodovi prigušeni, i na mobitelu.
 ## LNG: terminali, zaliha, iskorištenost — PRIJEDLOG 2026-12-02 (vlasnik: „vidi i za LNG šta možemo oko toga?”; „može, napravi plan za LNG”)
 - **Što već imamo:** dnevni ulaz s terminala Krk u hrvatski sustav (ENTSOG, Plinacro: točka `LNG` u `gas-daily`),
   krug na Krku na karti i stranica `/plin/lng-terminal-krk/` (činjenice iz Edukacije, bez brojki terminala).
@@ -4814,11 +4817,11 @@ Svaka `[ ]` u planu uspoređena je s `git log`, kodom, tajnama i varijablama na 
 - [ ] Opća provjera granica builda: `validate.py` nema provjeru je li svaki objekt unutar regije.
 - [ ] Ostaci: rizik od poplava (7F, po želji), vremeplov kao film (brojač snage, samo se pušta).
 
-**Pogledati na gridatlas.eu (vidi se samo s MapTilerovim fontovima i podlogom)**
-- [ ] Vrste elektrana i legenda (#47).
-- [ ] Natpisi plinskih prijelaza (strelice plina).
-- [ ] „Prikaži na karti: hidro”: natpisi samo osvijetljene tehnologije (#45), računalo i mobitel.
-- [ ] B5 gumbi za zoom.
+**Pogledano na gridatlas.eu 2026-12-05:** vrste elektrana i legenda, natpisi plinskih prijelaza, natpisi
+osvijetljene tehnologije, gumbi za zoom; sve u redu (stavke označene gore).
+- Uočeno usput: imena iz GEM-a su na engleskom i u hrvatskom sučelju („Senj (Norinco) wind farm”,
+  „Krško nuclear power plant (planirano proširenje)”, „Zadar 6 wind farm”). Nije greška prikaza; prijedlog za
+  kasnije, bez plana.
 
 **Čeka vlasnika**
 - [ ] Faza 1c, relacije `type=site`: u živom manifestu je 246 preskočenih elektrana i 1 trafostanica, pa se
