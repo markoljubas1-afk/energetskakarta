@@ -124,7 +124,7 @@ def test_counted_exclusions(result: ExtractResult) -> None:
     assert s["excluded_substation"] == 0
     assert s["outside_scope"] == 1  # gas plant in SK
     assert s["ambiguous_capacity"] == 1
-    assert s["skipped_site_relation_plant"] == 1
+    assert s["site_relation_member_is_same_kind"] == 1  # relation 201: its only member is the plant
     # a multipolygon whose "outer" member is an open tunnel never becomes an area: counted, not lost silently
     assert s["multipolygon_not_assembled"] == 1
 

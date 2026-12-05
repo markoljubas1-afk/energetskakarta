@@ -4832,3 +4832,51 @@ osvijetljene tehnologije, gumbi za zoom; sve u redu (stavke označene gore).
 
 Usput: posao `gem-upload` nikad nije pokrenut, a zadnja ručna pokretanja `osm-build` su pala ili otkazana.
 Ništa ne blokiraju: GEM je u objavljenim buildovima, a objavljuje `osm-scheduled`.
+
+## Faza 1c — elektrane opisane relacijom `type=site` — PLAN 2026-12-05 (vlasnik: „može, kreni s Fazom 1c”)
+**Izviđanje (Overpass, 2026-12-05, svih 8 zemalja):** 240 relacija `type=site` + `power=plant` i 1 trafostanica
+(živi build 20261130T134045Z broji 246 + 1). 216 vjetroelektrana, 13 hidro, 5 sunčanih, 2 vjetar+sunce, 4 bez
+izvora. 226 relacija ima samo članove `power=generator` (vjetroagregati kao točke), 10 ima član koji je i sam
+`power=plant`, 4 nemaju ni jedno ni drugo. Članovi: 2.428 točaka, 437 putova, 3 relacije.
+**Koliko stvarno nedostaje** (usporedba sa živim `plants.ndjson.gz`, ista tehnologija unutar 5 km):
+- 191 već ima GEM elektranu u blizini, 14 OSM elektranu (ili oboje): nisu nestale s karte, samo bez OSM izvora.
+- **35 nema ničega u 5 km**, među njima HE Miljacka (24 MW), MHE Roški slap, VE Orljak (18,4 MW), Flumendosa
+  Secondo Salto (38 MW) i desetak manjih vjetroelektrana u AT i IT.
+Dakle ne „246 elektrana koje nedostaju”, nego ~35 novih točaka i OSM izvor (ime, operator, Wikidata) za ostale.
+
+**Cilj:** relacija `type=site` elektrane ili trafostanice postaje jedna točka na karti, kao multipoligon, i ide
+istim putem (validacija, spajanje s GEM-om, pločice, pretraga, preuzimanje).
+
+**Pristup (`osm/extract.py`):**
+1. Prvi, brzi prolaz kroz filtriranu datoteku samo po relacijama: za `type=site` s `power=plant|substation`
+   zapamti ID-eve članova (točke i putovi; ugniježđene relacije se ne slijede, broje se).
+2. Glavni prolaz (postojeći) usput spremi položaj tih točaka i središte tih putova, te jesu li član
+   `power=generator` ili sam elektrana/trafostanica iste vrste.
+3. Kad dođe relacija (u PBF-u dolaze zadnje): ako je neki član **sam elektrana iste vrste**, relacija se ne dodaje
+   (on je već na karti; brojač `site_relation_member_is_plant`). Inače točka = **član najbliži središtu članova**,
+   gdje se gledaju samo `power=generator` članovi ako ih ima (inače svi). Tako točka uvijek leži na stvarnom
+   objektu (ne u moru između agregata, ne na tlačnom cjevovodu u planini). Bez ijednog člana s položajem:
+   brojač `site_relation_without_members`.
+4. Snaga, ime, operator, status, godina iz oznaka relacije, kao i do sad (`_add_point`); ID `osm:relation/{id}`.
+   Zbrajanje `generator:output:electricity` članova kad relacija nema snagu: **ne** u ovom koraku (GEM daje
+   snagu za većinu; dodaje se tek ako se pokaže da treba).
+- Prefiltar (`BackReferenceWriter`) već zadržava članove relacija; test to potvrđuje.
+
+**Alternative:** (a) ništa ne mijenjati jer GEM pokriva 191: ostaje 35 rupa, uključujući HE Miljacka. (b) Točka =
+geometrijsko središte članova: kod obalnih i planinskih parkova pada izvan postrojenja. (c) Omotnica (convex hull)
+kao poligon: karta elektrane ionako crta kao točke, pa nema koristi.
+
+**Rizici:**
+- Dvostruke točke: OSM relacija + GEM elektrana koju spajanje ne prepozna (ime ili udaljenost). Polumjer za vjetar
+  je 5 km, ime se uspoređuje. Provjera: izvještaj spajanja (`conflation.json`) prije i poslije za HR, broj
+  elektrana po zemlji i ručni pregled novih nespojenih parova.
+- Relacija i član koji je sam elektrana: pokriveno korakom 3.
+- Memorija: pamte se samo članovi site relacija (~3.000 objekata), ne svi čvorovi.
+
+**Provjera:** pytest na fixtureu (vjetroelektrana od tri agregata → točka na srednjem; relacija s članom-elektranom
+→ preskočena; bez članova → brojač; trafostanica; prefiltar zadržava članove), mypy --strict, ruff; zatim ručni
+`osm-build` na GitHubu i usporedba manifesta i `conflation.json` sa sadašnjim buildom; na gridatlas.eu HE Miljacka
+i VE Orljak na karti.
+- [ ] Plan potvrđen
+- [ ] Kod i testovi
+- [ ] Build na GitHubu, usporedba spajanja, gridatlas.eu
