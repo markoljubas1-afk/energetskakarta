@@ -597,3 +597,11 @@
   istodobnih izvoza, a `gas` i `flows` u istom workflowu pitaju ga u isto vrijeme.
 - Rule going forward: klijent svakog vanjskog API-ja ponavlja odgovore koji znače „kasnije” (429, 503) s čekanjem,
   kao ENTSO-E i AGSI klijenti; posao koji pada više dana zaredom s istom greškom znak je za popravak, ne za čekanje.
+
+### L-094 — Spojen posao prijavljen kao otvoren jer kvačica nije označena (2026-12-05)
+- What happened: nakon restarta računala R-3 drugi dio predložen je kao sljedeći korak jer je u `tasks/todo.md`
+  stajao `- [ ]`. Posao je bio spojen dan ranije u #67 (commit 86fb0c6) i već se vidio na gridatlas.eu.
+- Root cause: #67 je stavku dodao u plan kao otvorenu, ali je nakon spajanja nije označio. Kod pregleda stanja
+  plan je pročitan bez usporedbe s `git log`.
+- Rule going forward: PR koji završava stavku iz plana sam je označava (`[x]`, broj PR-a, datum). Prije nego se
+  neka stavka predloži kao „sljedeći korak”, njezin naziv ili šifra (npr. R-3) traži se u `git log --oneline`.

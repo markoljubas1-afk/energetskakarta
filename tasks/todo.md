@@ -4091,7 +4091,7 @@ neopaženo. Zato:
   („U listopadu 2026.”). Zemlja bez trgovine: „U 2023. Bosna i Hercegovina prema Eurostatu nije imala…”.
 - Provjereno: vitest (podaci 5, stranica 5, cijela mapa `seo` 26 datoteka), tsc, eslint, snimka stranice za
   HR na računalu i mobitelu. Grana ovisi o #53.
-- [ ] Mjesečna struja po granici (ENTSO-E) ulazi nakon R-2b.
+- [x] Mjesečna struja po granici (ENTSO-E): #67, vidi R-2b niže.
 ## Vrste elektrana jasno na karti — PRIJEDLOG 2026-12-02 (vlasnik: „kad klikneš elektrane lijevo u izborniku, teško je
 razlikovati na karti koja je vrsta elektrane, i kao da su krugovi blijedi … da možeš više vrsta elektrana kliknuti pa da se
 one jasno prikazuju”; „kreni s vrstama elektrana na karti”)
@@ -4740,7 +4740,7 @@ pokaže na karti: hidro - ne prikazuje dobro”; „kreni s hidrom”)
 - **Provjera:** pytest s lažnom platformom (spajanje, pokrivenost, granica koja pada, validacija), mypy, ruff,
   test pravila radnih tokova; ručno pokretanje punjenja na GitHubu.
 - [x] R-2b pipeline spojen (#66) 2026-12-04; punjenje od 2015. pokrenuto (run 47383780532).
-- [ ] R-3 drugi dio (mjesečna struja na stranici „Uvoz i izvoz”): `data/exchange.ts` (`countryMonths`,
+- [x] R-3 drugi dio, spojen u #67 2026-12-04; na gridatlas.eu provjereno 2026-12-05 (HR: studeni 2026., ušlo 747 GWh, izašlo 496 GWh) (mjesečna struja na stranici „Uvoz i izvoz”): `data/exchange.ts` (`countryMonths`,
   `latestComplete`, `yearEarlier`; mjesec zemlje potpun kad je svaka granica koja je tada postojala ≥ 98 % u oba
   smjera, smjer koji nikad nije javljen ne računa se), odjeljak „Struja po mjesecima: tokovi preko granica”
   (rečenica sa zadnjim potpunim mjesecom i najvećim susjedima, isti mjesec lani, stupci 24 mjeseca, tablice po
