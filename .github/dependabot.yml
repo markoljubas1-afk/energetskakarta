@@ -19,6 +19,10 @@ updates:
       # typescript-eslint 8.x supports TypeScript < 6.1 (tasks/todo.md, Faza 4); lift when it does
       - dependency-name: typescript
         versions: [">=6.1"]
+      # the types follow the Node the site is built and tested with (22, web.yml): a newer major would allow
+      # APIs Node 22 does not have; lift together with node-version
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
