@@ -18,7 +18,7 @@ import httpx
 from energymap import config, datacenters, diff
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.cities import load as cities_load
-from energymap.conflate import Overrides, conflate
+from energymap.conflate import Overrides, conflate, leave_out_crowded_sites
 from energymap.files import read_json, sha256_file, write_json_atomic, write_text_atomic
 from energymap.gem import normalize as gem_normalize
 from energymap.gem import read as gem_read
@@ -149,11 +149,20 @@ def build(
     gem_info: dict[str, Any] | None = None
     extra: dict[str, Any] = {}
     retired: list[gem_normalize.RetiredUnit] = []
+    # Twice: before GEM, so a site relation never takes the GEM match of a plant mapped apart on the same
+    # spot (OSM records are the only others then), and after GEM and EMODnet, against their points.
+    left_out = leave_out_crowded_sites(merged.plants, frozenset(merged.site_plants))
     if gem is not None:
         gem_info, extra["conflation.json"], retired = apply_gem(
             merged, gem, overrides, index, region, built_at
         )
     marine_info = apply_marine(merged, marine, index, region, built_at) if marine is not None else None
+    left_out += leave_out_crowded_sites(merged.plants, frozenset(merged.site_plants))
+    merged.stats["site_relation_near_other_plant"] += len(left_out)
+    if "conflation.json" in extra:
+        extra["conflation.json"]["siteRelationsLeftOut"] = left_out
+    if left_out:
+        log.warning("site relations left out next to a plant already on the map", extra={"plants": left_out})
     # The hand-kept list is read even when the file is absent, so an empty list is a normal build.
     centre_stats = datacenters.apply_list(
         merged.datacenters,

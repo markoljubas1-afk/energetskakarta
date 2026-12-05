@@ -605,3 +605,13 @@
   plan je pročitan bez usporedbe s `git log`.
 - Rule going forward: PR koji završava stavku iz plana sam je označava (`[x]`, broj PR-a, datum). Prije nego se
   neka stavka predloži kao „sljedeći korak”, njezin naziv ili šifra (npr. R-3) traži se u `git log --oneline`.
+
+### L-095 — „Poznati padovi na Windowsima” bili su samo kodiranje (2026-12-05)
+- What happened: šest testova (`test_gem_build` ×3, `test_sources`, `test_tiles` ×2) godinama je zapisano kao
+  padovi „samo na Windowsima” i preskakano. Faza 1c mijenja `build.py`, koji `test_gem_build` provjerava; s
+  `PYTHONUTF8=1` četiri od šest prolaze (© i ostali znakovi čitani su kodnom stranicom cp1250).
+- Root cause: pad je prihvaćen kao okolina, bez provjere zašto; tako je lokalno bio slijep baš test koji
+  pokriva izmijenjeni kod.
+- Rule going forward: pipeline testove lokalno pokretati s `PYTHONUTF8=1`; jedini očekivani padovi su dva
+  `test_tiles` (tippecanoe nema na Windowsima).
+

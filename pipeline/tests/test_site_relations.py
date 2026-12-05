@@ -8,10 +8,11 @@ from pathlib import Path
 import pytest
 
 from energymap import config
+from energymap.conflate import leave_out_crowded_sites
 from energymap.geo.countries import CountryIndex
 from energymap.osm.extract import ExtractResult, extract
 from energymap.osm.prefilter import prefilter
-from energymap.schema import Technology
+from energymap.schema import PowerPlant, Technology
 
 RETRIEVED = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
 
@@ -54,3 +55,49 @@ def test_substation_site(result: ExtractResult) -> None:
     substation = result.substations["osm:relation/540"]
     assert substation.location in {(16.2, 45.5), (16.21, 45.5)}
     assert substation.voltages_kv == (110.0,)
+
+
+def test_site_plants_are_marked_for_the_crowding_check(result: ExtractResult) -> None:
+    assert result.site_plants == {"osm:relation/500", "osm:relation/510"}
+
+
+def _like(plant: PowerPlant, **update: object) -> PowerPlant:
+    return plant.model_copy(update=update)
+
+
+def test_site_next_to_a_plant_already_on_the_map_is_left_out(result: ExtractResult) -> None:
+    wind = result.plants["osm:relation/500"]
+    gem_point = _like(
+        wind, id="gem:L100000000001:operating", name="Primjer wind farm", location=(15.05, 45.11)
+    )
+    plants = {wind.id: wind, gem_point.id: gem_point}
+    left_out = leave_out_crowded_sites(plants, frozenset({wind.id}))
+    assert set(plants) == {gem_point.id}
+    assert left_out == [
+        {
+            "osm": wind.id,
+            "osmName": "VE Primjer",
+            "near": gem_point.id,
+            "nearName": "Primjer wind farm",
+            "distanceKm": left_out[0]["distanceKm"],
+        }
+    ]
+    assert 2.0 < left_out[0]["distanceKm"] < 5.0  # inside the wind radius, outside the default one
+
+
+def test_site_matched_by_gem_or_next_to_sites_or_other_kinds_stays(result: ExtractResult) -> None:
+    wind = result.plants["osm:relation/500"]
+    gem_source = wind.provenance[0].model_copy(update={"source": "gem", "source_id": "L100000000002"})
+    matched = _like(wind, id="osm:relation/600", provenance=(*wind.provenance, gem_source))
+    neighbour_site = _like(wind, id="osm:relation/601", location=(15.03, 45.1))
+    solar = _like(wind, id="osm:way/602", technology=Technology.SOLAR, location=(15.021, 45.1))
+    beside_matched = _like(wind, id="osm:node/603", location=(15.022, 45.101))
+    plants = {p.id: p for p in (wind, matched, neighbour_site, solar)}
+    sites = frozenset({wind.id, matched.id, neighbour_site.id})
+    # only sites and a plant of another family nearby: nothing is left out
+    assert leave_out_crowded_sites(dict(plants), sites) == []
+    # an ordinary OSM plant beside them: the unmatched sites go, the one GEM matched keeps its place
+    crowded = {**plants, beside_matched.id: beside_matched}
+    left = {row["osm"] for row in leave_out_crowded_sites(crowded, sites)}
+    assert left == {wind.id, neighbour_site.id}
+    assert matched.id in crowded

@@ -68,6 +68,8 @@ class ExtractResult:
     extraction: dict[str, ExtractionSite] = field(default_factory=dict)
     # cities' energy consumption comes from the Covenant of Mayors release, not from OSM (cities/)
     cities: dict[str, CityEnergy] = field(default_factory=dict)
+    #: plants placed from a site relation (osm/sites.py), for conflate.leave_out_crowded_sites
+    site_plants: set[str] = field(default_factory=set)
     stats: Counter[str] = field(default_factory=Counter)
 
     def lines_for(self, role: t.Role) -> dict[str, TransmissionLine]:
@@ -90,6 +92,7 @@ class ExtractResult:
             + _merge_into(self.pipelines, other.pipelines)
             + _merge_into(self.cities, other.cities)
         )
+        self.site_plants |= other.site_plants
         self.stats.update(other.stats)
 
     def counts(self) -> dict[str, int]:
@@ -206,6 +209,8 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
                     placed = sites.place(obj.id, cycle.kind)
                     if isinstance(placed, Placed):
                         _add_point(result, ctx, cycle, tag_map, "relation", obj.id, placed.lon, placed.lat)
+                        if asset_id("relation", obj.id) in result.plants:
+                            result.site_plants.add(asset_id("relation", obj.id))
                     else:
                         result.stats[f"site_relation_{placed.reason}"] += 1
         except osmium.InvalidLocationError:

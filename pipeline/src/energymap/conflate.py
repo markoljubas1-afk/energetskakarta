@@ -11,7 +11,12 @@ Rules (tasks/todo.md, Faza 2):
 * accepted pairs are matched one-to-one, best score first;
 * OSM keeps the id and position, GEM provides capacity, status, year and operator;
 * near misses are reported for review and never merged automatically;
-* manual overrides (force / never) are applied first and survive every update.
+* manual overrides (force / never) are applied first and survive every update;
+* a plant mapped as an OSM site relation that GEM did not match is left out when another plant of its
+  family already stands within the matching radius (``leave_out_crowded_sites``): GEM's point for the
+  same farm, a separately mapped area, or the parts of a site that groups several farms. The map is then
+  never worse than without site relations; the cases are reported for a manual ``force`` decision. The
+  check runs before matching too, so a site never takes the GEM match of a plant mapped apart beside it.
 """
 
 from __future__ import annotations
@@ -221,6 +226,40 @@ class ConflationResult:
             "matched": [row(c) for c in self.matched],
             "unusedOverrides": self.unused_overrides,
         }
+
+
+def leave_out_crowded_sites(plants: dict[str, PowerPlant], site_ids: frozenset[str]) -> list[dict[str, Any]]:
+    """Remove from ``plants`` (in place) every plant from a site relation that has no GEM source and has
+    another plant of its family, not itself from a site relation, within the matching radius of its
+    technology. Returns one report row per plant left out. Neighbouring site relations do not count: in a
+    dense wind field each relation is its own farm."""
+    others = [plant for plant in plants.values() if plant.id not in site_ids]
+    left_out: list[dict[str, Any]] = []
+    for plant_id in sorted(site_ids & plants.keys()):
+        plant = plants[plant_id]
+        if any(source.source == "gem" for source in plant.provenance):
+            continue
+        limit = RADIUS_KM.get(plant.technology, DEFAULT_RADIUS_KM)
+        nearest: tuple[float, PowerPlant] | None = None
+        for other in others:
+            if _family(other.technology) != _family(plant.technology):
+                continue
+            distance = haversine_m(*plant.location, *other.location) / 1000
+            if distance <= limit and (nearest is None or distance < nearest[0]):
+                nearest = (distance, other)
+        if nearest is None:
+            continue
+        del plants[plant_id]
+        left_out.append(
+            {
+                "osm": plant_id,
+                "osmName": plant.name,
+                "near": nearest[1].id,
+                "nearName": nearest[1].name,
+                "distanceKm": round(nearest[0], 3),
+            }
+        )
+    return left_out
 
 
 def _gem_provenance(gem: GemPlant, retrieved_at: datetime) -> Provenance:

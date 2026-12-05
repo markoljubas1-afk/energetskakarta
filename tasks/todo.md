@@ -4877,6 +4877,35 @@ kao poligon: karta elektrane ionako crta kao točke, pa nema koristi.
 → preskočena; bez članova → brojač; trafostanica; prefiltar zadržava članove), mypy --strict, ruff; zatim ručni
 `osm-build` na GitHubu i usporedba manifesta i `conflation.json` sa sadašnjim buildom; na gridatlas.eu HE Miljacka
 i VE Orljak na karti.
-- [ ] Plan potvrđen
-- [ ] Kod i testovi
-- [ ] Build na GitHubu, usporedba spajanja, gridatlas.eu
+- [x] Plan potvrđen 2026-12-05 („može, kreni s Fazom 1c po planu”)
+- [x] Kod i testovi: `osm/sites.py` (`collect_sites`, `SiteMembers.note/place`), grana u `osm/extract.py`,
+  `ExtractResult.site_plants`; `conflate.leave_out_crowded_sites`, dvaput u `build.build`. Testovi
+  `test_site_relations.py` (8, fixture `sites.osm`), `test_extract.py` (brojač).
+- [ ] Build na GitHubu (s Italijom) i gridatlas.eu nakon spajanja
+
+### Promjena plana (2026-12-05): dvostruke točke, oprezno pravilo (vlasnik: „Oprezno pravilo”)
+- Build na GitHubu (bez objave) dvaput pao prije koda: GitHubovi poslužitelji ne dolaze do Geofabrika
+  („Network is unreachable”, IPv4 i IPv6; run 47502093925). Provjera je napravljena lokalno za HR, SI, BA i AT
+  (izvadci od 5. 12., GEM iz rujna 2026., `overrides/conflation.yaml`), bez pločica i bez objave.
+- Prvi rezultat: 161 relacija, 90 spojeno s GEM-om, ali oko 10 dvostrukih točaka koje spajanje ne prepoznaje
+  (Vjetropark Senj i GEM „Senj (Norinco)” 156 MW na 4,3 km; Poštak i „Zadar 6”; Freiländeralm 2; Podveležje i
+  Ravne 1 već ucrtani zasebno u OSM-u) i dvije austrijske relacije koje obuhvaćaju po nekoliko GEM vjetroelektrana
+  (Mönchhof-Halbturn-Nickelsdorf 207 MW, Andau-Halbturn 237 MW: ~440 MW dvaput). Rudine: relacija bi preotela
+  GEM spajanje neimenovanom OSM putu na 0,3 km.
+- **Pravilo** (`conflate.leave_out_crowded_sites`): elektrana iz site relacije bez GEM izvora ne ulazi na kartu
+  ako u polumjeru spajanja svoje tehnologije (vjetar 5 km, sunce 3 km, ostalo 2 km) već stoji elektrana iste
+  obitelji koja nije iz site relacije. Susjedne site relacije se ne broje (u gustom vjetropolju svaka je svoja
+  elektrana). Provjera ide dvaput: prije spajanja s GEM-om (protiv OSM-a, pa relacija ne preotme spajanje) i
+  poslije GEM-a i EMODneta. Izostavljene su u `conflation.json` pod `siteRelationsLeftOut` i u logu, kao
+  kandidati za ručni `force`. Karta nikad nije lošija nego bez relacija.
+- **Rezultat lokalno (HR, SI, BA, AT):** 161 relacija; 35 izostavljeno; 88 spojeno s GEM-om (OSM ime i
+  položaj, GEM snaga); 38 novih: HR HE Miljacka 24 MW, VE Orljak 18,4, VE Voštane 20, VE Zadar 4 9,2,
+  MHE Roški slap, SE TVIN, SE Hlad usluge; AT 31 vjetroelektrana. Elektrana ukupno +38 (HR +6, BA +1, AT +31).
+  88 `gem:` ID-eva prelazi u `osm:relation/…`; stranice imaju preusmjeravanje (`seo/moved.ts`), poveznice na
+  kartu `?sel=gem:…` ostaju bez odabira (kao kod 107a263).
+- **Poznato, nije riješeno ovdje:** GEM „Kamensko-Vostane” (42 MW) je jedan zapis za dvije OSM relacije;
+  spaja se s „VE Kamensko”, čiju točku pojednostavljena granica (Natural Earth) stavlja u BiH, a „VE Voštane”
+  (20 MW) ostaje zasebno: ~20 MW dvaput i 42 MW u BA umjesto HR. Kandidati iz `siteRelationsLeftOut` za ručno
+  spajanje: Vjetropark Senj, Poštak / Zadar 6, Freiländeralm 2.
+- Italija (~80 relacija) nije provjerena lokalno (2,26 GB); pravilo je automatsko, a `siteRelationsLeftOut`
+  prvog buildu na GitHubu treba pregledati.
