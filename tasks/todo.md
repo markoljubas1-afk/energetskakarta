@@ -266,7 +266,7 @@ napušteni objekti.
   - Pregled 2026-12-05: gotovo: `osm-scheduled` objavio build 20261130T134045Z.
 - [ ] Pregled prvog stvarnog manifesta: brojevi po slojevima, `ambiguous_capacity`, `skipped_site_relation_*`
   - Pregled 2026-12-05: djelomično: manifest postoji (`skipped_site_relation_plant` 246, `_substation` 1, `ambiguous_capacity` 47), pregled nije zapisan.
-- [ ] Faza 1c: podrška za `type=site` relacije elektrana (ako ih u regiji ima puno)
+- [x] Faza 1c: podrška za `type=site` relacije elektrana (ako ih u regiji ima puno) — vidi „Faza 1c” na kraju (2026-12-05)
 
 ### Faza 1b — Vektorske pločice i objava na R2 (tehnički plan, 2026-09-16; zoom pravila ispravljena, vidi L-009)
 
@@ -553,7 +553,7 @@ Stanje nakon popravaka: pipeline 462 testa (s tippecanoeom, ništa preskočeno),
   - Pregled 2026-12-05: gotovo: MixCard, „CO₂ sad”, semafor, `live-hourly`.
 - [ ] **Planirani projekti mreže (TYNDP / PCI-PMI)**: u opsegu MVP-a, nema koda. Do tada planirano dolazi samo iz OSM-a i GEM-a.
 - [x] **ENTSO-E kapaciteti, mjesečno**: `capacity-monthly.yml` (2026-11-27, vidi „ENTSO-E kapaciteti”).
-- [ ] Faza 1c (`type=site` relacije): odluka tek nakon prvog stvarnog manifesta.
+- [x] Faza 1c (`type=site` relacije): odluka tek nakon prvog stvarnog manifesta. — napravljeno 2026-12-05, vidi „Faza 1c” na kraju
 
 ### Poznato, nije dirano
 - U `lessons.md` nedostaje broj L-027 (preskočen ili izgubljen s datotekama); sadržaj se ne može rekonstruirati.
@@ -4824,8 +4824,7 @@ osvijetljene tehnologije, gumbi za zoom; sve u redu (stavke označene gore).
   kasnije, bez plana.
 
 **Čeka vlasnika**
-- [ ] Faza 1c, relacije `type=site`: u živom manifestu je 246 preskočenih elektrana i 1 trafostanica, pa se
-  može odlučiti.
+- [x] Faza 1c, relacije `type=site`: odlučeno i napravljeno 2026-12-05, vidi „Faza 1c” niže.
 - [ ] C2: animirani tokovi uključeni pri prvom posjetu (sad isključeni).
 - [ ] 16-C6 dodatni jezici; 5.2 boje za daltoniste; 50-2 manje fontova.
 - [ ] Bing Webmaster Tools; LCP i fps na stvarnom mobitelu.
@@ -4909,3 +4908,5 @@ i VE Orljak na karti.
   spajanje: Vjetropark Senj, Poštak / Zadar 6, Freiländeralm 2.
 - Italija (~80 relacija) nije provjerena lokalno (2,26 GB); pravilo je automatsko, a `siteRelationsLeftOut`
   prvog buildu na GitHubu treba pregledati.
+- Provjera bez krađe spajanja: svaki zapis koji nije iz site relacije, u HR, SI, BA i AT, ima isti GEM izvor,
+  snagu, status i položaj sa site relacijama i bez njih (0 razlika).
