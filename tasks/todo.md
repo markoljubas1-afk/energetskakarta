@@ -4936,7 +4936,58 @@ Stanje: spojeni #71, #72, #73; #7 i #8 zatvoreni; CI na `main` prolazi. Prvo ovo
 - [ ] C2 animirani tokovi uključeni pri prvom posjetu; 16-C6 dodatni jezici; 5.2 boje za daltoniste;
   50-2 manje fontova; Bing Webmaster Tools; LCP i fps na stvarnom mobitelu.
 
-**4. Pospremanje**
+**4. Edukacija — pristiglo 2026-12-05 (prijedlozi iz drugog razgovora, zalijepljeni; još bez plana)**
+- [ ] **Reverzibilna hidroelektrana kao „vodena baterija”** (odjeljak na Edukaciji + kratki video):
+  - Tekst u četiri koraka: (1) dva bazena na različitim visinama, tlačni cjevovod, strojarnica; visinska razlika
+    i količina vode određuju koliko se energije pohrani. (2) Pumpni rad: višak struje (noć, jako sunce i vjetar)
+    tjera vodu u gornji bazen. (3) Turbinski rad: kad mreži treba snaga, voda se spušta kroz turbinu i generator.
+    (4) Zašto je važna: aktivno upija viškove i brzo vraća snagu; u ciklusu se vrati oko 70–85 % uložene
+    energije (prije objave provjeriti s izvorom i navesti ga, kao kod ostalih rečenica Edukacije).
+  - Veza s kartom: tehnologija „Reverzibilna hidro” već postoji (čip, legenda); u HR npr. RHE Velebit.
+  - Higgsfield video, tri kadra istog okoliša (isti teren, bazeni, cjevovod; image-to-video ili referentni kadar
+    da gornji bazen ne „odšeta”), bez teksta na slici. Promptovi (engleski, doslovno):
+    - Kadar 1, pumpanje: „Wide cinematic engineering visualization of a pumped-storage hydropower plant in a
+      mountainous valley, lower reservoir in the valley and upper reservoir higher up the slope connected by a
+      visible penstock pipe along the hillside. Clean water is pumped uphill through the penstock into the upper
+      reservoir, with subtle glowing cyan energy flow lines moving from a nearby high-voltage power grid into the
+      powerhouse. Smooth slow aerial camera push-in, crisp daylight, realistic terrain and water reflections, no
+      text, no labels, no watermarks.”
+    - Kadar 2, strojarnica: „Cutaway technical 3D visualization of a modern underground hydropower powerhouse
+      carved into rock, featuring a reversible pump-turbine runner coupled to a motor-generator unit and heavy
+      intake/discharge pipes. Smooth camera orbit around the rotating turbine assembly as water flow reverses
+      cleanly inside the spiral casing, subtle blue-to-amber lighting transition indicating mode shift between
+      energy storage and power generation, high-detail industrial engineering look, no text, no labels, no
+      watermarks.”
+    - Kadar 3, turbina: „Cinematic engineering visualization of a pumped-storage hydropower plant releasing
+      stored water downhill from the upper reservoir through the penstock into the lower reservoir, spinning the
+      turbine inside the powerhouse. Warm amber electrical energy lines flow from the powerhouse into
+      high-voltage transmission towers and the regional power grid. Smooth sweeping camera movement across the
+      valley and reservoirs, realistic water motion and industrial infrastructure, clean composition, no text, no
+      labels, no watermarks.”
+- [ ] **N-1 otpornost mreže: konceptualni prikaz ispada** (veći modul; prije plana odluke vlasnika):
+  - Ideja: „što se mijenja u strukturi mreže”, ne „tko ostaje bez struje”. Tri pojma: pravilo N-1;
+    alternativni pravci i preraspodjela tokova; granica N-1 (istodobni kvarovi, led, olujni vjetar, rezerve).
+  - Šest edukativnih kartica (pitanje, odgovor, ključni pojam): Što znači N-1? Zašto mreža ne padne kad ispadne
+    jedan vod? Kad nastaje pravi problem (preko N-1)? Uloga trafostanica i transformatora. BESS i fleksibilnost
+    uz N-1. Što prikazuje Grid Atlas, a što radi operator sustava.
+  - Predloženi model: graf iz naših slojeva (trafostanice = čvorovi, vodovi = bridovi, spajanje krajeva voda na
+    najbližu trafostanicu), scenariji N / ispad voda / ispad čvora / nevrijeme, strukturne metrike (povezanost,
+    najkraći putovi, betweenness); poslije po želji GNN. Uz svaki prikaz napomena: topološki model, ne
+    load-flow ni SCADA, ne broj kućanstava bez struje.
+  - **Otvoreno prije plana:**
+    (a) *Sigurnost objave:* karta koja za stvarnu mrežu pokazuje koji jedan vod ili trafostanica razdvaja mrežu
+    je karta ranjivosti kritične infrastrukture (EU direktiva CER, NIS2). Prijedlog: kartice i scenariji na
+    shematskoj, izmišljenoj mreži ili samo općenito, bez rangiranja stvarnih elemenata.
+    (b) *Poštenje brojki:* primjer iz prijedloga ima izmišljene vrijednosti (indeks 0,68, +22 %) i formulu indeksa
+    bez fizičkog smisla; bez impedancija i tokova to bi bila lažna preciznost (CLAUDE.md: nema lažnih podataka).
+    (c) *GNN:* bez stvarnih oznaka (load-flow) uči samo vlastitu grafovsku metriku; po YAGNI tek ako bude razlog.
+    (d) Topologija iz OSM-a ima rupe (vodovi koji ne završavaju u trafostanici), pa „ispad” može pokazati lažne
+    otoke; treba izmjeriti prije obećanja.
+- Napomena: oba prijedloga spominju sponzore (proizvođači transformatora, zaštite, BESS). Projekt je
+  nekomercijalan bez oglasa (odluka 2026-09-16), a sponzori su ranije preskočeni; promjena znači ponovno
+  otvaranje te odluke.
+
+**5. Pospremanje**
 - [ ] `web/tsconfig.tsbuildinfo` u `.gitignore`.
 - [ ] Lokalni OSM izvadci (~1,5 GB u `pipeline/data/raw`, nisu u gitu) mogu se obrisati.
 - [ ] Pipeline testovi lokalno s `PYTHONUTF8=1` (L-095).
