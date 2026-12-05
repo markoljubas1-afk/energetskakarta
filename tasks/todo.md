@@ -4983,9 +4983,9 @@ Stanje: spojeni #71, #72, #73; #7 i #8 zatvoreni; CI na `main` prolazi. Prvo ovo
     (c) *GNN:* bez stvarnih oznaka (load-flow) uči samo vlastitu grafovsku metriku; po YAGNI tek ako bude razlog.
     (d) Topologija iz OSM-a ima rupe (vodovi koji ne završavaju u trafostanici), pa „ispad” može pokazati lažne
     otoke; treba izmjeriti prije obećanja.
-- Napomena: oba prijedloga spominju sponzore (proizvođači transformatora, zaštite, BESS). Projekt je
-  nekomercijalan bez oglasa (odluka 2026-09-16), a sponzori su ranije preskočeni; promjena znači ponovno
-  otvaranje te odluke.
+- **Odluka vlasnika 2026-12-05: i dalje bez sponzora** („idemo i dalje bez sponzora”). Dijelovi prijedloga o
+  sponzorima (proizvođači transformatora, zaštite, BESS) se ne rade; projekt ostaje nekomercijalan, besplatan i
+  bez oglasa (odluka 2026-09-16 potvrđena).
 
 **5. Pospremanje**
 - [ ] `web/tsconfig.tsbuildinfo` u `.gitignore`.
