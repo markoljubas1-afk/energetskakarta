@@ -4910,3 +4910,33 @@ i VE Orljak na karti.
   prvog buildu na GitHubu treba pregledati.
 - Provjera bez krađe spajanja: svaki zapis koji nije iz site relacije, u HR, SI, BA i AT, ima isti GEM izvor,
   snagu, status i položaj sa site relacijama i bez njih (0 razlika).
+
+## ZA NASTAVAK (zapisano 2026-12-05, kraj sesije)
+Stanje: spojeni #71, #72, #73; #7 i #8 zatvoreni; CI na `main` prolazi. Prvo ovo, redom:
+
+**1. Ponedjeljak 7. 12. nakon `osm-scheduled` (03:00 UTC) — Faza 1c uživo**
+- [ ] Je li `osm-scheduled` prošao? GitHubovi poslužitelji 5. 12. nisu dolazili do download.geofabrik.de
+  („Network is unreachable”). Ako je pao: ponovno pokrenuti kad Geofabrik bude dostupan; karta do tada ostaje
+  na OSM podacima od 30. 11. Ako pada danima: napraviti plan (zasebno ponavljanje, drugi izvor izvadaka).
+- [ ] Na gridatlas.eu: HE Miljacka, VE Orljak, VE Voštane na karti; broj elektrana po zemlji prema 30. 11.
+- [ ] `conflation.json` tog builda: `siteRelationsLeftOut` za Italiju (nije provjerena lokalno) i cijeli popis.
+- [ ] Ručna spajanja (`overrides/conflation.yaml`, `force`) za jasne parove: Vjetropark Senj ↔ GEM „Senj
+  (Norinco)” (156 MW), Poštak ↔ „Zadar 6” (44 MW), Freiländeralm 2 ↔ GEM Freilaenderalm (102 MW).
+- [ ] Kamensko-Voštane: GEM ima jedan zapis (42 MW) za dvije OSM relacije, a pojednostavljena granica stavlja
+  Kamensko u BiH (~20 MW dvaput, 42 MW u BA). Odlučiti kako (vidi Fazu 1c).
+
+**2. Kod bez odluke vlasnika**
+- [ ] Planirani prijenosni projekti TYNDP / PCI-PMI: prvo uvjeti korištenja podataka, tek onda plan i kod.
+- [ ] Opća provjera granica builda u `validate.py` (svaki objekt unutar regije).
+- [ ] Sitnije: vremeplov kao film (brojač snage, samo se pušta); rizik od poplava (po želji).
+- [ ] Prijedlog: imena elektrana iz GEM-a su na engleskom i u hrvatskom sučelju („Senj (Norinco) wind farm”,
+  „Zadar 6 wind farm”).
+
+**3. Čeka odluku vlasnika**
+- [ ] C2 animirani tokovi uključeni pri prvom posjetu; 16-C6 dodatni jezici; 5.2 boje za daltoniste;
+  50-2 manje fontova; Bing Webmaster Tools; LCP i fps na stvarnom mobitelu.
+
+**4. Pospremanje**
+- [ ] `web/tsconfig.tsbuildinfo` u `.gitignore`.
+- [ ] Lokalni OSM izvadci (~1,5 GB u `pipeline/data/raw`, nisu u gitu) mogu se obrisati.
+- [ ] Pipeline testovi lokalno s `PYTHONUTF8=1` (L-095).
