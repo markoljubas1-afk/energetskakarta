@@ -22,6 +22,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from energymap.entsoe.client import AREAS, ITALY_ZONES, EntsoeClient, EntsoeError, NoData
+from energymap.entsoe.exchange import area_of
 from energymap.entsoe.parse import EntsoeParseError
 
 log = logging.getLogger(__name__)
@@ -168,8 +169,9 @@ def _ask(client: EntsoeClient, document: str, eic: str, year: int) -> bytes | No
 
 
 def _area_eics(country: str) -> list[str]:
-    """The country's control area, and for Italy its bidding zones as well (Italy publishes per zone)."""
-    return [AREAS[country], *ITALY_ZONES] if country == "IT" else [AREAS[country]]
+    """The country's control area, and for Italy its bidding zones as well (Italy publishes per zone). An
+    area outside the map (Albania, Kosovo, …) is surveyed before it joins (Faza AX)."""
+    return [AREAS[country], *ITALY_ZONES] if country == "IT" else [area_of(country)]
 
 
 def survey(client: EntsoeClient, now: datetime, countries: Iterable[str]) -> dict[str, Any]:

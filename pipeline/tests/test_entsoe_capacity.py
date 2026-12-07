@@ -125,6 +125,12 @@ def test_italy_is_asked_per_bidding_zone_too() -> None:
     assert set(result["countries"]["IT"]) == {ec.AREAS["IT"], *ec.ITALY_ZONES}
 
 
+def test_an_area_outside_the_map_is_surveyed_under_its_own_code() -> None:
+    """Albania and Kosovo are surveyed before they join (Faza AX)."""
+    result = capacity.survey(_client(Platform()), NOW, ["XK"])
+    assert set(result["countries"]["XK"]) == {"10Y1001C--00100H"}
+
+
 def test_cli_capacity_survey(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     platform = Platform()
     monkeypatch.setattr(ec.EntsoeClient, "from_env", classmethod(lambda cls: _client(platform)))

@@ -5018,3 +5018,113 @@ dva očekivana `test_tiles` (L-095). Web nakon `npm ci`: tsc i ESLint čisti, Pr
 - [ ] **D-4 osm-scheduled 7. 12. otkazan:** prvi pokušaj = poznato odbijanje Geofabrika na IPv4 (L-082/L-087);
   `download-again` je trajao punih sat vremena do otkazivanja. Log tog posla još nije pročitan (spor prijenos ili
   ponavljanje koje troši minute?).
+
+## Faza AX — Albanija (AL) i Kosovo (XK) na karti — PLAN 2026-12-07 (vlasnik: „može, kreni s planom za Kosovo i Albaniju”; plan potvrđen 2026-12-07: „može, spoji #80 i kreni s AX-0, geotermalna poslije”)
+
+**Cilj:** AL i XK dobivaju sve što imaju ostale zemlje: elektrane i mrežu (OSM, GEM, EMODnet), živi sloj
+ENTSO-E (tokovi, cijene, proizvodnja) gdje platforma ima podatke, razmjenu, Eurostat, projekcije, stranice
+zemalja, sitemap i API. Gdje izvor nema podataka, vrijedi postojeći obrazac `missing` (kao „Bez burze: BiH,
+Crna Gora”), ne izmišljene brojke. Promjena opsega u `CLAUDE.md` je dio ovoga (§ izričit pristanak vlasnika).
+
+**Izmjereno prije plana (2026-12-07):**
+- Eurostat: AL i XK postoje u svim skupovima koje koristimo (`nrg_bal_peh`, `nrg_inf_epcrw`, `nrg_ind_ren`,
+  `nrg_d_hhq`, `nrg_te/ti_eh`, `nrg_te/ti_gas`, mjesečni plin), zadnja godina 2024; iznimka: XK razmjena struje
+  (`nrg_te/ti_eh`) do 2023. Nafta (`nrg_te/ti_oil*`) još neprovjerena (API traži asinkroni upit; provjera u AX-0).
+- Geofabrik: `europe/albania`, `europe/kosovo` postoje. Izvadak `serbia` ne pokriva Kosovo (provjereno
+  poligonom: Priština, Obilić, Prizren su samo u `kosovo`), pa OSM neće duplicirati objekte.
+- GEM: zemlju na kraju određuju koordinate (`conflate.py`); dovoljno je dodati `albania`, `kosovo` u `COUNTRY_CODES`.
+- Okvir karte (`REGION_BBOX` 5,5–24,5 E, 35–49,5 N) već obuhvaća obje zemlje.
+- Natural Earth: Kosovo je `XK` u `ISO_A2_EH` (u `ISO_A2` je −99), što `geo/countries.py` već čita.
+- Lokalno nema ENTSO-E tokena: pokrivenost ENTSO-E za AL/XK mjeri se na CI-ju (AX-0).
+- Inventar: dva glavna popisa (`config.COUNTRIES`, `web/src/domain.ts SCOPE_COUNTRIES`), ~30 izvedenih mjesta,
+  ~32 ručno upisana (12 u pipelineu, 6 zadanih vrijednosti u 5 radnih tokova, 8 web zapisa `Record<CountryCode>`
+  koje tsc sam pokaže, ~6 datoteka teksta s imenima zemalja i „osam zemalja”), ~8 testova s popisima.
+
+**Glavni rizik — dvostruko brojanje Kosova u Srbiji.** U A71 izviđanju (capacity) RS uključuje TE Kosovo A i B.
+Ako ENTSO-E RS (A68/A75/A71) i dalje broji kosovske jedinice, a XK dobije svoje, ista elektrana bude u dvije
+zemlje. Eurostat RS je bez Kosova (provjeriti napomenu skupa u AX-0). Odluka po izvoru tek nakon mjerenja.
+
+| # | Što | Pristup | Provjera |
+|---|---|---|---|
+| AX-0 | Izviđanje (ne mijenja opseg) | naredbe izviđanja primaju šifre iz `AREAS | exchange.OUTSIDE` (AL, XK su već u `OUTSIDE`); `AREAS` se ne dira, jer o njemu ovise `exchange.py:179` (što je unutar opsega) i provjera živog dokumenta `live.py:242`; ručno pokrenuti `capacity-survey` (AL, XK, RS), proizvodnju A75, cijene A44, tokove A11 za AL i XK od 2015.; Eurostat nafta AL/XK i napomena RS. Rezultat: tablica u ovom planu (što postoji, od kada) i odluka za RS/XK | pytest, `test_workflow_rules`; brojke iz runova u planu |
+| AX-W | Web podnosi i nove i nedostajuće zemlje | `projections.ts:85` `z.record(z.enum(SCOPE_COUNTRIES), …)` provjerava ključeve: dokument s AL/XK prije weba (ili web s AL/XK prije podataka) srušio bi ploču projekcija i prerender. Ključeve zemalja čitati kao `string`, nepoznate preskočiti (kao `isOneOf` u `gas.ts`, `diff.ts`, `cities.ts`), nedostajuće prikazati kao bez podataka; pregledati ostale `Record<CountryCode>` pri čitanju dokumenata | vitest s dokumentom koji ima XK i bez HR; e2e |
+| AX-1 | Opseg u pipelineu | `config.COUNTRIES` += `Country("AL","Albanija","albania")`, `Country("XK","Kosovo","kosovo")`; GEM imena, `cities.ALPHA3` (ALB; šifru za Kosovo provjeriti u izvornoj datoteci: XKX, KOS ili XKO), `solar.PLACES`, EMODnet (AL već ima); zadane `countries` u 5 radnih tokova; stroge provjere: `projections.py:221` traži točno sve zemlje (AL/XK imaju Eurostat nizove, pa vjerojatno prolazi; provjera u AX-0), `trade.py:217-228` traži za svaku zemlju godišnje nizove iz `REQUIRED` (struja XK postoji do 2023., nafta neprovjerena): ako niza nema, prelazak na obrazac `missing`; testovi s popisima | cijeli pytest (`PYTHONUTF8=1`), mypy, ruff; `osm-build` ručno na grani → broj objekata po zemlji |
+| AX-2 | ENTSO-E u opsegu | AL/XK iz `OUTSIDE` u unutarnje; njihove vanjske granice (AL–GR, AL–MK, XK–MK) u `OUTSIDE_BORDERS`; živi `BORDERS` (ME–AL, ME–XK, RS–XK, AL–XK prema AX-0; RS–AL ostaje izvan jer nema podataka); `PRICE_ZONES` i `GENERATION_COUNTRIES` samo za ono što AX-0 pokaže; popravak RS/XK prema odluci iz AX-0 | pytest; `live-hourly` i `exchange-monthly` ručno na grani; trajanje runa (minute Actionsa) |
+| AX-3 | Web | `SCOPE_COUNTRIES` += AL, XK; zapisi koje tsc pokaže (`COUNTRY_ANCHORS`, `COUNTRY_PRICE_ZONE`, `COUNTRY_CENTER`, `COUNTRY_NAME_AT`, `inCountry`, `usualFor_*`); „osam zemalja” iz duljine popisa, ne upisano; `index.html` poveznice; `TARGETS_2030` samo s izvorom (Energetska zajednica / NECP), inače bez; imena preko `Intl.DisplayNames` (provjeriti XK → „Kosovo”) | tsc, ESLint, Prettier, cijeli vitest, e2e na CI-ju; preview |
+| AX-4 | Tekstovi i dokumenti | README, `CLAUDE.md` (opseg; uz pristanak), stranice „O karti”; napomena uz Kosovo (vidi odluku 1) | pregled |
+
+**Vlasnik 2026-12-07: „Kosovo i Albaniju moraš dodati i u sve ostale analitike kao i ostale zemlje: plin,
+nafta… sve”.** Svaki objavljeni proizvod dobiva AL i XK; AX-0 za svaki zapisuje što izvor ima, a gdje nema,
+proizvod to kaže (`missing`), ne preskače zemlju u tišini.
+
+| Proizvod (ključ na R2) | Izvor | AL / XK: što AX-0 provjerava | Korak |
+|---|---|---|---|
+| Karta: elektrane, vodovi, trafostanice, punionice, pretraga, obrisi (`current.json`, pločice) | OSM (Geofabrik), GEM, EMODnet | izvaci postoje; broj objekata po sloju nakon `osm-build` na grani | AX-1 |
+| Proizvodnja i potrošnja po godinama (`energy/<god>`) | ENTSO-E A75/A65 | od kada ima podataka, po tehnologiji | AX-0 → AX-2 |
+| Instalirana snaga (`energy/capacity.json`) | ENTSO-E A68/A71 | po tipu i godini; TE Kosovo A/B u RS ili XK | AX-0 → AX-2 |
+| Cijene (`energy/prices.json`, živi sloj) | ENTSO-E A44 | ima li AL/XK zonu s cijenom (ALPEX) | AX-0 → AX-2 |
+| Razmjena struje (`energy/exchange.json`) | ENTSO-E A11 | već izmjereno (R-2b); dodati njihove vanjske granice (AL–GR, AL–MK, XK–MK) | AX-2 |
+| Živi sloj (`live/current.json`, `live/days`, `live/usual.json`) | ENTSO-E | tokovi, proizvodnja, cijene po satu | AX-0 → AX-2 |
+| Plin: proizvodnja u mrežu (`live/gas.json`) | ENTSOG | ima li AL točke proizvodnje (XK nema plinsku mrežu) | AX-0 → AX-1 |
+| Plin: tokovi na granicama (`live/gasflows.json`) | ENTSOG, `gas/flows.py` `OPERATORS` | TAP AG i točke u Albaniji (Fier, Melendugno već postoji) | AX-0 → AX-1 |
+| Plin: skladišta (`live/gasstorage.json`, `gas/storage-*.json`) | GIE AGSI | AL/XK vjerojatno bez skladišta → `missing` | AX-0 → AX-1 |
+| Plin: LNG (`gas/lng.json`) | GIE ALSI | AL bez terminala u radu → `missing` | AX-0 → AX-1 |
+| Uvoz i izvoz plina, nafte, struje (`eurostat/trade.json`) | Eurostat `nrg_te/ti_*` | plin i struja potvrđeni; nafta (asinkroni upit) u AX-0 | AX-0 → AX-1 |
+| Kućanstva (`eurostat/households.json`) | Eurostat `nrg_d_hhq` | potvrđeno (do 2024.) | AX-1 |
+| Udio OIE (`eurostat/renewables.json`) | Eurostat `nrg_ind_ren` | potvrđeno (do 2024.) | AX-1 |
+| Sunce po stanovniku (`eurostat/solarcapita.json`) | Eurostat | provjeriti stanovništvo (`demo_*`) za XK | AX-0 → AX-1 |
+| Projekcije 5 godina (`projections/5y.json`) | Eurostat, ENTSO-E, karta, `overrides/projects.yaml` | Eurostat nizovi postoje; projekti u AL/XK u `projects.yaml` samo s izvorom | AX-1 |
+| Sunce na krovu (`solar/home.json`) | PVGIS na `REGION_BBOX` | okvir već pokriva; provjeriti ćelije | AX-1 |
+| Gradovi (`cities.json`) | izvorna datoteka gradova | šifra za Kosovo u datoteci | AX-1 |
+| Geotermalna (`geothermal/current.json`) | IHFC, Eurostat | Faza G | G |
+| HEP ODS (`hep/*`) | HEP | samo Hrvatska: ne odnosi se na AL/XK | — |
+| Stranice: zemlja, struja, uvoz i izvoz, projekcije, tranzicija, mjesečni izvještaji, API, sitemap, llms.txt | sve gore | svaka stranica postoji ako ima podataka (`hasTradePage`, `hasProjectionPage`) | AX-3 |
+
+### AX-0 — izviđanje: pristup (2026-12-07)
+- `cli._survey_codes`: naredbe izviđanja primaju šifre iz opsega i iz `exchange.OUTSIDE` (AL, XK, …); ostale
+  naredbe i dalje samo opseg (`_countries`). `capacity._area_eics` za šifru izvan opsega uzima `OUTSIDE`.
+- Nova naredba `energy series-survey` (`entsoe/series_survey.py`): za svaku šifru i godinu od 2015. jedan
+  upit A75 (proizvodnja po vrsti, GWh i sati), A65 (potrošnja), A44 (cijene: sati, prosjek, najniža,
+  najviša). Greška jednog upita se zapiše i izviđanje ide dalje. JSON u `data/entsoe/series-survey.json`,
+  tablice u sažetak posla. Ništa ne objavljuje.
+- Novi ručni radni tok `series-survey.yml` (kao `capacity-survey.yml`, artefakt 30 dana).
+- Pokretanje na grani: `capacity-survey` i `series-survey` za `AL,XK,RS`. Lokalno bez tokena: Eurostat nafta
+  (asinkroni upit), Eurostat stanovništvo XK, ENTSOG točke u AL.
+- Provjera: testovi s lažnim klijentom (greška, bez podataka, cijene, potrošnja), cijeli pytest, mypy, ruff.
+- **Lokalno izmjereno 2026-12-07 (bez tokena):**
+  - Eurostat nafta: godišnji nizovi postoje za obje (sirova nafta uvoz AL 0, XK 0; derivati uvoz AL 975,5 kt 2023.,
+    XK 958,1 kt 2024.; izvoz AL 76,1, XK 37,1 kt). `trade.REQUIRED` (struja uvoz/izvoz, plin uvoz, sirova nafta
+    uvoz) time je zadovoljen; nula je vrijednost, ne rupa.
+  - Eurostat stanovništvo: `demo_gind` (`AVG`) za XK samo do 2021. (AL do 2025.); `demo_pjan` za XK ima 2023.–2025.
+    → sunce po stanovniku za XK nakon 2021. treba drugi nazivnik ili `missing` (odluka u AX-1, uz napomenu na
+    stranici; danas BA koristi `AVG` jer nema `pjan`).
+  - ENTSOG: operatori u AL postoje (Albgaz, MIE Albania & Albgaz, TEE, ALKOGAP, SSO UGS Dumrea = planirano
+    skladište); točke i tokovi u AX-1 kroz postojeći `gas survey`. XK nema operatora (nema plinske mreže).
+
+**Redoslijed:** AX-0 → AX-W → AX-1 → AX-2 → AX-3 → AX-4, svaki zaseban PR. Podaci idu na R2 neovisno o objavi weba, pa AX-W mora biti objavljen prije nego AX-1 počne objavljivati dokumente s AL/XK. AX-0 ne mijenja ništa što se objavljuje.
+**Rizici:** dulji `osm-build` i `live-hourly` (više upita ENTSO-E; repozitorij je privatan, ~2000 minuta
+mjesečno); AL/XK izvori na ENTSO-E mogu biti rupičasti (onda `missing`); prijevodi imena i padeži u tekstovima
+stranica (`u Albaniji`, `na Kosovu`).
+**Razmotreno i odbačeno:** jedan veliki PR (pretežak za pregled, a AX-0 može promijeniti AX-2); AL/XK samo
+kao „granice izvan karte” (to već imamo, a zahtjev je pun opseg).
+
+**Odluke vlasnika (potvrđeno 2026-12-07 uz plan):**
+1. Napomena uz Kosovo: DA. Tekst je standardna EU napomena koju koriste Eurostat i ENTSO-E („Ovaj naziv ne
+   dovodi u pitanje stajališta o statusu te je u skladu s RVSUN-om 1244/1999 i mišljenjem MSP-a o proglašenju
+   neovisnosti Kosova.”) na stranici zemlje i u „O karti”. (Razmotreno: bez napomene, jer Hrvatska priznaje Kosovo.)
+2. Opseg u `CLAUDE.md` mijenja se u AX-4 („deset zemalja”): potvrđeno.
+
+## Faza G — geotermalna energija za sve zemlje (vlasnik 2026-12-07: „geotermalna poslije”, nakon AX-1)
+
+Izviđanje 2026-12-07 (Eurostat API i jedan Overpass upit za brojanje, uživo): IT 5.675 GWh i 771,8 MW (2024.,
+sve u Toskani); izravna uporaba (`nrg_bal_c`, RA200, FC_E + GHP) HU ≈ 7.000 TJ, IT ≈ 5.500, AT ≈ 1.200,
+SI ≈ 600, HR 173, RS 67; BA, ME, AL, XK 0. Eurostat HR 2024. još vodi 10 MW (Velika 1 ne radi od 5/2023).
+PPRD nije izravna toplina (uključuje paru za elektrane). OSM: `plant:source=geothermal` IT 24, HR 3, HU 1,
+SI 1; `natural=hot_spring` IT 117, AL 40, HU 7, RS 7, AT 6, SI 4, BA 4, HR 2.
+Odobrene stavke (redoslijed i plan razraditi prije koda):
+- [ ] G-1 Geotermalna statistika po zemlji i godini (Eurostat `nrg_bal_c`/`nrg_inf_epcrw`, CC BY 4.0).
+- [ ] G-2 Elektrane koje karta već ima (tehnologija `geothermal`, OSM/GEM) i u geotermalnom sloju i traci.
+- [ ] G-3 Mreža toplinskog toka (IHFC) na većem okviru: cijela Italija i Albanija.
+- [ ] G-4 Termalni izvori iz OSM-a (`natural=hot_spring`, ODbL).
+Izvan opsega za sada: mađarske bušotine i geotermalno grijanje (MBFSZ/DARLINGe, bez izričite licence:
+prije uporabe pisana potvrda); ThinkGeoEnergy i EGEC (vlasnički); slovenske izoterme (samo jedna zemlja).

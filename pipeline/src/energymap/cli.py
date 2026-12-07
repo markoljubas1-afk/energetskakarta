@@ -41,6 +41,7 @@ from energymap.entsoe import live as energy_live
 from energymap.entsoe import prices as energy_prices
 from energymap.entsoe import records as live_records
 from energymap.entsoe import release as energy_release
+from energymap.entsoe import series_survey as energy_series_survey
 from energymap.entsoe import usual as energy_usual
 from energymap.entsoe.client import EntsoeClient, EntsoeError
 from energymap.entsoe.energy import TIMEZONE as ENERGY_TZ
@@ -82,6 +83,22 @@ def _countries(value: str) -> list[config.Country]:
         allowed = ", ".join(config.COUNTRY_BY_CODE)
         raise argparse.ArgumentTypeError(f"unknown country code(s): {', '.join(unknown)}; allowed: {allowed}")
     return [config.COUNTRY_BY_CODE[c] for c in dict.fromkeys(codes)]
+
+
+def _survey_codes(value: str) -> list[str]:
+    """Codes for a survey: the map's countries and the areas outside it (Albania, Kosovo, …), which are
+    surveyed before they join (Faza AX). Every other command takes only the map's countries."""
+    codes = [c.strip().upper() for c in value.split(",") if c.strip()]
+    allowed = [
+        *config.COUNTRY_BY_CODE,
+        *(c for c in energy_exchange.OUTSIDE if c not in config.COUNTRY_BY_CODE),
+    ]
+    unknown = [c for c in codes if c not in allowed]
+    if unknown or not codes:
+        raise argparse.ArgumentTypeError(
+            f"unknown area code(s): {', '.join(unknown)}; allowed: {', '.join(allowed)}"
+        )
+    return list(dict.fromkeys(codes))
 
 
 def _bounded_int(low: int, high: int) -> Callable[[str], int]:
@@ -241,9 +258,22 @@ def parser() -> argparse.ArgumentParser:
     _data_dir(capacity_survey)
     capacity_survey.add_argument(
         "--countries",
-        type=_countries,
-        default=list(config.COUNTRIES),
-        help="comma separated codes, default: all",
+        type=_survey_codes,
+        default=list(config.COUNTRY_BY_CODE),
+        help="comma separated codes, also of areas outside the map (AL, XK, …); default: the map's countries",
+    )
+
+    series_survey = energy.add_parser(
+        "series-survey",
+        help="list generation per type, load and day-ahead prices on ENTSO-E, by year "
+        "(data/entsoe/series-survey.json)",
+    )
+    _data_dir(series_survey)
+    series_survey.add_argument(
+        "--countries",
+        type=_survey_codes,
+        required=True,
+        help="comma separated codes, also of areas outside the map (AL, XK, …)",
     )
 
     exchange_survey = energy.add_parser(
@@ -1088,11 +1118,16 @@ def run(args: argparse.Namespace) -> None:
         print(energy_exchange.markdown(exchange_document), end="")
     elif args.group == "energy" and args.step == "capacity-survey":
         with EntsoeClient.from_env() as client:
-            capacity_document = energy_capacity.survey(
-                client, datetime.now(UTC), [c.code for c in args.countries]
-            )
+            capacity_document = energy_capacity.survey(client, datetime.now(UTC), args.countries)
         write_json_atomic(paths.root / "entsoe" / "capacity.json", capacity_document)
         print(energy_capacity.markdown(capacity_document), end="")
+    elif args.group == "energy" and args.step == "series-survey":
+        with EntsoeClient.from_env() as client:
+            series_document = energy_series_survey.survey(
+                client, datetime.now(UTC), {code: energy_exchange.area_of(code) for code in args.countries}
+            )
+        write_json_atomic(paths.root / "entsoe" / "series-survey.json", series_document)
+        print(energy_series_survey.markdown(series_document), end="")
     elif args.group == "energy" and args.step.startswith("capacity-"):
         installed_file = paths.root / "entsoe" / "installed.json"
         if args.step == "capacity-fetch":

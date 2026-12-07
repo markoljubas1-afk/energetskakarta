@@ -61,6 +61,13 @@ OUTSIDE: dict[str, str] = {
     "SK": "10YSK-SEPS-----K",
     "XK": "10Y1001C--00100H",
 }
+
+
+def area_of(code: str) -> str:
+    """The EIC of an area in scope or outside the map (surveys ask both); KeyError for any other code."""
+    return AREAS[code] if code in AREAS else OUTSIDE[code]
+
+
 #: the codes a country with more than one may answer under, by name for the summary
 ALTERNATIVES: dict[str, dict[str, str]] = {
     "DE": {
