@@ -615,3 +615,23 @@
 - Rule going forward: pipeline testove lokalno pokretati s `PYTHONUTF8=1`; jedini očekivani padovi su dva
   `test_tiles` (tippecanoe nema na Windowsima).
 
+
+### L-096 — Spoj samo plana zaključao objavu stranica na dva i pol dana (2026-12-07)
+- What happened: #78 (samo `tasks/todo.md`) spojen je 5. 12.; zbog filtra `paths` u `web.yml` nije dobio svoj push
+  run. Korak „Deploy only code that passed its own tests” traži uspješan push run baš za `GITHUB_SHA`, pa je od
+  tada svaka objava nakon osvježenja podataka pala (najmanje 13 puta do 7. 12.). Statične stranice, sitemap i mjesečni
+  izvještaji ostali su na stanju od 5. 12. 11:24; podaci karte (R2) osvježavali su se normalno. Isto se dogodilo
+  i nakon #72, ali je sljedeći spoj s kodom slučajno stigao brzo.
+- Root cause: čuvar je vezan za commit, a filtar `paths` jamči da commit izvan `web/`, `pipeline/` i `web.yml`
+  nikad neće imati push run; `web.yml` nema `workflow_dispatch`, pa se zastoj ne može ručno otkloniti.
+- Rule going forward: provjera „je li ovaj kod prošao testove” traži zadnji commit koji je mijenjao gledane
+  putanje, ne zadnji commit uopće; pri svakom filtru `paths` provjeriti što se događa s commitom izvan njega.
+  Kad radni tok pada više dana zaredom, pročitati log, ne čekati (L-093).
+
+### L-097 — Lokalne web provjere na zastarjelom `node_modules` (2026-12-07)
+- What happened: lokalni ESLint javio je dva upozorenja kojih u CI-ju nema; `npm ls` pokazao je desetak paketa
+  starijih od lockfilea (npr. jsdom 30 umjesto 31) jer nakon spajanja Dependabot PR-ova nije pokrenut `npm ci`.
+- Root cause: lokalna okolina nije bila ista kao u CI-ju (isti obrazac kao L-088).
+- Rule going forward: prije lokalnih web provjera nakon `git pull` pokrenuti `npm ci` (ili barem `npm ls`
+  bez „invalid”). Lokalno se vitest testovi iz `src/seo` na ovom računalu ruše na 5 s timeoutu i prolaze s
+  `--testTimeout=60000`: to je brzina računala, ne greška.
