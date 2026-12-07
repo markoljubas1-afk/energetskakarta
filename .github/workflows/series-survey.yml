@@ -1,0 +1,44 @@
+# A survey of what the ENTSO-E Transparency Platform holds for an area, year by year since 2015: generation
+# per production type (A75), total load (A65) and day-ahead prices (A44). Areas outside the map (Albania,
+# Kosovo) are planned against this answer before they join (Faza AX in tasks/todo.md); Serbia's table shows
+# whether its figures still include Kosovo's plants. Publishes nothing: the tables go to the job summary and
+# series-survey.json to the run's artifacts. Started by hand only.
+name: series-survey
+
+on:
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "Comma separated area codes, also outside the map (AL, XK, …)"
+        default: "AL,XK,RS"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  survey:
+    runs-on: ubuntu-24.04
+    # three requests per area and year, 5 to 15 seconds each: about 3 to 9 minutes per area
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
+      - run: python -m pip install -e .
+      - name: Survey generation, load and prices
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+          COUNTRIES: ${{ inputs.countries }}
+        run: energymap energy series-survey --data-dir data --countries "$COUNTRIES" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: series-survey
+          path: pipeline/data/entsoe/series-survey.json
+          retention-days: 30

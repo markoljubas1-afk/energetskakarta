@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       countries:
-        description: "Comma separated country codes (default: all)"
+        description: "Comma separated codes, also of areas outside the map (AL, XK, …)"
         default: "HR,SI,HU,RS,BA,ME,AT,IT"
         required: true
 
