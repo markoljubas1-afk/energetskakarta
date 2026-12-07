@@ -4991,3 +4991,30 @@ Stanje: spojeni #71, #72, #73; #7 i #8 zatvoreni; CI na `main` prolazi. Prvo ovo
 - [ ] `web/tsconfig.tsbuildinfo` u `.gitignore`.
 - [ ] Lokalni OSM izvadci (~1,5 GB u `pipeline/data/raw`, nisu u gitu) mogu se obrisati.
 - [ ] Pipeline testovi lokalno s `PYTHONUTF8=1` (L-095).
+
+## Provjera stanja 2026-12-07 (na zahtjev: „napravi analize da li sve radi”)
+
+Lokalno (`main` = `d14e9ee`): pipeline ruff, format i `mypy src tests` čisti; pytest s `PYTHONUTF8=1` pada samo na
+dva očekivana `test_tiles` (L-095). Web nakon `npm ci`: tsc i ESLint čisti, Prettier čist uz
+`--end-of-line auto` (L-083), vitest 1092 testa prolazi uz `--testTimeout=60000` (L-097).
+
+- [x] **D-1 Objava stranica stoji od 5. 12. 11:24 (L-096).** (popravak: PR „CI: deploy guard”, 2026-12-07; vlasnik: „može, napravi PR za D-1”) Čuvar u `web.yml` traži uspješan push run za
+  `GITHUB_SHA`; commit #78 (samo plan) ga nema. Prijedlog (čeka odobrenje): čuvar traži zadnji commit na `main`
+  koji je mijenjao `web/`, `pipeline/` ili `.github/workflows/web.yml` (`git log -1 -- <putanje>`, uz
+  `fetch-depth: 0` u checkoutu deploy posla) i za njega uspješan push run; build ostaje na `GITHUB_SHA` jer se
+  razlikuje samo izvan putanja koje build čita (provjereno: `web` ne čita `overrides/`, `tasks/`, `infra/`).
+  Proširiti `pipeline/tests/test_workflow_rules.py` (deploy posao), pa cijeli pytest (L-089, L-091). PR koji
+  mijenja `web.yml` sam dobiva push run i time odmah otključava objavu.
+  Razmotreno: `workflow_dispatch` za ručno otključavanje (ostaje ručni posao); ukloniti filtar `paths`
+  (25 min e2e i minute za svaki commit plana).
+- [ ] **D-2 Dependabot #75 (web-minor) ne prolazi tsc:** novi `maplibre-gl` ima svoj ugniježđeni
+  `@maplibre/maplibre-gl-style-spec`, a naš izravni paket je druge verzije; uz `exactOptionalPropertyTypes` dva
+  tipa `StyleSpecification` nisu spojiva (`src/map/style.test.ts`). Izravni paket poravnati s verzijom koju traži
+  novi `maplibre-gl` (`npm ls @maplibre/maplibre-gl-style-spec` na grani). #77 (style-spec 27) je isti problem i ne
+  spaja se sam.
+- [ ] **D-3 #74, #76, #77 crveni samo na `deploy`:** Dependabot PR-ovi ne dobivaju Actions tajne, pa preview nema
+  `CLOUDFLARE_API_TOKEN`. Prijedlog: preview deploy preskočiti za `github.actor == 'dependabot[bot]'`; check i e2e
+  im prolaze.
+- [ ] **D-4 osm-scheduled 7. 12. otkazan:** prvi pokušaj = poznato odbijanje Geofabrika na IPv4 (L-082/L-087);
+  `download-again` je trajao punih sat vremena do otkazivanja. Log tog posla još nije pročitan (spor prijenos ili
+  ponavljanje koje troši minute?).

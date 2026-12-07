@@ -129,22 +129,34 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v7
+        with:
+          # the guard below looks back for the last commit that changed the code (the history is a few MB)
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Deploy only code that passed its own tests
-        # A data run does not test. It may publish the commit only if that commit's own push run went
-        # through checks, e2e and deploy; otherwise a broken commit would go live with the next refresh.
+        # A data run does not test. It may publish only code whose own push run went through checks, e2e and
+        # deploy; otherwise a broken commit would go live with the next refresh. The code is that of the last
+        # commit that changed the paths of the push filter above: a later commit outside them (the plan in
+        # tasks/) gets no push run at all, and asking for one blocked every deploy from 5 to 7 December
+        # (L-096). The pathspec must name the same paths as `on.push.paths` (test_workflow_rules).
         if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow web.yml --commit "$GITHUB_SHA" \
+          code=$(git log -1 --format=%H -- web/ pipeline/ .github/workflows/web.yml)
+          if [ -z "$code" ]; then
+            echo "::error::No commit in the checked-out history changes the code; is the checkout shallow?"
+            exit 1
+          fi
+          echo "Code last changed in $code; publishing $GITHUB_SHA"
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow web.yml --commit "$code" \
             --event push --status success --limit 1 --json databaseId --jq 'length')
           if [ "$passed" != "1" ]; then
-            echo "::error::Commit $GITHUB_SHA has no successful 'web' run of its own; the pages are not rebuilt until it has."
+            echo "::error::Commit $code, the last to change the code, has no successful 'web' push run; the pages are not rebuilt until it has."
             exit 1
           fi
       - run: npm ci

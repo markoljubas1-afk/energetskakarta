@@ -156,11 +156,29 @@ def test_a_data_run_deploys_without_repeating_the_tests_but_never_untested_code(
     assert "needs.e2e.result == 'success'" in condition
     guard = next(step for step in deploy["steps"] if "passed its own tests" in str(step.get("name", "")))
     assert guard["if"] == "github.event_name == 'workflow_run'"
-    assert '--commit "$GITHUB_SHA"' in guard["run"] and "--status success" in guard["run"]
+    assert '--commit "$code"' in guard["run"] and "--status success" in guard["run"]
+    assert '[ -z "$code" ]' in guard["run"]  # an empty --commit would match any run
     assert deploy["steps"].index(guard) < next(
         index for index, step in enumerate(deploy["steps"]) if "wrangler-action" in str(step.get("uses", ""))
     )
     assert deploy["permissions"]["actions"] == "read"
+
+
+def test_the_deploy_guard_asks_for_the_last_commit_that_changed_the_code() -> None:
+    """A commit outside the push filter (the plan in tasks/) gets no push run. Asking for one for the newest
+    commit blocked every deploy from 5 to 7 December (L-096); the guard asks for the newest commit that
+    changed the filtered paths, and so must name exactly those paths, with the history to find it."""
+    workflow = load(WORKFLOWS / "web.yml")
+    deploy = workflow["jobs"]["deploy"]
+    guard = next(step for step in deploy["steps"] if "passed its own tests" in str(step.get("name", "")))
+    found = re.search(r"code=\$\(git log -1 --format=%H -- (?P<paths>[^)]+)\)", guard["run"])
+    assert found, guard["run"]
+    push_paths = workflow[True]["push"]["paths"]  # PyYAML reads the key `on` as True
+    assert sorted(found["paths"].split()) == sorted(path.removesuffix("**") for path in push_paths)
+    checkout = next(
+        step for step in deploy["steps"] if str(step.get("uses", "")).startswith("actions/checkout")
+    )
+    assert checkout["with"]["fetch-depth"] == 0  # a shallow clone holds only the newest commit
 
 
 def test_code_runs_and_data_runs_cannot_cancel_one_another() -> None:
