@@ -5046,7 +5046,7 @@ zemlje. Eurostat RS je bez Kosova (provjeriti napomenu skupa u AX-0). Odluka po 
 
 | # | Što | Pristup | Provjera |
 |---|---|---|---|
-| AX-0 | Izviđanje (ne mijenja opseg) | naredbe izviđanja primaju šifre iz `AREAS | exchange.OUTSIDE` (AL, XK su već u `OUTSIDE`); `AREAS` se ne dira, jer o njemu ovise `exchange.py:179` (što je unutar opsega) i provjera živog dokumenta `live.py:242`; ručno pokrenuti `capacity-survey` (AL, XK, RS), proizvodnju A75, cijene A44, tokove A11 za AL i XK od 2015.; Eurostat nafta AL/XK i napomena RS. Rezultat: tablica u ovom planu (što postoji, od kada) i odluka za RS/XK | pytest, `test_workflow_rules`; brojke iz runova u planu |
+| AX-0 ✔ #81 | Izviđanje (ne mijenja opseg) | naredbe izviđanja primaju šifre iz `AREAS | exchange.OUTSIDE` (AL, XK su već u `OUTSIDE`); `AREAS` se ne dira, jer o njemu ovise `exchange.py:179` (što je unutar opsega) i provjera živog dokumenta `live.py:242`; ručno pokrenuti `capacity-survey` (AL, XK, RS), proizvodnju A75, cijene A44, tokove A11 za AL i XK od 2015.; Eurostat nafta AL/XK i napomena RS. Rezultat: tablica u ovom planu (što postoji, od kada) i odluka za RS/XK | pytest, `test_workflow_rules`; brojke iz runova u planu |
 | AX-W | Web podnosi i nove i nedostajuće zemlje | `projections.ts:85` `z.record(z.enum(SCOPE_COUNTRIES), …)` provjerava ključeve: dokument s AL/XK prije weba (ili web s AL/XK prije podataka) srušio bi ploču projekcija i prerender. Ključeve zemalja čitati kao `string`, nepoznate preskočiti (kao `isOneOf` u `gas.ts`, `diff.ts`, `cities.ts`), nedostajuće prikazati kao bez podataka; pregledati ostale `Record<CountryCode>` pri čitanju dokumenata | vitest s dokumentom koji ima XK i bez HR; e2e |
 | AX-1 | Opseg u pipelineu | `config.COUNTRIES` += `Country("AL","Albanija","albania")`, `Country("XK","Kosovo","kosovo")`; GEM imena, `cities.ALPHA3` (ALB; šifru za Kosovo provjeriti u izvornoj datoteci: XKX, KOS ili XKO), `solar.PLACES`, EMODnet (AL već ima); zadane `countries` u 5 radnih tokova; stroge provjere: `projections.py:221` traži točno sve zemlje (AL/XK imaju Eurostat nizove, pa vjerojatno prolazi; provjera u AX-0), `trade.py:217-228` traži za svaku zemlju godišnje nizove iz `REQUIRED` (struja XK postoji do 2023., nafta neprovjerena): ako niza nema, prelazak na obrazac `missing`; testovi s popisima | cijeli pytest (`PYTHONUTF8=1`), mypy, ruff; `osm-build` ručno na grani → broj objekata po zemlji |
 | AX-2 | ENTSO-E u opsegu | AL/XK iz `OUTSIDE` u unutarnje; njihove vanjske granice (AL–GR, AL–MK, XK–MK) u `OUTSIDE_BORDERS`; živi `BORDERS` (ME–AL, ME–XK, RS–XK, AL–XK prema AX-0; RS–AL ostaje izvan jer nema podataka); `PRICE_ZONES` i `GENERATION_COUNTRIES` samo za ono što AX-0 pokaže; popravak RS/XK prema odluci iz AX-0 | pytest; `live-hourly` i `exchange-monthly` ručno na grani; trajanje runa (minute Actionsa) |
@@ -5100,6 +5100,34 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
     stranici; danas BA koristi `AVG` jer nema `pjan`).
   - ENTSOG: operatori u AL postoje (Albgaz, MIE Albania & Albgaz, TEE, ALKOGAP, SSO UGS Dumrea = planirano
     skladište); točke i tokovi u AX-1 kroz postojeći `gas survey`. XK nema operatora (nema plinske mreže).
+
+### AX-0 — rezultati izviđanja (runovi 47944848715 `series-survey`, 47944854797 `capacity-survey`, 2026-12-08)
+- [x] AX-0 spojen u #81 (2026-12-08); izviđanja pokrenuta s `main` za AL, XK, RS.
+
+| | Proizvodnja A75 | Potrošnja A65 | Cijene A44 | Snaga A68 | Jedinice A71 (2027.) |
+|---|---|---|---|---|---|
+| AL | samo 2026., djelomično (do 4.647 h; hidro 2.628 GWh, sunce 474) | 2015.–16. i 2021.–26. (rupa 2017.–20.); 2025. 7.352 GWh | od 2023. (ALPEX); 2024. prosjek 112 €/MWh, min −500, max 4.000 | 2018.–2026. (2026. 2.980 MW: hidro 1.762 + 551, sunce 570) | 3 (Koman 600, Fierza 500, Sunny Side 100) |
+| XK | od 2021.; od 2024. samo lignit (vjetar i sunce nestaju iz izvještaja) | od 2021.; 2025. 6.781 GWh | od 2024. (isto tržište kao AL; 2025. prosjek 118,44 prema AL 118,17) | samo 2021.–2023. (1.492 MW, lignit 1.288) | 6 (TE Kosovo B 678, A 610, vjetar 103 + 32, hidro 35 + 33) |
+| RS | od 2016. (2016. samo 217 h), puno od 2017. | od 2015. | od 2016. | 2015.–2026. | 22, **među njima TE Kosovo A 610 i TE Kosovo B 678** |
+
+- **Dvostruko brojanje potvrđeno u snazi, ne u proizvodnji.** ENTSO-E za RS u A71 navodi TE Kosovo A i B
+  (1.288 MW), a A68 lignit RS (6.010 MW 2026.) ih uključuje; XK navodi iste jedinice i isti lignit (1.288 MW).
+  Proizvodnja A75 RS nema skok od ~5 TWh u 2021. kad je XK počeo izvještavati (lignit RS 2020. 24,4 TWh,
+  2022. 21,5 TWh, XK 2022. 5,8 TWh): RS proizvodnja je bez Kosova.
+- **AL nema povijest proizvodnje na ENTSO-E** (samo 2026.): povijest miksa za AL iz Eurostata; ENTSO-E samo
+  dani s punom pokrivenošću (postojeći mehanizam pokrivenosti).
+- **XK od 2024. izvještava samo lignit**: obnovljivi izvori XK na ENTSO-E nedostaju; stranica to kaže, miks iz
+  Eurostata.
+- **AL i XK imaju cijene** (zajedničko tržište ALPEX, cijene gotovo iste): oba u `PRICE_ZONES` (AX-2). Krajnosti
+  2024. (−500 / 4.000 €/MWh) su granice aukcije, ne greška; provjeriti prije prikaza rekorda.
+- Tokovi A11 za nove granice (AL–XK, AL–GR, AL–MK, XK–MK) nisu u ovom izviđanju: `exchange-survey` treba
+  primiti `_survey_codes` (mala izmjena, početak AX-2).
+
+**Odluke vlasnika prije AX-2 (otvoreno):**
+3. Snaga Srbije: (a) prikazati kako ENTSO-E objavljuje, s napomenom „uključuje TE Kosovo A i B (1.288 MW),
+   koje navodi i Kosovo”, a u zbrojevima regije te jedinice brojati jednom; ili (b) od RS oduzeti jedinice koje
+   navodi i XK (po imenu iz A71) i to napisati. Prijedlog: (a), jer ne mijenja službenu brojku zemlje, a zbroj
+   regije ostaje točan.
 
 **Redoslijed:** AX-0 → AX-W → AX-1 → AX-2 → AX-3 → AX-4, svaki zaseban PR. Podaci idu na R2 neovisno o objavi weba, pa AX-W mora biti objavljen prije nego AX-1 počne objavljivati dokumente s AL/XK. AX-0 ne mijenja ništa što se objavljuje.
 **Rizici:** dulji `osm-build` i `live-hourly` (više upita ENTSO-E; repozitorij je privatan, ~2000 minuta
