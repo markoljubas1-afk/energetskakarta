@@ -5123,7 +5123,7 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
 - Tokovi A11 za nove granice (AL–XK, AL–GR, AL–MK, XK–MK) nisu u ovom izviđanju: `exchange-survey` treba
   primiti `_survey_codes` (mala izmjena, početak AX-2).
 
-**Odluke vlasnika prije AX-2 (otvoreno):**
+**Odluke vlasnika prije AX-2 (odluka 3 potvrđena 2026-12-08: „ok” → varijanta (a)):**
 3. Snaga Srbije: (a) prikazati kako ENTSO-E objavljuje, s napomenom „uključuje TE Kosovo A i B (1.288 MW),
    koje navodi i Kosovo”, a u zbrojevima regije te jedinice brojati jednom; ili (b) od RS oduzeti jedinice koje
    navodi i XK (po imenu iz A71) i to napisati. Prijedlog: (a), jer ne mijenja službenu brojku zemlje, a zbroj
