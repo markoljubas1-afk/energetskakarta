@@ -4998,7 +4998,7 @@ Lokalno (`main` = `d14e9ee`): pipeline ruff, format i `mypy src tests` čisti; p
 dva očekivana `test_tiles` (L-095). Web nakon `npm ci`: tsc i ESLint čisti, Prettier čist uz
 `--end-of-line auto` (L-083), vitest 1092 testa prolazi uz `--testTimeout=60000` (L-097).
 
-- [x] **D-1 Objava stranica stoji od 5. 12. 11:24 (L-096).** (popravak: PR „CI: deploy guard”, 2026-12-07; vlasnik: „može, napravi PR za D-1”) Čuvar u `web.yml` traži uspješan push run za
+- [x] **D-1 Objava stranica stoji od 5. 12. 11:24 (L-096).** (popravak: #80, 2026-12-07; vlasnik: „može, napravi PR za D-1”) Čuvar u `web.yml` traži uspješan push run za
   `GITHUB_SHA`; commit #78 (samo plan) ga nema. Prijedlog (čeka odobrenje): čuvar traži zadnji commit na `main`
   koji je mijenjao `web/`, `pipeline/` ili `.github/workflows/web.yml` (`git log -1 -- <putanje>`, uz
   `fetch-depth: 0` u checkoutu deploy posla) i za njega uspješan push run; build ostaje na `GITHUB_SHA` jer se
