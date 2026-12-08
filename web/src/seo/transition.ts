@@ -174,7 +174,7 @@ export function officialSections(
     ...(history[i] ?? []).map((share) => shareCell(lang, share, y)),
   ]);
 
-  /** the eight countries, linked to their pages, then the EU; each with its four shares */
+  /** the map's countries, linked to their pages, then the EU; each with its four shares */
   const named: { code: string; label: string; name: string }[] = [
     ...SCOPE_COUNTRIES.map((code) => ({
       code,
@@ -284,7 +284,7 @@ export function solarCapitaSentence(site: SiteData, lang: Lang, country: string)
 }
 
 /**
- * Solar electricity per inhabitant: Croatia's sentence, the eight countries in the year they share, and
+ * Solar electricity per inhabitant: Croatia's sentence, the map's countries in the year they share, and
  * what the figure is. Null when Croatia is not among them.
  */
 export function solarCapitaSection(doc: SolarCapita, lang: Lang): StaticPage["sections"][number] | null {

@@ -26,6 +26,7 @@ import {
   type KeyFigure,
   type RangeColumn,
 } from "./charts";
+import { pastHr } from "./grammar";
 import { SOURCE_TERMS } from "./license";
 import { e, list, table } from "./markup";
 import { home, mapLink, other, PATHS, publisher, type Section, type SiteData, type StaticPage } from "./site";
@@ -118,7 +119,7 @@ export const PROJECTION_COPY: Record<Lang, ProjectionCopy> = {
     what: { solar: "sunčanih elektrana", wind: "vjetroelektrana", hydro: "hidroelektrana" },
     question: (what, country, year) => `Koliko će ${what} imati ${country} ${HR_YEAR(year)}?`,
     answer: (v) =>
-      `Prema osnovnom scenariju, ${v.country} bi krajem ${HR_YEAR(v.year)} imala ${v.base} ${v.what} (krajem ${HR_YEAR(v.start)}: ${v.measured}); ${v.low === v.high ? "sva tri scenarija daju isto" : `raspon scenarija je od ${v.low} do ${v.high}`}.`,
+      `Prema osnovnom scenariju, ${v.country} bi krajem ${HR_YEAR(v.year)} ${pastHr(v.country, "imala")} ${v.base} ${v.what} (krajem ${HR_YEAR(v.start)}: ${v.measured}); ${v.low === v.high ? "sva tri scenarija daju isto" : `raspon scenarija je od ${v.low} do ${v.high}`}.`,
     generation: (v) =>
       `Proizvodnja bi u ${HR_YEAR(v.year)} bila ${v.base} u osnovnom scenariju (${v.low} – ${v.high}), uz faktor iskorištenja ${v.factor} (prosjek ${v.years}).`,
     hydroNote:

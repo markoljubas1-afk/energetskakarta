@@ -1,7 +1,17 @@
 /** Shared vocabulary of the map. Mirrors the pipeline schema (pipeline/src/energymap/schema.py). */
 
-export const SCOPE_COUNTRIES = ["HR", "SI", "HU", "RS", "BA", "ME", "IT", "AT"] as const;
+export const SCOPE_COUNTRIES = ["HR", "SI", "HU", "RS", "BA", "ME", "IT", "AT", "AL", "XK"] as const;
 export type CountryCode = (typeof SCOPE_COUNTRIES)[number];
+
+const COUNT_WORDS: Record<"hr" | "en", Record<number, string>> = {
+  hr: { 8: "osam", 9: "devet", 10: "deset", 11: "jedanaest", 12: "dvanaest" },
+  en: { 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve" },
+};
+/** How many countries the map covers, in words ("deset zemalja"): read from the list, never written by hand. */
+export const SCOPE_COUNT_WORD = {
+  hr: COUNT_WORDS.hr[SCOPE_COUNTRIES.length] ?? String(SCOPE_COUNTRIES.length),
+  en: COUNT_WORDS.en[SCOPE_COUNTRIES.length] ?? String(SCOPE_COUNTRIES.length),
+} as const;
 
 export const STATUSES = ["operating", "construction", "planned"] as const;
 export type Status = (typeof STATUSES)[number];

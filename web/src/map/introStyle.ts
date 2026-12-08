@@ -45,6 +45,8 @@ export const COUNTRY_NAME_AT: Record<CountryCode, [number, number]> = {
   ME: [19.25, 42.75],
   IT: [12.4, 43.1],
   AT: [14.3, 47.55],
+  AL: [20.1, 40.95],
+  XK: [20.85, 42.55],
 };
 
 /** One glow per voltage band, lit in turn; the classes are VOLTAGE_CLASSES. */

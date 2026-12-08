@@ -1,3 +1,5 @@
+import { SCOPE_COUNT_WORD } from "../domain";
+
 /** Croatian is the source dictionary; every other language must provide the same keys. */
 export const hr = {
   appName: "GridAtlas",
@@ -444,6 +446,8 @@ export const hr = {
   usualFor_ME: "Uobičajeno za Crnu Goru",
   usualFor_IT: "Uobičajeno za Italiju",
   usualFor_AT: "Uobičajeno za Austriju",
+  usualFor_AL: "Uobičajeno za Albaniju",
+  usualFor_XK: "Uobičajeno za Kosovo",
   usualRange: "{subject}: u polovici dana zadnjih godinu dana dnevni udio bio je između {low} i {high} %.",
   usual_above: "Ovaj sat je iznad toga.",
   usual_within: "Ovaj sat je unutar toga.",
@@ -680,8 +684,7 @@ export const hr = {
   layerGroup_live: "Uživo",
   layerAbout: "O sloju: {layer}",
   welcomeTitle: "Dobro došli na GridAtlas",
-  welcomeLead:
-    "Elektrane, mreža, potrošnja i ono što se događa upravo sada — za osam zemalja, iz otvorenih izvora. Nekoliko mjesta za početak:",
+  welcomeLead: `Elektrane, mreža, potrošnja i ono što se događa upravo sada — za ${SCOPE_COUNT_WORD.hr} zemalja, iz otvorenih izvora. Nekoliko mjesta za početak:`,
   welcomeStory: "Vođena priča: put struje",
   welcomeStoryNote: "Šest koraka od elektrane do utičnice; karta vas vodi sama",
   welcomeTimeNote: "Kako su elektrane u regiji građene i gašene kroz godine; pomičite godinu",

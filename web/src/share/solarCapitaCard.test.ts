@@ -30,7 +30,10 @@ describe("solar electricity per inhabitant", () => {
     expect(rows.every((row) => row.of === 8 && row.year === 2024)).toBe(true);
     expect(rows.find((row) => row.country === "BA")?.flags).toEqual(["p"]);
     expect(rows.find((row) => row.country === "HR")?.previous).toEqual({ year: 2023, kwhPerPerson: 107.1 });
-    expect(solarCapitaCountries(SAMPLE_SOLAR_CAPITA, SCOPE_COUNTRIES)).toEqual([...SCOPE_COUNTRIES]);
+    // the sample has the eight countries of 2026-11; a country without figures is not offered
+    expect(solarCapitaCountries(SAMPLE_SOLAR_CAPITA, SCOPE_COUNTRIES)).toEqual(
+      SCOPE_COUNTRIES.filter((code) => code !== "AL" && code !== "XK"),
+    );
   });
 
   it("leaves out a country without the shared year", () => {

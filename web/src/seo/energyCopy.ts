@@ -1,6 +1,7 @@
 /** The prose of the generation and price pages (ENTSO-E, Faza 17-10), per language. */
 import type { CountryCode } from "../domain";
 import type { Lang } from "../state/url";
+import { pastHr } from "./grammar";
 
 export interface EnergyCopy {
   generation: {
@@ -78,7 +79,7 @@ const hr: EnergyCopy = {
   generation: {
     title: "Proizvodnja struje po zemljama i izvorima: Hrvatska i regija",
     description:
-      "Koliko struje proizvode Hrvatska, Slovenija, Mađarska, Srbija, BiH, Crna Gora, Italija i Austrija i iz kojih izvora: godišnji zbrojevi i udio obnovljivih izvora prema ENTSO-E Transparency platformi.",
+      "Koliko struje proizvode Hrvatska, Slovenija, Mađarska, Srbija, BiH, Crna Gora, Italija, Austrija, Albanija i Kosovo i iz kojih izvora: godišnji zbrojevi i udio obnovljivih izvora prema ENTSO-E Transparency platformi.",
     heading: "Proizvodnja struje po zemljama i izvorima",
     lead: (year) =>
       `Zadnja potpuna godina u podacima ENTSO-E Transparency platforme: ${year}. Proizvodnja je zbroj prijavljene proizvodnje po izvoru; potrošnja je ukupno opterećenje sustava.`,
@@ -98,7 +99,7 @@ const hr: EnergyCopy = {
       `${country}: proizvodnja struje po izvorima od ${from}. U ${year}. ukupno ${total}, obnovljivi izvori ${renewable}. Podaci ENTSO-E Transparency platforme, po godinama i izvorima.`,
     countryHeading: (inCountry) => `Proizvodnja struje ${inCountry}`,
     countryLead: (country, year, total, renewable, mix, load) =>
-      `${country} je u ${year}. proizvela ${total} struje; obnovljivi izvori dali su ${renewable}${mix ? ` (${mix})` : ""}.${load ? ` Potrošnja (ukupno opterećenje sustava) bila je ${load}.` : ""}`,
+      `${country} je u ${year}. ${pastHr(country, "proizvela")} ${total} struje; obnovljivi izvori dali su ${renewable}${mix ? ` (${mix})` : ""}.${load ? ` Potrošnja (ukupno opterećenje sustava) bila je ${load}.` : ""}`,
     yearsHeading: "Po godinama",
     lastYearHeading: (year) => `Po izvorima, ${year}.`,
     incomplete: "* nepotpuna godina: platforma nije prijavila sve dane",
@@ -112,12 +113,14 @@ const hr: EnergyCopy = {
       ME: "u Crnoj Gori",
       IT: "u Italiji",
       AT: "u Austriji",
+      AL: "u Albaniji",
+      XK: "na Kosovu",
     },
   },
   prices: {
     title: "Cijena struje danas i sutra: burza, Hrvatska i regija",
     description:
-      "Satne cijene struje na burzi dan-unaprijed za danas i sutra: Hrvatska (CROPEX), Slovenija, Mađarska, Srbija, Austrija i sjeverna Italija, s prosjekom, najnižom i najvišom cijenom dana.",
+      "Satne cijene struje na burzi dan-unaprijed za danas i sutra: Hrvatska (CROPEX), Slovenija, Mađarska, Srbija, Austrija, sjeverna Italija, Albanija i Kosovo (ALPEX), s prosjekom, najnižom i najvišom cijenom dana.",
     heading: (date) => `Cijena struje na burzi, ${date}`,
     lead: (date, country, average, low, lowHour, high, highHour) =>
       `Cijena struje na burzi dan-unaprijed za ${date}, ${country}: prosječno ${average} €/MWh, najniža ${low} €/MWh (${lowHour}), najviša ${high} €/MWh (${highHour}).`,
@@ -142,7 +145,7 @@ const en: EnergyCopy = {
   generation: {
     title: "Electricity generation by country and source: the region",
     description:
-      "How much electricity Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy and Austria generate and from which sources: yearly totals and the renewable share, from the ENTSO-E Transparency Platform.",
+      "How much electricity Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo generate and from which sources: yearly totals and the renewable share, from the ENTSO-E Transparency Platform.",
     heading: "Electricity generation by country and source",
     lead: (year) =>
       `Latest complete year in the ENTSO-E Transparency Platform data: ${year}. Generation is the sum of reported generation per source; consumption is the total system load.`,
@@ -176,12 +179,14 @@ const en: EnergyCopy = {
       ME: "in Montenegro",
       IT: "in Italy",
       AT: "in Austria",
+      AL: "in Albania",
+      XK: "in Kosovo",
     },
   },
   prices: {
     title: "Electricity prices today and tomorrow: Croatia and region",
     description:
-      "Hourly day-ahead electricity prices for today and tomorrow: Croatia (CROPEX), Slovenia, Hungary, Serbia, Austria and northern Italy, with the day's average, lowest and highest price.",
+      "Hourly day-ahead electricity prices for today and tomorrow: Croatia (CROPEX), Slovenia, Hungary, Serbia, Austria, northern Italy, Albania and Kosovo (ALPEX), with the day's average, lowest and highest price.",
     heading: (date) => `Electricity prices, ${date}`,
     lead: (date, country, average, low, lowHour, high, highHour) =>
       `Day-ahead electricity price for ${date}, ${country}: ${average} €/MWh on average, lowest ${low} €/MWh (${lowHour}), highest ${high} €/MWh (${highHour}).`,

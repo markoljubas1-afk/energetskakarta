@@ -1,3 +1,4 @@
+import { SCOPE_COUNT_WORD } from "../domain";
 import type { Dictionary } from "./hr";
 
 export const en: Dictionary = {
@@ -446,6 +447,8 @@ export const en: Dictionary = {
   usualFor_ME: "Usual for Montenegro",
   usualFor_IT: "Usual for Italy",
   usualFor_AT: "Usual for Austria",
+  usualFor_AL: "Usual for Albania",
+  usualFor_XK: "Usual for Kosovo",
   usualRange:
     "{subject}: on half of the days of the last year the daily share was between {low} and {high}%.",
   usual_above: "This hour is above that.",
@@ -687,8 +690,7 @@ export const en: Dictionary = {
   layerGroup_live: "Live",
   layerAbout: "About the layer: {layer}",
   welcomeTitle: "Welcome to GridAtlas",
-  welcomeLead:
-    "Power plants, the grid, consumption and what is happening right now — for eight countries, from open sources. A few places to start:",
+  welcomeLead: `Power plants, the grid, consumption and what is happening right now — for ${SCOPE_COUNT_WORD.en} countries, from open sources. A few places to start:`,
   welcomeStory: "A guided story: the journey of electricity",
   welcomeStoryNote: "Six steps from the plant to the socket; the map leads the way",
   welcomeTimeNote: "How the region's power plants were built and closed over the years; move the year",

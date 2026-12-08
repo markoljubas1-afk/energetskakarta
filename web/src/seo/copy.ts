@@ -2,7 +2,7 @@
  * The prose of the static pages, per language. It lives here rather than in the i18n dictionary
  * because these are paragraphs and question–answer pairs, not labels.
  */
-import type { CountryCode, Technology } from "../domain";
+import { SCOPE_COUNT_WORD, type CountryCode, type Technology } from "../domain";
 import type { Lang } from "../state/url";
 
 /** A topic page per country: one per plant technology, plus substations, data centres and extraction sites. */
@@ -245,11 +245,11 @@ const hr: Copy = {
   metaDescription:
     "Otvorena karta elektrana, dalekovoda, trafostanica i plinovoda Hrvatske i još sedam zemalja regije, s podacima uživo. Besplatno, pod otvorenom licencom.",
   siteDescription:
-    "Otvorena karta elektrana, dalekovoda, trafostanica, cjevovoda i podatkovnih centara Hrvatske, Slovenije, Mađarske, Srbije, BiH, Crne Gore, Italije i Austrije. Podaci OpenStreetMap, Global Energy Monitor i ENTSO-E, tjedno ažurirani, za preuzimanje pod otvorenom licencom.",
+    "Otvorena karta elektrana, dalekovoda, trafostanica, cjevovoda i podatkovnih centara Hrvatske, Slovenije, Mađarske, Srbije, BiH, Crne Gore, Italije, Austrije, Albanije i Kosova. Podaci OpenStreetMap, Global Energy Monitor i ENTSO-E, tjedno ažurirani, za preuzimanje pod otvorenom licencom.",
   about: {
     title: "O karti: izvori, licence i način rada",
     intro: [
-      "GridAtlas je regionalna energetska karta: otvoren i besplatan prikaz elektroenergetske infrastrukture Hrvatske i šire regije (Slovenije, Mađarske, Srbije, Bosne i Hercegovine, Crne Gore, Italije i Austrije).",
+      "GridAtlas je regionalna energetska karta: otvoren i besplatan prikaz elektroenergetske infrastrukture Hrvatske i šire regije (Slovenije, Mađarske, Srbije, Bosne i Hercegovine, Crne Gore, Italije, Austrije, Albanije i Kosova).",
       "Prikazuje elektrane po tehnologiji i snazi, dalekovode i kabele po naponu, trafostanice, plinovode i naftovode, vjetroelektrane na Jadranu, podatkovne centre, punionice za električna vozila, naftne i plinske bušotine, platforme i rudnike, dnevnu proizvodnju plina po zemlji te satne tokove struje preko granica i cijene na dan-unaprijed tržištima.",
     ],
     whatHeading: "Koje podatke karta sadrži",
@@ -276,7 +276,7 @@ const hr: Copy = {
     ],
     methodHeading: "Kako karta nastaje",
     method: [
-      "Jednom tjedno preuzimaju se podaci OpenStreetMapa za svih osam zemalja i iz njih se izdvajaju elektrane, vodovi, trafostanice i ostali objekti.",
+      `Jednom tjedno preuzimaju se podaci OpenStreetMapa za svih ${SCOPE_COUNT_WORD.hr} zemalja i iz njih se izdvajaju elektrane, vodovi, trafostanice i ostali objekti.`,
       "Elektrane se uparuju s bazom Global Energy Monitor. Gdje se zapisi poklapaju, objekt nosi oba izvora; što postoji samo u jednom, ostaje označeno tim izvorom.",
       "Svaki zapis prolazi provjere. Snaga koja je nemoguća za tu vrstu elektrane ne prikazuje se, a lokacija koja ne odgovara navedenoj zemlji ispravlja se ili izostavlja. Ništa se ne procjenjuje ni ne nadopunjuje.",
       "Nova objava uspoređuje se s prethodnom. Ako provjere ne prođu ili broj objekata neobjašnjivo padne, objava se odbija i na karti ostaje zadnja ispravna.",
@@ -484,6 +484,8 @@ const hr: Copy = {
       ME: "u Crnoj Gori",
       IT: "u Italiji",
       AT: "u Austriji",
+      AL: "u Albaniji",
+      XK: "na Kosovu",
     },
     title: (plural, where) => `${plural} ${where}: popis, snaga i karta`,
     description: (plural, where, count, total) =>
@@ -508,7 +510,7 @@ const hr: Copy = {
       "Sto najvećih elektrana u Hrvatskoj, Sloveniji, Mađarskoj, Srbiji, BiH, Crnoj Gori, Italiji i Austriji po upisanoj snazi, s tehnologijom, zemljom i položajem na karti.",
     heading: "Najveće elektrane Hrvatske i regije",
     lead: (count) =>
-      `${count} elektrana s najvećom upisanom snagom u osam zemalja karte. Snaga je ono što je upisano u izvorima (OpenStreetMap, Global Energy Monitor), za sve statuse.`,
+      `${count} elektrana s najvećom upisanom snagom u ${SCOPE_COUNT_WORD.hr} zemalja karte. Snaga je ono što je upisano u izvorima (OpenStreetMap, Global Energy Monitor), za sve statuse.`,
     linkText: "Najveće elektrane u regiji",
   },
   home: {
@@ -516,7 +518,7 @@ const hr: Copy = {
     columns: { country: "Zemlja", operating: "Snaga u pogonu", plants: "Elektrane u pogonu" },
     more: "Više",
     intro:
-      "Otvorena karta elektrana, dalekovoda, trafostanica, cjevovoda, podatkovnih centara, punionica, crpilišta i rudnika Hrvatske, Slovenije, Mađarske, Srbije, Bosne i Hercegovine, Crne Gore, Italije i Austrije, sa satnim tokovima struje preko granica, cijenama, dnevnom proizvodnjom plina i stanjem skladišta plina (zimske zalihe). Karta traži JavaScript; podaci su dostupni i bez njega:",
+      "Otvorena karta elektrana, dalekovoda, trafostanica, cjevovoda, podatkovnih centara, punionica, crpilišta i rudnika Hrvatske, Slovenije, Mađarske, Srbije, Bosne i Hercegovine, Crne Gore, Italije, Austrije, Albanije i Kosova, sa satnim tokovima struje preko granica, cijenama, dnevnom proizvodnjom plina i stanjem skladišta plina (zimske zalihe). Karta traži JavaScript; podaci su dostupni i bez njega:",
     shareDescription:
       "Otvorena karta elektrana, dalekovoda i trafostanica Hrvatske i regije, s tokovima struje i cijenama uživo.",
   },
@@ -576,11 +578,11 @@ const en: Copy = {
   metaDescription:
     "An open map of power plants, transmission lines, substations and gas pipelines in Croatia and seven more countries of the region, with live data. Free.",
   siteDescription:
-    "An open map of power plants, transmission lines, substations, pipelines and data centres in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy and Austria. Data from OpenStreetMap, Global Energy Monitor and ENTSO-E, updated weekly, downloadable under an open licence.",
+    "An open map of power plants, transmission lines, substations, pipelines and data centres in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo. Data from OpenStreetMap, Global Energy Monitor and ENTSO-E, updated weekly, downloadable under an open licence.",
   about: {
     title: "About the map: sources, licences and how it works",
     intro: [
-      "GridAtlas is a regional energy map: an open, free picture of the electricity infrastructure of Croatia and the wider region (Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy and Austria).",
+      "GridAtlas is a regional energy map: an open, free picture of the electricity infrastructure of Croatia and the wider region (Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo).",
       "It shows power plants by technology and capacity, transmission lines and cables by voltage, substations, gas and oil pipelines, wind farms in the Adriatic, data centres, charging stations for electric vehicles, oil and gas wells, platforms and mines, daily gas production per country, how full the gas storage facilities are, and hourly cross-border electricity flows and day-ahead prices.",
     ],
     whatHeading: "What the map contains",
@@ -607,7 +609,7 @@ const en: Copy = {
     ],
     methodHeading: "How the map is made",
     method: [
-      "Once a week the OpenStreetMap data of all eight countries is downloaded, and plants, lines, substations and the other objects are extracted from it.",
+      `Once a week the OpenStreetMap data of all ${SCOPE_COUNT_WORD.en} countries is downloaded, and plants, lines, substations and the other objects are extracted from it.`,
       "Plants are matched with the Global Energy Monitor database. Where records agree, the object carries both sources; what exists in only one stays marked with that source.",
       "Every record is checked. A capacity that is impossible for that kind of plant is not shown, and a location that does not fit the stated country is corrected or left out. Nothing is estimated or filled in.",
       "A new release is compared with the previous one. If the checks fail or the number of objects drops without explanation, the release is refused and the last good one stays on the map.",
@@ -814,6 +816,8 @@ const en: Copy = {
       ME: "in Montenegro",
       IT: "in Italy",
       AT: "in Austria",
+      AL: "in Albania",
+      XK: "in Kosovo",
     },
     title: (plural, where) => `${plural} ${where}: list, capacity and map`,
     description: (plural, where, count, total) =>
@@ -835,10 +839,10 @@ const en: Copy = {
   largest: {
     title: "Largest power plants in Croatia and the region by capacity",
     description:
-      "The hundred largest power plants in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy and Austria by recorded capacity, with technology, country and location on the map.",
+      "The hundred largest power plants in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo by recorded capacity, with technology, country and location on the map.",
     heading: "Largest power plants in Croatia and the region",
     lead: (count) =>
-      `The ${count} power plants with the largest recorded capacity in the eight countries of the map. Capacity is what the sources record (OpenStreetMap, Global Energy Monitor), for every status.`,
+      `The ${count} power plants with the largest recorded capacity in the ${SCOPE_COUNT_WORD.en} countries of the map. Capacity is what the sources record (OpenStreetMap, Global Energy Monitor), for every status.`,
     linkText: "Largest power plants in the region",
   },
   home: {
@@ -846,7 +850,7 @@ const en: Copy = {
     columns: { country: "Country", operating: "Operating capacity", plants: "Operating plants" },
     more: "More",
     intro:
-      "An open map of power plants, transmission lines, substations, pipelines, data centres, charging stations, oil and gas sites and mines in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy and Austria, with hourly cross-border flows, prices, daily gas production and how full the gas storage is (the winter reserve). The map needs JavaScript; the data is available without it:",
+      "An open map of power plants, transmission lines, substations, pipelines, data centres, charging stations, oil and gas sites and mines in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo, with hourly cross-border flows, prices, daily gas production and how full the gas storage is (the winter reserve). The map needs JavaScript; the data is available without it:",
     shareDescription:
       "An open map of power plants, transmission lines and substations in Croatia and the region, with live power flows and prices.",
   },

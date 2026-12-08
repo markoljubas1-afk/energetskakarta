@@ -16,6 +16,7 @@ import {
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { SCOPE_COUNT_WORD } from "../domain";
 import type { Lang } from "../state/url";
 import type { Door } from "./markup";
 import { mapLink, PATHS } from "./site";
@@ -45,8 +46,8 @@ const door = (words: Words, lang: Lang, href: string, picture: string): Door => 
 export const mapDoor = (lang: Lang): Door =>
   door(
     {
-      hr: ["Otvori kartu", "elektrane, mreža, tokovi i cijene po satu, za osam zemalja"],
-      en: ["Open the map", "plants, the grid, hourly flows and prices, for eight countries"],
+      hr: ["Otvori kartu", `elektrane, mreža, tokovi i cijene po satu, za ${SCOPE_COUNT_WORD.hr} zemalja`],
+      en: ["Open the map", `plants, the grid, hourly flows and prices, for ${SCOPE_COUNT_WORD.en} countries`],
     },
     lang,
     mapLink(lang, {}),
