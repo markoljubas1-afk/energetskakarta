@@ -636,6 +636,14 @@
   bez „invalid”). Lokalno se vitest testovi iz `src/seo` na ovom računalu ruše na 5 s timeoutu i prolaze s
   `--testTimeout=60000`: to je brzina računala, ne greška.
 
+### L-098 — Bilješka o izvoru zapisana bez upita koji je to pokazao (2026-12-08)
+- What happened: u planu AX-0 stajalo je da Eurostat `demo_pjan` ima stanovništvo Kosova 2023.–2025.; ponovljeni
+  upit u AX-1 pokazao je samo do 2022. Odluka o nazivniku za sunce po stanovniku zamalo je građena na krivoj
+  pretpostavci (pjan kao zamjena), a lokalna proba otkrila je i da bi godina usporedbe pala na 2018.
+- Root cause: mjerenje zapisano u plan bez točnog upita (filtri `sex`, `age`, `unit`) pa se nije moglo ponoviti.
+- Rule going forward: brojka iz izvora u planu ide s upitom koji ju je dao (skup i filtri), i prije odluke koja
+  na njoj stoji upit se ponovi. Svaki proizvod s pravilom „sve zemlje imaju godinu” lokalno se pokrene sa
+  stvarnim podacima nakon promjene opsega, i pročita se odabrana godina, ne samo izlazni kod.
 ### L-099 — Popravak čuvara provjeren samo na putu kojim čuvar ne ide (2026-12-08)
 - What happened: D-1 (#80) je čuvaru objave dao `git log -- web/ pipeline/ …`, ali posao `deploy` ima zadani
   direktorij `web/`, pa su putanje tražile `web/web/`. Čuvar radi samo za objavu nakon podataka

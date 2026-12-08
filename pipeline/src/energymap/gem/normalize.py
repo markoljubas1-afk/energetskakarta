@@ -27,6 +27,8 @@ COUNTRY_CODES: dict[str, str] = {
     "montenegro": "ME",
     "italy": "IT",
     "austria": "AT",
+    "albania": "AL",
+    "kosovo": "XK",
 }
 
 _STATUS: dict[str, Status] = {

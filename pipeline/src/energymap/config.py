@@ -23,6 +23,9 @@ COUNTRIES: tuple[Country, ...] = (
     Country("ME", "Crna Gora", "montenegro"),
     Country("IT", "Italija", "italy"),
     Country("AT", "Austrija", "austria"),
+    # Faza AX: the Serbian extract of Geofabrik leaves Kosovo out, so no object is read twice
+    Country("AL", "Albanija", "albania"),
+    Country("XK", "Kosovo", "kosovo"),
 )
 COUNTRY_BY_CODE: dict[str, Country] = {c.code: c for c in COUNTRIES}
 SCOPE_CODES: frozenset[str] = frozenset(COUNTRY_BY_CODE)

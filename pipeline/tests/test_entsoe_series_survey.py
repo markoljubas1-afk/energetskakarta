@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from energymap import cli
+from energymap import cli, config
 from energymap.entsoe import series_survey
 from energymap.entsoe.client import AREAS, EntsoeClient, EntsoeError, NoData
 from energymap.entsoe.exchange import OUTSIDE, area_of
@@ -100,9 +100,29 @@ def test_survey_codes_take_areas_outside_the_map_but_nothing_else() -> None:
     assert cli._survey_codes("al, xk,RS,AL") == ["AL", "XK", "RS"]
     with pytest.raises(argparse.ArgumentTypeError, match="ZZ"):
         cli._survey_codes("AL,ZZ")
-    # every other command still takes only the map's countries
-    with pytest.raises(argparse.ArgumentTypeError):
-        cli._countries("AL")
+    # every other command takes only the map's countries
+    with pytest.raises(argparse.ArgumentTypeError, match="ZZ"):
+        cli._countries("ZZ")
+
+
+def test_entsoe_commands_ask_only_for_countries_with_an_entsoe_area() -> None:
+    """Albania and Kosovo join the map's other sources in AX-1 and ENTSO-E in AX-2: until then the daily
+    jobs, which run without --countries, must not ask the platform for them."""
+    assert {"AL", "XK"} <= set(config.COUNTRY_BY_CODE)
+    assert [c.code for c in cli.ENTSOE_COUNTRIES] == [c.code for c in config.COUNTRIES if c.code in AREAS]
+    with pytest.raises(argparse.ArgumentTypeError, match="no ENTSO-E area yet for AL"):
+        cli._entsoe_countries("HR,AL")
+    parser = cli.parser()
+    for command in (
+        ["energy", "fetch", "--from-year", "2024"],
+        ["energy", "refresh"],
+        ["energy", "exchange-r2"],
+        ["energy", "exchange-dir", "--out", "x"],
+        ["energy", "exchange-survey"],
+        ["energy", "capacity-fetch"],
+    ):
+        chosen = [c.code for c in parser.parse_args(command).countries]
+        assert chosen and set(chosen) <= set(AREAS), command
 
 
 def test_cli_series_survey(
