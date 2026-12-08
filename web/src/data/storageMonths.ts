@@ -7,6 +7,7 @@
  * GIE asks to be named as the source wherever the figures are shown.
  */
 import { z } from "zod";
+import { countryRecord } from "./scope";
 
 const MonthEndSchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -22,10 +23,7 @@ export const StorageMonthsSchema = z.object({
   sourceUrl: z.url(),
   attribution: z.string().min(1),
   license: z.string(),
-  countries: z.record(
-    z.string(),
-    z.object({ months: z.record(z.string().regex(/^\d{4}-\d{2}$/), MonthEndSchema) }),
-  ),
+  countries: countryRecord(z.object({ months: z.record(z.string().regex(/^\d{4}-\d{2}$/), MonthEndSchema) })),
 });
 export type StorageMonths = z.infer<typeof StorageMonthsSchema>;
 export type MonthEnd = z.infer<typeof MonthEndSchema>;

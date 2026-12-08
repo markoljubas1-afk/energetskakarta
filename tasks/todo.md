@@ -5047,7 +5047,7 @@ zemlje. Eurostat RS je bez Kosova (provjeriti napomenu skupa u AX-0). Odluka po 
 | # | Što | Pristup | Provjera |
 |---|---|---|---|
 | AX-0 ✔ #81 | Izviđanje (ne mijenja opseg) | naredbe izviđanja primaju šifre iz `AREAS | exchange.OUTSIDE` (AL, XK su već u `OUTSIDE`); `AREAS` se ne dira, jer o njemu ovise `exchange.py:179` (što je unutar opsega) i provjera živog dokumenta `live.py:242`; ručno pokrenuti `capacity-survey` (AL, XK, RS), proizvodnju A75, cijene A44, tokove A11 za AL i XK od 2015.; Eurostat nafta AL/XK i napomena RS. Rezultat: tablica u ovom planu (što postoji, od kada) i odluka za RS/XK | pytest, `test_workflow_rules`; brojke iz runova u planu |
-| AX-W | Web podnosi i nove i nedostajuće zemlje | `projections.ts:85` `z.record(z.enum(SCOPE_COUNTRIES), …)` provjerava ključeve: dokument s AL/XK prije weba (ili web s AL/XK prije podataka) srušio bi ploču projekcija i prerender. Ključeve zemalja čitati kao `string`, nepoznate preskočiti (kao `isOneOf` u `gas.ts`, `diff.ts`, `cities.ts`), nedostajuće prikazati kao bez podataka; pregledati ostale `Record<CountryCode>` pri čitanju dokumenata | vitest s dokumentom koji ima XK i bez HR; e2e |
+| AX-W ✔ (2026-12-08, PR u nastavku) | Web podnosi i nove i nedostajuće zemlje | `projections.ts:85` `z.record(z.enum(SCOPE_COUNTRIES), …)` provjerava ključeve: dokument s AL/XK prije weba (ili web s AL/XK prije podataka) srušio bi ploču projekcija i prerender. Ključeve zemalja čitati kao `string`, nepoznate preskočiti (kao `isOneOf` u `gas.ts`, `diff.ts`, `cities.ts`), nedostajuće prikazati kao bez podataka; pregledati ostale `Record<CountryCode>` pri čitanju dokumenata | vitest s dokumentom koji ima XK i bez HR; e2e |
 | AX-1 | Opseg u pipelineu | `config.COUNTRIES` += `Country("AL","Albanija","albania")`, `Country("XK","Kosovo","kosovo")`; GEM imena, `cities.ALPHA3` (ALB; šifru za Kosovo provjeriti u izvornoj datoteci: XKX, KOS ili XKO), `solar.PLACES`, EMODnet (AL već ima); zadane `countries` u 5 radnih tokova; stroge provjere: `projections.py:221` traži točno sve zemlje (AL/XK imaju Eurostat nizove, pa vjerojatno prolazi; provjera u AX-0), `trade.py:217-228` traži za svaku zemlju godišnje nizove iz `REQUIRED` (struja XK postoji do 2023., nafta neprovjerena): ako niza nema, prelazak na obrazac `missing`; testovi s popisima | cijeli pytest (`PYTHONUTF8=1`), mypy, ruff; `osm-build` ručno na grani → broj objekata po zemlji |
 | AX-2 | ENTSO-E u opsegu | AL/XK iz `OUTSIDE` u unutarnje; njihove vanjske granice (AL–GR, AL–MK, XK–MK) u `OUTSIDE_BORDERS`; živi `BORDERS` (ME–AL, ME–XK, RS–XK, AL–XK prema AX-0; RS–AL ostaje izvan jer nema podataka); `PRICE_ZONES` i `GENERATION_COUNTRIES` samo za ono što AX-0 pokaže; popravak RS/XK prema odluci iz AX-0 | pytest; `live-hourly` i `exchange-monthly` ručno na grani; trajanje runa (minute Actionsa) |
 | AX-3 | Web | `SCOPE_COUNTRIES` += AL, XK; zapisi koje tsc pokaže (`COUNTRY_ANCHORS`, `COUNTRY_PRICE_ZONE`, `COUNTRY_CENTER`, `COUNTRY_NAME_AT`, `inCountry`, `usualFor_*`); „osam zemalja” iz duljine popisa, ne upisano; `index.html` poveznice; `TARGETS_2030` samo s izvorom (Energetska zajednica / NECP), inače bez; imena preko `Intl.DisplayNames` (provjeriti XK → „Kosovo”) | tsc, ESLint, Prettier, cijeli vitest, e2e na CI-ju; preview |
@@ -5128,6 +5128,21 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
    koje navodi i Kosovo”, a u zbrojevima regije te jedinice brojati jednom; ili (b) od RS oduzeti jedinice koje
    navodi i XK (po imenu iz A71) i to napisati. Prijedlog: (a), jer ne mijenja službenu brojku zemlje, a zbroj
    regije ostaje točan.
+
+### AX-W — web na granici: pristup i provjera (2026-12-08, „ok” na plan)
+- Izmjereno: zod 4 `z.record(z.enum(SCOPE_COUNTRIES), …)` (projekcije) pada i na nepoznatoj zemlji
+  (`unrecognized_keys`) i na zemlji koja nedostaje; `energy.series(ALL)` zbrajao bi svaku zemlju iz dokumenta;
+  `greenCountries` i popis zemalja u prikazu energije ispisali bi je.
+- `web/src/data/scope.ts`: `countryRecord(value)` čita mapu po zemlji kao `Record<string, T>` sa samo zemljama
+  iz `SCOPE_COUNTRIES` (njihovim redom), `countryList()` isto za popis. Primijenjeno na energiju (pokazivač,
+  razdoblja, godišnje datoteke), instaliranu snagu, projekcije, sunce po stanovniku, uvoz i izvoz, tokove plina,
+  skladišta (dani, mjeseci), uobičajeni raspon i živu proizvodnju. Tip ostaje `Record<string, T>`, pa svi
+  čitatelji već provjeravaju `undefined` (`noUncheckedIndexedAccess`); promijenjena su samo dva mjesta projekcija.
+- Ne dira se: tokovi i cijene živog sloja (već `isCountry` / `SCOPE_COUNTRIES`), točke plina, gradovi i promjene
+  (već `isOneOf`), obrisi (namjerno sadrže susjede za sliku karte), zemlje u odabiru objekta (stvarni
+  interkonektori prema AL i drugima).
+- Provjera: `scope.test.ts` (projekcije s XK i bez HR, zbroj energije bez XK, vrijednosti izostavljenih zemalja i
+  dalje provjerene); mutacija (nefiltrirano) ruši 3 testa; tsc, ESLint, cijeli vitest 1.098.
 
 **Redoslijed:** AX-0 → AX-W → AX-1 → AX-2 → AX-3 → AX-4, svaki zaseban PR. Podaci idu na R2 neovisno o objavi weba, pa AX-W mora biti objavljen prije nego AX-1 počne objavljivati dokumente s AL/XK. AX-0 ne mijenja ništa što se objavljuje.
 **Rizici:** dulji `osm-build` i `live-hourly` (više upita ENTSO-E; repozitorij je privatan, ~2000 minuta

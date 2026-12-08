@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { SCOPE_COUNTRIES } from "../domain";
 import { assetUrl, DataError } from "./current";
+import { countryRecord } from "./scope";
 
 export const PROJECTIONS_KEY = "projections/5y.json";
 export const PROJECTION_TECHNOLOGIES = ["solar", "wind", "hydro", "battery"] as const;
@@ -82,7 +83,7 @@ export const ProjectionsSchema = z.object({
     }),
   ),
   buildId: z.string(),
-  countries: z.record(z.enum(SCOPE_COUNTRIES), z.array(SeriesSchema)),
+  countries: countryRecord(z.array(SeriesSchema)),
 });
 export type Projections = z.infer<typeof ProjectionsSchema>;
 
@@ -101,7 +102,7 @@ export function seriesFor(
   technology: ProjectionTechnology,
 ): { country: string; series: ProjectionSeries }[] {
   return SCOPE_COUNTRIES.filter((code) => area === "ALL" || area === code).flatMap((country) => {
-    const series = doc.countries[country].find((each) => each.technology === technology);
+    const series = doc.countries[country]?.find((each) => each.technology === technology);
     return series ? [{ country, series }] : [];
   });
 }

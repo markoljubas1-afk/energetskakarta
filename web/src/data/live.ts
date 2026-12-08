@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { assetUrl, DataError } from "./current";
+import { countryRecord } from "./scope";
 
 export const LiveSchema = z.object({
   version: z.literal(1),
@@ -16,7 +17,7 @@ export const LiveSchema = z.object({
   flows: z.array(z.object({ from: z.string(), to: z.string(), mw: z.array(z.number().nullable()) })),
   prices: z.record(z.string(), z.object({ zone: z.string(), eurPerMwh: z.array(z.number().nullable()) })),
   /** actual generation, MW per technology per hour (Faza 19); an hour a country did not fully report is null */
-  generation: z.record(z.string(), z.record(z.string(), z.array(z.number().nullable()))).optional(),
+  generation: countryRecord(z.record(z.string(), z.array(z.number().nullable()))).optional(),
   missing: z.object({
     flows: z.array(z.string()),
     prices: z.array(z.string()),

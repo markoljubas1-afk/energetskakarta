@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { isOneOf, TECHNOLOGIES, type Technology } from "../domain";
 import { DataError } from "./current";
+import { countryList, countryRecord } from "./scope";
 
 const Blob = z.object({ key: z.string().regex(/^energy\//), sha256: z.string(), bytes: z.number() });
 
@@ -16,7 +17,7 @@ export const EnergyPointerSchema = z.object({
   updatedAt: z.string(),
   unit: z.literal("MWh"),
   timezone: z.string(),
-  countries: z.array(z.string()),
+  countries: countryList(),
   years: z.record(z.string().regex(/^\d{4}$/), Blob),
   periods: Blob,
 });
@@ -33,7 +34,7 @@ const Block = z.object({
 export const PeriodsSchema = z.object({
   version: z.literal(1),
   unit: z.literal("MWh"),
-  countries: z.record(z.string(), z.object({ months: Block, years: Block })),
+  countries: countryRecord(z.object({ months: Block, years: Block })),
 });
 export type Periods = z.infer<typeof PeriodsSchema>;
 
@@ -42,8 +43,7 @@ export const YearFileSchema = z.object({
   year: z.number().int(),
   unit: z.literal("MWh"),
   days: z.array(z.string()),
-  countries: z.record(
-    z.string(),
+  countries: countryRecord(
     z.object({
       generation: z.record(z.string(), Column),
       consumption: z.record(z.string(), Column),

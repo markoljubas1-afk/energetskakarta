@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
+import { countryRecord } from "./scope";
 
 const Values = z.array(z.number().nullable());
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,8 +26,7 @@ export const StorageDaysSchema = z.object({
   start: z.string().regex(DAY),
   /** every gas day from the first to the last reported, ascending */
   days: z.array(z.string().regex(DAY)).min(1),
-  countries: z.record(
-    z.string(),
+  countries: countryRecord(
     z.object({
       full: Values,
       storedTwh: Values,

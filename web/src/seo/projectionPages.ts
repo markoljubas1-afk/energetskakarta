@@ -392,7 +392,7 @@ function licences(doc: Projections): string {
 }
 
 export function hasProjectionPage(site: SiteData, code: CountryCode): boolean {
-  return Boolean(site.projections?.countries[code].length);
+  return Boolean(site.projections?.countries[code]?.length);
 }
 
 function projectionPage(site: SiteData, doc: Projections, code: CountryCode, lang: Lang): StaticPage | null {

@@ -9,6 +9,7 @@
 import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
+import { countryRecord } from "./scope";
 
 const Share = z.number().min(0).max(1);
 
@@ -19,10 +20,7 @@ export const UsualSchema = z.object({
   from: z.string(),
   to: z.string(),
   windowDays: z.number().int().positive(),
-  countries: z.record(
-    z.string(),
-    z.object({ low: Share, median: Share, high: Share, days: z.number().int() }),
-  ),
+  countries: countryRecord(z.object({ low: Share, median: Share, high: Share, days: z.number().int() })),
   missing: z.array(z.string()),
 });
 export type Usual = z.infer<typeof UsualSchema>;
