@@ -706,3 +706,12 @@
 - Root cause: isto pravilo napisano dvaput (gradnja i provjera) s dvije različite referentne godine.
 - Rule going forward: provjera u modelu koristi istu referencu kao gradnja (najnoviju zemlju); kod
   pravila s pragom testira se i kombinacija dvaju odstupanja (jedna zemlja kasni, druga zaostaje).
+
+### L-105 — Plan je pretpostavio da se dvije točke iste elektrane mogu spojiti po udaljenosti (2026-12-08)
+- What happened: plan G-2 predvidio je spoj elektrana s karte i ručnih lokacija po udaljenosti. Na stvarnim
+  podacima GEM-ova Velika 1 je 5,4 km od ručne točke, a Draškovec (GEM: „u pogonu 18,6 MW”) 14,9 km od Legrada 1,
+  iako je druga elektrana; Draškovec uz to nikad nije izgrađen (EU je povratila potporu, tvrtka u stečaju).
+- Root cause: pravilo spajanja zamišljeno bez pogleda u podatke, i status iz jednog izvora (GEM) uzet kao istina.
+- Rule going forward: prije pravila koje spaja dva izvora izmjeriti udaljenosti i statuse svih parova na
+  stvarnim podacima (L-100); gdje postoji ručno provjeren popis s izvorima, on vrijedi za svoje područje, a
+  status koji se kosi s njim provjeriti u novijem izvoru prije prikaza.

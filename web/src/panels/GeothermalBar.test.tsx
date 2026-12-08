@@ -2,8 +2,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Geothermal } from "../data/geothermal";
+import { SAMPLE_PLANT_STATS } from "../data/geothermal.fixture";
 import { I18nProvider } from "../i18n";
-import { renderWithI18n } from "../test/render";
+import { jsonResponse, renderWithI18n } from "../test/render";
 import { GeothermalBar } from "./GeothermalBar";
 
 const doc: Geothermal = {
@@ -179,5 +180,60 @@ describe("GeothermalBar", () => {
     expect(onClose).toHaveBeenCalledTimes(3);
     renderWithI18n(bar(data));
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+
+  it("lists the map's plants outside Croatia by country once the build's totals arrive (G-2)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(SAMPLE_PLANT_STATS)));
+    renderWithI18n(
+      <GeothermalBar
+        data={data}
+        theme="light"
+        selected={null}
+        onSelect={vi.fn()}
+        onRetry={vi.fn()}
+        statsUrl="https://data.example/stats.json"
+      />,
+    );
+    const row = await screen.findByText(/^Italija: 35 elektrana u pogonu/);
+    expect(row.textContent.replace(/\s/g, " ")).toBe(
+      "Italija: 35 elektrana u pogonu, 914 MW; Mađarska: 2 elektrane u pogonu, 6,1 MW · 50 MW u pripremi; " +
+        "Slovenija: 1 elektrana u pogonu, snaga nije objavljena (zapisi OpenStreetMapa i GEM-a; u Hrvatskoj vrijedi popis lokacija)",
+    );
+    // Croatia's own records are not in the row: its curated figures stand above it
+    expect(row.textContent).not.toContain("Hrvatska");
+    expect(screen.getByText("Hrvatska danas")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("says nothing of capacity for a plant that never ran, whose note tells what was planned", () => {
+    const never: Geothermal = {
+      ...doc,
+      sites: [
+        {
+          id: "draskovec",
+          name: "Draškovec",
+          place: "Draškovec kraj Preloga",
+          lon: 16.68,
+          lat: 46.35,
+          kind: "power",
+          status: "stopped",
+          uses: ["electricity"],
+          sources: ["https://example.org/c"],
+        },
+      ],
+    };
+    renderWithI18n(
+      <GeothermalBar
+        data={{ status: "ready", value: { kind: "ready", geothermal: never } }}
+        theme="light"
+        selected="draskovec"
+        onSelect={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Draškovec kraj Preloga · Zaustavljeno")).toBeInTheDocument();
+    expect(screen.queryByText(/snaga nije objavljena/)).not.toBeInTheDocument();
+    // not counted as capacity standing still: it never stood anywhere
+    expect(screen.queryByText(/stoji/)).not.toBeInTheDocument();
   });
 });

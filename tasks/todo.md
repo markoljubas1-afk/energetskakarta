@@ -5333,7 +5333,7 @@ PPRD nije izravna toplina (uključuje paru za elektrane). OSM: `plant:source=geo
 SI 1; `natural=hot_spring` IT 117, AL 40, HU 7, RS 7, AT 6, SI 4, BA 4, HR 2.
 Odobrene stavke (redoslijed i plan razraditi prije koda):
 - [x] G-1 Geotermalna statistika po zemlji i godini (Eurostat `nrg_bal_c`/`nrg_inf_epcrw`, CC BY 4.0).
-- [ ] G-2 Elektrane koje karta već ima (tehnologija `geothermal`, OSM/GEM) i u geotermalnom sloju i traci.
+- [x] G-2 Elektrane koje karta već ima (tehnologija `geothermal`, OSM/GEM) i u geotermalnom sloju i traci.
 - [x] G-3 Mreža toplinskog toka (IHFC) na cijelom opsegu (deset zemalja), vidi „G-3 napravljeno” ispod.
 - [ ] G-4 Termalni izvori iz OSM-a (`natural=hot_spring`, ODbL).
 Izvan opsega za sada: mađarske bušotine i geotermalno grijanje (MBFSZ/DARLINGe, bez izričite licence:
@@ -5464,3 +5464,72 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
     dokument se gradi od najnovije zemlje; ista greška u `solar_capita` (test pada bez popravka).
   - **Testovi:** pipeline +5 (+1 sunce), web +4 podaci, +4 stranica.
   - **Nakon spajanja:** ručno pokrenuti `eurostat-update` (sljedeći raspored je mjesečni).
+
+### G-2 — elektrane s karte u geotermalnom sloju i traci: pristup (2026-12-08, „ok, javi kad je deploy gotov pa kreni s G-2”)
+- **Izmjereno (gradnja 20261130T134045Z, `plants.ndjson.gz`):** 47 geotermalnih elektrana: IT 37 (914 MW u pogonu,
+  zapisi OSM/GEM, neki dvaput: Travale i Travale 3 na istoj točki; „Termovalorizzatore TSN” u Trentu je spalionica
+  krivo označena u OSM-u), HR 8, HU 3, SI 1 (bez snage). U HR se sudaraju s ručnim popisom: GEM vodi Veliku 1 kao
+  „u pogonu 17,5 MW” (5,4 km od ručne točke; popis: ne radi od 5/2023), Draškovec kao „u pogonu 18,6 MW” (nikad
+  izgrađen: EU je u 10/2025 povratila 14,74 mil. €, stečaj AAT Geothermae 4. 12. 2026.), Kutnjak-1 i Babina Greda
+  nisu u popisu. Spoj po udaljenosti ne radi (Draškovec je 14,9 km od Legrada 1, a druga je elektrana).
+- **Odluka vlasnika (2026-12-08): u Hrvatskoj vrijedi ručni popis**; elektrane s karte pokazuju se za ostale zemlje.
+  Tekst o potencijalu: „u okviru karte” (umjesto „u regiji”).
+- **Ručni popis (`overrides/geothermal.yaml`), +3 lokacije s izvorima:**
+  - `draskovec`: zaustavljeno (napušten projekt), bez `electric_mw` (inače bi se brojala kao „elektrane koje
+    trenutačno ne rade”, a nikad nije radila); bilješka: projektirano 18,6 MW struje, nikad izgrađena, potpora
+    vraćena 10/2025, stečaj 12/2026. Izvori: eMeđimurje 12. 11. 2026. i 4. 12. 2026.
+  - `babina-greda`: projekt (kao Slatina 2, koja također ima bušotinu), 15 MW (ENNA Geo; istražna bušotina od
+    8/2025). Izvor: ThinkGeoEnergy 28. 8. 2025. Ne „istraživanje”: `totals().developing` broji istraživanja bez
+    obzira na vrstu, pa bi elektrana ušla u „Gradove”, a njezini MW ne bi bili „u pripremi”.
+  - `kutnjak`: projekt, 16 MW (Bukotermal, Varaždinska županija i Mali Bukovec; projektiranje i dozvole od
+    4/2024). Izvor: ThinkGeoEnergy 26. 4. 2024. Mjesto Mali Bukovec (16,74, 46,29; GEM ga stavlja u Varaždin);
+    Draškovec 16,68, 46,35; Babina Greda 18,54, 45,12 (Nominatim).
+  - `reviewed` → 2026-12-08.
+- **Karta:** novi sloj `geothermal-plants` (krug na `GRID_SOURCE`/`plants`, filtar `technology == geothermal` i
+  `country != HR`), vidljiv uz geotermalni sloj, boja po fazi kao lokacije (u pogonu → `operating`, gradnja i plan →
+  `project`), polumjer po snazi. Upisan u `INTERACTIVE_LAYERS` kao `plants`: klik otvara postojeće detalje
+  elektrane, prelazak postojeći opis. Filtri karte (tehnologije, status, zemlje) na nj ne djeluju, kao ni na
+  lokacije (sloj je tematski). Kad je uključen i sloj elektrana s tehnologijom `geothermal`, novi se sloj skriva
+  (elektrane ih već crtaju; bez dvostrukih točaka i dvoznačnog klika). Pločice: elektrane < 100 MW postoje tek od z7, pa se u pregledu regije vidi samo
+  toplinski tok; svjesno se ne mijenja `plant_minzoom` (promjena pločica i nova gradnja zbog jednog sloja).
+- **Traka:** naslov ostaje, podnaslov dijeljenja „Hrvatska i zemlje karte”; brojke Danas / U pripremi / Gradovi
+  dobivaju oznaku „Hrvatska” (iz popisa); novi red „Elektrane na karti” po zemlji izvan HR iz `stats.json`
+  (u pogonu MW i broj, u pripremi MW; zemlja ulazi po broju elektrana > 0, a bez objavljene snage piše „snaga nije
+  objavljena”, npr. SI). `geoPotentialNote` „u okviru karte”, `geoScaleNote`
+  bez „sjever i istok Hrvatske” (Panonski bazen i Toskana), `layer_geothermal_note` spominje elektrane s karte
+  (OSM/GEM). Stats se učitava kao u `OverviewPanel` (isti `fetchJson`, zod).
+- **Stranica `/geotermalna-energija/` (hr, en):** naslov i H1 za cijelu kartu („Geotermalna energija: Hrvatska i
+  zemlje karte” / „Geothermal energy: Croatia and the map's countries”), opis; odlomak potencijala „u okviru karte”
+  i bez „Topliji je Panonski dio na sjeveru i istoku” samo za HR; novi odjeljak „Elektrane na karti izvan Hrvatske”
+  iz `site.stats` (zemlja, u pogonu MW i broj, u pripremi MW) s napomenom da su to zapisi OSM-a i GEM-a (instalirana
+  snaga kako je zapisana, ne Eurostatova neto snaga gore). Hrvatski dio ostaje iz ručnog popisa.
+- **Odbačeno:** spoj po udaljenosti i izričite veze na id elektrane (vlasnik); geotermalne elektrane iz HR na
+  karti uz ručni popis; ispravak tehnologije u pipelineu (nema mehanizma; TSN se ispravlja u OSM-u).
+- **Izvan opsega, za vlasnika:** GEM vodi Veliku 1 i Draškovec kao „u pogonu”, pa `stats.json` daje HR 36,1 MW
+  geotermalne snage u pogonu (sloj elektrana, pregled, možda stranica zemlje), iako ne radi nijedna. Prijedlog:
+  ispravak statusa za GEM elektrane (npr. `overrides/conflation.yaml` ili novi popis) — pitati vlasnika.
+- **Rizici:** IT zbroj s karte (914 MW) veći od Eurostatove neto snage (772 MW) zbog dvostrukih zapisa i bruto
+  snage: napomena na stranici i traci; gradnja bez AL/XK dok `osm-build` ne prođe (one ionako nemaju elektrana).
+- **Provjera:** vitest/tsc/eslint/prettier; pytest/mypy/ruff za yaml (učitavanje popisa); L-100: red trake i
+  odjeljak stranice iz stvarnog `stats.json` svih zemalja, sa slučajem gdje zemlja ne smije ući (HR, i zemlje bez
+  elektrana); pregled sloja lokalno (Toskana na z8, Hrvatska bez dvostrukih točaka). Nakon spajanja ručno
+  pokrenuti `geothermal-update` (novi popis).
+- [x] G-2 napravljeno (2026-12-08):
+  - **Popis lokacija:** +Kutnjak-1 (projekt, 16 MW, Mali Bukovec), Babina Greda (projekt, 15 MW), Draškovec
+    (zaustavljeno, nikad izgrađen, bez `electric_mw`); `reviewed` 2026-12-08; zaglavlje datoteke kaže da u HR
+    popis vrijedi umjesto elektrana s karte. U pripremi u HR sada 149 MW.
+  - **Karta:** sloj `geothermal-plants` (elektrane s karte, `technology == geothermal`, zemlja ≠ `CURATED_COUNTRY`),
+    klik i prelazak kao kod elektrana; skriva se kad sloj elektrana crta geotermalne.
+  - **Traka:** brojke označene „Hrvatska …”, red „Elektrane na karti” (IT 35 u pogonu, 914 MW; HU 2, 6,1 MW
+    + 50 MW u pripremi; SI 1, snaga nije objavljena), podnaslov dijeljenja „Hrvatska i zemlje karte”, „u okviru
+    karte”; zaustavljena lokacija bez snage ne piše „snaga nije objavljena”.
+  - **Stranica:** naslov i H1 za Hrvatsku i zemlje karte, uvod „U Hrvatskoj u pogonu …”, potencijal „u okviru
+    karte” (Panonski bazen i Toskana), odjeljak „Geotermalne elektrane na karti izvan Hrvatske” iz `stats.json`
+    s napomenom o zapisima OSM/GEM, izvor u popisu; poveznica na kartu bez sloja elektrana (inače bi crtala
+    GEM-ove HR elektrane uz popis).
+  - **Pregled:** lokalni Vite s posrednikom: Toskana na z10 (elektrane u bojama faze), Hrvatska bez točaka s
+    karte, oba sloja bez dvostrukih točaka.
+  - **Testovi:** web +6 (podaci, stranica ×2, traka ×2, stil), pipeline: stvarni popis (Draškovec bez snage,
+    nove lokacije); e2e naslov stranice ažuriran.
+  - **Nakon spajanja:** ručno pokrenuti `geothermal-update` (novi popis). Pitanje za vlasnika: ispravak
+    statusa GEM-ovih HR elektrana u sloju elektrana (HR 36,1 MW „u pogonu” u `stats.json`).

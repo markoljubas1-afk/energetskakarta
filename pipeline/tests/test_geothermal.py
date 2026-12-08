@@ -42,6 +42,12 @@ def test_the_curated_file_is_valid_and_every_site_names_a_source() -> None:
     assert all(r["sources"] for r in records)
     velika = next(r for r in records if r["id"] == "velika-1")
     assert velika["electricMw"] == 16.5 and velika["status"] == "stopped"  # not running since May 2023
+    # G-2: the plants GEM lists in Croatia, as their sources tell them. Draskovec was never built (GEM:
+    # operating 18.6 MW), so it has no capacity of its own and does not count as capacity standing still
+    by_id = {r["id"]: r for r in records}
+    assert by_id["draskovec"]["status"] == "stopped" and "electricMw" not in by_id["draskovec"]
+    assert [by_id[i]["electricMw"] for i in ("babina-greda", "kutnjak")] == [15, 16]
+    assert {by_id[i]["status"] for i in ("babina-greda", "kutnjak")} == {"project"}
 
 
 @pytest.mark.parametrize(
@@ -210,7 +216,7 @@ def test_the_real_borders_cover_every_country(tmp_path: Path) -> None:
 def test_the_document_validates_and_publishes(tmp_path: Path) -> None:
     doc = geo_publish.document(load_sites(SITES), (lattice(), EVERYWHERE), NOW)
     geo_publish.validate(doc)
-    assert doc["heatFlow"]["license"] == "CC-BY-4.0" and doc["sitesReviewed"] == "2026-12-03"
+    assert doc["heatFlow"]["license"] == "CC-BY-4.0" and doc["sitesReviewed"] == "2026-12-08"
     store = tmp_path / "bucket"
     from energymap.publish import DirectoryStore
 

@@ -20,7 +20,7 @@ describe("how to cite a static page", () => {
     // the geothermal page is dated by its own document (15 November), not by the map's release (Faza 31)
     const cite = pageCitation(page, site);
     expect(cite.apa).toBe(
-      "GridAtlas. (2026, 15. studenoga). Geotermalna energija u Hrvatskoj [Skup podataka]. https://karta.example/geotermalna-energija/",
+      "GridAtlas. (2026, 15. studenoga). Geotermalna energija u Hrvatskoj i zemljama karte [Skup podataka]. https://karta.example/geotermalna-energija/",
     );
     expect(cite.text).toBe("Izvor: GridAtlas (karta.example); stanje 15. studenoga 2026.");
   });

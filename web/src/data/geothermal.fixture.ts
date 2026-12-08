@@ -1,5 +1,6 @@
 /** An invented geothermal document for tests: figures are made up, the shape is the pipeline's. */
 import type { Geothermal } from "./geothermal";
+import type { Stats } from "./stats";
 
 export const SAMPLE_GEOTHERMAL: Geothermal = {
   version: 1,
@@ -75,4 +76,35 @@ export const SAMPLE_GEOTHERMAL: Geothermal = {
     points: 40,
     cells: [[16.05, 45.85, 92, 5]],
   },
+};
+
+/**
+ * The build's totals with the geothermal plants of the live build of 2026-11-30 (real figures, OpenStreetMap
+ * and GEM records), Austria's hydro as a country with plants but none geothermal, and Croatia's records,
+ * which the curated sites stand for.
+ */
+export const SAMPLE_PLANT_STATS: Stats = {
+  version: 1,
+  voltageClasses: [],
+  note: "",
+  plants: {
+    HR: {
+      geothermal: {
+        construction: { capacityMw: 20, count: 2, withCapacity: 1 },
+        operating: { capacityMw: 36.1, count: 2, withCapacity: 2 },
+        planned: { capacityMw: 118, count: 4, withCapacity: 3 },
+      },
+    },
+    HU: {
+      geothermal: {
+        operating: { capacityMw: 6.1, count: 2, withCapacity: 2 },
+        planned: { capacityMw: 50, count: 1, withCapacity: 1 },
+      },
+    },
+    IT: { geothermal: { operating: { capacityMw: 914, count: 35, withCapacity: 31 } } },
+    SI: { geothermal: { operating: { capacityMw: 0, count: 1, withCapacity: 0 } } },
+    AT: { hydro: { operating: { capacityMw: 9000, count: 300, withCapacity: 290 } } },
+  },
+  substations: {},
+  lineKm: {},
 };

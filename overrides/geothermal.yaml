@@ -4,12 +4,16 @@
 # linked in `sources`. Coordinates are those of the place (village or town), not of a wellhead. The build
 # rejects the whole file if any entry breaks a rule. Review at least every quarter and update `reviewed`.
 #
+# Inside Croatia the geothermal layer shows this list instead of the map's geothermal plants (Faza G, G-2):
+# GEM lists plants as operating that stand still or were never built (Velika 1, Draškovec).
+#
 # kind: power (electricity) | heat (heating, spa)
 # status: operating | project | potential_confirmed | exploration | local_project | stopped
-#   (stopped: a plant that no longer runs, or exploration given up; the note says since when and why)
+#   (stopped: a plant that no longer runs, a project or exploration given up; the note says since when and why;
+#   a plant that never ran has no electric_mw, so it is not counted as capacity standing still)
 # uses: electricity | heating | greenhouses | spa (what the site uses the hot water for)
 version: 1
-reviewed: "2026-12-03"
+reviewed: "2026-12-08"
 sites:
   - id: velika-1
     name: Geotermalna elektrana Velika 1
@@ -55,6 +59,45 @@ sites:
     sources:
       - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
       - https://balkangreenenergynews.com/enna-measures-even-higher-temperatures-at-its-zagocha-geothermal-well/
+  - id: kutnjak
+    name: Kutnjak-1
+    place: Mali Bukovec
+    lon: 16.74
+    lat: 46.29
+    kind: power
+    status: project
+    electric_mw: 16
+    note_hr: Planirana elektrana tvrtke Bukotermal (Varaždinska županija i općina Mali Bukovec) na bušotinama Kutnjak-1 i Lunjkovec-1; od travnja 2024. u projektiranju i ishođenju dozvola.
+    note_en: A plant planned by Bukotermal (Varaždin County and Mali Bukovec municipality) on the Kutnjak-1 and Lunjkovec-1 wells; in design and permitting since April 2024.
+    uses: [electricity]
+    sources:
+      - https://www.thinkgeoenergy.com/bukotermal-starts-design-permitting-for-geothermal-power-project-in-croatia/
+  - id: babina-greda
+    name: Babina Greda
+    place: Babina Greda
+    lon: 18.54
+    lat: 45.12
+    kind: power
+    status: project
+    electric_mw: 15
+    note_hr: Planirana elektrana tvrtke ENNA Geo (Geo Power Babina Greda); istražna bušotina buši se od kolovoza 2025.
+    note_en: A plant planned by ENNA Geo (Geo Power Babina Greda); its exploration well has been drilled since August 2025.
+    uses: [electricity]
+    sources:
+      - https://www.thinkgeoenergy.com/enna-begins-geothermal-drilling-at-babina-greda-croatia/
+  - id: draskovec
+    name: Draškovec
+    place: Draškovec kraj Preloga
+    lon: 16.68
+    lat: 46.35
+    kind: power
+    status: stopped
+    note_hr: Projektirana za 18,6 MW struje i 89 MW topline, ali nikad izgrađena; Europska komisija povratila je 14,74 milijuna eura potpore u listopadu 2025., a nad tvrtkom AAT Geothermae otvoren je stečaj 4. prosinca 2026.
+    note_en: Designed for 18.6 MW of electricity and 89 MW of heat, but never built; the European Commission recovered EUR 14.74 million of support in October 2025, and AAT Geothermae entered bankruptcy on 4 December 2026.
+    uses: [electricity]
+    sources:
+      - https://emedjimurje.net.hr/vijesti/drustvo/3313175/draskovec-drzava-vratila-1474-milijuna-eura-za-elektranu-koja-nikad-nije-proradila/
+      - https://emedjimurje.net.hr/vijesti/gospodarstvo/3325513/draskovec-aat-geothermae-sluzbeno-u-stecaju-racuni-blokirani-za-gotovo-450-000-eura/
   - id: topusko
     name: Toplice Topusko
     place: Topusko

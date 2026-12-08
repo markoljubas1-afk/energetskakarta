@@ -7,6 +7,7 @@ import type { Feature, FeatureCollection, Point, Polygon } from "geojson";
 import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
+import type { Stats } from "./stats";
 
 export const PHASES = [
   "operating",
@@ -178,6 +179,59 @@ export function totals(doc: Geothermal): GeoTotals {
     developing: doc.sites.filter((site) => site.status === "local_project" || site.status === "exploration")
       .length,
   };
+}
+
+/**
+ * The country whose geothermal plants the curated sites stand for (Faza G, G-2): GEM lists plants there as
+ * operating that stand still (Velika 1) or were never built (Draškovec), so the map's plants are not shown.
+ */
+export const CURATED_COUNTRY = "HR";
+
+/** One country's geothermal plants as the map's build counts them (OpenStreetMap and GEM records). */
+export interface MapPlants {
+  country: string;
+  /** plants in operation, and their capacity where it is recorded */
+  operating: number;
+  operatingMw: number;
+  /** of those in operation, how many have a capacity: none means "not published", not 0 MW */
+  operatingWithCapacity: number;
+  /** under construction or planned */
+  coming: number;
+  comingMw: number;
+  comingWithCapacity: number;
+}
+
+/**
+ * The map's geothermal plants by country, outside the curated country: every country with at least one
+ * plant (Slovenia's has no capacity and still counts), most capacity in operation first, then most plants.
+ */
+export function mapPlants(stats: Stats): MapPlants[] {
+  return Object.entries(stats.plants)
+    .filter(([country]) => country !== CURATED_COUNTRY)
+    .flatMap(([country, byTechnology]) => {
+      const row: MapPlants = {
+        country,
+        operating: 0,
+        operatingMw: 0,
+        operatingWithCapacity: 0,
+        coming: 0,
+        comingMw: 0,
+        comingWithCapacity: 0,
+      };
+      for (const [status, bucket] of Object.entries(byTechnology.geothermal ?? {})) {
+        if (status === "operating") {
+          row.operating += bucket.count;
+          row.operatingMw += bucket.capacityMw;
+          row.operatingWithCapacity += bucket.withCapacity;
+        } else if (status === "construction" || status === "planned") {
+          row.coming += bucket.count;
+          row.comingMw += bucket.capacityMw;
+          row.comingWithCapacity += bucket.withCapacity;
+        }
+      }
+      return row.operating + row.coming > 0 ? [row] : [];
+    })
+    .sort((a, b) => b.operatingMw - a.operatingMw || b.operating - a.operating || b.comingMw - a.comingMw);
 }
 
 /** Uses of hot water from the hottest to the coolest: the cascade a site may run (Lindal's idea). */

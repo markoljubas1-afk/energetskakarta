@@ -56,6 +56,7 @@ import {
   TIME_MACHINE_GRID,
   type Spotlight,
 } from "./spotlight";
+import { CURATED_COUNTRY } from "../data/geothermal";
 import type { Band } from "../data/greenShare";
 import type { Around } from "../data/nearby";
 import type { Palette } from "./palette";
@@ -82,6 +83,7 @@ import {
   FLOW_DASH_LAYER,
   FLOW_HALO_LAYER,
   GAS_SOURCE,
+  GEOTHERMAL_PLANTS_LAYER,
   GEOTHERMAL_SITES_LAYER,
   GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SOURCE,
@@ -120,6 +122,7 @@ export {
   FLOW_DASH_LAYER,
   FLOW_HALO_LAYER,
   GAS_SOURCE,
+  GEOTHERMAL_PLANTS_LAYER,
   GEOTHERMAL_SITES_LAYER,
   GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SOURCE,
@@ -1168,6 +1171,40 @@ export function dataLayers({
       ],
       "circle-stroke-color": palette.casing,
       "circle-stroke-width": 1.5,
+    },
+  });
+  // The map's geothermal plants outside Croatia (Faza G, G-2), drawn like the sites: in operation solid, the
+  // rest as projects. Croatia has its curated sites instead. The plants layer draws them itself when it shows
+  // geothermal, so this one steps aside then: no point twice, no doubt which one a click opens.
+  const plantsShowGeothermal = state.layers.has("plants") && state.technologies.has("geothermal");
+  layers.push({
+    id: GEOTHERMAL_PLANTS_LAYER,
+    type: "circle",
+    source: GRID_SOURCE,
+    "source-layer": "plants",
+    filter: ["all", ["==", ["get", "technology"], "geothermal"], ["!=", ["get", "country"], CURATED_COUNTRY]],
+    layout: { visibility: visible(state.layers.has("geothermal") && !plantsShowGeothermal) },
+    paint: {
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["coalesce", ["get", "capacityMw"], 0],
+        0,
+        5,
+        20,
+        7,
+        100,
+        11,
+      ],
+      "circle-color": [
+        "match",
+        ["get", "status"],
+        "operating",
+        palette.geoPhase.operating,
+        palette.geoPhase.project,
+      ],
+      // a plant like any other: hover and selection light its ring
+      ...hoverStroke(palette, 1.5, palette.casing),
     },
   });
 

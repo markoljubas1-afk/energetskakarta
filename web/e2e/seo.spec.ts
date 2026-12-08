@@ -189,7 +189,7 @@ test("the geothermal page is reached from the transition page and names a source
   await page.getByRole("link", { name: "Geotermalna energija: elektrane, toplina i potencijal" }).click();
   await expect(page).toHaveURL(/\/geotermalna-energija\/$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Geotermalna energija u Hrvatskoj" }),
+    page.getByRole("heading", { level: 1, name: "Geotermalna energija u Hrvatskoj i zemljama karte" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kako se toplina koristi: kaskada" })).toBeVisible();
   for (const item of await page.locator("main li:has(strong)").all()) {

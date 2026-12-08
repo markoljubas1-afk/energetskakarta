@@ -24,6 +24,11 @@ export const GAS_SOURCE = "energymap-gas";
 export const GEOTHERMAL_SOURCE = "energymap-geothermal";
 export const GEOTHERMAL_SITES_LAYER = `${LAYER_PREFIX}geothermal-sites`;
 export const GEOTHERMAL_POTENTIAL_LAYER = `${LAYER_PREFIX}geothermal-potential`;
+/**
+ * The map's geothermal plants outside Croatia (Faza G, G-2), from the tiles' plants: inside Croatia the curated
+ * sites stand for them (GEM lists plants as operating that stand still or were never built).
+ */
+export const GEOTHERMAL_PLANTS_LAYER = `${LAYER_PREFIX}geothermal-plants`;
 /** HEP ODS substations by acceptance category (data/hep.ts), loaded while the layer is on (Faza 25) */
 export const CAPACITY_SOURCE = "energymap-capacity";
 /** the point of light of a guided story and its trail (stories/travel.ts); filled by MapApi.showTraveller */
@@ -77,6 +82,7 @@ export const INTERACTIVE_LAYERS: Record<string, string> = {
   [`${LAYER_PREFIX}substations-planned`]: "substations",
   [`${LAYER_PREFIX}plants`]: "plants",
   [`${LAYER_PREFIX}plants-planned`]: "plants",
+  [GEOTHERMAL_PLANTS_LAYER]: "plants",
   [`${LAYER_PREFIX}pipelines`]: "pipelines",
   [`${LAYER_PREFIX}pipelines-planned`]: "pipelines",
   [`${LAYER_PREFIX}datacenters`]: "datacenters",
