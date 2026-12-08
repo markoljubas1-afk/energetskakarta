@@ -114,7 +114,6 @@ OUTSIDE_BORDERS: tuple[tuple[str, str], ...] = (
     # Albania's and Kosovo's other borders (Faza AX, step AX-2; entsoe-py NEIGHBOURS)
     ("AL", "GR"),
     ("AL", "MK"),
-    ("AL", "XK"),
     ("XK", "MK"),
 )
 ALL_BORDERS: tuple[tuple[str, str], ...] = (*MAP_BORDERS, *OUTSIDE_BORDERS)

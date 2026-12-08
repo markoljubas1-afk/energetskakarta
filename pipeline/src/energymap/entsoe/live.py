@@ -52,6 +52,7 @@ BORDERS: tuple[tuple[str, str], ...] = (
     ("RS", "XK"),
     ("ME", "AL"),
     ("ME", "XK"),
+    ("AL", "XK"),
 )
 
 # Day-ahead price zones. Italy has several; the northern zone borders Slovenia and Austria.

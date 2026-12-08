@@ -5202,6 +5202,16 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
    mjeseca za AL,XK, `capacity-monthly`; trajanje `live-hourly` s dvije zone i jednom zemljom više.
 - Provjera: pytest (`test_entsoe_*`, `test_workflow_rules`), mypy, ruff; runovi na grani bez objave gdje
   radni tok to dopušta.
+- **Izviđanje granica (run 48021937693, 2026-12-08, 2024. GWh naprijed / natrag):** AL–XK 752 / 193 (od 2021.;
+  Eurostat AL–XK 0, trgovina nije fizički tok), XK–MK 1.051 / 511 (od 2021.), AL–GR 665 / 1.052 (od 2015.;
+  Eurostat 2.335 / 2.669: ugovori preko Grčke), ME–AL 952 / 774, ME–XK 729 / 591, RS–XK 926 / 530. AL–MK: ništa
+  ni u jednom razdoblju → `SILENT`. RS–AL: samo 2016.–2018. (vodovi Kosova prema Albaniji vođeni pod Srbijom
+  prije njegova područja) → i dalje `SILENT`. AL–XK u živi `BORDERS`.
+- **Snaga, zaostajanje:** Kosovo ima A68 samo 2021.–2023.; isto pravilo kao sunce po stanovniku (`behind`,
+  `LAG_YEARS` = 2), inače bi godina usporedbe pala na 2023. Srbija broji TE Kosovo u lignitu svih godina
+  (5,6–6,0 GW), pa `overlaps` RS–XK vrijedi za 2021.–2023., kada ih navode obje.
+- **`live-hourly`:** 7–15 min uz limit 20 (jedan run 8. 12. prekinut); AX-2 dodaje ~22 % upita (4 granice, 2
+  zone, 1 zemlja) → limit 30 min. Tok uvijek objavljuje, pa se provjerava prvi run nakon spajanja.
 
 **Redoslijed:** AX-0 → AX-W → AX-1 → AX-2 → AX-3 → AX-4, svaki zaseban PR. Podaci idu na R2 neovisno o objavi weba, pa AX-W mora biti objavljen prije nego AX-1 počne objavljivati dokumente s AL/XK. AX-0 ne mijenja ništa što se objavljuje.
 **Rizici:** dulji `osm-build` i `live-hourly` (više upita ENTSO-E; repozitorij je privatan, ~2000 minuta

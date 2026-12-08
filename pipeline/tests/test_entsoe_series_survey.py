@@ -110,7 +110,7 @@ def test_entsoe_commands_ask_only_for_countries_with_an_entsoe_area(monkeypatch:
     """A country joins the map's other sources first and ENTSO-E when its areas are set (Albania and Kosovo:
     AX-1, then AX-2): until then the daily jobs, which run without --countries, must not ask for it."""
     assert [c.code for c in cli.ENTSOE_COUNTRIES] == [c.code for c in config.COUNTRIES]  # all ten since AX-2
-    monkeypatch.delitem(cli.ENTSOE_AREAS, "XK")
+    monkeypatch.delitem(AREAS, "XK")  # the dict the CLI checks against
     with pytest.raises(argparse.ArgumentTypeError, match="no ENTSO-E area yet for XK"):
         cli._entsoe_countries("HR,XK")
     monkeypatch.undo()
