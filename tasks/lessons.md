@@ -688,3 +688,12 @@
   zemalja.
 - Rule going forward: sloj na mreži ili okviru prije odluke se pogleda na karti na rubovima opsega; ono što
   se crta reže se po granicama zemalja karte (pinani Natural Earth), a okvir služi samo za čitanje ulaza.
+
+### L-103 — Promijenjen potpis, a skripta za e2e podatke ostala na starom (2026-12-08)
+- What happened: G-3 je promijenio `geothermal.publish.document` (točke i područje zajedno). Testovi, ruff
+  i mypy prošli su lokalno i u CI-ju, ali e2e je pao: `scripts/web_fixture.py` ga zove sa starim
+  argumentima pa se popis od 140 točaka raspakirao u argumente.
+- Root cause: `mypy src tests` (lokalno i u `pipeline.yml`) ne gleda `scripts/`, a pozivatelje sam tražio
+  samo u `src` i `tests`.
+- Rule going forward: CI pokreće `mypy src tests scripts`; kod promjene potpisa traže se pozivatelji u
+  cijelom `pipeline/` (i `scripts/`), ne samo u paketu.
