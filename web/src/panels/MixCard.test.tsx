@@ -24,6 +24,16 @@ describe("MixCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("says why Kosovo is not in the list of countries (Faza AX)", () => {
+    renderWithI18n(<MixCard live={MIX_LIVE} index={0} theme="light" hourLabel={label} mapCenter={null} />);
+    expect(
+      screen.getByText(
+        /^Nije u popisu: Kosovo\. ENTSO-E-u od 2024\. prijavljuje samo proizvodnju iz lignita/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Kosovo" })).not.toBeInTheDocument();
+  });
+
   it("says how much of the hour is Croatia's half of Krško, in both views", () => {
     renderWithI18n(<MixCard live={MIX_LIVE} index={0} theme="light" hourLabel={label} mapCenter={null} />);
     // Slovenia's nuclear: 500 MW in that hour

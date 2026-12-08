@@ -4,6 +4,7 @@ import { SAMPLE_EXCHANGE } from "../data/exchange.fixture";
 import { SAMPLE_TRADE } from "../data/trade.fixture";
 import { countryPage } from "./countryPages";
 import { buildPages } from "./pages";
+import type { SiteData } from "./site";
 import { bareSite } from "./site.fixture";
 import { hasTradePage, tradeLinks, tradePages } from "./tradePages";
 
@@ -94,6 +95,73 @@ describe("trade pages", () => {
     const country = countryPage(site, "hr", "HR", new Map());
     expect(country.sections.map((each) => each.html).join("")).toContain('href="/uvoz-izvoz/hr/"');
     expect(buildPages(site).filter((each) => each.path.includes("uvoz-izvoz"))).toHaveLength(3);
+  });
+});
+
+describe("gas that passes through (Faza AX)", () => {
+  /** twelve months from `first`, "2025-09" … */
+  const months = (first: string): string[] =>
+    Array.from({ length: 12 }, (_, step) => {
+      const at = Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7)) - 1 + step;
+      return `${String(Math.floor(at / 12))}-${String((at % 12) + 1).padStart(2, "0")}`;
+    });
+  const gas = (flow: "import" | "export", periods: string[], total: number[]) => ({
+    commodity: "gas" as const,
+    flow,
+    frequency: "month" as const,
+    unit: "GWh" as const,
+    dataset: flow === "import" ? "nrg_ti_gasm" : "nrg_te_gasm",
+    periods,
+    total,
+    flags: periods.map(() => null),
+    partners: {},
+  });
+  /** Eurostat's monthly totals (nrg_ti_gasm, nrg_te_gasm) as of 2026-12-08, in GWh; partners left out */
+  const ALBANIA = {
+    periods: months("2025-09"),
+    imports: [8_443, 9_150, 8_682, 8_440, 7_893, 7_645, 8_744, 8_315, 8_403, 8_376, 8_843, 8_779],
+    exports: [8_423, 9_129, 8_667, 8_431, 7_872, 7_622, 8_689, 8_046, 8_321, 8_322, 8_800, 8_767],
+  };
+  /** Croatia's: September 2026 alone exported 58 % of the imports (storage), the twelve months 35 % */
+  const CROATIA = {
+    periods: months("2025-11"),
+    imports: [3_045, 3_135, 2_217, 2_957, 2_870, 2_027, 3_091, 2_963, 2_741, 2_989, 2_000, 1_969],
+    exports: [536, 240, 70, 298, 817, 979, 1_774, 1_671, 1_661, 1_245, 1_167, 625],
+  };
+  const siteOf = (code: string, data: typeof ALBANIA, exports = data.exports): SiteData => ({
+    ...site,
+    trade: {
+      ...SAMPLE_TRADE,
+      countries: {
+        [code]: [gas("import", data.periods, data.imports), gas("export", data.periods, exports)],
+      },
+    },
+  });
+  const gasPage = (doc: SiteData, path: string) => {
+    const found = tradePages(doc).find((each) => each.path === path);
+    const section = found?.sections.find(
+      (each) => each.heading === "Prirodni plin" || each.heading === "Natural gas",
+    );
+    return { text: text(section?.html ?? ""), tiles: text(found?.figures ?? "") };
+  };
+
+  it("says what stayed in a country that re-exports most of its gas imports, over twelve months", () => {
+    const albania = gasPage(siteOf("AL", ALBANIA), "/uvoz-izvoz/al/");
+    expect(albania.text).toContain(
+      "Veći dio tog plina samo prolazi kroz zemlju: u zadnjih dvanaest mjeseci (rujan 2025. – kolovoz 2026.) izvezeno je 101.089 GWh, a u zemlji je ostalo neto 624 GWh.",
+    );
+    expect(albania.tiles).toContain("kolovoz 2026., većinom tranzit");
+    const more = ALBANIA.exports.map((value, index) => (index === 0 ? value + 1_000 : value));
+    expect(gasPage(siteOf("AL", ALBANIA, more), "/en/imports-exports/al/").text).toContain(
+      "was exported, more than was imported.",
+    );
+  });
+
+  it("leaves a country that uses most of its gas, though a month may export more than half", () => {
+    const croatia = gasPage(siteOf("HR", CROATIA), "/uvoz-izvoz/hr/");
+    expect(croatia.text).toContain("Hrvatska je uvezla 1.969 GWh plina");
+    expect(croatia.text).not.toContain("prolazi kroz zemlju");
+    expect(croatia.tiles).not.toContain("tranzit");
   });
 });
 

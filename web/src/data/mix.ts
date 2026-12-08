@@ -70,6 +70,12 @@ export function latestWithData(live: Live, country: CountryCode, index: number):
   return null;
 }
 
+/**
+ * Countries of the map left out of the live generation on purpose (Faza AX, step AX-2): Kosovo reports only
+ * lignite to ENTSO-E since 2024, so its mix would read as all coal, while it has wind and hydro plants.
+ */
+export const LIGNITE_ONLY: readonly CountryCode[] = ["XK"];
+
 /** Countries that report generation in this document, in the map's order. */
 export const mixCountries = (live: Live): CountryCode[] =>
   SCOPE_COUNTRIES.filter((country) => live.generation?.[country] !== undefined);

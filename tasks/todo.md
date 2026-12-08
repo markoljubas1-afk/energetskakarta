@@ -5168,7 +5168,8 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
   stanovništvo Kosova samo do 2021., a stanovništvo 1. siječnja do 2022. (izmjereno; ranija bilješka o
   `demo_pjan` do 2025. bila je kriva). Bez promjene bi godina usporedbe za cijelu kartu pala na 2018. (BiH
   nema 2019.–21.). Pravilo: zemlja čija zadnja godina zaostaje `LAG_YEARS` = 2 ili više za najnovijom ide u
-  `behind` i prikazuje se sa svojom zadnjom godinom (XK 2021.: 13,7 GWh, oko 9 kWh po stanovniku); ostale se
+  `behind` i prikazuje se sa svojom zadnjom godinom (XK 2021.: 16,0 GWh, 9 kWh po stanovniku; ranije
+  upisanih 13,7 GWh je 2022.); ostale se
   uspoređuju u 2024. Zemlja godinu dana kasni (između izdanja Eurostata) i dalje zadržava godinu; `behind`
   manje od pola zemalja. Web to prikazuje u AX-3.
 - **Lokalna proba (2026-12-08, stvarni Eurostat, u privremenu mapu):** OIE, kućanstva, razmjena i projekcije
@@ -5217,7 +5218,7 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
 Inventar nakon `SCOPE_COUNTRIES` += AL, XK: tsc traži 10 zapisa (`COUNTRY_ANCHORS`, `COUNTRY_PRICE_ZONE`,
 `COUNTRY_CENTER`, `COUNTRY_NAME_AT`, `usualFor_*` u hr/en, `inCountry` ×4 u `seo/copy.ts`, `seo/energyCopy.ts`,
 test `countryView`). `Intl.DisplayNames` daje „Kosovo” / „Albanija” (hr), „Kosovo” / „Albania” (en).
-- **AX-3a (mehanika i tekstovi):** (PR u nastavku)
+- **AX-3a (mehanika i tekstovi):** #87
   - zapisi koje tsc traži; točke na karti po oku iz obrisa (AL ≈ 20,0 E 41,1 N; XK ≈ 20,9 E 42,6 N); zona
     cijene AL → `AL`, XK → `XK`;
   - „osam zemalja” i nabrajanja zemalja (hr/en: uvod, „O karti”, SEO opisi, `pageDoors`, `transition`) iz
@@ -5228,14 +5229,48 @@ test `countryView`). `Intl.DisplayNames` daje „Kosovo” / „Albanija” (hr)
   - stranice zemalja, energije, uvoza i izvoza i projekcija za AL/XK nastaju same gdje ima podataka
     (`hasTradePage`, `hasProjectionPage`); sitemap i `index.html` poveznice;
   - `TARGETS_2030` za AL/XK samo s izvorom (Energetska zajednica), inače bez cilja.
-- **AX-3b (napomene uz podatke):**
-  - snaga: napomena uz Srbiju „uključuje TE Kosovo A i B (1.288 MW), koje navodi i Kosovo” i zbroj regije
-    koji `overlaps` broji jednom (odluka 3 (a));
-  - snaga i sunce po stanovniku: zemlje iz `behind` prikazane sa svojom zadnjom godinom i oznakom;
-  - uvoz i izvoz: mjesečni plin Albanije je tranzit TAP-a (uvoz iz GR ≈ izvoz u IT, godišnji uvoz 0): stranica
-    to kaže uz brojke;
-  - živi miks bez Kosova: napomena „Kosovo od 2024. prijavljuje samo lignit”;
-  - Kosovo: od 2024. ENTSO-E proizvodnja samo lignit → stranica energije to kaže.
+- **AX-3b (napomene uz podatke), razrada 2026-12-08 nakon runova AX-2 (vlasnik: „spoji #87 i kreni s AX-3b”):**
+  (PR u nastavku; tsc, ESLint, Prettier i cijeli vitest prolaze: 156 datoteka, 1.112 testova)
+  - **Snaga (`data/installed.ts`, `seo/installed.ts`):** shema čita `behind` i `overlaps` (objavljeni
+    `capacity.json` ih već ima). Stranice već pokazuju svaku zemlju s njezinom zadnjom godinom (Kosovo:
+    početak 2023.); zemlja iz `behind` dobiva rečenicu da ENTSO-E za nju nema novijih podataka. Za svaku
+    zemlju iz `overlaps.countries` rečenica iz polja zapisa (jedinice, MW, druga zemlja, godine): uz Srbiju
+    „lignit uključuje TE Kosovo A i B (1.288 MW) na Kosovu, koje ENTSO-E za 2021.–2023. navodi i u snazi
+    Kosova”, uz Kosovo obratno. **Zbroj regije:** web nigdje ne zbraja ENTSO-E snagu zemalja (provjereno:
+    `installedCountry` je samo po zemlji), pa odluka 3 (a) za zbroj nema što mijenjati; vrijedi ako se zbroj
+    ikad doda.
+  - **Sunce po stanovniku (`data/solarCapita.ts`, `seo/transition.ts`):** shema čita `behind` (zadano `[]`:
+    dokument bez tog polja nema zemalja koje zaostaju; objavljeni je iz runa prije AX-1). Zemlje iz `behind`
+    u tablici ispod poretka, sa svojom godinom i bez mjesta; na stranici zemlje rečenica bez mjesta („novijih
+    podataka Eurostat nema, pa zemlja nije u usporedbi”); slika za dijeljenje ostaje samo za uspoređene.
+    Treba ručni run `eurostat-update` (tjedni je ponedjeljkom; zadnji 7. 12., prije AX-1): pitati vlasnika.
+  - **Plin, tranzit (`seo/tradePages.ts`), općenito, ne samo za Albaniju:** kad je izvoz plina u istih
+    dvanaest mjeseci barem 0,7 uvoza, rečenica „veći dio plina samo prolazi kroz zemlju: izvezeno X, u
+    zemlji ostalo neto Y” i pločica „većinom tranzit”. Izmjereno (Eurostat, dvanaest mjeseci do jeseni 2026.):
+    AL 0,99 (TAP), RS 0,78 (prema Mađarskoj), AT 0,60, HU 0,38, HR 0,35, SI 0,12, IT 0,02. Jedan mjesec nije
+    mjera (AT do 1,66, HR u rujnu 0,58 zbog skladišta; L-100). Godišnja tablica Albanije i dalje pokazuje
+    Eurostatov godišnji uvoz 0.
+  - **Živi miks (`panels/MixCard.tsx`, `data/mix.ts` `LIGNITE_ONLY`):** Kosovo nije u popisu zemalja; ispod
+    napomene redak zašto
+    („Kosovo nije u popisu: ENTSO-E-u od 2024. prijavljuje samo proizvodnju iz lignita”), za zemlje karte
+    bez žive proizvodnje koje imaju zapisan razlog (zasad samo XK).
+  - **Stranica proizvodnje, općenito:** obnovljivi izvor koji zemlja ima u ranijoj potpunoj godini, a nema
+    ga u zadnjoj potpunoj, dobiva rečenicu „od 2024. ENTSO-E za Kosovo nema hidroelektrana i vjetroelektrana, koje je
+    prije navodio; udio obnovljivih izvora zato je manji od stvarnog” (izmjereno: XK hidro i vjetar `null`
+    od 2024., lignit pun). Samo obnovljivi: na stvarnim podacima pravilo za sve izvore palilo se i za
+    „ugljen” BiH (do 2021.) i Crne Gore (do 2017.), koji je na platformi postao lignit (L-100); s obnovljivima
+    pali se samo za Kosovo.
+  - **Albanija, proizvodnja:** ENTSO-E ima proizvodnju tek od 2026. (pokrivenost 2026. 0,53), pa nema potpune
+    godine: stranice proizvodnje Albanije nema dok je ne bude („nema podataka, nema stranice”); ništa za
+    mijenjati.
+  - **Nalaz, izvan AX-3b (pipeline, AX-3c):** opterećenje Albanije od prosinca 2022. do studenog 2023. je
+    oko četvrtine uobičajenog (npr. 2023-06: 136 GWh, 2024-06: 596 GWh) uz punu pokrivenost sati: pogreška
+    izvora, koju pokrivenost ne hvata. Prijedlog: pipeline te mjesece Albanije objavljuje kao `null`, s
+    dokazom u kodu (kao `OVERLAPS`). Pitati vlasnika.
+  - **Nalaz, faktor sunca AL 0,24:** račun je ispravan; prosjek 2022. (0,30), 2023. (0,22) i 2024. (0,19), a
+    2022. je visok jer je snaga te godine narasla peterostruko (23 → 100 MW), pa prosjek početka i kraja godine
+    podcjenjuje snagu u pogonu. Bez promjene u AX-3b; moguće poboljšanje modela (medijan ili izostaviti godine
+    rasta > 2×) je zasebna odluka.
 - Provjera: tsc, ESLint, Prettier (samo promijenjene datoteke), cijeli vitest (`--testTimeout=60000`
   lokalno), e2e na CI-ju; preview.
 - Napomena EU uz Kosovo (odluka 1) i opseg u `CLAUDE.md` ostaju za AX-4.

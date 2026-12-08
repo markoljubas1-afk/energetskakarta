@@ -755,6 +755,8 @@ export const hr = {
   mixProduction: "Proizvodnja",
   mixNone: "Za ovaj sat još nema podataka o proizvodnji: ENTSO-E ih objavljuje sa zakašnjenjem.",
   mixLatest: "Zadnji sat s podacima: {hour}",
+  mixLigniteOnly:
+    "Nije u popisu: {list}. ENTSO-E-u od 2024. prijavljuje samo proizvodnju iz lignita, pa bi miks izgledao kao da je sva struja iz ugljena, a ima i vjetroelektrane i hidroelektrane.",
   mixOther: "Ostali izvori",
   mixUnknownLabel: "Uvoz, sastav nepoznat",
   mixTotal: "Ukupno u tom satu: {mw}",

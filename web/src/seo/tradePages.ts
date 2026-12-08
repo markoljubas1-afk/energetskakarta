@@ -53,6 +53,14 @@ const NAMED = 3;
 const BARS = 8;
 /** months drawn as columns */
 const MONTHS_DRAWN = 24;
+/**
+ * Gas exports of at least this share of the imports over the same twelve months make a transit country (Faza
+ * AX). Eurostat's monthly figures to autumn 2026: Albania 0.99 (the TAP pipeline, Greece to Italy), Serbia
+ * 0.78 (towards Hungary); Austria 0.60, Hungary 0.38, Croatia 0.35, Slovenia 0.12, Italy 0.02. A single month
+ * is no measure: Austria's reaches 1.66 and Croatia's 0.61 (storage). Without the sentence Albania reads as a
+ * larger gas importer than Croatia.
+ */
+export const TRANSIT_SHARE = 0.7;
 
 interface TradeCopy {
   title: (country: string) => string;
@@ -70,6 +78,11 @@ interface TradeCopy {
   provisional: string;
   yearBefore: (amount: string) => string;
   ofWhichLng: (amount: string) => string;
+  /** gas mostly passes through (twelve months' exports at least TRANSIT_SHARE of imports); `net` null when
+   * nothing stayed */
+  transit: (from: string, to: string, exported: string, net: string | null) => string;
+  /** the tile's note of a transit country */
+  transitTile: string;
   twelve: (from: string, to: string, amount: string, list: string) => string;
   net: (amount: string, way: "import" | "export") => string;
   electricity: { heading: string; what: string; note: string; krskoHr: string; krskoSi: string };
@@ -136,6 +149,9 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
     provisional: "Brojka je privremena.",
     yearBefore: (amount) => `Godinu ranije uvoz je bio ${amount}.`,
     ofWhichLng: (amount) => `Od uvoza je ${amount} stiglo kao ukapljeni plin (UPP).`,
+    transit: (from, to, exported, net) =>
+      `Veći dio tog plina samo prolazi kroz zemlju: u zadnjih dvanaest mjeseci (${from} – ${to}) izvezeno je ${exported}, ${net === null ? "više nego što je uvezeno" : `a u zemlji je ostalo neto ${net}`}.`,
+    transitTile: "većinom tranzit",
     twelve: (from, to, amount, names) =>
       `Zadnjih dvanaest mjeseci (${from} – ${to}): uvoz ${amount}; ${names}.`,
     net: (amount, way) => (way === "import" ? `Neto uvoz: ${amount}.` : `Neto izvoz: ${amount}.`),
@@ -242,6 +258,9 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
     provisional: "The figure is provisional.",
     yearBefore: (amount) => `A year earlier, imports were ${amount}.`,
     ofWhichLng: (amount) => `Of the imports, ${amount} arrived as liquefied natural gas (LNG).`,
+    transit: (from, to, exported, net) =>
+      `Most of that gas only passes through the country: in the last twelve months (${from} – ${to}), ${exported} was exported, ${net === null ? "more than was imported" : `and a net ${net} stayed in the country`}.`,
+    transitTile: "mostly transit",
     twelve: (from, to, amount, names) =>
       `The last twelve months (${from} – ${to}): imports ${amount}; ${names}.`,
     net: (amount, way) => (way === "import" ? `Net imports: ${amount}.` : `Net exports: ${amount}.`),
@@ -665,6 +684,19 @@ function gasSection(ctx: Context): Built | null {
   const now = said.period;
   const words = CHART_COPY[ctx.lang];
   const parts = [said.text];
+  const exportIndex = exports ? exports.periods.indexOf(now.period) : -1;
+  const transit = transitWindow(imports, exports);
+  if (transit) {
+    const net = transit.imported - transit.exported;
+    parts.push(
+      ctx.copy.transit(
+        ctx.copy.period(transit.from),
+        ctx.copy.period(transit.to),
+        amount(ctx, transit.exported, imports.unit),
+        net > 0 ? amount(ctx, net, imports.unit) : null,
+      ),
+    );
+  }
   const before = yearBefore(imports, now);
   if (before && now.total > 0) parts.push(ctx.copy.yearBefore(amount(ctx, before.total, imports.unit)));
   const lng = seriesOf(ctx.doc, ctx.code, "lng", "import", imports.frequency);
@@ -682,7 +714,6 @@ function gasSection(ctx: Context): Built | null {
       (imports.frequency === "month"
         ? `<h3>${e(ctx.copy.monthsLabel)}</h3>${monthColumns(ctx, imports)}`
         : "");
-    const exportIndex = exports ? exports.periods.indexOf(now.period) : -1;
     html += tableBehind(
       words.table,
       partnerTable(
@@ -704,8 +735,25 @@ function gasSection(ctx: Context): Built | null {
     section: { heading: ctx.copy.gas.heading, html },
     question: ctx.copy.questions.gas(ctx.country),
     answer: said.text,
-    figure: now.total > 0 ? figure(ctx, ctx.copy.figures.gas, imports, now) : null,
+    figure: now.total > 0 ? gasFigure(ctx, imports, now, transit !== null) : null,
   };
+}
+
+function gasFigure(ctx: Context, imports: TradeSeries, now: Period, transit: boolean): KeyFigure {
+  const tile = figure(ctx, ctx.copy.figures.gas, imports, now);
+  return transit ? { ...tile, note: `${tile.note}, ${ctx.copy.transitTile}` } : tile;
+}
+
+/** The same twelve months of gas imports and exports, when exports are at least TRANSIT_SHARE of imports. */
+function transitWindow(
+  imports: TradeSeries,
+  exports: TradeSeries | null,
+): { from: string; to: string; imported: number; exported: number } | null {
+  const inWindow = lastTwelveMonths(imports);
+  const outWindow = exports ? lastTwelveMonths(exports) : null;
+  if (!inWindow || inWindow.total <= 0 || outWindow?.to !== inWindow.to) return null;
+  if (outWindow.total < TRANSIT_SHARE * inWindow.total) return null;
+  return { from: inWindow.from, to: inWindow.to, imported: inWindow.total, exported: outWindow.total };
 }
 
 function oilSection(ctx: Context): Built | null {

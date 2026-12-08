@@ -18,7 +18,7 @@ import {
   type Share,
 } from "../data/eurostat";
 import { countByCategory } from "../data/hep";
-import { standings, type SolarCapita } from "../data/solarCapita";
+import { lagging, standings, type SolarCapita } from "../data/solarCapita";
 import { summarize } from "../data/stats";
 import type { Timeline } from "../data/timeline";
 import { isOneOf, SCOPE_COUNTRIES, TECHNOLOGIES, type Technology } from "../domain";
@@ -269,17 +269,24 @@ export function officialSections(
  */
 export function solarCapitaSentence(site: SiteData, lang: Lang, country: string): string {
   const doc = site.solarCapita;
-  const row = doc ? standings(doc).find((each) => each.country === country) : undefined;
-  if (!row || !hasTransition(site)) return "";
+  if (!doc || !hasTransition(site)) return "";
   const copy = TRANSITION_COPY[lang].solarCapita;
   const i18n = createI18n(lang);
-  const sentence = copy.country(
-    String(row.year),
-    i18n.number(row.gwh, row.gwh < 100 ? 1 : 0),
-    kwhEach(row.kwhPerPerson, i18n),
-    String(row.place),
-    String(row.of),
-  );
+  const gwh = (value: number): string => i18n.number(value, value < 100 ? 1 : 0);
+  const row = standings(doc).find((each) => each.country === country);
+  const late = row ? undefined : lagging(doc).find((each) => each.country === country);
+  const sentence = row
+    ? copy.country(
+        String(row.year),
+        gwh(row.gwh),
+        kwhEach(row.kwhPerPerson, i18n),
+        String(row.place),
+        String(row.of),
+      )
+    : late
+      ? copy.countryBehind(String(late.year), gwh(late.gwh), kwhEach(late.kwhPerPerson, i18n))
+      : null;
+  if (sentence === null) return "";
   return `<p>${e(sentence)} <a href="${e(PATHS[lang].transition)}">${e(copy.link)}</a>.</p>`;
 }
 
@@ -316,7 +323,8 @@ export function solarCapitaSection(doc: SolarCapita, lang: Lang): StaticPage["se
   ];
   const flagged = (text: string, flags: string[]): string =>
     flags.length > 0 ? `${text} (${flags.join(", ")})` : text;
-  const used = [...new Set(rows.flatMap((row) => row.flags))].sort();
+  const late = lagging(doc);
+  const used = [...new Set([...rows, ...late].flatMap((row) => row.flags))].sort();
   const words = TRANSITION_COPY[lang].official;
   const legend = used.map((flag) => {
     const word =
@@ -334,14 +342,22 @@ export function solarCapitaSection(doc: SolarCapita, lang: Lang): StaticPage["se
       `<p>${e(sentences.join(" "))}</p>` +
       linkedTable(
         [copy.columns[0], copy.columns[1], copy.columns[2], copy.columns[3]],
-        rows.map((row): Row => [
-          e(i18n.country(row.country)),
-          kwhEach(row.kwhPerPerson, i18n),
-          gwh(row.gwh),
-          flagged(i18n.number(Math.round(row.people)), row.flags),
-        ]),
+        [
+          ...rows.map((row): Row => [
+            e(i18n.country(row.country)),
+            kwhEach(row.kwhPerPerson, i18n),
+            gwh(row.gwh),
+            flagged(i18n.number(Math.round(row.people)), row.flags),
+          ]),
+          ...late.map((row): Row => [
+            e(copy.lagging(i18n.country(row.country), String(row.year))),
+            kwhEach(row.kwhPerPerson, i18n),
+            gwh(row.gwh),
+            flagged(i18n.number(Math.round(row.people)), row.flags),
+          ]),
+        ],
       ) +
-      `<p>${e(copy.note(String(doc.year)))} ${sources}.</p>` +
+      `<p>${e(copy.note(String(doc.year)))}${late.length > 0 ? ` ${e(copy.laggingNote)}` : ""} ${sources}.</p>` +
       (legend.length > 0 ? `<p>${e(words.flags(legend.join(", ")))}</p>` : "") +
       `<p><a href="${e(mapLink(lang, { pic: SOLAR_PICTURE }))}">${e(copy.picture)}</a></p>`,
   };

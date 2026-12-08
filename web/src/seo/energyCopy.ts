@@ -41,6 +41,8 @@ export interface EnergyCopy {
     yearsHeading: string;
     lastYearHeading: (year: string) => string;
     incomplete: string;
+    /** sources the platform listed for the country in earlier complete years and no longer does */
+    dropped: (since: string, sources: string) => string;
     note: string;
     /** "in Croatia" / "u Hrvatskoj"; Croatian needs the locative */
     inCountry: Record<CountryCode, string>;
@@ -103,6 +105,8 @@ const hr: EnergyCopy = {
     yearsHeading: "Po godinama",
     lastYearHeading: (year) => `Po izvorima, ${year}.`,
     incomplete: "* nepotpuna godina: platforma nije prijavila sve dane",
+    dropped: (since, sources) =>
+      `Od ${since}. ENTSO-E za ovu zemlju nema proizvodnje iz izvora koje je prije navodio (${sources}), pa su ukupna proizvodnja i udio obnovljivih izvora manji od stvarnih.`,
     note: "Izvor: ENTSO-E Transparency Platform (stvarna proizvodnja po vrsti izvora, ukupno opterećenje). Dan bez podatka nije nula, nego ga nema; nepotpune godine su označene. Obnovljivi izvori: hidro, vjetar, sunce, biomasa, geotermalna; reverzibilne hidroelektrane nisu uračunate jer troše struju koju zatim vraćaju.",
     inCountry: {
       HR: "u Hrvatskoj",
@@ -169,6 +173,8 @@ const en: EnergyCopy = {
     yearsHeading: "By year",
     lastYearHeading: (year) => `By source, ${year}`,
     incomplete: "* incomplete year: the platform did not report every day",
+    dropped: (since, sources) =>
+      `Since ${since}, ENTSO-E has no generation for this country from sources it listed before (${sources}), so the total and the renewable share are lower than the real ones.`,
     note: "Source: ENTSO-E Transparency Platform (actual generation per production type, total load). A day without data is missing, not zero; incomplete years are marked. Renewables: hydro, wind, solar, biomass, geothermal; pumped storage is left out because it returns electricity it consumed.",
     inCountry: {
       HR: "in Croatia",

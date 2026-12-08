@@ -655,3 +655,16 @@
 - Rule going forward: naredba koraka s putanjama isproba se iz `working-directory` tog koraka (ili `defaults`
   posla), a test je pokreće ondje. Nakon popravka radnog toka pročitati sljedeći run baš onog događaja
   (`--event workflow_run`) koji je popravak ciljao.
+### L-100 — Opće pravilo provjereno samo na zemlji zbog koje je napisano (2026-12-08)
+- What happened: AX-3b je dobio dva opća pravila za napomene. (1) „Tranzit plina” je gledao jedan mjesec s
+  pragom 0,5: u rujnu 2026. Hrvatska je izvezla 58 % uvoza (skladište), pa bi njezina stranica rekla da plin
+  „samo prolazi”. (2) „Izvor koji zemlja više ne prijavljuje” je gledao sve izvore: na stvarnim podacima
+  palio se i za ugljen BiH i Crne Gore, koji je na platformi samo preimenovan u lignit. Testovi su bili
+  zeleni, jer su imali samo Albaniju i Kosovo. U planu je uz to stajalo 13,7 GWh sunca Kosova za 2021., a to
+  je brojka za 2022. (stvarno je 16,0 GWh).
+- Root cause: pravilo napisano za jednu zemlju, a prag i uvjet nisu provjereni na svim zemljama u stvarnim
+  podacima, iako su bili pri ruci; brojka u planu prepisana iz sažetka bez provjere godine.
+- Rule going forward: svako opće pravilo za napomenu (prag, „nestalo”, „zaostaje”) prije commita se pusti
+  na stvarne objavljene podatke svih zemalja i zapiše gdje se pali; prag se mjeri na razdoblju koje ne
+  ovisi o sezoni ili skladištu (dvanaest mjeseci, ne jedan); test ima i zemlju na kojoj se ne smije
+  upaliti. Brojka u planu ima godinu provjerenu u izvoru.

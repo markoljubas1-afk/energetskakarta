@@ -5,7 +5,7 @@ import type { Periods } from "../data/energy";
 import type { Live } from "../data/live";
 import { INSTALLED } from "../data/installed.fixture";
 import { installedCountry } from "../data/installed";
-import { dayPrices, lastComplete, localDate, priceDays, yearRows } from "./energyPages";
+import { dayPrices, droppedSources, lastComplete, localDate, priceDays, yearRows } from "./energyPages";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
 import { llmsTxt } from "./sitemap";
 import { SAMPLE_CURRENT } from "./site.fixture";
@@ -151,6 +151,65 @@ describe("generation by year", () => {
     expect(country).toContain('<a href="/proizvodnja/hr/">Proizvodnja struje u Hrvatskoj</a>');
     expect(country).toContain('<a href="/cijene-struje/">Cijena struje danas</a>');
     expect(pages.some((p) => p.path === "/proizvodnja/it/")).toBe(false);
+  });
+});
+
+describe("sources the platform stopped reporting (Faza AX)", () => {
+  /** Kosovo as published on 2026-12-08, rounded: hydro and wind until 2023, then lignite only */
+  const kosovo: Periods = {
+    version: 1,
+    unit: "MWh",
+    countries: {
+      XK: {
+        months: block([], {}, [], []),
+        years: block(
+          ["2022", "2023", "2024", "2025"],
+          {
+            lignite: [5_800_000, 5_080_000, 5_640_000, 4_840_000],
+            hydro: [30_000, 10_000, null, null],
+            wind: [230_000, 110_000, null, null],
+          },
+          [6_320_000, 6_430_000, 6_490_000, 6_780_000],
+          [1, 1, 1, 1],
+        ),
+      },
+    },
+  };
+
+  it("names them and the year they stopped", () => {
+    expect(droppedSources(yearRows(kosovo, "XK") ?? [])).toEqual({
+      since: "2024",
+      sources: ["hydro", "wind"],
+    });
+    expect(droppedSources(yearRows(energy, "HR") ?? [])).toBeNull();
+  });
+
+  it("leaves a fossil series that disappears: the platform renamed it (Montenegro's coal became lignite)", () => {
+    // invented MWh in the shape of the published data: "coal" until 2017, "lignite" after it
+    const montenegro: Periods = {
+      version: 1,
+      unit: "MWh",
+      countries: {
+        ME: {
+          months: block([], {}, [], []),
+          years: block(
+            ["2017", "2018"],
+            { coal: [1_400_000, null], lignite: [null, 1_500_000], hydro: [1_000_000, 1_900_000] },
+            [3_300_000, 3_400_000],
+            [1, 1],
+          ),
+        },
+      },
+    };
+    expect(droppedSources(yearRows(montenegro, "ME") ?? [])).toBeNull();
+  });
+
+  it("says so under the lead of the country's page", () => {
+    const found = buildPages({ ...site, energy: kosovo }).find((each) => each.path === "/proizvodnja/xk/");
+    expect(found?.lead).toContain(
+      "Od 2024. ENTSO-E za ovu zemlju nema proizvodnje iz izvora koje je prije navodio (hidro, vjetar)",
+    );
+    expect(page("/proizvodnja/hr/").lead).not.toContain("prije navodio");
   });
 });
 
