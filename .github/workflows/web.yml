@@ -144,6 +144,9 @@ jobs:
         # tasks/) gets no push run at all, and asking for one blocked every deploy from 5 to 7 December
         # (L-096). The pathspec must name the same paths as `on.push.paths` (test_workflow_rules).
         if: github.event_name == 'workflow_run'
+        # from the root of the repository: the job's own directory is web/, where these paths name nothing
+        # and every data run was refused from 7 December (L-099)
+        working-directory: ${{ github.workspace }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

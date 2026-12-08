@@ -644,3 +644,14 @@
 - Rule going forward: brojka iz izvora u planu ide s upitom koji ju je dao (skup i filtri), i prije odluke koja
   na njoj stoji upit se ponovi. Svaki proizvod s pravilom „sve zemlje imaju godinu” lokalno se pokrene sa
   stvarnim podacima nakon promjene opsega, i pročita se odabrana godina, ne samo izlazni kod.
+### L-099 — Popravak čuvara provjeren samo na putu kojim čuvar ne ide (2026-12-08)
+- What happened: D-1 (#80) je čuvaru objave dao `git log -- web/ pipeline/ …`, ali posao `deploy` ima zadani
+  direktorij `web/`, pa su putanje tražile `web/web/`. Čuvar radi samo za objavu nakon podataka
+  (`workflow_run`); provjera „objave opet rade” gledala je push objavu, koja čuvar preskače. Od 7. 12. pao je
+  svaki `workflow_run`, a statične stranice nisu pratile nove podatke.
+- Root cause: naredba isprobana iz korijena repozitorija, a ne iz direktorija u kojem korak stvarno radi; test
+  je provjeravao tekst naredbe, ne njezin učinak; nakon spajanja nije pročitan run događaja koji je popravak
+  ciljao.
+- Rule going forward: naredba koraka s putanjama isproba se iz `working-directory` tog koraka (ili `defaults`
+  posla), a test je pokreće ondje. Nakon popravka radnog toka pročitati sljedeći run baš onog događaja
+  (`--event workflow_run`) koji je popravak ciljao.

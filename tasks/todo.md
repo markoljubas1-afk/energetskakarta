@@ -5007,6 +5007,12 @@ dva očekivana `test_tiles` (L-095). Web nakon `npm ci`: tsc i ESLint čisti, Pr
   mijenja `web.yml` sam dobiva push run i time odmah otključava objavu.
   Razmotreno: `workflow_dispatch` za ručno otključavanje (ostaje ručni posao); ukloniti filtar `paths`
   (25 min e2e i minute za svaki commit plana).
+- [x] **D-1b Objava nakon podataka pada od 7. 12. (L-099).** (popravak: PR u nastavku, 2026-12-08) Čuvar iz
+  D-1 radi u mapi posla `web/`, pa `git log -- web/ pipeline/ …` traži `web/web/` i vraća prazno; svaki
+  `workflow_run` (podaci) od spajanja #80 pao je na „No commit … changes the code” (push objave nisu
+  pogođene, jer čuvar radi samo za podatke). Korak dobiva `working-directory: ${{ github.workspace }}`;
+  `test_workflow_rules` sada pokreće `git ls-files` s tim putanjama u direktoriju u kojem korak radi
+  (bez popravka pada).
 - [ ] **D-2 Dependabot #75 (web-minor) ne prolazi tsc:** novi `maplibre-gl` ima svoj ugniježđeni
   `@maplibre/maplibre-gl-style-spec`, a naš izravni paket je druge verzije; uz `exactOptionalPropertyTypes` dva
   tipa `StyleSpecification` nisu spojiva (`src/map/style.test.ts`). Izravni paket poravnati s verzijom koju traži
