@@ -16,7 +16,7 @@ on:
         required: true
       countries:
         description: "Only the borders touching these countries (comma separated codes)"
-        default: "HR,SI,HU,RS,BA,ME,AT,IT"
+        default: "HR,SI,HU,RS,BA,ME,AT,IT,AL,XK"
         required: true
 
 permissions:
@@ -64,7 +64,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           MONTHS: ${{ inputs.months || '2' }}
-          COUNTRIES: ${{ inputs.countries || 'HR,SI,HU,RS,BA,ME,AT,IT' }}
+          COUNTRIES: ${{ inputs.countries || 'HR,SI,HU,RS,BA,ME,AT,IT,AL,XK' }}
         run: energymap energy exchange-r2 --data-dir data --months "$MONTHS" --countries "$COUNTRIES"
       - name: Report failure as an issue
         if: failure() && github.event_name == 'schedule'

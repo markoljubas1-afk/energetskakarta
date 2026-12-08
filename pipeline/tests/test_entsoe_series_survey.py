@@ -16,7 +16,7 @@ from energymap.entsoe.exchange import OUTSIDE, area_of
 from energymap.entsoe.parse import Interval, Series
 
 NOW = datetime(2017, 3, 1, tzinfo=UTC)
-ALBANIA = OUTSIDE["AL"]
+ALBANIA = area_of("AL")
 
 
 def hourly(
@@ -91,7 +91,8 @@ def test_the_tables_name_what_is_missing() -> None:
 
 def test_an_area_is_found_in_scope_or_outside_the_map() -> None:
     assert area_of("HR") == AREAS["HR"]
-    assert area_of("XK") == OUTSIDE["XK"]
+    assert area_of("XK") == AREAS["XK"]  # inside the map since AX-2
+    assert area_of("MK") == OUTSIDE["MK"]
     with pytest.raises(KeyError):
         area_of("DE")  # Germany answers under several codes; no single area
 
@@ -105,13 +106,14 @@ def test_survey_codes_take_areas_outside_the_map_but_nothing_else() -> None:
         cli._countries("ZZ")
 
 
-def test_entsoe_commands_ask_only_for_countries_with_an_entsoe_area() -> None:
-    """Albania and Kosovo join the map's other sources in AX-1 and ENTSO-E in AX-2: until then the daily
-    jobs, which run without --countries, must not ask the platform for them."""
-    assert {"AL", "XK"} <= set(config.COUNTRY_BY_CODE)
-    assert [c.code for c in cli.ENTSOE_COUNTRIES] == [c.code for c in config.COUNTRIES if c.code in AREAS]
-    with pytest.raises(argparse.ArgumentTypeError, match="no ENTSO-E area yet for AL"):
-        cli._entsoe_countries("HR,AL")
+def test_entsoe_commands_ask_only_for_countries_with_an_entsoe_area(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A country joins the map's other sources first and ENTSO-E when its areas are set (Albania and Kosovo:
+    AX-1, then AX-2): until then the daily jobs, which run without --countries, must not ask for it."""
+    assert [c.code for c in cli.ENTSOE_COUNTRIES] == [c.code for c in config.COUNTRIES]  # all ten since AX-2
+    monkeypatch.delitem(cli.ENTSOE_AREAS, "XK")
+    with pytest.raises(argparse.ArgumentTypeError, match="no ENTSO-E area yet for XK"):
+        cli._entsoe_countries("HR,XK")
+    monkeypatch.undo()
     parser = cli.parser()
     for command in (
         ["energy", "fetch", "--from-year", "2024"],
@@ -144,6 +146,6 @@ def test_cli_series_survey(
     assert cli.main(["energy", "series-survey", "--data-dir", str(tmp_path), "--countries", "AL,XK"]) == 0
     written = json.loads((tmp_path / "entsoe" / "series-survey.json").read_text(encoding="utf-8"))
     assert set(written["countries"]) == {"AL", "XK"}
-    assert written["countries"]["XK"]["eic"] == OUTSIDE["XK"]
-    assert {area for _, area, _, _ in platform.asked} == {OUTSIDE["AL"], OUTSIDE["XK"]}
+    assert written["countries"]["XK"]["eic"] == AREAS["XK"]
+    assert {area for _, area, _, _ in platform.asked} == {AREAS["AL"], AREAS["XK"]}
     assert "## ENTSO-E: proizvodnja, potrošnja i cijene po godini" in capsys.readouterr().out

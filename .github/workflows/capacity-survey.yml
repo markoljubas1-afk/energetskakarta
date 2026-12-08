@@ -9,7 +9,7 @@ on:
     inputs:
       countries:
         description: "Comma separated codes, also of areas outside the map (AL, XK, …)"
-        default: "HR,SI,HU,RS,BA,ME,AT,IT"
+        default: "HR,SI,HU,RS,BA,ME,AT,IT,AL,XK"
         required: true
 
 permissions:

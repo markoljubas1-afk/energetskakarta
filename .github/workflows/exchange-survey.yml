@@ -1,4 +1,4 @@
-# A survey of electricity physical flows (ENTSO-E A11) across every border of the eight countries, those to
+# A survey of electricity physical flows (ENTSO-E A11) across every border of the map's countries, those to
 # countries outside the map included, under every candidate pair of area codes: Germany (one zone with
 # Austria until October 2018), Italy (country or the zone a line lands in), Ukraine (Burshtyn island until
 # 2022) and Kosovo. Each pair's 2024 is compared with Eurostat's yearly trade by partner. The monthly exchange
@@ -11,7 +11,7 @@ on:
     inputs:
       countries:
         description: "Borders touching these countries (comma separated codes; default: all)"
-        default: "HR,SI,HU,RS,BA,ME,AT,IT"
+        default: "HR,SI,HU,RS,BA,ME,AT,IT,AL,XK"
         required: true
 
 permissions:

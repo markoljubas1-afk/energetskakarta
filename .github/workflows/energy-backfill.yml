@@ -10,7 +10,7 @@ on:
         required: true
       countries:
         description: "Comma separated country codes"
-        default: "HR,SI,HU,RS,BA,ME,IT,AT"
+        default: "HR,SI,HU,RS,BA,ME,IT,AT,AL,XK"
         required: true
 
 permissions:

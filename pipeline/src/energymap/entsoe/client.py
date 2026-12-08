@@ -49,6 +49,9 @@ AREAS: dict[str, str] = {
     "ME": "10YCS-CG-TSO---S",
     "AT": "10YAT-APG------L",
     "IT": "10YIT-GRTN-----B",
+    # Faza AX, step AX-2 (series and capacity surveys of 2026-12-08)
+    "AL": "10YAL-KESH-----5",
+    "XK": "10Y1001C--00100H",
 }
 # Italy publishes much of its data per bidding zone; used when the country-level query has no data.
 ITALY_ZONES: tuple[str, ...] = (
