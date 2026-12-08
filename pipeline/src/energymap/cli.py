@@ -300,9 +300,9 @@ def parser() -> argparse.ArgumentParser:
     _data_dir(exchange_survey)
     exchange_survey.add_argument(
         "--countries",
-        type=_entsoe_countries,
-        default=list(ENTSOE_COUNTRIES),
-        help="borders touching these countries; comma separated codes, default: all with an ENTSO-E area",
+        type=_survey_codes,
+        default=[c.code for c in ENTSOE_COUNTRIES],
+        help="borders touching these countries, also outside the map; default: those with an area",
     )
 
     for name, text in (
@@ -1128,9 +1128,7 @@ def run(args: argparse.Namespace) -> None:
         with make_client() as eurostat_client:
             reference = energy_exchange.eurostat_reference(eurostat_client, survey_now)
         with EntsoeClient.from_env() as client:
-            exchange_document = energy_exchange.survey(
-                client, survey_now, [c.code for c in args.countries], reference
-            )
+            exchange_document = energy_exchange.survey(client, survey_now, args.countries, reference)
         write_json_atomic(paths.root / "entsoe" / "exchange-survey.json", exchange_document)
         print(energy_exchange.markdown(exchange_document), end="")
     elif args.group == "energy" and args.step == "capacity-survey":

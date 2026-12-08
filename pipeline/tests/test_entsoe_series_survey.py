@@ -118,11 +118,14 @@ def test_entsoe_commands_ask_only_for_countries_with_an_entsoe_area() -> None:
         ["energy", "refresh"],
         ["energy", "exchange-r2"],
         ["energy", "exchange-dir", "--out", "x"],
-        ["energy", "exchange-survey"],
         ["energy", "capacity-fetch"],
     ):
         chosen = [c.code for c in parser.parse_args(command).countries]
         assert chosen and set(chosen) <= set(AREAS), command
+    # the survey asks also for areas outside the map, but by default only for those inside
+    assert parser.parse_args(["energy", "exchange-survey"]).countries == [
+        c.code for c in cli.ENTSOE_COUNTRIES
+    ]
 
 
 def test_cli_series_survey(
