@@ -5492,7 +5492,7 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
   lokacije (sloj je tematski). Kad je uključen i sloj elektrana s tehnologijom `geothermal`, novi se sloj skriva
   (elektrane ih već crtaju; bez dvostrukih točaka i dvoznačnog klika). Pločice: elektrane < 100 MW postoje tek od z7, pa se u pregledu regije vidi samo
   toplinski tok; svjesno se ne mijenja `plant_minzoom` (promjena pločica i nova gradnja zbog jednog sloja).
-- **Traka:** naslov ostaje, podnaslov dijeljenja „Hrvatska i zemlje karte”; brojke Danas / U pripremi / Gradovi
+- **Traka:** naslov ostaje, podnaslov dijeljenja ostaje „Hrvatska” (dijeli se popis lokacija, ne red elektrana); brojke Danas / U pripremi / Gradovi
   dobivaju oznaku „Hrvatska” (iz popisa); novi red „Elektrane na karti” po zemlji izvan HR iz `stats.json`
   (u pogonu MW i broj, u pripremi MW; zemlja ulazi po broju elektrana > 0, a bez objavljene snage piše „snaga nije
   objavljena”, npr. SI). `geoPotentialNote` „u okviru karte”, `geoScaleNote`
@@ -5520,9 +5520,9 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
     popis vrijedi umjesto elektrana s karte. U pripremi u HR sada 149 MW.
   - **Karta:** sloj `geothermal-plants` (elektrane s karte, `technology == geothermal`, zemlja ≠ `CURATED_COUNTRY`),
     klik i prelazak kao kod elektrana; skriva se kad sloj elektrana crta geotermalne.
-  - **Traka:** brojke označene „Hrvatska …”, red „Elektrane na karti” (IT 35 u pogonu, 914 MW; HU 2, 6,1 MW
-    + 50 MW u pripremi; SI 1, snaga nije objavljena), podnaslov dijeljenja „Hrvatska i zemlje karte”, „u okviru
-    karte”; zaustavljena lokacija bez snage ne piše „snaga nije objavljena”.
+  - **Traka:** brojke označene Hrvatskom („Hrvatska danas”, „U pripremi u Hrvatskoj”), red „Elektrane na karti”
+    (IT 35 u pogonu, 914 MW; HU 2, 6,1 MW + 50 MW u pripremi; SI 1, snaga nije objavljena), „u okviru karte”;
+    dijeljenje i dalje samo popis lokacija i toplinski tok (zato bez OSM/GEM u izvorima i s podnaslovom „Hrvatska”); zaustavljena lokacija bez snage ne piše „snaga nije objavljena”.
   - **Stranica:** naslov i H1 za Hrvatsku i zemlje karte, uvod „U Hrvatskoj u pogonu …”, potencijal „u okviru
     karte” (Panonski bazen i Toskana), odjeljak „Geotermalne elektrane na karti izvan Hrvatske” iz `stats.json`
     s napomenom o zapisima OSM/GEM, izvor u popisu; poveznica na kartu bez sloja elektrana (inače bi crtala
@@ -5532,4 +5532,5 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
   - **Testovi:** web +6 (podaci, stranica ×2, traka ×2, stil), pipeline: stvarni popis (Draškovec bez snage,
     nove lokacije); e2e naslov stranice ažuriran.
   - **Nakon spajanja:** ručno pokrenuti `geothermal-update` (novi popis). Pitanje za vlasnika: ispravak
-    statusa GEM-ovih HR elektrana u sloju elektrana (HR 36,1 MW „u pogonu” u `stats.json`).
+    statusa GEM-ovih HR elektrana: tko uključi sloj Elektrane (nije zadan; zadani su samo dalekovodi) vidi u
+    Hrvatskoj Draškovec i Veliku 1 kao elektrane u pogonu, uz popis koji kaže „nikad izgrađena” i „ne radi”.

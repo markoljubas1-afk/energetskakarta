@@ -186,7 +186,7 @@ export function GeothermalBar({
         <h2>{t("geoTitle")}</h2>
         <ChartShare
           title={t("geoTitle")}
-          subtitle={t("geoScope")}
+          subtitle={i18n.country("HR")}
           sources={[...(doc.heatFlow ? [doc.heatFlow.source] : []), t("shareSitesSource")]}
           dataDate={doc.generatedAt}
           sourceLine={t("chartSourceLine", {
