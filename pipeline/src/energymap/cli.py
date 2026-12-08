@@ -905,7 +905,7 @@ def run(args: argparse.Namespace) -> None:
         geo_file = paths.root / "geothermal" / "current.json"
         if args.step == "fetch":
             with make_client() as client:
-                geo_doc = geothermal_publish.collect(client, args.sites, datetime.now(UTC))
+                geo_doc = geothermal_publish.collect(client, args.sites, paths, datetime.now(UTC))
             geothermal_publish.validate(geo_doc)
             write_json_atomic(geo_file, geo_doc, compact=True)
             flow = geo_doc["heatFlow"]

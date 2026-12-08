@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from shapely.geometry.base import BaseGeometry
 
+from energymap import build, config
 from energymap.geothermal import heatflow
 from energymap.geothermal.sites import GeothermalDataError, SiteFile, load_sites, site_records
 from energymap.publish import ObjectMeta, ObjectStore
@@ -21,21 +23,28 @@ GEOTHERMAL_KEY = "geothermal/current.json"
 GEOTHERMAL_META = ObjectMeta("application/json; charset=utf-8", "public, max-age=3600, must-revalidate")
 
 
-def collect(client: httpx.Client, sites_file: Path, now: datetime) -> dict[str, Any]:
-    """Curated sites (checked first, so a broken file fails before any download) plus the heat-flow grid."""
+def collect(client: httpx.Client, sites_file: Path, paths: config.Paths, now: datetime) -> dict[str, Any]:
+    """Curated sites (checked first, so a broken file fails before any download) plus the heat-flow grid, kept
+    to the map's countries by the same pinned Natural Earth borders the build uses."""
     sites = load_sites(sites_file)
+    paths.ensure()
+    index = build.load_index(build.ensure_borders(paths, client), config.SCOPE_CODES)
+    area = heatflow.scope_area(index, config.SCOPE_CODES)
     response = client.get(heatflow.SOURCE_URL, timeout=120)
     response.raise_for_status()
-    return document(sites, heatflow.read_workbook(response.content), now)
+    return document(sites, (heatflow.read_workbook(response.content), area), now)
 
 
-def document(sites: SiteFile, points: list[heatflow.Point] | None, now: datetime) -> dict[str, Any]:
+def document(
+    sites: SiteFile, heat: tuple[list[heatflow.Point], BaseGeometry] | None, now: datetime
+) -> dict[str, Any]:
+    """``heat`` is the measurements and the area that keeps cells; without it there is no heat-flow grid."""
     return {
         "version": 1,
         "generatedAt": now.isoformat(),
         "sitesReviewed": sites.reviewed,
         "sites": site_records(sites),
-        "heatFlow": heatflow.heat_flow_document(points) if points is not None else None,
+        "heatFlow": heatflow.heat_flow_document(*heat) if heat is not None else None,
     }
 
 

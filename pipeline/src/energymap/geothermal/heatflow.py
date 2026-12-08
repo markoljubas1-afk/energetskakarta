@@ -7,26 +7,37 @@ site's heat flow in ``q``; child rows (``qc`` only) are individual measurements 
 The grid is inverse-distance weighted (power 2) over measurements within ``RADIUS_KM`` of a cell's centre,
 and a cell needs at least ``MIN_POINTS`` measurements: away from measurements there is no value rather than
 an extrapolated one. This is an orientation map, not a substitute for exploration; the map says so.
+
+Measurements are read from the whole region, so a cell at a border sees those beyond it, but only cells
+within ``CLIP_DEG`` of the ten countries are kept (Faza G, step G-3, decision 2026-12-08): the coastal sea and
+the borders keep their colour, the neighbours outside the map do not, and the grid has no straight edge.
 """
 
 from __future__ import annotations
 
 import math
+from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any
 
 import openpyxl
+import shapely
+from shapely.geometry.base import BaseGeometry
 
+from energymap import config
+from energymap.geo.countries import CountryIndex
 from energymap.geothermal.sites import GeothermalDataError
 
 SOURCE_URL = "https://www.ihfc-iugg.org/user/downloads/data/R2024/IHFC_2024_GHFDB.xlsx"
 SOURCE_NAME = "Global Heat Flow Database (IHFC), release 2024"
 SOURCE_DOI = "https://doi.org/10.5880/fidgeo.2024.014"
 LICENSE = "CC-BY-4.0"
-# west, south, east, north: the map's region with a margin, so cells at its edge see measurements beyond it
-REGION = (12.0, 41.5, 21.5, 47.5)
+# west, south, east, north: the map's region (all ten countries with a margin), where measurements are read
+REGION = config.REGION_BBOX
+# how far beyond the land of the ten countries (borders and coast) a cell is still kept, in degrees (~20 km)
+CLIP_DEG = 0.2
 CELL_DEG = 0.1
 RADIUS_KM = 75.0
 MIN_POINTS = 3
@@ -100,11 +111,44 @@ def _km(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
     return math.hypot(dx, dy)
 
 
-def grid(points: list[Point]) -> list[list[float]]:
-    """Cells as [lon, lat, q, n] (cell centre, mW/m² rounded, measurements used)."""
+def _buckets(points: list[Point]) -> dict[tuple[int, int], list[Point]]:
+    """Measurements by the whole degree they fall in, so a cell only looks at those that can be near it."""
+    buckets: dict[tuple[int, int], list[Point]] = defaultdict(list)
+    for point in points:
+        buckets[(math.floor(point.lon), math.floor(point.lat))].append(point)
+    return buckets
+
+
+def _near(buckets: dict[tuple[int, int], list[Point]], lon: float, lat: float) -> Iterator[Point]:
+    """Every measurement that may lie within ``RADIUS_KM`` of (lon, lat), and some beyond it.
+
+    The degrees of longitude are measured at the latitude farthest from the equator that a measurement within
+    the radius can have, where a degree is shortest, so no measurement within the radius is missed.
+    """
+    lat_span = RADIUS_KM / 110.57
+    farthest = min(abs(lat) + lat_span, 89.0)
+    lon_span = RADIUS_KM / (111.32 * math.cos(math.radians(farthest)))
+    for x in range(math.floor(lon - lon_span), math.floor(lon + lon_span) + 1):
+        for y in range(math.floor(lat - lat_span), math.floor(lat + lat_span) + 1):
+            yield from buckets.get((x, y), ())
+
+
+def scope_area(index: CountryIndex, scope: frozenset[str]) -> BaseGeometry:
+    """The land of the countries in ``scope`` widened by ``CLIP_DEG``: where the grid keeps cells."""
+    parts = [geometry for code, geometry in zip(index.codes, index.geometries, strict=True) if code in scope]
+    if not parts:
+        raise GeothermalDataError("the country borders have none of the map's countries")
+    area = shapely.union_all(parts).buffer(CLIP_DEG)
+    shapely.prepare(area)
+    return area
+
+
+def grid(points: list[Point], area: BaseGeometry) -> list[list[float]]:
+    """Cells inside ``area`` as [lon, lat, q, n] (cell centre, mW/m² rounded, measurements used)."""
     if len(points) < MIN_REGION_POINTS:
         raise GeothermalDataError(f"only {len(points)} heat-flow measurements in the region")
     west, south, east, north = REGION
+    buckets = _buckets(points)
     cells = []
     columns = round((east - west) / CELL_DEG)
     rows = round((north - south) / CELL_DEG)
@@ -112,10 +156,12 @@ def grid(points: list[Point]) -> list[list[float]]:
         lat = round(south + (j + 0.5) * CELL_DEG, 4)
         for i in range(columns):
             lon = round(west + (i + 0.5) * CELL_DEG, 4)
+            if not shapely.contains_xy(area, lon, lat):
+                continue
             weights = 0.0
             total = 0.0
             used = 0
-            for point in points:
+            for point in _near(buckets, lon, lat):
                 distance = _km(lon, lat, point.lon, point.lat)
                 if distance > RADIUS_KM:
                     continue
@@ -128,7 +174,7 @@ def grid(points: list[Point]) -> list[list[float]]:
     return cells
 
 
-def heat_flow_document(points: list[Point]) -> dict[str, Any]:
+def heat_flow_document(points: list[Point], area: BaseGeometry) -> dict[str, Any]:
     return {
         "source": SOURCE_NAME,
         "url": SOURCE_DOI,
@@ -137,5 +183,5 @@ def heat_flow_document(points: list[Point]) -> dict[str, Any]:
         "radiusKm": RADIUS_KM,
         "minPoints": MIN_POINTS,
         "points": len(points),
-        "cells": grid(points),
+        "cells": grid(points, area),
     }
