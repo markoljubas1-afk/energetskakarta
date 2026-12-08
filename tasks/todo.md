@@ -5217,7 +5217,7 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
 ### AX-3c — opterećenje koje ne može biti mjerenje (2026-12-08, vlasnik: „Opće pravilo”)
 Nalaz AX-3b proširen na sve zemlje (L-100): dan s punom pokrivenošću sati i opterećenjem ispod 0,4 medijana
 istog mjeseca (potpuni dani zemlje u drugim godinama). Na objavljenim podacima: AL 433 dana (2021.–2023.,
-točno četvrtina: energija četvrt sata objavljena kao snaga), BiH 24 (najviše 2024.), CG 6 (nule), AT 2 (2015.);
+točno četvrtina, što odgovara energiji četvrt sata objavljenoj kao snaga; sirovi odgovor nije viđen), BiH 24 (najviše 2024.), CG 6 (nule), AT 2 (2015.);
 ostale zemlje nijedan, ni lockdown 2020. ni blackout 21. 6. 2024.
 - `store.implausible_load` (pronađe) i `store.drop_load` (opterećenje `null`, pokrivenost 0, pa su mjesec i
   godina nepotpuni); `fetch.drop_implausible_load` ih primjenjuje nakon svakog spajanja, na sve lokalne
