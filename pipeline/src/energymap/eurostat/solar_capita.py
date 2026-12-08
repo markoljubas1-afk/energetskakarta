@@ -14,6 +14,12 @@ Bosnia and Herzegovina; its average population is marked provisional there, and 
 Checked against the live API on 2026-11-19: 2024 is the latest year of production for all eight (dataset
 updated 2026-06-02); Croatia 820.0 GWh and 3,868,159 people, 212.0 kWh per inhabitant.
 
+Kosovo (Faza AX, measured 2026-12-08): Eurostat has its average population only to 2021 and its population
+on 1 January only to 2022. A country whose figures end ``LAG_YEARS`` or more years before the others' does
+not hold the comparison back (the owner's decision of 2026-12-08: "zadnja godina"): it is listed in
+``behind`` and shown with its own last year, while the others are compared in the latest year they share.
+A country one year late, as happens between Eurostat's releases, still holds the year back.
+
 Licence: CC BY 4.0, source acknowledged with the links of both datasets.
 """
 
@@ -60,6 +66,8 @@ GEOS: tuple[str, ...] = tuple(country.code for country in COUNTRIES)
 SINCE = 2015
 #: more than any country of the map makes from the sun in a year (Italy: about 36,000 GWh in 2024)
 MAX_GWH = 500_000.0
+#: a country whose last year is this much older than the newest country's is shown with its own last year
+LAG_YEARS = 2
 #: between the smallest country of the map and well above the largest
 MIN_PEOPLE, MAX_PEOPLE = 100_000.0, 100_000_000.0
 
@@ -105,21 +113,28 @@ class SolarCapita(BaseModel):
     generation: Dataset
     population: Dataset
     retrieved_at: str
-    #: the latest year every country has both figures for: the year the countries are compared in
+    #: the latest year every country not ``behind`` has both figures for: the year of comparison
     year: int
     #: per country, its years with both figures, ascending
     countries: dict[str, list[Year]]
+    #: the countries whose figures end LAG_YEARS or more before ``year``, shown with their own last year
+    behind: list[str] = Field(default_factory=list)
     flag_labels: dict[str, str]
 
     @model_validator(mode="after")
     def _every_country_has_the_year(self) -> SolarCapita:
         if set(self.countries) != set(GEOS):
             raise ValueError(f"countries must be exactly {', '.join(GEOS)}")
+        if len(self.behind) >= len(GEOS) / 2 or not set(self.behind) <= set(GEOS):
+            raise ValueError(f"behind must be fewer than half of the countries: {self.behind}")
         for geo, years in self.countries.items():
             listed = [each.year for each in years]
             if listed != sorted(set(listed)):
                 raise ValueError(f"{geo}: years must ascend")
-            if self.year not in listed:
+            if geo in self.behind:
+                if listed[-1] > self.year - LAG_YEARS:
+                    raise ValueError(f"{geo} is listed as behind, but has figures for {listed[-1]}")
+            elif self.year not in listed:
                 raise ValueError(f"{geo} has no figures for {self.year}")
         return self
 
@@ -212,7 +227,11 @@ def solar_capita_document(
             ]
         except ValueError as exc:
             raise EurostatDataError(f"{geo}: {exc}") from exc
-    shared = set.intersection(*({each.year for each in years} for years in countries.values()))
+    newest = max(years[-1].year for years in countries.values())
+    behind = [geo for geo, years in countries.items() if years[-1].year <= newest - LAG_YEARS]
+    shared = set.intersection(
+        *({each.year for each in years} for geo, years in countries.items() if geo not in behind)
+    )
     if not shared:
         raise EurostatDataError("no year has both figures for every country")
     used = {
@@ -240,6 +259,7 @@ def solar_capita_document(
             retrieved_at=now.isoformat(),
             year=max(shared),
             countries=countries,
+            behind=behind,
             flag_labels=_flag_labels((generation, population), used),
         )
     except ValueError as exc:

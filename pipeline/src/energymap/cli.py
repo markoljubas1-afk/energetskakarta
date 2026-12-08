@@ -43,6 +43,7 @@ from energymap.entsoe import records as live_records
 from energymap.entsoe import release as energy_release
 from energymap.entsoe import series_survey as energy_series_survey
 from energymap.entsoe import usual as energy_usual
+from energymap.entsoe.client import AREAS as ENTSOE_AREAS
 from energymap.entsoe.client import EntsoeClient, EntsoeError
 from energymap.entsoe.energy import TIMEZONE as ENERGY_TZ
 from energymap.entsoe.parse import EntsoeParseError
@@ -83,6 +84,21 @@ def _countries(value: str) -> list[config.Country]:
         allowed = ", ".join(config.COUNTRY_BY_CODE)
         raise argparse.ArgumentTypeError(f"unknown country code(s): {', '.join(unknown)}; allowed: {allowed}")
     return [config.COUNTRY_BY_CODE[c] for c in dict.fromkeys(codes)]
+
+
+#: the map's countries that the ENTSO-E commands ask for: those with an area of their own in ``client.AREAS``.
+#: A country joins the map's other sources first (Albania and Kosovo in Faza AX, step AX-1) and ENTSO-E when
+#: its areas, borders and zones are set (step AX-2); until then a daily job must not ask for it.
+ENTSOE_COUNTRIES: tuple[config.Country, ...] = tuple(c for c in config.COUNTRIES if c.code in ENTSOE_AREAS)
+
+
+def _entsoe_countries(value: str) -> list[config.Country]:
+    chosen = _countries(value)
+    outside = [c.code for c in chosen if c.code not in ENTSOE_AREAS]
+    if outside:
+        allowed = ", ".join(c.code for c in ENTSOE_COUNTRIES)
+        raise argparse.ArgumentTypeError(f"no ENTSO-E area yet for {', '.join(outside)}; allowed: {allowed}")
+    return chosen
 
 
 def _survey_codes(value: str) -> list[str]:
@@ -202,9 +218,9 @@ def parser() -> argparse.ArgumentParser:
         _data_dir(step)
         step.add_argument(
             "--countries",
-            type=_countries,
-            default=list(config.COUNTRIES),
-            help="comma separated codes, default: all",
+            type=_entsoe_countries,
+            default=list(ENTSOE_COUNTRIES),
+            help="comma separated codes, default: every country with an ENTSO-E area",
         )
         if name == "fetch":
             years = _bounded_int(FIRST_ENERGY_YEAR, 2100)
@@ -244,9 +260,9 @@ def parser() -> argparse.ArgumentParser:
         )
         step.add_argument(
             "--countries",
-            type=_countries,
-            default=list(config.COUNTRIES),
-            help="only the borders touching these countries (comma separated); default: all",
+            type=_entsoe_countries,
+            default=list(ENTSOE_COUNTRIES),
+            help="only the borders touching these countries default: those with an ENTSO-E area",
         )
         if name == "exchange-dir":
             step.add_argument("--out", type=Path, required=True)
@@ -284,9 +300,9 @@ def parser() -> argparse.ArgumentParser:
     _data_dir(exchange_survey)
     exchange_survey.add_argument(
         "--countries",
-        type=_countries,
-        default=list(config.COUNTRIES),
-        help="borders touching these countries; comma separated codes, default: all",
+        type=_entsoe_countries,
+        default=list(ENTSOE_COUNTRIES),
+        help="borders touching these countries; comma separated codes, default: all with an ENTSO-E area",
     )
 
     for name, text in (
@@ -299,9 +315,9 @@ def parser() -> argparse.ArgumentParser:
         if name == "capacity-fetch":
             step.add_argument(
                 "--countries",
-                type=_countries,
-                default=list(config.COUNTRIES),
-                help="comma separated codes, default: all",
+                type=_entsoe_countries,
+                default=list(ENTSOE_COUNTRIES),
+                help="comma separated codes, default: every country with an ENTSO-E area",
             )
         else:
             step.add_argument(
@@ -1054,6 +1070,7 @@ def run(args: argparse.Namespace) -> None:
                             for geo, years in solar_capita.countries.items()
                             if years[-1].year == solar_capita.year
                         },
+                        "behind": {geo: solar_capita.countries[geo][-1].year for geo in solar_capita.behind},
                     }
                 )
             )

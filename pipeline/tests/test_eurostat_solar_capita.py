@@ -2,7 +2,8 @@
 
 The fixtures are Eurostat's real answers of that day (CC BY 4.0), asked for from 2021: photovoltaic
 production (``nrg_bal_peh``) to 2024 and the average population (``demo_gind``) to 2025, with Bosnia and
-Herzegovina's population marked provisional.
+Herzegovina's population marked provisional. Albania's and Kosovo's cells were added from the answers of
+2026-12-08 for the same datasets and years (Faza AX): Kosovo's average population ends in 2021.
 """
 
 from __future__ import annotations
@@ -29,6 +30,15 @@ def answer(name: str) -> dict[str, Any]:
     return loaded
 
 
+def drop(body: dict[str, Any], geo: str, year: str | None = None) -> None:
+    """Take a country's cells (of one year, or all) out of an answer; geo and time are its last dimensions."""
+    geos = body["dimension"]["geo"]["category"]["index"]
+    times = body["dimension"]["time"]["category"]["index"]
+    chosen = [times[year]] if year else list(times.values())
+    for t in chosen:
+        body["value"].pop(str(geos[geo] * len(times) + t), None)
+
+
 @pytest.fixture
 def generation() -> dict[str, Any]:
     return answer("eurostat_solar_generation.json")
@@ -46,7 +56,12 @@ def test_divides_production_by_people_for_the_year_all_countries_share(
     # production ends in 2024, the population goes on to 2025: the year both have is 2024
     assert document.year == 2024
     latest = {geo: years[-1] for geo, years in document.countries.items()}
-    assert {geo: each.year for geo, each in latest.items()} == dict.fromkeys(solar_capita.GEOS, 2024)
+    # Kosovo's figures end in 2021: it is shown with that year and does not hold the others back
+    assert {geo: each.year for geo, each in latest.items()} == {
+        **dict.fromkeys(solar_capita.GEOS, 2024),
+        "XK": 2021,
+    }
+    assert document.behind == ["XK"]
     croatia = latest["HR"]
     assert (croatia.gwh, croatia.people, croatia.kwh_per_person) == (820.0, 3868159.0, 212.0)
     assert {geo: each.kwh_per_person for geo, each in latest.items()} == {
@@ -58,6 +73,8 @@ def test_divides_production_by_people_for_the_year_all_countries_share(
         "ME": 102.2,
         "IT": 610.5,
         "AT": 887.3,
+        "AL": 330.0,
+        "XK": 9.0,
     }
     # Bosnia and Herzegovina's population is provisional, and says so in Eurostat's word
     assert latest["BA"].population_flag == "p" and latest["HR"].population_flag is None
@@ -82,13 +99,11 @@ def test_divides_production_by_people_for_the_year_all_countries_share(
 def test_a_country_without_both_figures_stops_the_run(
     generation: dict[str, Any], population: dict[str, Any]
 ) -> None:
-    # Serbia is the last country of the answer, 2024 its last year: without it no year is shared by all
-    del generation["value"][str(len(generation["value"]) - 1)]
+    # Serbia one year late holds the year back: Eurostat's releases do not all come at once
+    drop(generation, "RS", "2024")
     document = solar_capita.solar_capita_document(generation, population, NOW)
-    assert document.year == 2023
-    for position in list(generation["value"]):
-        if int(position) >= 28:
-            del generation["value"][position]
+    assert document.year == 2023 and document.behind == ["XK"]
+    drop(generation, "RS")
     with pytest.raises(EurostatDataError, match="RS has no year"):
         solar_capita.solar_capita_document(generation, population, NOW)
 
@@ -121,7 +136,7 @@ def test_publishes_and_refuses_a_year_that_went_back(
     solar_capita.publish_solar_capita(store, document)
     raw = store.get_bytes(solar_capita.KEY)
     assert raw is not None and json.loads(raw)["year"] == 2024
-    del generation["value"][str(len(generation["value"]) - 1)]
+    drop(generation, "RS", "2024")
     older = solar_capita.solar_capita_document(generation, population, NOW)
     with pytest.raises(EurostatDataError, match="went back from 2024 to 2023"):
         solar_capita.publish_solar_capita(store, older)
@@ -160,3 +175,18 @@ def test_cli_fetches_both_datasets_and_publishes(
         json.loads((out / "eurostat" / "solarcapita.json").read_text())["countries"]["RS"][-1]["gwh"]
         == 162.68
     )
+
+
+def test_only_a_country_far_behind_is_left_out_of_the_year(
+    generation: dict[str, Any], population: dict[str, Any]
+) -> None:
+    published = solar_capita.dump(solar_capita.solar_capita_document(generation, population, NOW))
+    # a country with the year of comparison is not behind
+    with pytest.raises(EurostatDataError, match="HR is listed as behind"):
+        solar_capita.parse({**published, "behind": ["XK", "HR"]})
+    # and one far behind must say so
+    with pytest.raises(EurostatDataError, match="XK has no figures for 2024"):
+        solar_capita.parse({**published, "behind": []})
+    # half of the map behind is no comparison at all
+    with pytest.raises(EurostatDataError, match="fewer than half"):
+        solar_capita.parse({**published, "behind": ["XK", "AL", "ME", "BA", "RS"]})

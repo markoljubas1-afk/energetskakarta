@@ -22,11 +22,13 @@ log = logging.getLogger(__name__)
 API = "https://api.globalsolaratlas.info/download/"
 #: the map's countries, as the atlas names them
 PLACES: tuple[str, ...] = (
+    "Albania",
     "Austria",
     "Bosnia and Herzegovina",
     "Croatia",
     "Hungary",
     "Italy",
+    "Kosovo",
     "Montenegro",
     "Serbia",
     "Slovenia",

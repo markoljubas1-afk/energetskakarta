@@ -7,7 +7,7 @@ on:
     inputs:
       countries:
         description: "Comma separated country codes"
-        default: "HR,SI,HU,RS,BA,ME,IT,AT"
+        default: "HR,SI,HU,RS,BA,ME,IT,AT,AL,XK"
         required: true
       allow_drop:
         description: "Accept a large drop in record counts"

@@ -136,7 +136,7 @@ def test_one_request_asks_for_every_indicator_and_area() -> None:
     assert str(request.url).startswith(renewables.API_URL + "?")
     params = request.url.params
     assert params.get_list("nrg_bal") == ["REN", "REN_ELC", "REN_HEAT_CL", "REN_TRA"]
-    assert params.get_list("geo") == ["HR", "SI", "HU", "RS", "BA", "ME", "IT", "AT", "EU27_2020"]
+    assert params.get_list("geo") == ["HR", "SI", "HU", "RS", "BA", "ME", "IT", "AT", "AL", "XK", "EU27_2020"]
     assert (params.get("format"), params.get("unit"), params.get("freq")) == ("JSON", "PC", "A")
     assert len(params.get_list("nrg_bal")) + len(params.get_list("geo")) + 2 < 50  # Eurostat's limit
 
@@ -158,7 +158,7 @@ def test_the_document_aligns_every_series_with_the_years() -> None:
     # Eurostat's words for the flags in use, and only those
     assert doc["flagLabels"] == {"b": "break in time series", "e": "estimated", "p": "provisional"}
     # the areas that did not answer are named, in the map's order
-    assert doc["missing"] == ["HU", "RS", "ME", "IT", "AT"]
+    assert doc["missing"] == ["HU", "RS", "ME", "IT", "AT", "AL", "XK"]
     assert list(doc["series"]) == ["HR", "SI", "BA", "EU27_2020"]
     assert doc["updated"] == "2026-01-09T23:00:00+01:00"
     assert (doc["source"], doc["license"], doc["dataset"]) == ("Eurostat", "CC-BY-4.0", "nrg_ind_ren")

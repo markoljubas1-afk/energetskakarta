@@ -78,7 +78,7 @@ def test_reads_yearly_use_by_country_and_treats_a_zero_as_a_gap() -> None:
     assert document["series"]["HR"][-1] == 6420.0
     assert document["series"]["HU"][:5] == [None] * 5 and document["series"]["HU"][5] == 12000.0
     assert document["series"]["BA"][-1] is None
-    assert document["missing"] == ["SI", "RS", "ME", "IT", "AT"]
+    assert document["missing"] == ["SI", "RS", "ME", "IT", "AT", "AL", "XK"]
     assert document["updated"] == "2026-06-09T11:00:00+02:00"
     assert (document["source"], document["license"]) == ("Eurostat", "CC-BY-4.0")
     households.validate(document)
