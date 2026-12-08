@@ -203,7 +203,13 @@ class Series(BaseModel):
         return self
 
 
-class Projections(BaseModel):
+class ProjectionsContent(BaseModel):
+    """Projections with every country's series checked, whatever the countries: how the published one is read.
+
+    The bucket keeps the document of the scope it was made in (Faza AX: eight countries when the scope grew to
+    ten), and a new one is still compared with it.
+    """
+
     model_config = _CONFIG
 
     version: Literal[1]
@@ -217,9 +223,7 @@ class Projections(BaseModel):
     countries: dict[str, list[Series]]
 
     @model_validator(mode="after")
-    def _complete(self) -> Projections:
-        if set(self.countries) != set(GEOS):
-            raise ValueError(f"countries must be exactly {', '.join(GEOS)}")
+    def _series(self) -> ProjectionsContent:
         first, last = self.horizon
         if last - first != HORIZON_YEARS - 1:
             raise ValueError(f"the horizon must be {HORIZON_YEARS} years")
@@ -229,6 +233,16 @@ class Projections(BaseModel):
             for each in series:
                 if each.years[-1].year != last:
                     raise ValueError(f"{geo} {each.technology}: the projection must end in {last}")
+        return self
+
+
+class Projections(ProjectionsContent):
+    """A document to publish: exactly the map's countries."""
+
+    @model_validator(mode="after")
+    def _complete(self) -> Projections:
+        if set(self.countries) != set(GEOS):
+            raise ValueError(f"countries must be exactly {', '.join(GEOS)}")
         return self
 
 
@@ -644,10 +658,12 @@ def dump(document: Projections) -> dict[str, Any]:
     return document.model_dump(mode="json", by_alias=True)
 
 
-def losses(published: Projections, document: Projections) -> list[str]:
-    """Every published country and technology the new document lost."""
+def losses(published: ProjectionsContent, document: Projections) -> list[str]:
+    """Every published country and technology the new document lost; a country outside the map is not lost."""
     found: list[str] = []
     for geo, series in published.countries.items():
+        if geo not in GEOS:
+            continue
         kept = {each.technology for each in document.countries.get(geo, [])}
         found.extend(f"{geo} {each.technology}" for each in series if each.technology not in kept)
     return found
@@ -659,8 +675,8 @@ def publish_projections(store: ObjectStore, document: Projections, *, allow_drop
     raw = store.get_bytes(KEY)
     if raw is not None:
         try:
-            published = parse(json.loads(raw))
-        except (json.JSONDecodeError, ProjectionsDataError) as exc:
+            published = ProjectionsContent.model_validate(json.loads(raw))
+        except ValueError as exc:  # JSONDecodeError and pydantic's ValidationError are ValueErrors
             raise ProjectionsDataError(f"the published {KEY} is unreadable ({exc})") from exc
         if document.horizon < published.horizon:
             raise ProjectionsDataError(

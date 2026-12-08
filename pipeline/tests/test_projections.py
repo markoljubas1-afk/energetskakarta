@@ -157,6 +157,27 @@ def test_the_document_round_trips_and_publishing_refuses_a_lost_series() -> None
     projections.publish_projections(store, smaller, allow_drop=True)
 
 
+def test_publishes_over_a_document_of_the_scope_before() -> None:
+    """Faza AX: the bucket held eight countries when the scope grew to ten."""
+    document = build()
+    store = MemoryStore()
+    before = projections.dump(document)
+    for code in ("AL", "XK"):
+        del before["countries"][code]
+    store.put_bytes(projections.KEY, json.dumps(before).encode(), projections.META)
+    with pytest.raises(projections.ProjectionsDataError, match="countries must be exactly"):
+        projections.parse(before)
+    projections.publish_projections(store, document)
+    assert set(json.loads(store.objects[projections.KEY][0])["countries"]) == set(projections.GEOS)
+    # a country of the old document that lost a series is still refused
+    store.put_bytes(projections.KEY, json.dumps(before).encode(), projections.META)
+    smaller = document.model_copy(
+        update={"countries": {**document.countries, "HR": document.countries["HR"][:3]}}
+    )
+    with pytest.raises(projections.ProjectionsDataError, match="HR battery"):
+        projections.publish_projections(store, smaller)
+
+
 def test_a_country_without_recent_capacity_is_refused() -> None:
     capacity = answer("eurostat_capacity_renewables.json")
     index = capacity["dimension"]["geo"]["category"]["index"]

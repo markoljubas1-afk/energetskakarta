@@ -668,3 +668,14 @@
   na stvarne objavljene podatke svih zemalja i zapiše gdje se pali; prag se mjeri na razdoblju koje ne
   ovisi o sezoni ili skladištu (dvanaest mjeseci, ne jedan); test ima i zemlju na kojoj se ne smije
   upaliti. Brojka u planu ima godinu provjerenu u izvoru.
+### L-101 — Objavljeni dokument provjeren pravilom novog opsega (2026-12-08)
+- What happened: ručni `eurostat-update` nakon AX-1 pao je na objavi uvoza i izvoza: korak čita objavljeni
+  `trade.json` da usporedi je li novi izgubio seriju, a čita ga istim modelom kao novi, koji traži točno
+  deset zemalja. Objavljeni ih ima osam, pa je „nečitljiv” i ništa se ne objavljuje (zadnji dobri ostaje).
+  Isti obrazac imaju projekcije (još nisu pokrenute nakon AX-1). Testovi AX-1 to nisu vidjeli: objavljivali
+  su preko dokumenta istog opsega.
+- Root cause: model dokumenta spaja dvije provjere, ispravnost serija i „točno zemlje karte”, a za usporedbu
+  sa starim dokumentom vrijedi samo prva. Kod promjene opsega nisu pregledana mjesta koja čitaju objavljeno.
+- Rule going forward: dokument se čita iz bucketa modelom bez pravila opsega (`TradeContent`,
+  `ProjectionsContent`), a usporedba gleda samo zemlje karte. Promjena opsega uključuje popis svih
+  `store.get_bytes(` čitanja i test objave preko dokumenta starog opsega.
