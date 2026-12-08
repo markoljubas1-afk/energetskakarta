@@ -12,6 +12,7 @@ import type { Feature, FeatureCollection, Point as GeoPoint } from "geojson";
 import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
+import { countryRecord } from "./scope";
 
 const POINT_KINDS = ["LNG", "PRD", "UGS", "ITP", "VIP", "FNC", "DIS", "OTHER"] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
@@ -56,8 +57,7 @@ export const GasFlowsSchema = z.object({
   unit: z.literal("kWh/d"),
   /** gas days, ascending */
   days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).min(1),
-  countries: z.record(
-    z.string(),
+  countries: countryRecord(
     z.object({
       operatorKey: z.string(),
       operator: z.string(),

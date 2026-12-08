@@ -42,7 +42,7 @@ describe("projections", () => {
     const hydro = projectionRows(doc, "ALL", "hydro", "mw");
     if (!hydro) throw new Error("no rows");
     expect(hydro.start).toBe(2023);
-    const croatia = SAMPLE_PROJECTIONS.countries.HR.find((each) => each.technology === "hydro");
+    const croatia = SAMPLE_PROJECTIONS.countries.HR?.find((each) => each.technology === "hydro");
     const others = Object.entries(SAMPLE_PROJECTIONS.countries)
       .filter(([code]) => code !== "HR")
       .map(([, series]) => series.find((each) => each.technology === "hydro")?.measured.at(-1)?.mw ?? 0);
@@ -60,7 +60,7 @@ describe("projections", () => {
 
   it("refuses scenarios out of order", () => {
     const broken = structuredClone(SAMPLE_PROJECTIONS);
-    const first = broken.countries.HR[0]?.years[0];
+    const first = broken.countries.HR?.[0]?.years[0];
     if (!first) throw new Error("no year");
     first.mw.conservative = first.mw.ambitious + 100;
     expect(() => ProjectionsSchema.parse(broken)).toThrow(/out of order/);

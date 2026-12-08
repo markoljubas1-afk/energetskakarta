@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
+import { countryRecord } from "./scope";
 
 const DatasetSchema = z.object({ dataset: z.string(), url: z.url(), updated: z.string().nullable() });
 
@@ -33,7 +34,7 @@ export const SolarCapitaSchema = z.object({
   /** the latest year every country has both figures for */
   year: z.number().int(),
   /** country → its years with both figures, ascending */
-  countries: z.record(z.string(), z.array(YearSchema).min(1)),
+  countries: countryRecord(z.array(YearSchema).min(1)),
   /** Eurostat's own English words for the flags in use */
   flagLabels: z.record(z.string(), z.string()),
 });

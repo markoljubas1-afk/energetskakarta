@@ -27,7 +27,7 @@ const point = (
 ): Point => ({
   key,
   label,
-  kind: GasFlowsSchema.shape.countries.valueType.shape.points.element.shape.kind.parse(
+  kind: GasFlowsSchema.shape.countries.in.valueType.shape.points.element.shape.kind.parse(
     ["LNG", "PRD", "UGS", "ITP", "FNC", "DIS"].find((kind) => key.startsWith(kind)) ?? "OTHER",
   ),
   direction,

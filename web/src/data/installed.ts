@@ -12,6 +12,7 @@
 import { z } from "zod";
 
 import { TECHNOLOGIES, type Technology } from "../domain";
+import { countryRecord } from "./scope";
 
 const YearSchema = z.object({
   year: z.number().int(),
@@ -31,7 +32,7 @@ export const InstalledSchema = z.object({
   /** the latest year every country has */
   year: z.number().int(),
   /** country → its years, ascending */
-  countries: z.record(z.string(), z.array(YearSchema).min(1)),
+  countries: countryRecord(z.array(YearSchema).min(1)),
   contentHash: z.string(),
 });
 export type Installed = z.infer<typeof InstalledSchema>;

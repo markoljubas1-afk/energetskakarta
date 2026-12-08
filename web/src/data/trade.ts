@@ -10,6 +10,7 @@
  * were shipped from. Partners are ISO codes, or Eurostat's residuals ("NSP" not specified, "EUR_OTH" …).
  */
 import { z } from "zod";
+import { countryRecord } from "./scope";
 
 const DatasetSchema = z.object({ dataset: z.string(), url: z.url(), updated: z.string().nullable() });
 
@@ -42,7 +43,7 @@ export const TradeSchema = z.object({
   /** Eurostat's English names of the partners that are not countries */
   partnerLabels: z.record(z.string(), z.string()),
   flagLabels: z.record(z.string(), z.string()),
-  countries: z.record(z.string(), z.array(SeriesSchema)),
+  countries: countryRecord(z.array(SeriesSchema)),
 });
 export type Trade = z.infer<typeof TradeSchema>;
 export type TradeSeries = z.infer<typeof SeriesSchema>;
