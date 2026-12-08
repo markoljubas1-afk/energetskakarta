@@ -1,17 +1,21 @@
 import { X } from "lucide-react";
 
-import type { AsyncState } from "../app/useAsync";
+import { useAsync, type AsyncState } from "../app/useAsync";
+import { fetchJson } from "../data/current";
 import {
   activeSteps,
   CASCADE,
   heatAt,
   heatLevel,
+  mapPlants,
   PHASES,
   totals,
   type GeoSite,
   type GeothermalLoad,
+  type MapPlants,
   type Phase,
 } from "../data/geothermal";
+import { StatsSchema } from "../data/stats";
 import { useI18n } from "../i18n";
 import { PALETTES, type Theme } from "../map/palette";
 import { ChartShare } from "../share/ChartShare";
@@ -29,6 +33,8 @@ interface Props {
   /** a place clicked on the map: its heat flow is read off the grid */
   point?: { lng: number; lat: number } | null;
   onClearPoint?: () => void;
+  /** the build's totals: the map's geothermal plants outside Croatia, by country (Faza G, G-2) */
+  statsUrl?: string | null;
 }
 
 const STEP_X = [20, 92, 164, 236, 308, 380];
@@ -101,9 +107,11 @@ export function GeothermalBar({
   onClose,
   point = null,
   onClearPoint,
+  statsUrl = null,
 }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
+  const [stats] = useAsync(statsUrl, (signal) => fetchJson(statsUrl ?? "", StatsSchema, signal));
   const close = onClose && (
     <button type="button" className={styles.close} onClick={onClose} aria-label={t("geoClose")}>
       <X size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -154,7 +162,23 @@ export function GeothermalBar({
       candidate.temperatureC ? t("geoTemperature", { value: i18n.number(candidate.temperatureC) }) : null,
     ]
       .filter((part): part is string => part !== null)
-      .join(" · ") || t("geoNoPower");
+      // a plant that never ran (Draškovec) has no capacity of its own: its note says what was planned
+      .join(" · ") || (candidate.status === "stopped" ? "" : t("geoNoPower"));
+  // the map's plants outside Croatia; while the totals load or if they fail, the row is simply not there
+  const plants = stats?.status === "ready" ? mapPlants(stats.value) : [];
+  const plantText = (row: MapPlants): string =>
+    [
+      row.operating > 0
+        ? `${i18n.plural("geoMapOperating", row.operating)}, ${
+            row.operatingWithCapacity > 0 ? mw(row.operatingMw) : t("geoNoPower")
+          }`
+        : null,
+      row.coming > 0
+        ? t("geoMapComing", { mw: row.comingWithCapacity > 0 ? mw(row.comingMw) : t("geoNoPower") })
+        : null,
+    ]
+      .filter((part): part is string => part !== null)
+      .join(" · ");
 
   return (
     <section className={styles.bar} aria-label={t("layer_geothermal")}>
@@ -211,6 +235,15 @@ export function GeothermalBar({
             })}
           </dd>
         </div>
+        {plants.length > 0 && (
+          <div>
+            <dt>{t("geoMapPlants")}</dt>
+            <dd>
+              {plants.map((row) => `${i18n.country(row.country)}: ${plantText(row)}`).join("; ")}
+              <span className={styles.muted}> {t("geoMapPlantsNote")}</span>
+            </dd>
+          </div>
+        )}
       </dl>
       {doc.heatFlow && (
         <div className={styles.scale}>
@@ -303,7 +336,7 @@ export function GeothermalBar({
             </button>
           </div>
           <p className={styles.muted}>
-            {site.place} · {t(`geoPhase_${site.status}`)} · {siteFigures(site)}
+            {[site.place, t(`geoPhase_${site.status}`), siteFigures(site)].filter(Boolean).join(" · ")}
           </p>
           {(i18n.lang === "hr" ? site.noteHr : site.noteEn) && (
             <p className={styles.muted}>{i18n.lang === "hr" ? site.noteHr : site.noteEn}</p>

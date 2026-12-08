@@ -2,7 +2,7 @@ import { SOURCE_TERMS } from "./license";
 import { describe, expect, it } from "vitest";
 
 import type { GeoSite } from "../data/geothermal";
-import { SAMPLE_GEOTHERMAL } from "../data/geothermal.fixture";
+import { SAMPLE_GEOTHERMAL, SAMPLE_PLANT_STATS } from "../data/geothermal.fixture";
 import { SAMPLE_GEOTHERMAL_STATS } from "../data/geothermalStats.fixture";
 import { SAMPLE_TIMELINE } from "../data/timeline.fixture";
 import { geothermalPages, geothermalSentence, hasGeothermal } from "./geothermal";
@@ -33,10 +33,10 @@ describe("geothermal page", () => {
 
   it("leads with what runs today and what is coming, to one decimal", () => {
     expect(plain(page("hr").lead)).toContain(
-      "<p>U pogonu: 16,5 MW geotermalne struje i 1 lokacija koja koristi geotermalnu toplinu.</p><p>U pripremi su elektrane od ukupno 98 MW.</p><p>Potencijal za grijanje potvrđen je u 1 gradu.</p>",
+      "<p>U Hrvatskoj u pogonu: 16,5 MW geotermalne struje i 1 lokacija koja koristi geotermalnu toplinu.</p><p>U pripremi su elektrane od ukupno 98 MW.</p><p>Potencijal za grijanje potvrđen je u 1 gradu.</p>",
     );
     expect(plain(page("en").lead)).toContain(
-      "In operation: 16.5 MW of geothermal electricity and 1 site using geothermal heat.",
+      "In Croatia, in operation: 16.5 MW of geothermal electricity and 1 site using geothermal heat.",
     );
   });
 
@@ -54,7 +54,7 @@ describe("geothermal page", () => {
     };
     const hr = geothermalPages(more).find((p) => p.lang === "hr");
     expect(hr && plain(hr.lead)).toBe(
-      "<p>U pogonu: 16,5 MW geotermalne struje i 2 lokacije koje koriste geotermalnu toplinu.</p><p>Potencijal za grijanje potvrđen je u 2 grada.</p>",
+      "<p>U Hrvatskoj u pogonu: 16,5 MW geotermalne struje i 2 lokacije koje koriste geotermalnu toplinu.</p><p>Potencijal za grijanje potvrđen je u 2 grada.</p>",
     );
   });
 
@@ -72,10 +72,10 @@ describe("geothermal page", () => {
     const all = text(hr);
     expect(all).toContain('<strong>Velika 1</strong> (Velika Ciglena, 16,5 MW) (<a href="https://a"');
     expect(all).toContain("<strong>Topusko</strong> (Topusko, ≈ 65 °C)");
-    expect(all).toContain("iz 40 mjerenja u regiji, samo unutar 75 km od mjerenja");
+    expect(all).toContain("iz 40 mjerenja u okviru karte, samo unutar 75 km od mjerenja");
     expect(all).toContain("grijanje grada (toplinarstvo) (70–90 °C)");
     expect(all).toContain("GHFDB</a> (CC-BY-4.0)");
-    expect(all).toContain(`href="/?l=lines,substations,plants,geothermal"`);
+    expect(all).toContain(`href="/?l=lines,substations,geothermal"`);
     const dataset = page("en").jsonLd[0] as { "@type": string; isBasedOn: string[] };
     expect(dataset["@type"]).toBe("Dataset");
     expect(dataset.isBasedOn).toContain("https://doi.org/x");
@@ -90,7 +90,7 @@ describe("geothermal page", () => {
     expect(llmsTxt(site)).toContain("/en/geothermal-energy/");
     const md = pageMarkdown(page("hr"), site);
     expect(md).not.toMatch(/<[a-z][^>]*>/);
-    expect(md).toContain("# Geotermalna energija u Hrvatskoj");
+    expect(md).toContain("# Geotermalna energija u Hrvatskoj i zemljama karte");
   });
 
   it("has no page and no links without the geothermal document", () => {
@@ -191,5 +191,45 @@ describe("geothermal energy in the map's countries (Eurostat, G-1)", () => {
     expect(geothermalSentence(site, "hr", "IT")).toBe("");
     const country = buildPages(withStats).find((p) => p.path === PATHS.hr.country("it"));
     expect(country && plain(country.lead)).toContain("Geotermalna energija (Eurostat, 2024.)");
+  });
+});
+
+describe("the map's geothermal plants outside Croatia (G-2)", () => {
+  const withPlants: SiteData = { ...site, stats: SAMPLE_PLANT_STATS };
+  const found = (lang: "hr" | "en"): StaticPage => {
+    const each = geothermalPages(withPlants).find((p) => p.lang === lang);
+    if (!each) throw new Error("no page");
+    return each;
+  };
+
+  it("lists the countries with plants on the map, with a capacity no record states as not stated", () => {
+    const section = found("hr").sections.find(
+      (s) => s.heading === "Geotermalne elektrane na karti izvan Hrvatske",
+    );
+    const html = plain(section?.html ?? "");
+    // Croatia is not in it: the curated sites above stand for its plants
+    expect(html).not.toContain("Hrvatska");
+    const row = (cells: string[]): string =>
+      `<th scope="row">${cells[0] ?? ""}</th>` +
+      cells
+        .slice(1)
+        .map((cell) => `<td class="num">${cell}</td>`)
+        .join("");
+    expect(html).toContain(row(["Italija", "914", "35", "0"]));
+    expect(html).toContain(row(["Mađarska", "6,1", "2", "50"]));
+    expect(html).toContain(row(["Slovenija", "nije objavljena", "1", "0"]));
+    expect(html.indexOf("Italija")).toBeLessThan(html.indexOf("Slovenija"));
+    expect(text(found("en"))).toContain("OpenStreetMap (ODbL) and Global Energy Monitor (CC BY 4.0)");
+    expect(found("hr").title).toBe("Geotermalna energija: Hrvatska i zemlje karte");
+  });
+
+  it("has no such section when only Croatia has geothermal plants on the map", () => {
+    const onlyCroatia: SiteData = {
+      ...site,
+      stats: { ...SAMPLE_PLANT_STATS, plants: { HR: SAMPLE_PLANT_STATS.plants.HR ?? {} } },
+    };
+    const each = geothermalPages(onlyCroatia).find((p) => p.lang === "hr");
+    expect(each?.sections.some((s) => s.heading.includes("na karti izvan Hrvatske"))).toBe(false);
+    expect(each && text(each)).not.toContain("OpenStreetMap (ODbL)");
   });
 });

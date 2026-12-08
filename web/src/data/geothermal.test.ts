@@ -1,12 +1,33 @@
 import { describe, expect, it } from "vitest";
 
 import { defined } from "../test/defined";
-import { activeSteps, CASCADE, geothermalFeatures, heatAt, heatLevel, totals } from "./geothermal";
-import { SAMPLE_GEOTHERMAL } from "./geothermal.fixture";
+import { activeSteps, CASCADE, geothermalFeatures, heatAt, heatLevel, mapPlants, totals } from "./geothermal";
+import { SAMPLE_GEOTHERMAL, SAMPLE_PLANT_STATS } from "./geothermal.fixture";
 
 const DOC = SAMPLE_GEOTHERMAL;
 
 describe("geothermal", () => {
+  it("counts the map's geothermal plants by country, outside Croatia and only where there are any", () => {
+    const rows = mapPlants(SAMPLE_PLANT_STATS);
+    // Croatia's records are left to the curated sites; Austria has plants, but none geothermal
+    expect(rows.map((row) => row.country)).toEqual(["IT", "HU", "SI"]);
+    expect(rows[0]).toEqual({
+      country: "IT",
+      operating: 35,
+      operatingMw: 914,
+      operatingWithCapacity: 31,
+      coming: 0,
+      comingMw: 0,
+      comingWithCapacity: 0,
+    });
+    expect(rows[1] && [rows[1].operatingMw, rows[1].coming, rows[1].comingMw]).toEqual([6.1, 1, 50]);
+    // Slovenia's one plant has no capacity: it is there, and says so, rather than 0 MW
+    expect(rows[2] && [rows[2].operating, rows[2].operatingWithCapacity]).toEqual([1, 0]);
+    expect(mapPlants({ ...SAMPLE_PLANT_STATS, plants: { HR: SAMPLE_PLANT_STATS.plants.HR ?? {} } })).toEqual(
+      [],
+    );
+  });
+
   it("adds up what runs today and what is coming", () => {
     expect(totals(DOC)).toEqual({
       operatingMw: 16.5,

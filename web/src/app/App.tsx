@@ -1501,6 +1501,7 @@ function Explorer({
                     onClose={closeGeothermal}
                     point={geoPoint}
                     onClearPoint={clearGeoPoint}
+                    statsUrl={assetUrl(config.dataBaseUrl, current.stats)}
                   />
                 </ErrorBoundary>
               </div>

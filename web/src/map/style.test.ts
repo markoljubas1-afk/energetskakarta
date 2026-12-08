@@ -14,6 +14,7 @@ import {
   FLOW_CASING_LAYER,
   FLOW_HALO_LAYER,
   CAPACITY_LAYER,
+  GEOTHERMAL_PLANTS_LAYER,
   GEOTHERMAL_SITES_LAYER,
   INTERACTIVE_LAYERS,
   LINE_GLOW_LAYER,
@@ -551,6 +552,29 @@ describe("geothermal layer", () => {
     expect(visibility(on.layers, GEOTHERMAL_SITES_LAYER)).toBe("visible");
     const off = dataLayers({ state: defaultState("hr"), ...options });
     expect(visibility(off, GEOTHERMAL_SITES_LAYER)).toBe("none");
+  });
+
+  it("draws the map's geothermal plants outside Croatia, and steps aside when the plants layer shows them (G-2)", () => {
+    const options = { palette: PALETTES.light, labels: null, maskOutside: false, optIn: NOTHING_OPTED_IN };
+    const layer = (search: string) =>
+      dataLayers({ state: parseState(search, "hr"), ...options }).find(
+        (l) => l.id === GEOTHERMAL_PLANTS_LAYER,
+      );
+    const on = layer("?l=lines,geothermal");
+    expect(on?.layout?.visibility).toBe("visible");
+    // the plants layer draws them itself: not twice, so a click opens one thing
+    expect(layer("?l=lines,plants,geothermal")?.layout?.visibility).toBe("none");
+    // ... unless it leaves geothermal out
+    expect(layer("?l=lines,plants,geothermal&t=hydro")?.layout?.visibility).toBe("visible");
+    expect(layer("?l=lines,plants")?.layout?.visibility).toBe("none");
+    // a plant is clickable like any plant of the tiles
+    expect(INTERACTIVE_LAYERS[GEOTHERMAL_PLANTS_LAYER]).toBe("plants");
+    // geothermal plants only, and none in Croatia, which has its curated sites
+    expect(on && "filter" in on && on.filter).toEqual([
+      "all",
+      ["==", ["get", "technology"], "geothermal"],
+      ["!=", ["get", "country"], "HR"],
+    ]);
   });
 });
 

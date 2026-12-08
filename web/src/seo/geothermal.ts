@@ -4,7 +4,17 @@
  * (Faza G, step G-1) Eurostat's figures for every country of the map from `eurostat/geothermal.json`, with a
  * sentence on each country's page that uses geothermal energy. No sites, no page.
  */
-import { CASCADE, PHASES, totals, type Geothermal, type GeoSite, type Phase } from "../data/geothermal";
+import {
+  CASCADE,
+  mapPlants,
+  PHASES,
+  totals,
+  type Geothermal,
+  type GeoSite,
+  type MapPlants,
+  type Phase,
+} from "../data/geothermal";
+import type { Stats } from "../data/stats";
 import {
   geothermalOf,
   geothermalRows,
@@ -23,12 +33,12 @@ const other = (lang: Lang): Lang => (lang === "hr" ? "en" : "hr");
 
 const COPY = {
   hr: {
-    title: "Geotermalna energija u Hrvatskoj: elektrane i potencijal",
+    title: "Geotermalna energija: Hrvatska i zemlje karte",
     description:
-      "Što od geotermalne energije u Hrvatskoj radi danas, koji se projekti pripremaju, gdje je potvrđen potencijal za grijanje gradova i kako izgleda toplinski tok iz podzemlja, iz otvorenih izvora.",
-    heading: "Geotermalna energija u Hrvatskoj",
+      "Što od geotermalne energije u Hrvatskoj radi danas, koji se projekti pripremaju i gdje je potvrđen potencijal za grijanje gradova; toplinski tok iz podzemlja i geotermalne elektrane u zemljama karte, iz otvorenih izvora.",
+    heading: "Geotermalna energija u Hrvatskoj i zemljama karte",
     linkText: "Geotermalna energija: elektrane, toplina i potencijal",
-    today: (mw: string, heat: string) => `U pogonu: ${mw} geotermalne struje i ${heat}.`,
+    today: (mw: string, heat: string) => `U Hrvatskoj u pogonu: ${mw} geotermalne struje i ${heat}.`,
     stopped: (mw: string) => `Elektrane od ${mw} trenutačno ne rade.`,
     coming: (mw: string) => `U pripremi su elektrane od ukupno ${mw}.`,
     confirmed: (cities: string) => `Potencijal za grijanje potvrđen je u ${cities}.`,
@@ -48,7 +58,7 @@ const COPY = {
     } satisfies Record<Phase, string>,
     potentialHeading: "Potencijal: toplinski tok",
     potential: (points: string, radius: string) =>
-      `Karta potencijala pokazuje toplinski tok iz podzemlja (mW/m²), izračunat na mreži od 0,1° iz ${points} mjerenja u regiji, samo unutar ${radius} km od mjerenja. Topliji je Panonski dio na sjeveru i istoku. Karta je orijentacijska i ne zamjenjuje istražne radove.`,
+      `Karta potencijala pokazuje toplinski tok iz podzemlja (mW/m²), izračunat na mreži od 0,1° iz ${points} mjerenja u okviru karte, samo unutar ${radius} km od mjerenja. Topliji su Panonski bazen i Toskana, gdje je Larderello. Karta je orijentacijska i ne zamjenjuje istražne radove.`,
     cascadeHeading: "Kako se toplina koristi: kaskada",
     cascadeIntro:
       "Topla voda iz bušotine prolazi korisnike od najtoplijeg prema najhladnijem, a ohlađena se vraća u podzemlje:",
@@ -89,14 +99,21 @@ const COPY = {
       heat: (heat: string) => `, ${heat} izravno korištene topline`,
       link: "Usporedba zemalja karte",
     },
+    plantsHeading: "Geotermalne elektrane na karti izvan Hrvatske",
+    plantsIntro:
+      "Zapisi elektrana iz OpenStreetMapa i Global Energy Monitora koje karta prikazuje, s instaliranom snagom kako je zapisana. Isti objekt može imati više zapisa, pa se zbroj razlikuje od Eurostatove neto snage. Za Hrvatsku vrijedi popis lokacija gore.",
+    plantColumns: ["Zemlja", "U pogonu (MW)", "Elektrana u pogonu", "U pripremi (MW)"],
+    notStated: "nije objavljena",
+    plantsSource: "OpenStreetMap (ODbL) i Global Energy Monitor (CC BY 4.0): elektrane na karti",
   },
   en: {
-    title: "Geothermal energy in Croatia: plants, heat, potential",
+    title: "Geothermal energy: Croatia and the map's countries",
     description:
-      "What geothermal energy in Croatia delivers today, which projects are being prepared, where potential for district heating is confirmed and what heat flow from below ground looks like, from open sources.",
-    heading: "Geothermal energy in Croatia",
+      "What geothermal energy in Croatia delivers today, which projects are being prepared and where potential for district heating is confirmed; heat flow from below ground and geothermal power plants in the map's countries, from open sources.",
+    heading: "Geothermal energy in Croatia and the map's countries",
     linkText: "Geothermal energy: power plants, heat and potential",
-    today: (mw: string, heat: string) => `In operation: ${mw} of geothermal electricity and ${heat}.`,
+    today: (mw: string, heat: string) =>
+      `In Croatia, in operation: ${mw} of geothermal electricity and ${heat}.`,
     stopped: (mw: string) => `Plants of ${mw} are not running at present.`,
     coming: (mw: string) => `Power plants totalling ${mw} are being prepared.`,
     confirmed: (cities: string) => `Potential for district heating is confirmed in ${cities}.`,
@@ -116,7 +133,7 @@ const COPY = {
     } satisfies Record<Phase, string>,
     potentialHeading: "Potential: heat flow",
     potential: (points: string, radius: string) =>
-      `The potential map shows heat flow from below ground (mW/m²) on a 0.1° grid from ${points} measurements in the region, only within ${radius} km of a measurement. The Pannonian north and east is warmer. The map is for orientation and no substitute for exploration.`,
+      `The potential map shows heat flow from below ground (mW/m²) on a 0.1° grid from ${points} measurements within the map's area, only within ${radius} km of a measurement. The Pannonian basin and Tuscany, home to Larderello, are warmer. The map is for orientation and no substitute for exploration.`,
     cascadeHeading: "How the heat is used: the cascade",
     cascadeIntro:
       "Hot water from the well passes its users from the hottest to the coolest, and the cooled water goes back into the ground:",
@@ -155,6 +172,12 @@ const COPY = {
       heat: (heat: string) => `, ${heat} of heat used directly`,
       link: "Comparison of the map's countries",
     },
+    plantsHeading: "Geothermal power plants on the map outside Croatia",
+    plantsIntro:
+      "The records of plants from OpenStreetMap and Global Energy Monitor that the map shows, with installed capacity as recorded. One plant can have more than one record, so the total differs from Eurostat's net capacity. For Croatia the site list above applies.",
+    plantColumns: ["Country", "In operation (MW)", "Plants in operation", "In preparation (MW)"],
+    notStated: "not stated",
+    plantsSource: "OpenStreetMap (ODbL) and Global Energy Monitor (CC BY 4.0): the plants on the map",
   },
 };
 
@@ -232,6 +255,33 @@ function statsSection(doc: GeothermalStats, sites: Geothermal, lang: Lang): Stat
   };
 }
 
+/**
+ * The map's geothermal plants outside Croatia (Faza G, G-2), from the build's totals: a table of the countries
+ * that have any; none when no country has one. A capacity no record states is "not stated", never 0 MW.
+ */
+function plantsSection(stats: Stats, lang: Lang): StaticPage["sections"][number] | null {
+  const rows = mapPlants(stats);
+  if (rows.length === 0) return null;
+  const copy = COPY[lang];
+  const i18n = createI18n(lang);
+  const capacity = (count: number, withCapacity: number, mw: number): string =>
+    count === 0 ? "0" : withCapacity === 0 ? copy.notStated : mwText(mw, lang).replace(/ MW$/, "");
+  return {
+    heading: copy.plantsHeading,
+    html:
+      `<p>${e(copy.plantsIntro)}</p>` +
+      table(
+        copy.plantColumns,
+        rows.map((row: MapPlants) => [
+          i18n.country(row.country),
+          capacity(row.operating, row.operatingWithCapacity, row.operatingMw),
+          i18n.number(row.operating),
+          capacity(row.coming, row.comingWithCapacity, row.comingMw),
+        ]),
+      ),
+  };
+}
+
 export const hasGeothermal = (site: SiteData): boolean => (site.geothermal?.sites.length ?? 0) > 0;
 
 export const geothermalLinks = (site: SiteData, lang: Lang): string[] =>
@@ -270,6 +320,8 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
   }
   const stats = site.geothermalStats ?? null;
   if (stats) sections.push(statsSection(stats, doc, lang));
+  const plants = plantsSection(site.stats, lang);
+  if (plants) sections.push(plants);
   sections.push({
     heading: copy.cascadeHeading,
     html: `<p>${e(copy.cascadeIntro)}</p>${list(CASCADE.map((step) => e(step.range ? `${copy.steps[step.use]} (${step.range})` : copy.steps[step.use])))}`,
@@ -291,7 +343,8 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
                 `<a href="${e(each.url)}" rel="noopener">${e(`${stats.source}: ${each.dataset}`)}</a> (${e(stats.license)})`,
             )
           : []),
-        `<a href="${lang === "hr" ? "/" : "/en/"}?l=lines,substations,plants,geothermal">${e(copy.mapLink)}</a>`,
+        ...(plants ? [e(copy.plantsSource)] : []),
+        `<a href="${lang === "hr" ? "/" : "/en/"}?l=lines,substations,geothermal">${e(copy.mapLink)}</a>`,
       ]) + `<p>${e(copy.reviewed(i18n.date(doc.sitesReviewed)))}</p>`,
   });
   const lead = [
