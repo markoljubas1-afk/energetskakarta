@@ -115,6 +115,8 @@ export const COUNTRY_ANCHORS: Record<CountryCode, [number, number]> = {
   ME: [19.2, 42.8],
   IT: [12.4, 42.9],
   AT: [14.6, 47.55],
+  AL: [20.05, 41.1],
+  XK: [20.9, 42.6],
 };
 
 /** Which price zone stands for a country on the map; Italy's northern zone borders the region. */
@@ -127,6 +129,8 @@ export const COUNTRY_PRICE_ZONE: Record<CountryCode, string> = {
   ME: "ME",
   AT: "AT",
   IT: "IT_NORD",
+  AL: "AL",
+  XK: "XK",
 };
 
 /**

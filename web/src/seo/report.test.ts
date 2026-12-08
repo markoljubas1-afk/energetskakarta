@@ -191,7 +191,7 @@ describe("monthly reports", () => {
     expect(region.indexOf("Hrvatska")).toBeLessThan(region.indexOf("Slovenija"));
     expect(region).toContain(`<a href="/zemlja/si/">Slovenija</a></th>`);
     expect(region).toContain(
-      "Bez potpunih podataka: Mađarska, Srbija, Bosna i Hercegovina, Crna Gora, Italija, Austrija.",
+      "Bez potpunih podataka: Mađarska, Srbija, Bosna i Hercegovina, Crna Gora, Italija, Austrija, Albanija, Kosovo.",
     );
     // Slovenia has no other complete month: in August only Croatia
     expect(plain(regionOf(report("/izvjestaji/2026-08/"))?.html ?? "")).not.toContain("Slovenija</a>");

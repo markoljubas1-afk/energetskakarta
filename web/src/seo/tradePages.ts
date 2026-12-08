@@ -16,6 +16,7 @@ import {
   type NeighbourFlow,
 } from "../data/exchange";
 import { KRSKO_HOST, KRSKO_PARTNER, krskoHalfOfPeriod } from "../data/krsko";
+import { pastHr } from "./grammar";
 import {
   lastTwelveMonths,
   latest,
@@ -63,7 +64,7 @@ interface TradeCopy {
   period: (period: string) => string;
   kt: string;
   imported: (country: string, amount: string, what: string) => string;
-  exported: (amount: string) => string;
+  exported: (country: string, amount: string) => string;
   nothing: (period: string, country: string, what: string) => string;
   most: (list: string) => string;
   provisional: string;
@@ -119,7 +120,7 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
   hr: {
     title: (country) => `${country}: uvoz i izvoz struje, plina i nafte`,
     description: (country) =>
-      `Koliko je ${country} uvezla i izvezla struje, plina i nafte, od koga i kome: Eurostat, po godini i mjesecu, s usporedbom s godinom ranije.`,
+      `Koliko je ${country} ${pastHr(country, "uvezla")} i ${pastHr(country, "izvezla")} struje, plina i nafte, od koga i kome: Eurostat, po godini i mjesecu, s usporedbom s godinom ranije.`,
     heading: (country) => `${country}: uvoz i izvoz energije`,
     inPeriod: (period) =>
       period.length === 4
@@ -127,10 +128,10 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
         : `U ${monthName("hr", period).replace(/^\S+/, (m) => IN_MONTH_HR[m] ?? m)}`,
     period: (period) => (period.length === 4 ? HR_YEAR(period) : monthName("hr", period)),
     kt: "tis. t",
-    imported: (country, amount, what) => `${country} je uvezla ${amount} ${what}`,
-    exported: (amount) => `a izvezla ${amount}`,
+    imported: (country, amount, what) => `${country} je ${pastHr(country, "uvezla")} ${amount} ${what}`,
+    exported: (country, amount) => `a ${pastHr(country, "izvezla")} ${amount}`,
     nothing: (period, country, what) =>
-      `${period} ${country} prema Eurostatu nije imala ni uvoza ni izvoza ${what}.`,
+      `${period} ${country} prema Eurostatu nije ${pastHr(country, "imala")} ni uvoza ni izvoza ${what}.`,
     most: (names) => ` (najviše: ${names})`,
     provisional: "Brojka je privremena.",
     yearBefore: (amount) => `Godinu ranije uvoz je bio ${amount}.`,
@@ -168,9 +169,10 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
         "Mjesečna struja: ENTSO-E Transparency Platform, fizički tokovi po granici (A11), od 2015.; ažurira se svaki dan za tekući i prošli mjesec. Uvjeti korištenja ENTSO-E Transparency Platforme.",
     },
     questions: {
-      electricity: (country) => `Koliko je struje uvezla i izvezla ${country}, i od koga?`,
-      gas: (country) => `Koliko je plina uvezla ${country}, i odakle?`,
-      oil: (country) => `Koliko je sirove nafte uvezla ${country}, i odakle?`,
+      electricity: (country) =>
+        `Koliko je struje ${pastHr(country, "uvezla")} i ${pastHr(country, "izvezla")} ${country}, i od koga?`,
+      gas: (country) => `Koliko je plina ${pastHr(country, "uvezla")} ${country}, i odakle?`,
+      oil: (country) => `Koliko je sirove nafte ${pastHr(country, "uvezla")} ${country}, i odakle?`,
     },
     gas: {
       heading: "Prirodni plin",
@@ -233,7 +235,7 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
     period: (period) => (period.length === 4 ? period : monthName("en", period)),
     kt: "kt",
     imported: (country, amount, what) => `${country} imported ${amount} of ${what}`,
-    exported: (amount) => `and exported ${amount}`,
+    exported: (_country, amount) => `and exported ${amount}`,
     nothing: (period, country, what) =>
       `${period} according to Eurostat, ${country} had neither imports nor exports of ${what}.`,
     most: (names) => ` (largest: ${names})`,
@@ -452,7 +454,7 @@ function sentence(
     return { text: ctx.copy.nothing(ctx.copy.inPeriod(now.period), ctx.country, what), period: now };
   let text = `${ctx.copy.inPeriod(now.period)} ${ctx.copy.imported(ctx.country, amount(ctx, now.total, imports.unit), what)}${named(ctx, partnersAt(imports, now.index), imports.unit)}`;
   if (exports && exported !== null && exported > 0) {
-    text += `, ${ctx.copy.exported(amount(ctx, exported, exports.unit))}${named(ctx, partnersAt(exports, sameInExports), exports.unit)}`;
+    text += `, ${ctx.copy.exported(ctx.country, amount(ctx, exported, exports.unit))}${named(ctx, partnersAt(exports, sameInExports), exports.unit)}`;
   }
   text += ".";
   if (now.provisional) text += ` ${ctx.copy.provisional}`;

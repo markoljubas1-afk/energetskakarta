@@ -18,4 +18,6 @@ export const COUNTRY_CENTER: Record<CountryCode, { lng: number; lat: number }> =
   ME: { lng: 19.3, lat: 42.8 },
   IT: { lng: 12.6, lat: 42.6 },
   AT: { lng: 14.1, lat: 47.6 },
+  AL: { lng: 20.05, lat: 41.15 },
+  XK: { lng: 20.9, lat: 42.6 },
 };

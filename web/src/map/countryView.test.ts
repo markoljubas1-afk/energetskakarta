@@ -13,6 +13,8 @@ const EXTENT = {
   ME: [18.4, 41.8, 20.4, 43.6],
   IT: [6.6, 36.6, 18.6, 47.1],
   AT: [9.5, 46.3, 17.2, 49.1],
+  AL: [19.2, 39.6, 21.1, 42.7],
+  XK: [20.0, 41.8, 21.8, 43.3],
 } as const;
 
 describe("where a country's plants are shown (Faza 57-D)", () => {

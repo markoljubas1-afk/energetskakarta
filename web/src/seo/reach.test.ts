@@ -119,7 +119,7 @@ describe("open JSON", () => {
         "api/index.json",
         "api/objekt/com-1001.json",
         "api/objekt/osm-way-109.json",
-        ...["at", "ba", "hr", "hu", "it", "me", "rs", "si"].map((c) => `api/zemlja/${c}.json`),
+        ...["al", "at", "ba", "hr", "hu", "it", "me", "rs", "si", "xk"].map((c) => `api/zemlja/${c}.json`),
       ].sort(),
     );
     const plant = JSON.parse(files.get("api/objekt/osm-way-109.json") ?? "") as Record<string, unknown>;

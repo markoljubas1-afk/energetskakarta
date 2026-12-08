@@ -1,5 +1,5 @@
 /**
- * A document with a country the web does not know yet (Kosovo, before it joins SCOPE_COUNTRIES), or without one
+ * A document with a country the web does not know (North Macedonia, outside the map), or without one
  * it does know (Croatia), must not break a layer or a page (Faza AX, step AX-W).
  */
 import { describe, expect, it } from "vitest";
@@ -14,7 +14,7 @@ describe("countryRecord", () => {
   const schema = countryRecord(z.number());
 
   it("keeps the map's countries in their order and leaves out the ones the web does not know", () => {
-    const parsed = schema.parse({ XK: 3, SI: 2, HR: 1, AL: 4 });
+    const parsed = schema.parse({ MK: 3, SI: 2, HR: 1, GR: 4 });
     expect(parsed).toEqual({ HR: 1, SI: 2 });
     expect(Object.keys(parsed)).toEqual(["HR", "SI"]);
   });
@@ -25,29 +25,29 @@ describe("countryRecord", () => {
   });
 
   it("still checks every value, also of a country it leaves out", () => {
-    expect(() => schema.parse({ HR: 1, XK: "three" })).toThrow();
+    expect(() => schema.parse({ HR: 1, MK: "three" })).toThrow();
   });
 });
 
 describe("countryList", () => {
   it("keeps the map's countries in the document's order", () => {
-    expect(countryList().parse(["SI", "XK", "HR", "AL"])).toEqual(["SI", "HR"]);
+    expect(countryList().parse(["SI", "MK", "HR", "GR"])).toEqual(["SI", "HR"]);
   });
 });
 
 describe("documents", () => {
-  it("projections: Kosovo before it joins, and no Croatia, still parse and add up", () => {
+  it("projections: a country outside the map, and no Croatia, still parse and add up", () => {
     const { HR, ...withoutCroatia } = SAMPLE_PROJECTIONS.countries;
     expect(HR).toBeDefined();
-    const kosovo = SAMPLE_PROJECTIONS.countries.SI ?? [];
+    const macedonia = SAMPLE_PROJECTIONS.countries.SI ?? [];
     const doc = ProjectionsSchema.parse({
       ...SAMPLE_PROJECTIONS,
-      countries: { ...withoutCroatia, XK: kosovo },
+      countries: { ...withoutCroatia, MK: macedonia },
     });
-    expect(doc.countries.XK).toBeUndefined();
+    expect((doc.countries as Record<string, unknown>).MK).toBeUndefined();
     expect(doc.countries.HR).toBeUndefined();
     const countries = seriesFor(doc, "ALL", "solar").map((each) => each.country);
-    expect(countries).not.toContain("XK");
+    expect(countries).not.toContain("MK");
     expect(countries).not.toContain("HR");
     expect(seriesFor(doc, "HR", "solar")).toEqual([]);
   });
@@ -65,7 +65,7 @@ describe("documents", () => {
       unit: "MWh",
       countries: {
         HR: { months: block(1), years: block(10) },
-        XK: { months: block(1000), years: block(1000) },
+        MK: { months: block(1000), years: block(1000) },
       },
     });
     expect(series(periods, ALL, "year").generation.hydro).toEqual([10]);

@@ -1,6 +1,6 @@
 /**
  * The official share of energy from renewable sources (Faza 28, pipeline/src/energymap/eurostat): Eurostat's
- * `nrg_ind_ren` for the eight countries and the EU, by year. Shares are percentages as Eurostat gives them
+ * `nrg_ind_ren` for the map's countries and the EU, by year. Shares are percentages as Eurostat gives them
  * (34.123 means 34.123 %), aligned with `years`, `null` where a year has no value. Flags mark a value as
  * provisional (`p`), estimated (`e`), a break in the series (`b`) and so on.
  */

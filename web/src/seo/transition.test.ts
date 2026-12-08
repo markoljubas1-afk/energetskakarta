@@ -243,7 +243,9 @@ describe("official renewable share (Eurostat) on the transition page", () => {
     expect(hr).toContain(
       `<a href="/zemlja/ba/">Bosna i Hercegovina</a></th><td class="num">49 % (2023.)</td>`,
     );
-    expect(hr).toContain("Zemlje bez Eurostatovih udjela: Mađarska, Srbija, Crna Gora, Italija, Austrija.");
+    expect(hr).toContain(
+      "Zemlje bez Eurostatovih udjela: Mađarska, Srbija, Crna Gora, Italija, Austrija, Albanija, Kosovo.",
+    );
     expect(hr).toContain("Gdje za 2024. nema podatka, u zagradi je godina zadnjeg podatka.");
     expect(section(official("en"), /^Compared/)).toContain(`<td class="num">49% (2023)</td>`);
   });

@@ -5055,8 +5055,8 @@ zemlje. Eurostat RS je bez Kosova (provjeriti napomenu skupa u AX-0). Odluka po 
 | AX-0 ✔ #81 | Izviđanje (ne mijenja opseg) | naredbe izviđanja primaju šifre iz `AREAS | exchange.OUTSIDE` (AL, XK su već u `OUTSIDE`); `AREAS` se ne dira, jer o njemu ovise `exchange.py:179` (što je unutar opsega) i provjera živog dokumenta `live.py:242`; ručno pokrenuti `capacity-survey` (AL, XK, RS), proizvodnju A75, cijene A44, tokove A11 za AL i XK od 2015.; Eurostat nafta AL/XK i napomena RS. Rezultat: tablica u ovom planu (što postoji, od kada) i odluka za RS/XK | pytest, `test_workflow_rules`; brojke iz runova u planu |
 | AX-W ✔ #83 | Web podnosi i nove i nedostajuće zemlje | `projections.ts:85` `z.record(z.enum(SCOPE_COUNTRIES), …)` provjerava ključeve: dokument s AL/XK prije weba (ili web s AL/XK prije podataka) srušio bi ploču projekcija i prerender. Ključeve zemalja čitati kao `string`, nepoznate preskočiti (kao `isOneOf` u `gas.ts`, `diff.ts`, `cities.ts`), nedostajuće prikazati kao bez podataka; pregledati ostale `Record<CountryCode>` pri čitanju dokumenata | vitest s dokumentom koji ima XK i bez HR; e2e |
 | AX-1 ✔ #84 | Opseg u pipelineu | `config.COUNTRIES` += `Country("AL","Albanija","albania")`, `Country("XK","Kosovo","kosovo")`; GEM imena, `cities.ALPHA3` (ALB; šifru za Kosovo provjeriti u izvornoj datoteci: XKX, KOS ili XKO), `solar.PLACES`, EMODnet (AL već ima); zadane `countries` u 5 radnih tokova; stroge provjere: `projections.py:221` traži točno sve zemlje (AL/XK imaju Eurostat nizove, pa vjerojatno prolazi; provjera u AX-0), `trade.py:217-228` traži za svaku zemlju godišnje nizove iz `REQUIRED` (struja XK postoji do 2023., nafta neprovjerena): ako niza nema, prelazak na obrazac `missing`; testovi s popisima | cijeli pytest (`PYTHONUTF8=1`), mypy, ruff; `osm-build` ručno na grani → broj objekata po zemlji |
-| AX-2 (PR u nastavku) | ENTSO-E u opsegu | AL/XK iz `OUTSIDE` u unutarnje; njihove vanjske granice (AL–GR, AL–MK, XK–MK) u `OUTSIDE_BORDERS`; živi `BORDERS` (ME–AL, ME–XK, RS–XK, AL–XK prema AX-0; RS–AL ostaje izvan jer nema podataka); `PRICE_ZONES` i `GENERATION_COUNTRIES` samo za ono što AX-0 pokaže; popravak RS/XK prema odluci iz AX-0 | pytest; `live-hourly` i `exchange-monthly` ručno na grani; trajanje runa (minute Actionsa) |
-| AX-3 | Web | `SCOPE_COUNTRIES` += AL, XK; zapisi koje tsc pokaže (`COUNTRY_ANCHORS`, `COUNTRY_PRICE_ZONE`, `COUNTRY_CENTER`, `COUNTRY_NAME_AT`, `inCountry`, `usualFor_*`); „osam zemalja” iz duljine popisa, ne upisano; `index.html` poveznice; `TARGETS_2030` samo s izvorom (Energetska zajednica / NECP), inače bez; imena preko `Intl.DisplayNames` (provjeriti XK → „Kosovo”) | tsc, ESLint, Prettier, cijeli vitest, e2e na CI-ju; preview |
+| AX-2 ✔ #86 | ENTSO-E u opsegu | AL/XK iz `OUTSIDE` u unutarnje; njihove vanjske granice (AL–GR, AL–MK, XK–MK) u `OUTSIDE_BORDERS`; živi `BORDERS` (ME–AL, ME–XK, RS–XK, AL–XK prema AX-0; RS–AL ostaje izvan jer nema podataka); `PRICE_ZONES` i `GENERATION_COUNTRIES` samo za ono što AX-0 pokaže; popravak RS/XK prema odluci iz AX-0 | pytest; `live-hourly` i `exchange-monthly` ručno na grani; trajanje runa (minute Actionsa) |
+| AX-3 (AX-3a, AX-3b) | Web | `SCOPE_COUNTRIES` += AL, XK; zapisi koje tsc pokaže (`COUNTRY_ANCHORS`, `COUNTRY_PRICE_ZONE`, `COUNTRY_CENTER`, `COUNTRY_NAME_AT`, `inCountry`, `usualFor_*`); „osam zemalja” iz duljine popisa, ne upisano; `index.html` poveznice; `TARGETS_2030` samo s izvorom (Energetska zajednica / NECP), inače bez; imena preko `Intl.DisplayNames` (provjeriti XK → „Kosovo”) | tsc, ESLint, Prettier, cijeli vitest, e2e na CI-ju; preview |
 | AX-4 | Tekstovi i dokumenti | README, `CLAUDE.md` (opseg; uz pristanak), stranice „O karti”; napomena uz Kosovo (vidi odluku 1) | pregled |
 
 **Vlasnik 2026-12-07: „Kosovo i Albaniju moraš dodati i u sve ostale analitike kao i ostale zemlje: plin,
@@ -5212,6 +5212,33 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
   (5,6–6,0 GW), pa `overlaps` RS–XK vrijedi za 2021.–2023., kada ih navode obje.
 - **`live-hourly`:** 7–15 min uz limit 20 (jedan run 8. 12. prekinut); AX-2 dodaje ~22 % upita (4 granice, 2
   zone, 1 zemlja) → limit 30 min. Tok uvijek objavljuje, pa se provjerava prvi run nakon spajanja.
+
+### AX-3 — web: pristup (2026-12-08, vlasnik: „javi kad završe pa kreni s AX-3”)
+Inventar nakon `SCOPE_COUNTRIES` += AL, XK: tsc traži 10 zapisa (`COUNTRY_ANCHORS`, `COUNTRY_PRICE_ZONE`,
+`COUNTRY_CENTER`, `COUNTRY_NAME_AT`, `usualFor_*` u hr/en, `inCountry` ×4 u `seo/copy.ts`, `seo/energyCopy.ts`,
+test `countryView`). `Intl.DisplayNames` daje „Kosovo” / „Albanija” (hr), „Kosovo” / „Albania” (en).
+- **AX-3a (mehanika i tekstovi):** (PR u nastavku)
+  - zapisi koje tsc traži; točke na karti po oku iz obrisa (AL ≈ 20,0 E 41,1 N; XK ≈ 20,9 E 42,6 N); zona
+    cijene AL → `AL`, XK → `XK`;
+  - „osam zemalja” i nabrajanja zemalja (hr/en: uvod, „O karti”, SEO opisi, `pageDoors`, `transition`) iz
+    `SCOPE_COUNTRIES` (broj riječima i popis iz imena), ne upisano;
+  - **rod:** „Kosovo” je srednjeg roda, a predlošci pišu „${zemlja} je proizvela / uvezla / imala”
+    (`energyCopy`, `tradePages`, `projectionPages`): jedna pomoćna funkcija po šifri zemlje (ženski / srednji
+    rod), s testom za XK; „na Kosovu” (ne „u Kosovu”);
+  - stranice zemalja, energije, uvoza i izvoza i projekcija za AL/XK nastaju same gdje ima podataka
+    (`hasTradePage`, `hasProjectionPage`); sitemap i `index.html` poveznice;
+  - `TARGETS_2030` za AL/XK samo s izvorom (Energetska zajednica), inače bez cilja.
+- **AX-3b (napomene uz podatke):**
+  - snaga: napomena uz Srbiju „uključuje TE Kosovo A i B (1.288 MW), koje navodi i Kosovo” i zbroj regije
+    koji `overlaps` broji jednom (odluka 3 (a));
+  - snaga i sunce po stanovniku: zemlje iz `behind` prikazane sa svojom zadnjom godinom i oznakom;
+  - uvoz i izvoz: mjesečni plin Albanije je tranzit TAP-a (uvoz iz GR ≈ izvoz u IT, godišnji uvoz 0): stranica
+    to kaže uz brojke;
+  - živi miks bez Kosova: napomena „Kosovo od 2024. prijavljuje samo lignit”;
+  - Kosovo: od 2024. ENTSO-E proizvodnja samo lignit → stranica energije to kaže.
+- Provjera: tsc, ESLint, Prettier (samo promijenjene datoteke), cijeli vitest (`--testTimeout=60000`
+  lokalno), e2e na CI-ju; preview.
+- Napomena EU uz Kosovo (odluka 1) i opseg u `CLAUDE.md` ostaju za AX-4.
 
 **Redoslijed:** AX-0 → AX-W → AX-1 → AX-2 → AX-3 → AX-4, svaki zaseban PR. Podaci idu na R2 neovisno o objavi weba, pa AX-W mora biti objavljen prije nego AX-1 počne objavljivati dokumente s AL/XK. AX-0 ne mijenja ništa što se objavljuje.
 **Rizici:** dulji `osm-build` i `live-hourly` (više upita ENTSO-E; repozitorij je privatan, ~2000 minuta
