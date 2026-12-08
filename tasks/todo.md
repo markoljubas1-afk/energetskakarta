@@ -5334,7 +5334,70 @@ SI 1; `natural=hot_spring` IT 117, AL 40, HU 7, RS 7, AT 6, SI 4, BA 4, HR 2.
 Odobrene stavke (redoslijed i plan razraditi prije koda):
 - [ ] G-1 Geotermalna statistika po zemlji i godini (Eurostat `nrg_bal_c`/`nrg_inf_epcrw`, CC BY 4.0).
 - [ ] G-2 Elektrane koje karta već ima (tehnologija `geothermal`, OSM/GEM) i u geotermalnom sloju i traci.
-- [ ] G-3 Mreža toplinskog toka (IHFC) na većem okviru: cijela Italija i Albanija.
+- [x] G-3 Mreža toplinskog toka (IHFC) na cijelom opsegu (deset zemalja), vidi „G-3 napravljeno” ispod.
 - [ ] G-4 Termalni izvori iz OSM-a (`natural=hot_spring`, ODbL).
 Izvan opsega za sada: mađarske bušotine i geotermalno grijanje (MBFSZ/DARLINGe, bez izričite licence:
 prije uporabe pisana potvrda); ThinkGeoEnergy i EGEC (vlasnički); slovenske izoterme (samo jedna zemlja).
+
+### Faza G — plan (2026-12-08, vlasnik: „kreni s Fazom G”; redoslijed potvrđen: „može, kreni s G-3”)
+**Stanje (Faza 21):** `geothermal/current.json` (96 KB): 16 ručno uređenih lokacija, sve u Hrvatskoj
+(`overrides/geothermal.yaml`); toplinski tok IHFC 2024 na mreži 0,1° u okviru `REGION` = 12–21,5° E,
+41,5–47,5° N (287 mjerenja, 4.439 ćelija). Okvir ne pokriva zapadnu Austriju (od 9,5° E), istočnu Mađarsku
+(do 22,9° E), južnu Italiju ni južnu Albaniju (do 39,6° N). Sloj, traka i stranica `/geotermalna-energija/`
+pišu o Hrvatskoj.
+
+**Redoslijed (svaki korak zaseban PR):**
+1. **G-3 Toplinski tok na cijelom opsegu** (najmanji, samo podatak): `REGION` iz obrisa deset zemalja
+   (≈ 6,5–23° E, 35,5–49° N; Toskana i Larderello unutra). Izmjeriti broj mjerenja, ćelija i veličinu
+   dokumenta; ako prijeđe ~500 KB, ćelija 0,2° izvan Hrvatske ili samo ćelije unutar zemalja karte (odluka
+   nakon mjerenja). Prikaz se ne mijenja, legenda ostaje „orijentacijski”.
+2. **G-1 Statistika po zemlji i godini** (Eurostat, CC BY 4.0, isti obrazac kao `eurostat/households`):
+   proizvodnja struje (`nrg_bal_peh`, RA200, GWh), instalirana snaga (`nrg_inf_epcrw`, RA200, MW) i izravna
+   uporaba topline (`nrg_bal_c`, RA200, konačna potrošnja, TJ; bez dizalica topline, koje Eurostat vodi kao
+   „ambient heat”). Novi dokument `eurostat/geothermal.json`, pipeline s pydantic provjerom (zemlja bez
+   geotermalne = 0 s izvorom, ne nedostaje), `eurostat-update` ga objavljuje. Web: tablica zemalja na
+   stranici geotermalne energije i rečenica na stranici zemlje gdje ima > 0. Zaostajanje kao `behind`
+   (L-098), napomena HR 10 MW (Velika 1 ne radi od 5/2023, Eurostat je i dalje vodi).
+3. **G-2 Geotermalne elektrane s karte u sloju i traci:** elektrane tehnologije `geothermal` (OSM/GEM, već u
+   PMTiles i statistici zemalja; IT ~24, HR 3, HU 1, SI 1) pokazuju se i u geotermalnom sloju (isti izvor
+   karte, filtar po tehnologiji, bez novog dokumenta), traka i stranica dobivaju zbroj po zemlji iz
+   statistike buildova. Ručne lokacije (Hrvatska) ostaju svoj sloj; spoj s elektranama iste lokacije po
+   udaljenosti, da se ne crtaju dvaput (provjeriti Veliku Ciglenu).
+4. **G-4 Termalni izvori iz OSM-a** (`natural=hot_spring`, ODbL; IT 117, AL 40, HU 7, RS 7, AT 6, SI 4,
+   BA 4, HR 2): najveći korak. Prijedlog: nova vrsta u `osm-build` (filtar kao `CHARGER_FILTER`, točke u
+   PMTiles), sloj uključen uz geotermalni; atribucija ODbL već postoji. Alternativa: izvori u
+   `geothermal/current.json` iz zasebnog Overpass upita (manje koda, ali drugi put do OSM-a i ovisnost o
+   javnom Overpassu, koji pipeline inače ne koristi) — odbačeno.
+
+**Razmotreno i odbačeno:** ručno proširiti `geothermal.yaml` na sve zemlje (stotine lokacija bez jednako
+dobrih izvora; ostaje za Hrvatsku); ThinkGeoEnergy/EGEC (vlasnički).
+**Rizici:** veličina dokumenta toplinskog toka (G-3); Eurostat RA200 miješa paru za elektrane i toplinu u
+nekim stavkama (PPRD), pa se uzima samo konačna potrošnja; G-2 dvostruko crtanje HR lokacija.
+**Provjera po koraku:** pytest/mypy/ruff ili tsc/ESLint/vitest; za G-1 i G-4 pravilo L-100 (pustiti na
+stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregled karte.
+
+### G-3 napravljeno (2026-12-08)
+- **Mjerenje (stvarni IHFC 2024):** okvir `REGION` = `config.REGION_BBOX` (5,5–24,5° E, 35–49,5° N; jedan
+  izvor istine s kartom): 3.886 mjerenja (prije 287), 22.875 ćelija, 451 KB. Ispod praga od 500 KB, ali
+  pregled karte je pokazao boju nad Njemačkom, Češkom, Rumunjskom i Grčkom te ravan rub na 24,5° E preko
+  Rumunjske i Bugarske (i stari okvir je imao ravan rub, unutar Mađarske i Srbije).
+- **Odluka vlasnika (2026-12-08): ćelije samo unutar deset zemalja + 0,2°** (~20 km preko granice i obale, da
+  rubovi i obalno more zadrže boju). Mjerenja se i dalje čitaju iz cijelog okvira, pa ćelija uz granicu vidi i
+  mjerenja susjeda. Rezultat: 9.222 ćelije, 191 KB (prije 4.439 i 96 KB). Odbačeno: samo kopno (6.938 ćelija,
+  bez Jadrana, gdje mreža ima vrijednosti) i cijeli okvir bez rezanja.
+- **Kod:** `heatflow.scope_area(index, scope)` (unija granica zemalja karte iz istog pinanog Natural Earth
+  izdanja koji koristi build, `build.ensure_borders` + `build.load_index`, proširena za `CLIP_DEG`),
+  `grid(points, area)` preskače ćelije izvan područja prije računa; `publish.collect` prima `paths` i prvo
+  provjerava lokacije, pa granice, pa IHFC. Radni tok `geothermal-update` se ne mijenja (granice se skidaju u
+  `data/reference`).
+- **Brzina:** mjerenja po kantama od 1° (`_buckets`, `_near`; raspon dužine računat na geografskoj širini
+  najdaljoj od ekvatora, gdje je stupanj najkraći). Na stvarnim podacima ćelije identične dosadašnjoj petlji
+  „svaka ćelija × svako mjerenje” (22.875 od 22.875), 5,4 s umjesto 148 s.
+- **Web:** bez promjene (zod shema ista, sloj se učitava tek kad je uključen); tekstovi o Hrvatskoj ostaju za
+  G-1/G-2. Pregled: lokalni Vite s posrednikom za podatke, sloj na cijeloj regiji (Larderello, Panonski
+  bazen, Sardinija, Albanija), ništa izvan deset zemalja.
+- **Testovi:** +4 (okvir pokriva Larderello, Siciliju, Vorarlberg, Debrecen, Gjirokastër; kante nalaze
+  svako mjerenje u radijusu, provjereno i namjerno pokvarenim kantama; rezanje uz granicu na malom skupu
+  granica; stvarne granice: Larderello, Albanija, Austrija, Mađarska i Jadran unutra, Bavarska, Rumunjska i
+  Solun vani, preskače se kad datoteke nema). ruff, mypy, pytest prolaze.
+- **Nakon spajanja:** ručno pokrenuti `geothermal-update` (inače tek 5. u mjesecu).

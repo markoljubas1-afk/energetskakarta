@@ -679,3 +679,21 @@
 - Rule going forward: dokument se čita iz bucketa modelom bez pravila opsega (`TradeContent`,
   `ProjectionsContent`), a usporedba gleda samo zemlje karte. Promjena opsega uključuje popis svih
   `store.get_bytes(` čitanja i test objave preko dokumenta starog opsega.
+
+### L-102 — Plan je mjerio samo veličinu sloja, a ne kako izgleda na rubu (2026-12-08)
+- What happened: plan za G-3 rekao je „ako dokument prijeđe ~500 KB, režemo”. Cijeli okvir dao je 451 KB,
+  dakle „u redu” po planu, ali na karti je bojao Njemačku, Rumunjsku i Grčku i završavao ravnom crtom preko
+  Rumunjske. Vidjelo se tek u pregledu karte, ne u brojkama.
+- Root cause: kriterij odluke bio je tehnički (veličina), a ne ono što korisnik vidi; okvir (bbox) nije oblik
+  zemalja.
+- Rule going forward: sloj na mreži ili okviru prije odluke se pogleda na karti na rubovima opsega; ono što
+  se crta reže se po granicama zemalja karte (pinani Natural Earth), a okvir služi samo za čitanje ulaza.
+
+### L-103 — Promijenjen potpis, a skripta za e2e podatke ostala na starom (2026-12-08)
+- What happened: G-3 je promijenio `geothermal.publish.document` (točke i područje zajedno). Testovi, ruff
+  i mypy prošli su lokalno i u CI-ju, ali e2e je pao: `scripts/web_fixture.py` ga zove sa starim
+  argumentima pa se popis od 140 točaka raspakirao u argumente.
+- Root cause: `mypy src tests` (lokalno i u `pipeline.yml`) ne gleda `scripts/`, a pozivatelje sam tražio
+  samo u `src` i `tests`.
+- Rule going forward: CI pokreće `mypy src tests scripts`; kod promjene potpisa traže se pozivatelji u
+  cijelom `pipeline/` (i `scripts/`), ne samo u paketu.

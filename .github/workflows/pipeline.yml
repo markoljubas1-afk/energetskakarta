@@ -27,7 +27,7 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
-      - run: mypy src tests
+      - run: mypy src tests scripts
       - name: Tests
         env:
           ENERGYMAP_REQUIRE_TIPPECANOE: "1"  # tippecanoe tests must run in CI, never skip

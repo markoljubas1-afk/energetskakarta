@@ -23,6 +23,7 @@ from typing import Any
 import httpx
 import osmium
 from cities_fixture import write_fixture as write_cities_fixture
+from shapely.geometry import box
 
 from energymap import build, config, diff, publish, tiles
 from energymap.baseline import iter_local_layer
@@ -98,7 +99,10 @@ def main() -> int:
         geothermal_publish.publish_geothermal(
             publish.DirectoryStore(args.out),
             geothermal_publish.document(
-                load_sites(ROOT / "overrides" / "geothermal.yaml"), synthetic_heat_flow(), datetime.now(UTC)
+                load_sites(ROOT / "overrides" / "geothermal.yaml"),
+                # the fixture's borders have only three countries: the synthetic grid keeps the whole region
+                (synthetic_heat_flow(), box(*heatflow.REGION)),
+                datetime.now(UTC),
             ),
         )
         live_doc = energy_live.collect(SyntheticLive(), datetime.now(UTC))

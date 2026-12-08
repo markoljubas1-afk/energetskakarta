@@ -32,7 +32,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
 # provjere kvalitete
-ruff check . && ruff format --check . && mypy src tests && pytest
+ruff check . && ruff format --check . && mypy src tests scripts && pytest
 
 # stvarni podaci (Italija je oko 2 GB, cijela regija oko 4 GB)
 energymap osm download --data-dir data                 # sve zemlje
