@@ -61,8 +61,10 @@ CODES: dict[str, str] = {
     "DE": "10Y1001A1001A83F",
     "UA": "10Y1001C--00003F",
 }
-#: borders that answered nothing in any window of the survey
-SILENT: frozenset[tuple[str, str]] = frozenset({("RS", "AL")})
+#: borders left out. Serbia-Albania answered nothing in the survey of 2026-12-03 and, in that of 2026-12-08,
+#: only from 2016 to 2018, before Kosovo had its own area (the lines are Kosovo's to Albania, listed under
+#: Serbia). Albania-North Macedonia answered nothing in any window (2026-12-08).
+SILENT: frozenset[tuple[str, str]] = frozenset({("RS", "AL"), ("AL", "MK")})
 BORDERS: tuple[tuple[str, str], ...] = tuple(border for border in ALL_BORDERS if border not in SILENT)
 DIRECTIONS = ("forward", "backward")
 

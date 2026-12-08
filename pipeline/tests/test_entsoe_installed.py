@@ -115,6 +115,32 @@ def test_only_the_country_area_is_asked_every_year_up_to_the_next() -> None:
     assert [int(params["periodEnd"][:4]) for params in platform.asked] == list(range(2015, 2028))
 
 
+def test_kosovo_far_behind_and_the_units_serbia_and_kosovo_both_list() -> None:
+    """Kosovo publishes 2021 to 2023 only; Serbia's lignite includes TE Kosovo A and B every year (AX-2)."""
+    answers: Answers = {
+        "HR": ANSWERS["HR"],
+        "RS": {year: {"B02": 5_660, "B12": 2_000} for year in range(2021, 2027)},
+        "XK": {2021: {"B02": 1_288, "B19": 100}, 2022: {"B02": 1_288}, 2023: {"B02": 1_288, "B19": 135}},
+    }
+    document = _collect(answers, ("HR", "RS", "XK"))
+    # Kosovo shows its own years and does not pull the comparison back to 2023
+    assert document.year == 2026 and document.behind == ["XK"]
+    [overlap] = document.overlaps
+    assert (overlap.countries, overlap.technology, overlap.mw) == (("RS", "XK"), "lignite", 1_288)
+    assert overlap.years == [2021, 2022, 2023]
+    dumped = installed.dump(document)
+    assert dumped["overlaps"][0]["units"] == ["TE Kosovo A (610 MW)", "TE Kosovo B (678 MW)"]
+    assert installed.parse(json.loads(json.dumps(dumped))) == document
+    # the published document must say both, as they follow from the figures
+    with pytest.raises(installed.InstalledDataError, match="behind"):
+        installed.parse({**dumped, "behind": []})
+    with pytest.raises(installed.InstalledDataError, match="overlaps"):
+        installed.parse({**dumped, "overlaps": []})
+    # one year late is the platform's rhythm, not a country far behind: it holds the year back
+    late = _collect({**answers, "XK": {2025: {"B02": 1_288}}}, ("HR", "RS", "XK"))
+    assert late.year == 2025 and late.behind == [] and late.overlaps[0].years == [2025]
+
+
 def test_a_failed_request_fails_the_fetch() -> None:
     with pytest.raises(EntsoeError):
         installed.collect(_client(Platform(ANSWERS, fail=("SI", 2025))), NOW, ["HR", "SI"])

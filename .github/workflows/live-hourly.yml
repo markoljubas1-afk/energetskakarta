@@ -20,7 +20,9 @@ jobs:
     # succeeded; until then scheduled runs are skipped instead of failing every time. Manual runs always run.
     if: github.event_name != 'schedule' || vars.SCHEDULE_ENTSOE == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 7 to 15 minutes for eight countries (December 2026), one run cut at 20; Albania and Kosovo add about a
+    # fifth more requests (AX-2). A newer run still cancels an older one (concurrency above).
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: pipeline

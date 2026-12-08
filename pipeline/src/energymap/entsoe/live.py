@@ -48,6 +48,11 @@ BORDERS: tuple[tuple[str, str], ...] = (
     ("ME", "BA"),
     ("ME", "IT"),
     ("BA", "HR"),
+    # Faza AX, step AX-2: Kosovo answers under its own area from 2021 (exchange survey of 2026-12-03)
+    ("RS", "XK"),
+    ("ME", "AL"),
+    ("ME", "XK"),
+    ("AL", "XK"),
 )
 
 # Day-ahead price zones. Italy has several; the northern zone borders Slovenia and Austria.
@@ -59,6 +64,9 @@ PRICE_ZONES: dict[str, str] = {
     "BA": AREAS["BA"],
     "ME": AREAS["ME"],
     "AT": AREAS["AT"],
+    # one market (ALPEX): Albania from 2023, Kosovo from 2024 (series survey of 2026-12-08)
+    "AL": AREAS["AL"],
+    "XK": AREAS["XK"],
     "IT_NORD": "10Y1001A1001A73I",
     "IT_CNOR": "10Y1001A1001A70O",
     "IT_CSUD": "10Y1001A1001A71M",
@@ -71,7 +79,9 @@ PRICE_ZONES: dict[str, str] = {
 
 # Countries whose generation mix the map shows: Croatia and every country it trades with directly, plus
 # Austria for the region. Italy is left out: it reports per bidding zone, and it does not border Croatia.
-GENERATION_COUNTRIES: tuple[str, ...] = ("HR", "SI", "HU", "RS", "BA", "ME", "AT")
+# Albania reports from 2026 (an hour without every series is null, as for all). Kosovo is left out: since
+# 2024 it reports only lignite, so its mix would read 100 % coal beside wind and hydro it has (AX-2).
+GENERATION_COUNTRIES: tuple[str, ...] = ("HR", "SI", "HU", "RS", "BA", "ME", "AT", "AL")
 
 
 class LiveSource(Protocol):

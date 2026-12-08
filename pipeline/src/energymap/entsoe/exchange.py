@@ -47,9 +47,9 @@ MONTH_COMPLETE = 0.98
 #: intervals that together cover more of a month than this are duplicates or revisions, not a flow
 MAX_COVERAGE = 1.001
 
-# Areas outside the map (EIC codes as entsoe-py's mappings list them, checked 2026-12-03).
+# Areas outside the map (EIC codes as entsoe-py's mappings list them, checked 2026-12-03). Albania and
+# Kosovo joined the map's areas in Faza AX (step AX-2).
 OUTSIDE: dict[str, str] = {
-    "AL": "10YAL-KESH-----5",
     "BG": "10YCA-BULGARIA-R",
     "CH": "10YCH-SWISSGRIDZ",
     "CZ": "10YCZ-CEPS-----N",
@@ -59,7 +59,6 @@ OUTSIDE: dict[str, str] = {
     "MT": "10Y1001A1001A93C",
     "RO": "10YRO-TEL------P",
     "SK": "10YSK-SEPS-----K",
-    "XK": "10Y1001C--00100H",
 }
 
 
@@ -108,13 +107,14 @@ OUTSIDE_BORDERS: tuple[tuple[str, str], ...] = (
     ("RS", "BG"),
     ("RS", "MK"),
     ("RS", "RO"),
-    ("RS", "XK"),
-    ("ME", "AL"),
-    ("ME", "XK"),
     ("IT", "CH"),
     ("IT", "FR"),
     ("IT", "GR"),
     ("IT", "MT"),
+    # Albania's and Kosovo's other borders (Faza AX, step AX-2; entsoe-py NEIGHBOURS)
+    ("AL", "GR"),
+    ("AL", "MK"),
+    ("XK", "MK"),
 )
 ALL_BORDERS: tuple[tuple[str, str], ...] = (*MAP_BORDERS, *OUTSIDE_BORDERS)
 

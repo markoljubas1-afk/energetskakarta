@@ -15,6 +15,16 @@ The document is published only when it is whole: any failed request fails the fe
 least one year, a country's latest total is not less than half of the year before, and against the published
 document no country lost a year (``--allow-drop`` accepts that). Licence: the platform's terms of use, source
 acknowledged (as for the generation data).
+
+Albania and Kosovo (Faza AX, step AX-2; surveys of 2026-12-08):
+
+* Kosovo publishes A68 only for 2021 to 2023. As for solar per inhabitant (the owner's decision of
+  2026-12-08, "zadnja godina"), a country whose last year is ``LAG_YEARS`` or more before the newest
+  country's is listed in ``behind`` with its own years and does not hold the year of comparison back.
+* Serbia's lignite includes TE Kosovo A (610 MW) and B (678 MW) in every year (5.6-6.0 GW; its A71 lists
+  both units), and Kosovo lists the same units. The figures stay as each country publishes them (decision
+  3 (a) of 2026-12-08); ``overlaps`` names the units counted in both, for the years both list them, so that a
+  sum over the region counts them once and the pages can say so.
 """
 
 from __future__ import annotations
@@ -46,6 +56,8 @@ SOURCE_URL = "https://transparency.entsoe.eu/"
 LICENSE = "ENTSO-E Transparency Platform terms of use"
 #: a country's latest total below this share of the year before is a broken answer, not a closure
 MIN_KEPT = 0.5
+#: a country whose last year is this much older than the newest country's is shown with its own years
+LAG_YEARS = 2
 
 _CONFIG = ConfigDict(extra="forbid", alias_generator=to_camel, populate_by_name=True)
 
@@ -72,6 +84,61 @@ class Year(BaseModel):
         return self
 
 
+class Overlap(BaseModel):
+    """Units the platform lists in two countries' capacity, and the years both list them."""
+
+    model_config = _CONFIG
+
+    countries: tuple[str, str]
+    technology: Technology
+    mw: float = Field(gt=0)
+    units: list[str] = Field(min_length=1)
+    #: the units' list (A71) the overlap was read from
+    evidence: str
+    years: list[int]
+
+
+#: TE Kosovo A and B: in Serbia's A71 for 2027 and in Kosovo's, both lignite (capacity survey 2026-12-08)
+OVERLAPS: tuple[tuple[tuple[str, str], Technology, float, tuple[str, ...], str], ...] = (
+    (
+        ("RS", "XK"),
+        Technology.LIGNITE,
+        1288.0,
+        ("TE Kosovo A (610 MW)", "TE Kosovo B (678 MW)"),
+        "ENTSO-E A71, Serbia and Kosovo, survey of 2026-12-08",
+    ),
+)
+
+
+def overlaps_in(countries: dict[str, list[Year]]) -> list[Overlap]:
+    """Each known overlap, with the years in which both of its countries list at least its capacity."""
+    found: list[Overlap] = []
+    for pair, technology, mw, units, evidence in OVERLAPS:
+        if not all(code in countries for code in pair):
+            continue
+        by_year = [{each.year: each.mw.get(technology, 0.0) for each in countries[code]} for code in pair]
+        years = sorted(
+            y for y in by_year[0].keys() & by_year[1].keys() if min(by_year[0][y], by_year[1][y]) >= mw
+        )
+        if years:
+            found.append(
+                Overlap(
+                    countries=pair,
+                    technology=technology,
+                    mw=mw,
+                    units=list(units),
+                    evidence=evidence,
+                    years=years,
+                )
+            )
+    return found
+
+
+def behind_of(countries: dict[str, list[Year]]) -> list[str]:
+    newest = max(years[-1].year for years in countries.values())
+    return [code for code, years in countries.items() if years[-1].year <= newest - LAG_YEARS]
+
+
 class Installed(BaseModel):
     model_config = _CONFIG
 
@@ -81,10 +148,14 @@ class Installed(BaseModel):
     license: str
     document_type: Literal["A68"]
     retrieved_at: str
-    #: the latest year every country has: the year the countries are compared in
+    #: the latest year every country not ``behind`` has: the year the countries are compared in
     year: int
     #: per country, its years ascending
     countries: dict[str, list[Year]]
+    #: countries whose last year is LAG_YEARS or more before the newest country's, shown with their own years
+    behind: list[str] = Field(default_factory=list)
+    #: units counted in two countries' figures, for the years both list them
+    overlaps: list[Overlap] = Field(default_factory=list)
     #: of the countries and their years only, so a run that found the same figures changes nothing
     content_hash: str
 
@@ -105,9 +176,19 @@ class Installed(BaseModel):
                     f"{code}: the total fell from {years[-2].total:g} MW in {years[-2].year} "
                     f"to {years[-1].total:g} MW in {years[-1].year}"
                 )
-        shared = set.intersection(*({each.year for each in years} for years in self.countries.values()))
+        if self.behind != behind_of(self.countries) or len(self.behind) >= len(self.countries) / 2:
+            raise ValueError(f"behind must be the countries far behind, fewer than half: {self.behind}")
+        shared = set.intersection(
+            *(
+                {each.year for each in years}
+                for code, years in self.countries.items()
+                if code not in self.behind
+            )
+        )
         if not shared or self.year != max(shared):
             raise ValueError(f"year {self.year} is not the latest year every country has")
+        if self.overlaps != overlaps_in(self.countries):
+            raise ValueError("overlaps do not match the countries' figures")
         if self.content_hash != content_hash(self.countries):
             raise ValueError("contentHash does not match the content")
         return self
@@ -160,7 +241,10 @@ def collect(client: EntsoeClient, now: datetime, countries: Iterable[str]) -> In
         log.info(
             "installed capacity", extra={"country": country, "first": years[0].year, "last": years[-1].year}
         )
-    shared = set.intersection(*({each.year for each in years} for years in found.values()))
+    behind = behind_of(found)
+    shared = set.intersection(
+        *({each.year for each in years} for code, years in found.items() if code not in behind)
+    )
     if not shared:
         raise InstalledDataError("no year is published for every country")
     try:
@@ -173,6 +257,8 @@ def collect(client: EntsoeClient, now: datetime, countries: Iterable[str]) -> In
             retrieved_at=now.isoformat(),
             year=max(shared),
             countries=found,
+            behind=behind,
+            overlaps=overlaps_in(found),
             content_hash=content_hash(found),
         )
     except ValueError as exc:
