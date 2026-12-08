@@ -12,6 +12,11 @@ on:
         description: "Comma separated country codes"
         default: "HR,SI,HU,RS,BA,ME,IT,AT,AL,XK"
         required: true
+      allow_drop:
+        # once after a rule clears days on purpose (AX-3c: load that cannot be a measurement)
+        description: "Publish even if covered days dropped"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,7 +57,9 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
-        run: energymap energy publish-r2 --data-dir data
+          ALLOW_DROP: ${{ inputs.allow_drop && '--allow-drop' || '' }}
+        # ALLOW_DROP is unquoted on purpose: empty, it must not become an argument
+        run: energymap energy publish-r2 --data-dir data $ALLOW_DROP
       - uses: actions/upload-artifact@v7
         if: always()
         with:

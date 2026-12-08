@@ -5214,6 +5214,22 @@ proizvod to kaže (`missing`), ne preskače zemlju u tišini.
 - **`live-hourly`:** 7–15 min uz limit 20 (jedan run 8. 12. prekinut); AX-2 dodaje ~22 % upita (4 granice, 2
   zone, 1 zemlja) → limit 30 min. Tok uvijek objavljuje, pa se provjerava prvi run nakon spajanja.
 
+### AX-3c — opterećenje koje ne može biti mjerenje (2026-12-08, vlasnik: „Opće pravilo”)
+Nalaz AX-3b proširen na sve zemlje (L-100): dan s punom pokrivenošću sati i opterećenjem ispod 0,4 medijana
+istog mjeseca (potpuni dani zemlje u drugim godinama). Na objavljenim podacima: AL 433 dana (2021.–2023.,
+točno četvrtina: energija četvrt sata objavljena kao snaga), BiH 24 (najviše 2024.), CG 6 (nule), AT 2 (2015.);
+ostale zemlje nijedan, ni lockdown 2020. ni blackout 21. 6. 2024.
+- `store.implausible_load` (pronađe) i `store.drop_load` (opterećenje `null`, pokrivenost 0, pa su mjesec i
+  godina nepotpuni); `fetch.drop_implausible_load` ih primjenjuje nakon svakog spajanja, na sve lokalne
+  godine, dok ima što čistiti (drugi prolaz ništa), i logira po zemlji.
+- Razmotreno: izričit popis za Albaniju (ostavlja BiH, CG, AT i buduće pogreške); množenje s 4 (mijenja
+  brojke izvora na temelju zaključka).
+- **Prva objava nakon spajanja** pada na čuvaru pokrivenosti (namjerno manje pokrivenih dana): jednom
+  `energy-backfill` s novim ulazom `allow_drop` (npr. `from_year` 2026, `countries` AL). Dotad dnevni
+  `energy-daily` pada, pa backfill odmah nakon spajanja.
+- Provjera: pytest (`test_entsoe_store_fetch`), mypy, ruff; proba na kopiji objavljenih dnevnih datoteka:
+  isti brojevi, drugi prolaz prazan, AL 2023. pokrivenost opterećenja 0,08.
+
 ### AX-3 — web: pristup (2026-12-08, vlasnik: „javi kad završe pa kreni s AX-3”)
 Inventar nakon `SCOPE_COUNTRIES` += AL, XK: tsc traži 10 zapisa (`COUNTRY_ANCHORS`, `COUNTRY_PRICE_ZONE`,
 `COUNTRY_CENTER`, `COUNTRY_NAME_AT`, `usualFor_*` u hr/en, `inCountry` ×4 u `seo/copy.ts`, `seo/energyCopy.ts`,
@@ -5230,7 +5246,7 @@ test `countryView`). `Intl.DisplayNames` daje „Kosovo” / „Albanija” (hr)
     (`hasTradePage`, `hasProjectionPage`); sitemap i `index.html` poveznice;
   - `TARGETS_2030` za AL/XK samo s izvorom (Energetska zajednica), inače bez cilja.
 - **AX-3b (napomene uz podatke), razrada 2026-12-08 nakon runova AX-2 (vlasnik: „spoji #87 i kreni s AX-3b”):**
-  (PR u nastavku; tsc, ESLint, Prettier i cijeli vitest prolaze: 156 datoteka, 1.112 testova)
+  ✔ #88 (tsc, ESLint, Prettier i cijeli vitest prolaze)
   - **Snaga (`data/installed.ts`, `seo/installed.ts`):** shema čita `behind` i `overlaps` (objavljeni
     `capacity.json` ih već ima). Stranice već pokazuju svaku zemlju s njezinom zadnjom godinom (Kosovo:
     početak 2023.); zemlja iz `behind` dobiva rečenicu da ENTSO-E za nju nema novijih podataka. Za svaku
@@ -5263,7 +5279,7 @@ test `countryView`). `Intl.DisplayNames` daje „Kosovo” / „Albanija” (hr)
   - **Albanija, proizvodnja:** ENTSO-E ima proizvodnju tek od 2026. (pokrivenost 2026. 0,53), pa nema potpune
     godine: stranice proizvodnje Albanije nema dok je ne bude („nema podataka, nema stranice”); ništa za
     mijenjati.
-  - **Nalaz, izvan AX-3b (pipeline, AX-3c):** opterećenje Albanije od prosinca 2022. do studenog 2023. je
+  - **Nalaz, izvan AX-3b (pipeline, AX-3c, vidi gore):** opterećenje Albanije od prosinca 2022. do studenog 2023. je
     oko četvrtine uobičajenog (npr. 2023-06: 136 GWh, 2024-06: 596 GWh) uz punu pokrivenost sati: pogreška
     izvora, koju pokrivenost ne hvata. Prijedlog: pipeline te mjesece Albanije objavljuje kao `null`, s
     dokazom u kodu (kao `OVERLAPS`). Pitati vlasnika.

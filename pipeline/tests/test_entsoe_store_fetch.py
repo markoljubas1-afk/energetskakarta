@@ -11,7 +11,14 @@ from energymap.entsoe import fetch as ef
 from energymap.entsoe.client import AREAS, ITALY_ZONES, EntsoeClient, NoData
 from energymap.entsoe.energy import DailyEnergy
 from energymap.entsoe.parse import Interval, Series
-from energymap.entsoe.store import EnergyDataError, YearFile, periods
+from energymap.entsoe.store import (
+    CountryYear,
+    EnergyDataError,
+    YearFile,
+    drop_load,
+    implausible_load,
+    periods,
+)
 from energymap.schema import Technology
 
 DAY = date(2026, 7, 1)
@@ -180,3 +187,50 @@ def test_cli_energy_refresh_with_a_stand_in_client(tmp_path: Path, monkeypatch: 
         cli.main(["energy", "refresh", "--days", "2", "--countries", "HR", "--data-dir", str(tmp_path)]) == 0
     )
     assert (tmp_path / "energy" / "periods.json").exists()
+
+
+def june_load(year: int, usual: float, days: dict[int, tuple[float, float]] | None = None) -> YearFile:
+    """A year with Albania's June load at `usual` every day, except `days`: day → (MWh, coverage)."""
+    f = YearFile(year)
+    n = len(f.days)
+    country = CountryYear(load=[None] * n, generation_coverage=[0.0] * n, load_coverage=[0.0] * n)
+    for index, day in enumerate(f.days):
+        if day.month == 6:
+            value, cover = (days or {}).get(day.day, (usual, 1.0))
+            country.load[index], country.load_coverage[index] = value, cover
+    f.countries["AL"] = country
+    return f
+
+
+def test_implausible_load_is_a_full_day_far_below_the_usual_of_its_month() -> None:
+    """Albania's load of 2023 at a quarter (the energy of a quarter-hour published as the power)."""
+    good = june_load(2024, 20_000)
+    bad = june_load(2023, 20_000, {10: (5_000, 1.0), 11: (12_000, 1.0), 12: (5_000, 0.5)})
+    # 5,000 is a quarter of the usual; 12,000 (60 %) is low but possible; a half-reported day is not judged
+    assert implausible_load([bad, good]) == {"AL": [date(2023, 6, 10)]}
+    # without enough complete days of the month elsewhere nothing is judged
+    few = june_load(2024, 20_000, {day: (20_000, 0.5) for day in range(1, 5)})
+    assert implausible_load([bad, few]) == {}
+
+
+def test_cleared_load_counts_as_not_reported_and_stays_cleared(tmp_path: Path) -> None:
+    (tmp_path / "daily").mkdir()
+    bad = june_load(2023, 20_000, {day: (5_000, 1.0) for day in range(1, 31) if day % 3 == 0})
+    for f in (bad, june_load(2024, 20_000), june_load(2025, 20_000)):
+        (tmp_path / "daily" / f"{f.year}.json").write_text(json.dumps(f.to_json()))
+    found = ef.drop_implausible_load(tmp_path)
+    assert found == {"AL": [date(2023, 6, day) for day in range(3, 31, 3)]}
+    stored = YearFile.from_json(json.loads((tmp_path / "daily" / "2023.json").read_text()))
+    index = stored.days.index(date(2023, 6, 3))
+    assert (stored.countries["AL"].load[index], stored.countries["AL"].load_coverage[index]) == (None, 0.0)
+    assert ef.drop_implausible_load(tmp_path) == {}  # a second run finds nothing more
+    june = periods([stored])["countries"]["AL"]["months"]
+    at = june["periods"].index("2023-06")
+    assert june["load"][at] == 20_000 * 20
+    assert june["coverage"]["load"][at] == pytest.approx(20 / 30, abs=1e-4)
+
+
+def test_drop_load_names_the_years_it_changed() -> None:
+    files = [june_load(2023, 20_000), june_load(2024, 20_000)]
+    assert drop_load(files, {"AL": [date(2024, 6, 1)]}) == {2024}
+    assert files[1].countries["AL"].load[files[1].days.index(date(2024, 6, 1))] is None

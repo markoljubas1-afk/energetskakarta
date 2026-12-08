@@ -10,7 +10,9 @@ as the stored data (the platform sometimes returns less on a retry).
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+import statistics
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
@@ -20,6 +22,13 @@ from energymap.schema import Technology
 
 VERSION = 1
 UNIT = "MWh"
+
+#: a day reported in full counts towards what is usual for its month
+COMPLETE_DAY = 0.98
+#: a fully reported day with less load than this share of the usual is not a measurement (Faza AX, AX-3c)
+IMPLAUSIBLE_LOAD = 0.4
+#: the usual needs at least this many complete days of the same month in the country's other years
+REFERENCE_DAYS = 28
 
 
 class EnergyDataError(ValueError):
@@ -150,6 +159,53 @@ def _coverage(raw: Any, n: int, what: str) -> list[float]:
     if any(v is None or not 0 <= v <= 1 for v in values):
         raise EnergyDataError(f"{what}: coverage must be between 0 and 1")
     return [float(v or 0.0) for v in values]
+
+
+def implausible_load(files: Sequence[YearFile]) -> dict[str, list[date]]:
+    """Per country, the fully reported days whose load is below IMPLAUSIBLE_LOAD of the usual.
+
+    The usual is the median load of the complete days of the same calendar month in the country's other
+    years. A whole country does not use less than 40 % of its usual electricity in a day: neither the
+    lockdown of 2020 nor the Balkan blackout of 2024-06-21 is below it in the published data of 2026-12-08.
+    What is below it there is the sources' error, with every hour reported: Albania 433 days of 2021-2023 at
+    exactly a quarter (the energy of a quarter-hour published as the power), Bosnia and Herzegovina 24 days
+    (most in 2024), zeros in Montenegro (6 days) and Austria's 2 days of 2015. A month without REFERENCE_DAYS
+    complete days elsewhere is not judged.
+    """
+    usual_days: defaultdict[tuple[str, int], list[tuple[int, float]]] = defaultdict(list)
+    for f in files:
+        for code, country in f.countries.items():
+            for day, value, cover in zip(f.days, country.load, country.load_coverage, strict=True):
+                if value is not None and cover >= COMPLETE_DAY:
+                    usual_days[(code, day.month)].append((f.year, value))
+    found: dict[str, list[date]] = {}
+    for f in files:
+        for code, country in f.countries.items():
+            usual: dict[int, float | None] = {}
+            for day, value, cover in zip(f.days, country.load, country.load_coverage, strict=True):
+                if value is None or cover < COMPLETE_DAY:
+                    continue
+                if day.month not in usual:
+                    others = [v for year, v in usual_days[(code, day.month)] if year != f.year]
+                    usual[day.month] = statistics.median(others) if len(others) >= REFERENCE_DAYS else None
+                reference = usual[day.month]
+                if reference is not None and value < IMPLAUSIBLE_LOAD * reference:
+                    found.setdefault(code, []).append(day)
+    return {code: sorted(days) for code, days in sorted(found.items())}
+
+
+def drop_load(files: Sequence[YearFile], days: Mapping[str, Sequence[date]]) -> set[int]:
+    """Clear the load of the given days (no value, nothing reported); the years that changed."""
+    by_year = {f.year: f for f in files}
+    changed: set[int] = set()
+    for code, listed in days.items():
+        for day in listed:
+            country = by_year[day.year].countries[code]
+            index = (day - date(day.year, 1, 1)).days
+            country.load[index] = None
+            country.load_coverage[index] = 0.0
+            changed.add(day.year)
+    return changed
 
 
 def periods(files: Iterable[YearFile]) -> dict[str, Any]:

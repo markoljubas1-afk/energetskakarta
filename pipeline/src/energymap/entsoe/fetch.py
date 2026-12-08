@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -19,7 +19,7 @@ from energymap.entsoe.energy import (
     local_years,
 )
 from energymap.entsoe.parse import Series
-from energymap.entsoe.store import YearFile, periods
+from energymap.entsoe.store import YearFile, drop_load, implausible_load, periods
 from energymap.files import read_json, write_json_atomic
 
 log = logging.getLogger(__name__)
@@ -119,8 +119,39 @@ def update(
             changed[year] = changed.get(year, 0) + yearly.merge(code, fetched.energy, fetched.areas)
         write_json_atomic(daily_path(root, year), yearly.to_json())
         log.info("energy year updated", extra={"year": year, "changed_days": changed[year]})
+    drop_implausible_load(root)
     write_periods(root)
     return changed
+
+
+def drop_implausible_load(root: Path) -> dict[str, list[date]]:
+    """Clear, in every local year, the load of days that cannot be a measurement (store.implausible_load).
+
+    Runs after every merge: a day fetched again comes back as the source has it, and is cleared again. Repeats
+    until nothing is left to clear, since a cleared day no longer lowers the usual of its month, so the next
+    run finds what this one would have.
+    """
+    files = [YearFile.from_json(read_json(path)) for path in sorted((root / "daily").glob("*.json"))]
+    found: dict[str, list[date]] = {}
+    changed: set[int] = set()
+    while more := implausible_load(files):
+        changed |= drop_load(files, more)
+        for code, days in more.items():
+            found[code] = sorted([*found.get(code, []), *days])
+    for f in files:
+        if f.year in changed:
+            write_json_atomic(daily_path(root, f.year), f.to_json())
+    for code, days in found.items():
+        log.warning(
+            "implausible load cleared",
+            extra={
+                "country": code,
+                "days": len(days),
+                "first": days[0].isoformat(),
+                "last": days[-1].isoformat(),
+            },
+        )
+    return found
 
 
 def write_periods(root: Path) -> Path:
