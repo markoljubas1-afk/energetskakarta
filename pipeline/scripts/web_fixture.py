@@ -198,7 +198,7 @@ class SyntheticLive:
         if CODES[area] == "ME":
             raise NoData("synthetic: no generation")
         now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
-        scale = {"HR": 1.0, "SI": 0.8, "HU": 1.6, "RS": 1.4, "BA": 0.7, "AT": 2.5}[CODES[area]]
+        scale = {"HR": 1.0, "SI": 0.8, "HU": 1.6, "RS": 1.4, "BA": 0.7, "AT": 2.5, "AL": 0.6}[CODES[area]]
         shapes: dict[str, Callable[[int], float]] = {  # psrType → MW at local hour h
             "B12": lambda h: 900 + 150 * math.sin(h / 24 * 2 * math.pi),
             "B19": lambda h: 300 + 120 * math.cos(h / 5),
