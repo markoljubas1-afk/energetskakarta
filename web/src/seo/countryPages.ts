@@ -42,6 +42,7 @@ import { tradeLinks } from "./tradePages";
 import { energyLinks } from "./energyPages";
 import { projectionLinks } from "./projectionPages";
 import { installedComparison, installedFigure } from "./installed";
+import { kosovoNote } from "./kosovo";
 import { DATASET_LICENSE } from "./license";
 import { mapPicture, type PictureDot } from "./mapPicture";
 
@@ -145,7 +146,8 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
     lead:
       `<p>${e(copy.country.intro(name, operating, plants, i18n.km(totalKm)))}</p>` +
       solarCapitaSentence(site, lang, code) +
-      krskoCountryLead(lang, code, krskoPath(site, lang)),
+      krskoCountryLead(lang, code, krskoPath(site, lang)) +
+      kosovoNote(lang, code),
     figures,
     sections: [
       {

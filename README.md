@@ -1,7 +1,10 @@
 # GridAtlas
 
 Regionalna energetska karta: moderna interaktivna karta elektroenergetske infrastrukture za Hrvatsku i širu
-regiju (**HR, SI, HU, RS, BA, ME, IT, AT**). Javno na <https://gridatlas.eu>.
+regiju (**HR, SI, HU, RS, BA, ME, IT, AT, AL, XK**\*). Javno na <https://gridatlas.eu>.
+
+\* Kosovo: ovim se nazivom ne dovode u pitanje stajališta o statusu te je on u skladu s RVSUN-om 1244/1999 i
+mišljenjem MSP-a o proglašenju neovisnosti Kosova. Albanija i Kosovo u opsegu su od Faze AX (prosinac 2026.).
 
 > **Pokretanje:** popis računa, tajni i redoslijeda koraka je u [`PRIPREMA.md`](PRIPREMA.md).
 
@@ -94,9 +97,10 @@ energymap live fetch      --data-dir data   # jučer, danas i sutra, po satu
 energymap live publish-r2 --data-dir data   # live/current.json (keš 5 minuta)
 ```
 
-- 14 granica unutar regije (Hrvatska i Crna Gora nisu izravno povezane); neto tok po satu, samo za sate za
+- 18 granica unutar regije (Hrvatska i Crna Gora nisu izravno povezane; od Faze AX i RS–XK, ME–AL, ME–XK, AL–XK); neto tok po satu, samo za sate za
   koje oba smjera imaju potpune podatke.
-- Cijene dan-unaprijed po zoni trgovanja (Italija po zonama); BA i ME nemaju burzu i vode se kao "nema podataka".
+- Cijene dan-unaprijed po zoni trgovanja (Italija po zonama); BA i ME nemaju burzu i vode se kao "nema podataka";
+  Albanija i Kosovo imaju svaka svoju zonu (ALPEX; AL od 2023., XK od 2024.).
 - Workflow `live-hourly` radi svaki sat. Ako ENTSO-E ne vrati ništa upotrebljivo, objavljeni podaci ostaju.
 
 ### Jadran: cjevovodi i vjetroelektrane na moru (EMODnet, Faza 6C)
@@ -446,7 +450,7 @@ lokaciji koja u OSM-u postoji kao cjelina može se kratko računati dvaput.
 
 - **Izvor:** Eurostat, skup `nrg_ind_ren` (SHARES): udio obnovljivih izvora u bruto konačnoj potrošnji
   energije (`REN`, po njemu se mjeri cilj NECP-a od 42,5 % za 2030.), u struji (`REN_ELC`), grijanju i hlađenju
-  (`REN_HEAT_CL`) i prometu (`REN_TRA`), za svih osam zemalja i EU-27. Godišnje, otprilike godinu dana kasnije;
+  (`REN_HEAT_CL`) i prometu (`REN_TRA`), za svih deset zemalja i EU-27. Godišnje, otprilike godinu dana kasnije;
   Srbija, BiH i Crna Gora (Energetska zajednica) katkad još godinu kasnije. Licenca **CC BY 4.0**.
 - **Pipeline:** `pipeline/src/energymap/eurostat/renewables.py` jednim upitom čita API Statistics (JSON-stat 2.0;
   `value` i `status` kao objekt po položaju ili niz), sprema `eurostat/renewables.json` (godine, nizovi po
@@ -485,7 +489,8 @@ lokaciji koja u OSM-u postoji kao cjelina može se kratko računati dvaput.
 ### Odakle dolazi struja i „Kod mene” (Faza 19)
 
 - **Satna proizvodnja:** `live-hourly` uz tokove i cijene sada povlači i stvarnu proizvodnju po izvoru (ENTSO-E
-  A75) za HR, SI, HU, RS, BA, ME i AT (`live.generation`, MW po tehnologiji po satu). Sat vrijedi samo ako ga
+  A75) za HR, SI, HU, RS, BA, ME, AT i AL (`live.generation`, MW po tehnologiji po satu). Kosovo nije u
+  popisu: ENTSO-E-u od 2024. prijavljuje samo lignit, pa bi miks izgledao kao da je sva struja iz ugljena. Sat vrijedi samo ako ga
   prijave sve serije zemlje; crpljenje se ne broji kao proizvodnja.
 - **„Od čega je struja u mreži”** (kartica u traci uživo, `data/mix.ts`): proizvodnja zemlje ili mješavina u
   mreži, kad se uvoz raspodijeli prema proizvodnji zemlje iz koje dolazi (jedan korak). Uvoz iz zemlje bez
