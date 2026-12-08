@@ -198,7 +198,13 @@ class Series(BaseModel):
         return self
 
 
-class Trade(BaseModel):
+class TradeContent(BaseModel):
+    """A trade document with every series checked, whatever its countries: how the published one is read.
+
+    The bucket keeps the document of the scope it was made in. When the scope grows (Faza AX: eight countries
+    to ten), the published one still has the old countries, and is still what a new one is compared with.
+    """
+
     model_config = _CONFIG
 
     version: Literal[1]
@@ -213,9 +219,7 @@ class Trade(BaseModel):
     countries: dict[str, list[Series]]
 
     @model_validator(mode="after")
-    def _complete(self) -> Trade:
-        if set(self.countries) != set(GEOS):
-            raise ValueError(f"countries must be exactly {', '.join(GEOS)}")
+    def _series(self) -> TradeContent:
         for geo, series in self.countries.items():
             keys = [(each.commodity, each.flow, each.frequency) for each in series]
             if len(keys) != len(set(keys)):
@@ -229,6 +233,16 @@ class Trade(BaseModel):
             unknown = {each.dataset for each in series} - set(self.datasets)
             if unknown:
                 raise ValueError(f"{geo}: datasets {', '.join(sorted(unknown))} are not described")
+        return self
+
+
+class Trade(TradeContent):
+    """A document to publish: exactly the map's countries."""
+
+    @model_validator(mode="after")
+    def _complete(self) -> Trade:
+        if set(self.countries) != set(GEOS):
+            raise ValueError(f"countries must be exactly {', '.join(GEOS)}")
         return self
 
 
@@ -419,16 +433,21 @@ def dump(document: Trade) -> dict[str, Any]:
     return document.model_dump(mode="json", by_alias=True)
 
 
-def _latest(document: Trade) -> dict[tuple[str, str, str, str], str]:
+def _latest(document: TradeContent) -> dict[tuple[str, str, str, str], str]:
     return {
         (geo, each.commodity, each.flow, each.frequency): each.periods[-1]
         for geo, series in document.countries.items()
         for each in series
+        if geo in GEOS
     }
 
 
-def losses(published: Trade, document: Trade) -> list[str]:
-    """Series the new document lost, or whose latest period went back: a cut answer, not a revision."""
+def losses(published: TradeContent, document: Trade) -> list[str]:
+    """Series the new document lost, or whose latest period went back: a cut answer, not a revision.
+
+    Only the map's countries are compared: one that left the scope is not lost, one that joined has nothing to
+    lose.
+    """
     before, after = _latest(published), _latest(document)
     lost = []
     for key, period in sorted(before.items()):
@@ -445,8 +464,8 @@ def publish_trade(store: ObjectStore, document: Trade) -> None:
     raw = store.get_bytes(KEY)
     if raw is not None:
         try:
-            published = parse(json.loads(raw))
-        except (json.JSONDecodeError, EurostatDataError) as exc:
+            published = TradeContent.model_validate(json.loads(raw))
+        except ValueError as exc:  # JSONDecodeError and pydantic's ValidationError are ValueErrors
             raise EurostatDataError(f"the published {KEY} cannot be read ({exc})") from exc
         lost = losses(published, document)
         if lost:

@@ -5230,6 +5230,14 @@ ostale zemlje nijedan, ni lockdown 2020. ni blackout 21. 6. 2024.
 - Provjera: pytest (`test_entsoe_store_fetch`), mypy, ruff; proba na kopiji objavljenih dnevnih datoteka:
   isti brojevi, drugi prolaz prazan, AL 2023. pokrivenost opterećenja 0,08.
 
+### AX-1b — objava preko dokumenta starog opsega (2026-12-08, L-101)
+Ručni `eurostat-update` (run 48050805407): OIE, kućanstva i sunce po stanovniku objavljeni; uvoz i izvoz pao
+(`the published eurostat/trade.json cannot be read`: objavljeni ima osam zemalja, model traži deset).
+Popravak: objavljeni dokument čita se modelom bez pravila opsega (`TradeContent`, `ProjectionsContent`),
+gubitak serija gleda samo zemlje karte; test objave preko dokumenta bez AL/XK za oba. Ostala čitanja
+objavljenog (`installed`, `exchange_months`, `release`, `households`, `renewables`, `solar_capita`) već su
+prošla nakon AX-1; `prices` je samo HR. Nakon spajanja: ponovno `eurostat-update`, i `projections` (pitati).
+
 ### AX-3 — web: pristup (2026-12-08, vlasnik: „javi kad završe pa kreni s AX-3”)
 Inventar nakon `SCOPE_COUNTRIES` += AL, XK: tsc traži 10 zapisa (`COUNTRY_ANCHORS`, `COUNTRY_PRICE_ZONE`,
 `COUNTRY_CENTER`, `COUNTRY_NAME_AT`, `usualFor_*` u hr/en, `inCountry` ×4 u `seo/copy.ts`, `seo/energyCopy.ts`,

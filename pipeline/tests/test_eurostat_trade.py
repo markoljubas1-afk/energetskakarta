@@ -140,6 +140,33 @@ def test_publishes_and_refuses_an_answer_that_lost_data(
     assert json.loads((tmp_path / trade.KEY).read_text(encoding="utf-8")) == published
 
 
+def test_publishes_over_a_document_of_the_scope_before(
+    answers: dict[str, dict[str, Any]], tmp_path: Path
+) -> None:
+    """Faza AX: the bucket held eight countries when the scope grew to ten (eurostat-update of 2026-12-08)."""
+    store = publish.DirectoryStore(tmp_path)
+    document = trade.trade_document(answers, NOW)
+    trade.publish_trade(store, document)
+    before = json.loads((tmp_path / trade.KEY).read_text(encoding="utf-8"))
+    for code in ("AL", "XK"):
+        del before["countries"][code]
+    (tmp_path / trade.KEY).write_text(json.dumps(before), encoding="utf-8")
+    with pytest.raises(EurostatDataError, match="countries must be exactly"):
+        trade.parse(before)
+    trade.publish_trade(store, document)
+    assert set(json.loads((tmp_path / trade.KEY).read_text(encoding="utf-8"))["countries"]) == set(trade.GEOS)
+    # a country of the old document still counts: one that lost a series is refused
+    shorter = copy.deepcopy(answers)
+    del shorter["nrg_ti_gasm"]
+    (tmp_path / trade.KEY).write_text(json.dumps(before), encoding="utf-8")
+    with pytest.raises(EurostatDataError, match="HR gas import month: gone"):
+        trade.publish_trade(store, trade.trade_document(shorter, NOW))
+    # a published document that is not one at all still stops the publication
+    (tmp_path / trade.KEY).write_text('{"countries": {"HR": [{"commodity": "coal"}]}}', encoding="utf-8")
+    with pytest.raises(EurostatDataError, match="cannot be read"):
+        trade.publish_trade(store, document)
+
+
 def test_cli_fetches_every_dataset_and_publishes(
     answers: dict[str, dict[str, Any]],
     tmp_path: Path,
