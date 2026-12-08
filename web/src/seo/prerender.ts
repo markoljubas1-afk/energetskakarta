@@ -30,6 +30,7 @@ import { OutlinesSchema } from "../data/outlines";
 import { STORAGE_MONTHS_KEY, StorageMonthsSchema } from "../data/storageMonths";
 import { checkedRenewables, RENEWABLES_KEY, RenewablesSchema } from "../data/eurostat";
 import { GEOTHERMAL_KEY, GeothermalSchema } from "../data/geothermal";
+import { GEOTHERMAL_STATS_KEY, GeothermalStatsSchema } from "../data/geothermalStats";
 import { SUPPORT_CONTENT } from "../support";
 import { checkedHistory, HEP_KEYS, HepHistorySchema, HepReleaseSchema } from "../data/hep";
 import { checkLive, LiveSchema } from "../data/live";
@@ -169,6 +170,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     energyPointer,
     live,
     geothermal,
+    geothermalStats,
     renewables,
     priceMonths,
     storageMonths,
@@ -192,6 +194,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     loadOptionalJson(options, "energy/current.json", EnergyPointerSchema),
     loadOptionalJson(options, "live/current.json", LiveSchema),
     loadOptionalJson(options, GEOTHERMAL_KEY, GeothermalSchema),
+    loadOptionalJson(options, GEOTHERMAL_STATS_KEY, GeothermalStatsSchema),
     loadOptionalJson(options, RENEWABLES_KEY, RenewablesSchema),
     loadOptionalJson(options, PRICE_MONTHS_KEY, PriceMonthsSchema),
     loadOptionalJson(options, STORAGE_MONTHS_KEY, StorageMonthsSchema),
@@ -223,6 +226,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     live: live ? checkLive(live) : null,
     timeline: timeline ? checkTimeline(timeline) : null,
     geothermal,
+    geothermalStats,
     renewables: renewables ? checkedRenewables(renewables) : null,
     priceMonths,
     storageMonths,

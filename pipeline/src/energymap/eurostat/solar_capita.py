@@ -127,12 +127,15 @@ class SolarCapita(BaseModel):
             raise ValueError(f"countries must be exactly {', '.join(GEOS)}")
         if len(self.behind) >= len(GEOS) / 2 or not set(self.behind) <= set(GEOS):
             raise ValueError(f"behind must be fewer than half of the countries: {self.behind}")
+        # behind is measured from the newest country's last year, as the document is made: a country one year
+        # late can hold ``year`` back while another is still two years behind the newest
+        newest = max((years[-1].year for years in self.countries.values() if years), default=self.year)
         for geo, years in self.countries.items():
             listed = [each.year for each in years]
             if listed != sorted(set(listed)):
                 raise ValueError(f"{geo}: years must ascend")
             if geo in self.behind:
-                if listed[-1] > self.year - LAG_YEARS:
+                if listed[-1] > newest - LAG_YEARS:
                     raise ValueError(f"{geo} is listed as behind, but has figures for {listed[-1]}")
             elif self.year not in listed:
                 raise ValueError(f"{geo} has no figures for {self.year}")

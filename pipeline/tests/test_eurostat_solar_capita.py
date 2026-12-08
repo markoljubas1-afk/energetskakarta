@@ -190,3 +190,17 @@ def test_only_a_country_far_behind_is_left_out_of_the_year(
     # half of the map behind is no comparison at all
     with pytest.raises(EurostatDataError, match="fewer than half"):
         solar_capita.parse({**published, "behind": ["XK", "AL", "ME", "BA", "RS"]})
+
+
+def test_a_country_behind_the_newest_stays_behind_when_another_holds_the_year_back(
+    generation: dict[str, Any], population: dict[str, Any]
+) -> None:
+    # Montenegro's production ending in 2022 (two years behind the newest, 2024) while Serbia's 2024 is not
+    # out yet (the year of comparison is 2023): Montenegro is behind, and the document says so and parses.
+    # The check once measured behind from the year of comparison and refused its own document (G-1).
+    drop(generation, "ME", "2023")
+    drop(generation, "ME", "2024")
+    drop(generation, "RS", "2024")
+    document = solar_capita.solar_capita_document(generation, population, NOW)
+    assert document.year == 2023 and document.behind == ["ME", "XK"]
+    assert solar_capita.parse(solar_capita.dump(document)) == document

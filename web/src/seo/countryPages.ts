@@ -35,6 +35,7 @@ import {
   type StaticPage,
 } from "./site";
 import { solarCapitaSentence, transitionLinks } from "./transition";
+import { geothermalSentence } from "./geothermal";
 import { krskoCountryLead } from "./krsko";
 import { KRSKO_ID } from "../data/krsko";
 import { gasLinks } from "./gasPages";
@@ -146,6 +147,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
     lead:
       `<p>${e(copy.country.intro(name, operating, plants, i18n.km(totalKm)))}</p>` +
       solarCapitaSentence(site, lang, code) +
+      geothermalSentence(site, lang, code) +
       krskoCountryLead(lang, code, krskoPath(site, lang)) +
       kosovoNote(lang, code),
     figures,

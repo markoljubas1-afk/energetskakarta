@@ -150,6 +150,14 @@ function restCells(cells: readonly string[], numeric: readonly boolean[]): strin
     .join("");
 }
 
+/** "a", "a i b", "a, b i c" (English: "a, b, and c"; two are joined without the comma). */
+export function listed(items: readonly string[], last: string): string {
+  if (items.length <= 1) return items.join("");
+  const head = items.slice(0, -1).join(", ");
+  const final = items.length === 2 ? last.replace(/^,/, "") : last;
+  return `${head}${final}${items.at(-1) ?? ""}`;
+}
+
 export function table(head: string[], rows: string[][]): string {
   const numeric = numericColumns(rows, head.length);
   const body = rows

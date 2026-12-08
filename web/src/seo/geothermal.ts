@@ -1,14 +1,23 @@
 /**
  * The geothermal page (Faza 21-6): what runs today, what is being prepared, cities with confirmed potential,
- * how the heat-flow potential is made and how a heat cascade works, all from `geothermal/current.json`.
- * No data, no page.
+ * how the heat-flow potential is made and how a heat cascade works, all from `geothermal/current.json`, and
+ * (Faza G, step G-1) Eurostat's figures for every country of the map from `eurostat/geothermal.json`, with a
+ * sentence on each country's page that uses geothermal energy. No sites, no page.
  */
 import { CASCADE, PHASES, totals, type Geothermal, type GeoSite, type Phase } from "../data/geothermal";
+import {
+  geothermalOf,
+  geothermalRows,
+  idleCapacity,
+  usesGeothermal,
+  type CountryGeothermal,
+  type GeothermalStats,
+} from "../data/geothermalStats";
 import { createI18n } from "../i18n";
 import { LANGS, type Lang } from "../state/url";
 import { SOURCE_TERMS } from "./license";
 import { homeCrumb, PATHS, publisher, type SiteData, type StaticPage } from "./site";
-import { counted, escapeHtml as e, list, type Forms } from "./markup";
+import { counted, escapeHtml as e, list, listed, table, type Forms } from "./markup";
 
 const other = (lang: Lang): Lang => (lang === "hr" ? "en" : "hr");
 
@@ -56,6 +65,30 @@ const COPY = {
     reviewed: (date: string) =>
       `Popis lokacija provjeren: ${date}${date.endsWith(".") ? "" : "."} Svaka lokacija ima vlastiti izvor. Popis je dostupan pod licencom CC BY 4.0, uz navođenje GridAtlasa.`,
     mapLink: "Otvori sloj na karti",
+    descriptionStats: " Uz to službene brojke za sve zemlje karte.",
+    statsHeading: "Geotermalna energija u zemljama karte",
+    statsIntro: (year: string) =>
+      `Službene brojke Eurostata za ${year}.: proizvodnja struje geotermalnih elektrana, njihova neto snaga i geotermalna toplina korištena izravno (konačna potrošnja; bez dizalica topline i bez topline isporučene kroz toplane).`,
+    columns: ["Zemlja", "Struja (GWh)", "Neto snaga elektrana (MW)", "Izravno korištena toplina (GWh)"],
+    ownYear: (country: string, year: string) => `${country} (${year}.)`,
+    idle: (country: string, mw: string, year: string) =>
+      `${country}: prijavljeno ${mw} neto snage elektrana, proizvodnja 0 GWh u ${year}.`,
+    // after Croatia's own line: why the listed capacity made nothing, from the sourced site list above
+    croatia: (sites: string) =>
+      `Popis lokacija gore navodi ${sites} instalirane snage elektrana koje trenutačno ne rade.`,
+    none: (countries: string, year: string) =>
+      `Bez geotermalne energije u brojkama za ${year}.: ${countries}.`,
+    and: " i ",
+    country: {
+      electricity: (year: string, gwh: string, mw: string) =>
+        `Geotermalna energija (Eurostat, ${year}.): ${gwh} struje iz elektrana neto snage ${mw}`,
+      idle: (year: string, mw: string) =>
+        `Geotermalna energija (Eurostat, ${year}.): prijavljeno ${mw} neto snage elektrana, proizvodnja 0 GWh`,
+      heatOnly: (year: string, heat: string) =>
+        `Geotermalna energija (Eurostat, ${year}.): ${heat} izravno korištene topline, bez geotermalnih elektrana`,
+      heat: (heat: string) => `, ${heat} izravno korištene topline`,
+      link: "Usporedba zemalja karte",
+    },
   },
   en: {
     title: "Geothermal energy in Croatia: plants, heat, potential",
@@ -99,8 +132,105 @@ const COPY = {
     reviewed: (date: string) =>
       `Site list reviewed: ${date}. Every site has its own source. The list is available under CC BY 4.0, crediting GridAtlas.`,
     mapLink: "Open the layer on the map",
+    descriptionStats: " Plus the official figures for every country of the map.",
+    statsHeading: "Geothermal energy in the map's countries",
+    statsIntro: (year: string) =>
+      `Eurostat's official figures for ${year}: electricity from geothermal plants, their net capacity and geothermal heat used directly (final consumption; heat pumps and heat delivered through heat plants are not included).`,
+    columns: ["Country", "Electricity (GWh)", "Net capacity of plants (MW)", "Heat used directly (GWh)"],
+    ownYear: (country: string, year: string) => `${country} (${year})`,
+    idle: (country: string, mw: string, year: string) =>
+      `${country}: ${mw} of net capacity listed, 0 GWh generated in ${year}.`,
+    croatia: (sites: string) =>
+      `The site list above gives ${sites} of installed capacity in plants not running at present.`,
+    none: (countries: string, year: string) =>
+      `No geothermal energy in the figures for ${year}: ${countries}.`,
+    and: ", and ",
+    country: {
+      electricity: (year: string, gwh: string, mw: string) =>
+        `Geothermal energy (Eurostat, ${year}): ${gwh} of electricity from plants with ${mw} of net capacity`,
+      idle: (year: string, mw: string) =>
+        `Geothermal energy (Eurostat, ${year}): ${mw} of net capacity listed, 0 GWh generated`,
+      heatOnly: (year: string, heat: string) =>
+        `Geothermal energy (Eurostat, ${year}): ${heat} of heat used directly, no geothermal power plants`,
+      heat: (heat: string) => `, ${heat} of heat used directly`,
+      link: "Comparison of the map's countries",
+    },
   },
 };
+
+/** 5,675 GWh, 12 GWh, 48.0 → 48 GWh, 18.5 GWh: whole numbers from 100 up. */
+const gwhText = (value: number, lang: Lang): string =>
+  `${createI18n(lang).number(value, value < 100 ? 1 : 0)} GWh`;
+
+/** 771.8 MW, 10 MW, 0.25 MW: a fraction of a megawatt keeps two decimals. */
+const mwText = (value: number, lang: Lang): string =>
+  `${createI18n(lang).number(value, value < 10 ? 2 : 1)} MW`;
+
+/** The sentence for one country in Eurostat's figures; null when it uses no geothermal energy. */
+function countrySentence(row: CountryGeothermal, lang: Lang): string | null {
+  if (!usesGeothermal(row)) return null;
+  const copy = COPY[lang].country;
+  const year = String(row.year);
+  const heat = row.heatGwh > 0 ? gwhText(row.heatGwh, lang) : null;
+  if (row.gwh > 0) {
+    return (
+      copy.electricity(year, gwhText(row.gwh, lang), mwText(row.mw, lang)) + (heat ? copy.heat(heat) : "")
+    );
+  }
+  if (row.mw > 0) return copy.idle(year, mwText(row.mw, lang)) + (heat ? copy.heat(heat) : "");
+  return heat ? copy.heatOnly(year, heat) : null;
+}
+
+/**
+ * The sentence on a country's page: its geothermal figures by Eurostat and a link to the comparison. Empty
+ * when there are no figures, the country uses no geothermal energy, or the geothermal page does not exist.
+ */
+export function geothermalSentence(site: SiteData, lang: Lang, country: string): string {
+  const doc = site.geothermalStats;
+  if (!doc || !hasGeothermal(site)) return "";
+  const row = geothermalOf(doc, country);
+  const sentence = row ? countrySentence(row, lang) : null;
+  if (sentence === null) return "";
+  return `<p>${e(sentence)}. <a href="${e(PATHS[lang].geothermal)}">${e(COPY[lang].country.link)}</a>.</p>`;
+}
+
+/** The countries of the map in Eurostat's figures: a table of those that use geothermal energy, then notes. */
+function statsSection(doc: GeothermalStats, sites: Geothermal, lang: Lang): StaticPage["sections"][number] {
+  const copy = COPY[lang];
+  const i18n = createI18n(lang);
+  const rows = geothermalRows(doc);
+  const using = rows.filter(usesGeothermal);
+  const year = String(doc.year);
+  const name = (row: CountryGeothermal): string =>
+    row.behind ? copy.ownYear(i18n.country(row.country), String(row.year)) : i18n.country(row.country);
+  const stoppedMw = totals(sites).stoppedMw;
+  const notes = using
+    .filter(idleCapacity)
+    .map(
+      (row) =>
+        copy.idle(name(row), mwText(row.mw, lang), String(row.year)) +
+        (row.country === "HR" && stoppedMw > 0 ? ` ${copy.croatia(mwText(stoppedMw, lang))}` : ""),
+    );
+  const without = rows.filter((row) => !usesGeothermal(row)).map(name);
+  if (without.length > 0) notes.push(copy.none(listed(without, copy.and), year));
+  const zeroOr = (value: number, text: (value: number, lang: Lang) => string): string =>
+    value > 0 ? text(value, lang).replace(/ (GWh|MW)$/, "") : "0";
+  return {
+    heading: copy.statsHeading,
+    html:
+      `<p>${e(copy.statsIntro(year))}</p>` +
+      table(
+        copy.columns,
+        using.map((row) => [
+          name(row),
+          zeroOr(row.gwh, gwhText),
+          zeroOr(row.mw, mwText),
+          zeroOr(row.heatGwh, gwhText),
+        ]),
+      ) +
+      notes.map((note) => `<p>${e(note)}</p>`).join(""),
+  };
+}
 
 export const hasGeothermal = (site: SiteData): boolean => (site.geothermal?.sites.length ?? 0) > 0;
 
@@ -138,6 +268,8 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
       html: `<p>${e(copy.potential(i18n.number(doc.heatFlow.points), i18n.number(doc.heatFlow.radiusKm)))}</p>`,
     });
   }
+  const stats = site.geothermalStats ?? null;
+  if (stats) sections.push(statsSection(stats, doc, lang));
   sections.push({
     heading: copy.cascadeHeading,
     html: `<p>${e(copy.cascadeIntro)}</p>${list(CASCADE.map((step) => e(step.range ? `${copy.steps[step.use]} (${step.range})` : copy.steps[step.use])))}`,
@@ -153,6 +285,12 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
             ]
           : []),
         ...sources.map(sourceLink),
+        ...(stats
+          ? [stats.generation, stats.capacity, stats.heat].map(
+              (each) =>
+                `<a href="${e(each.url)}" rel="noopener">${e(`${stats.source}: ${each.dataset}`)}</a> (${e(stats.license)})`,
+            )
+          : []),
         `<a href="${lang === "hr" ? "/" : "/en/"}?l=lines,substations,plants,geothermal">${e(copy.mapLink)}</a>`,
       ]) + `<p>${e(copy.reviewed(i18n.date(doc.sitesReviewed)))}</p>`,
   });
@@ -170,7 +308,7 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
     lang,
     alternatePath: PATHS[other(lang)].geothermal,
     title: copy.title,
-    description: copy.description,
+    description: copy.description + (stats ? copy.descriptionStats : ""),
     heading: copy.heading,
     lead,
     sections,
@@ -179,22 +317,36 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
         "@context": "https://schema.org",
         "@type": "Dataset",
         name: copy.title,
-        description: copy.description,
+        description: copy.description + (stats ? copy.descriptionStats : ""),
         inLanguage: lang,
         isAccessibleForFree: true,
-        spatialCoverage: { "@type": "Place", name: i18n.country("HR") },
+        spatialCoverage: (stats ? Object.keys(stats.countries) : ["HR"]).map((code) => ({
+          "@type": "Place",
+          name: i18n.country(code),
+        })),
         variableMeasured: [
           { "@type": "PropertyValue", name: "geothermal electric capacity", unitText: "MW" },
           { "@type": "PropertyValue", name: "heat flow", unitText: "mW/m2" },
+          ...(stats
+            ? [
+                { "@type": "PropertyValue", name: "geothermal electricity generation", unitText: "GWh" },
+                { "@type": "PropertyValue", name: "geothermal heat used directly", unitText: "GWh" },
+              ]
+            : []),
         ],
-        isBasedOn: [...(doc.heatFlow ? [doc.heatFlow.url] : []), ...sources],
-        // IHFC heat flow and the hand-kept sites (decision 2026-11-25): CC BY 4.0
+        isBasedOn: [
+          ...(doc.heatFlow ? [doc.heatFlow.url] : []),
+          ...sources,
+          ...(stats ? [stats.generation.url, stats.capacity.url, stats.heat.url] : []),
+        ],
+        // IHFC heat flow, the hand-kept sites (decision 2026-11-25) and Eurostat's figures: CC BY 4.0
         license: SOURCE_TERMS.ccBy,
         publisher: publisher(site, i18n),
         ...(site.siteUrl ? { url: site.siteUrl + path } : {}),
       },
     ],
-    lastModified: doc.generatedAt,
+    // a statistics refresh is a change of the page too
+    lastModified: stats && stats.retrievedAt > doc.generatedAt ? stats.retrievedAt : doc.generatedAt,
     breadcrumbs: [homeCrumb(lang)],
   };
 }

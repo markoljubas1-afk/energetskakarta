@@ -697,3 +697,12 @@
   samo u `src` i `tests`.
 - Rule going forward: CI pokreće `mypy src tests scripts`; kod promjene potpisa traže se pozivatelji u
   cijelom `pipeline/` (i `scripts/`), ne samo u paketu.
+
+### L-104 — Model je provjeravao „zaostaje” od druge godine nego što ga je gradio (2026-12-08)
+- What happened: kod G-1 test „Srbija godinu kasni, a Kosovo dvije” pao je na vlastitom dokumentu:
+  `behind` se računa od zadnje godine najnovije zemlje (2024.), a model ga provjerava od godine usporedbe
+  (2023.). Kosovo s 2022. tada je „iza” po gradnji, a „nije iza” po provjeri, pa se ništa ne bi objavilo.
+  Isti kod ima `solar_capita` od Faze AX; dosad se nije pokazalo jer nijedna zemlja nije kasnila godinu.
+- Root cause: isto pravilo napisano dvaput (gradnja i provjera) s dvije različite referentne godine.
+- Rule going forward: provjera u modelu koristi istu referencu kao gradnja (najnoviju zemlju); kod
+  pravila s pragom testira se i kombinacija dvaju odstupanja (jedna zemlja kasni, druga zaostaje).

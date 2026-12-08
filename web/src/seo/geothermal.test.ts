@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import type { GeoSite } from "../data/geothermal";
 import { SAMPLE_GEOTHERMAL } from "../data/geothermal.fixture";
+import { SAMPLE_GEOTHERMAL_STATS } from "../data/geothermalStats.fixture";
 import { SAMPLE_TIMELINE } from "../data/timeline.fixture";
-import { geothermalPages, hasGeothermal } from "./geothermal";
+import { geothermalPages, geothermalSentence, hasGeothermal } from "./geothermal";
 import { homeBody } from "./home";
 import { pageMarkdown } from "./markdown";
 import { bareSite } from "./site.fixture";
@@ -98,5 +99,97 @@ describe("geothermal page", () => {
     expect(geothermalPages(bare)).toEqual([]);
     expect(homeBody(bare, "hr")).not.toContain("/geotermalna-energija/");
     expect(llmsTxt(bare)).not.toContain("geothermal-energy");
+  });
+});
+
+describe("geothermal energy in the map's countries (Eurostat, G-1)", () => {
+  const withStats: SiteData = { ...site, geothermalStats: SAMPLE_GEOTHERMAL_STATS };
+  const stopped: SiteData = {
+    ...withStats,
+    geothermal: {
+      ...SAMPLE_GEOTHERMAL,
+      sites: SAMPLE_GEOTHERMAL.sites.map((s) =>
+        s.id === "velika-1" ? { ...s, status: "stopped" as const } : s,
+      ),
+    },
+  };
+  const statsOf = (from: SiteData, lang: "hr" | "en"): string => {
+    const found = geothermalPages(from).find((p) => p.lang === lang);
+    const section = found?.sections.find((s) =>
+      s.heading.startsWith(lang === "hr" ? "Geotermalna" : "Geothermal"),
+    );
+    return plain(section ? section.heading + section.html : "");
+  };
+
+  it("tables the countries that use geothermal energy, by electricity, heat, then capacity", () => {
+    const hr = statsOf(withStats, "hr");
+    expect(hr).toContain("Službene brojke Eurostata za 2024.:");
+    const names = [...hr.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map((match) => match[1]);
+    expect(names).toEqual(["Italija", "Mađarska", "Slovenija", "Austrija", "Hrvatska", "Srbija"]);
+    expect(hr).toContain(
+      `<th scope="row">Italija</th><td class="num">5.675</td><td class="num">771,8</td><td class="num">1.237</td>`,
+    );
+    expect(hr).toContain(`<th scope="row">Austrija</th><td class="num">0</td><td class="num">0,25</td>`);
+    expect(hr).toContain("Neto snaga elektrana (MW)");
+    // capacity without production: the two figures, and no reason the source does not give
+    expect(hr).toContain(
+      "<p>Austrija: prijavljeno 0,25 MW neto snage elektrana, proizvodnja 0 GWh u 2024.</p>",
+    );
+    expect(hr).toContain(
+      "<p>Hrvatska: prijavljeno 10 MW neto snage elektrana, proizvodnja 0 GWh u 2024.</p>",
+    );
+    expect(hr).toContain(
+      "<p>Bez geotermalne energije u brojkama za 2024.: Bosna i Hercegovina, Crna Gora, Albanija i Kosovo.</p>",
+    );
+    expect(statsOf(withStats, "en")).toContain("Bosnia and Herzegovina, Montenegro, Albania, and Kosovo.");
+  });
+
+  it("explains Croatia's listed capacity with the stopped plant of the site list", () => {
+    expect(statsOf(stopped, "hr")).toContain(
+      "<p>Hrvatska: prijavljeno 10 MW neto snage elektrana, proizvodnja 0 GWh u 2024. Popis lokacija gore navodi 16,5 MW instalirane snage elektrana koje trenutačno ne rade.</p>",
+    );
+    expect(statsOf(stopped, "en")).toContain(
+      "Croatia: 10 MW of net capacity listed, 0 GWh generated in 2024. The site list above gives 16.5 MW of installed capacity in plants not running at present.",
+    );
+  });
+
+  it("names the three datasets, covers the ten countries and dates the page by the newer source", () => {
+    const found = geothermalPages(withStats).find((p) => p.lang === "en");
+    if (!found) throw new Error("no page");
+    const dataset = found.jsonLd[0] as {
+      spatialCoverage: unknown[];
+      isBasedOn: string[];
+      variableMeasured: unknown[];
+    };
+    expect(dataset.spatialCoverage).toHaveLength(10);
+    expect(dataset.isBasedOn).toEqual(
+      expect.arrayContaining([SAMPLE_GEOTHERMAL_STATS.capacity.url, SAMPLE_GEOTHERMAL_STATS.heat.url]),
+    );
+    expect(dataset.variableMeasured).toHaveLength(4);
+    expect(text(found)).toContain(">Eurostat: nrg_inf_epcrw</a> (CC-BY-4.0)");
+    expect(found.description).toContain("official figures for every country of the map");
+    expect(found.lastModified).toBe("2026-12-08T18:00:00+00:00");
+    // without the statistics the page is what it was
+    expect(page("en").sections.some((s) => s.heading.includes("map's countries"))).toBe(false);
+    expect((page("en").jsonLd[0] as { spatialCoverage: unknown[] }).spatialCoverage).toHaveLength(1);
+  });
+
+  it("writes a sentence on the page of each country that uses geothermal energy, and only there", () => {
+    const sentence = (code: string, lang: "hr" | "en" = "hr"): string =>
+      plain(geothermalSentence(withStats, lang, code));
+    expect(sentence("IT")).toBe(
+      `<p>Geotermalna energija (Eurostat, 2024.): 5.675 GWh struje iz elektrana neto snage 771,8 MW, 1.237 GWh izravno korištene topline. <a href="/geotermalna-energija/">Usporedba zemalja karte</a>.</p>`,
+    );
+    expect(sentence("HR")).toContain(
+      "prijavljeno 10 MW neto snage elektrana, proizvodnja 0 GWh, 48 GWh izravno korištene topline.",
+    );
+    expect(sentence("SI", "en")).toContain("157 GWh of heat used directly, no geothermal power plants.");
+    expect(sentence("RS")).toContain("18,5 GWh izravno korištene topline");
+    for (const code of ["BA", "ME", "AL", "XK"]) expect(sentence(code)).toBe("");
+    // no geothermal page to link to, or no statistics: no sentence
+    expect(geothermalSentence({ ...withStats, geothermal: null }, "hr", "IT")).toBe("");
+    expect(geothermalSentence(site, "hr", "IT")).toBe("");
+    const country = buildPages(withStats).find((p) => p.path === PATHS.hr.country("it"));
+    expect(country && plain(country.lead)).toContain("Geotermalna energija (Eurostat, 2024.)");
   });
 });
