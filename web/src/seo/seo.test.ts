@@ -121,6 +121,22 @@ describe("buildPages", () => {
     expect(en?.sections[0]?.html).toContain("No power plants from this country are on the map yet.");
   });
 
+  it("carries the EU's footnote on Kosovo on its page and the about page only (Faza AX, decision 1)", () => {
+    const pages = buildPages(site);
+    const lead = (path: string): string => pages.find((page) => page.path === path)?.lead ?? "";
+    const html = (path: string): string =>
+      pages
+        .find((page) => page.path === path)
+        ?.sections.map((section) => section.html)
+        .join("") ?? "";
+    expect(lead("/zemlja/xk/")).toContain(
+      "<p>Ovim se nazivom ne dovode u pitanje stajališta o statusu te je on u skladu s RVSUN-om 1244/1999",
+    );
+    expect(lead("/en/country/xk/")).toContain("This designation is without prejudice to positions on status");
+    expect(html("/o-karti/")).toContain("mišljenjem MSP-a o proglašenju neovisnosti Kosova.");
+    expect(lead("/zemlja/rs/")).not.toContain("RVSUN");
+  });
+
   it("lists the API's addresses with their method and format, and an example asset that exists (Faza 58-A)", () => {
     const api = buildPages(site).find((page) => page.path === "/api/");
     const endpoints = api?.sections[0]?.html ?? "";

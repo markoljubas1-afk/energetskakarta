@@ -13,7 +13,8 @@ maintainability. I do not ship lazy or hacky code. I would rather stop and ask t
 electricity infrastructure (power plants, transmission lines, substations, interconnectors,
 planned projects) for Croatia (HR) and the countries it borders by land: Slovenia (SI),
 Hungary (HU), Serbia (RS), Bosnia and Herzegovina (BA), Montenegro (ME), plus Italy (IT)
-via the maritime border and Austria (AT) as part of the wider region.
+via the maritime border, and Austria (AT), Albania (AL) and Kosovo (XK) as part of the wider region:
+ten countries (Faza AX, agreed 2026-12-07). Kosovo carries the EU's standard footnote on the map's pages.
 
 The active plan lives in `tasks/todo.md`.
 

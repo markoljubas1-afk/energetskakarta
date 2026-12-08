@@ -10,6 +10,7 @@ import { e, list, steps } from "./markup";
 import { countryJsonDoor, learnDoor, mapDoor } from "./pageDoors";
 import { API_PATHS } from "./paths";
 import { pageWorthy } from "./assetPages";
+import { kosovoNote } from "./kosovo";
 import { toHit } from "../data/search";
 import {
   absolute,
@@ -56,7 +57,10 @@ export function aboutPage(site: SiteData, lang: Lang): StaticPage {
       { heading: about.readingHeading, html: list(about.reading.map(e)) },
       { heading: about.methodHeading, html: steps(about.method.map(e)) },
       { heading: about.sourcesHeading, html: list(sources.map((s) => e(i18n.t(`attr_${s}`)))) },
-      { heading: copy.nav.countries, html: list(countries, "links") },
+      {
+        heading: copy.nav.countries,
+        html: list(countries, "links") + kosovoNote(lang, "XK"),
+      },
       { heading: about.updatesHeading, html: `<p>${e(about.updates)}</p>` },
       { heading: about.limitsHeading, html: list(about.limits.map(e)) },
       {
