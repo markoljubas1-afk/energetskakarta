@@ -48,3 +48,56 @@ describe("ENTSO-E against Eurostat", () => {
     expect(plain(installedSection(DOC, "hr", "IT")?.section.html ?? "")).not.toContain("Eurostat");
   });
 });
+
+/** Serbia and Kosovo as published on 2026-12-08: Kosovo behind, TE Kosovo in both (Faza AX, decision 3 (a)) */
+const BALKANS: Installed = {
+  ...INSTALLED,
+  behind: ["XK"],
+  overlaps: [
+    {
+      countries: ["RS", "XK"],
+      technology: "lignite",
+      mw: 1_288,
+      units: ["TE Kosovo A (610 MW)", "TE Kosovo B (678 MW)"],
+      evidence: "ENTSO-E A71, Serbia and Kosovo, survey of 2026-12-08",
+      years: [2021, 2022, 2023],
+    },
+  ],
+  countries: {
+    ...INSTALLED.countries,
+    RS: [{ year: 2026, total: 9_000, mw: { lignite: 6_010.5, hydro: 2_989.5 } }],
+    XK: [
+      { year: 2021, total: 1_388, mw: { lignite: 1_288, wind: 100 } },
+      { year: 2023, total: 1_492, mw: { lignite: 1_288, wind: 135, hydro: 69 } },
+    ],
+  },
+};
+
+describe("Serbia and Kosovo", () => {
+  it("says on both countries' pages that TE Kosovo is counted twice, and in which years", () => {
+    const serbia = plain(installedSection(BALKANS, "hr", "RS")?.section.html ?? "");
+    expect(serbia).toContain(
+      "Među elektranama u Srbiji ENTSO-E vodi i TE Kosovo A (610 MW) i TE Kosovo B (678 MW), ukupno 1,29 GW (elektrane na lignit).",
+    );
+    expect(serbia).toContain("ubraja i Kosovo (obje zemlje ih navode za 2021.–2023.)");
+    const kosovo = plain(installedComparison(BALKANS, "en", "XK"));
+    expect(kosovo).toContain(
+      "Among the plants in Kosovo, ENTSO-E also lists TE Kosovo A (610 MW) and TE Kosovo B",
+    );
+    expect(kosovo).toContain(
+      "Serbia counts the same units in its own capacity (both list them for 2021–2023)",
+    );
+  });
+
+  it("shows Kosovo with its own latest year and says the others are newer", () => {
+    const kosovo = plain(installedSection(BALKANS, "hr", "XK")?.section.html ?? "");
+    expect(kosovo).toContain("Na početku 2023.");
+    expect(kosovo).toContain("Novijih podataka ENTSO-E nema; većina zemalja karte ima početak 2026.");
+  });
+
+  it("leaves the other countries' pages as they were", () => {
+    const croatia = plain(installedSection(BALKANS, "hr", "HR")?.section.html ?? "");
+    expect(croatia).not.toContain("TE Kosovo");
+    expect(croatia).not.toContain("Novijih podataka");
+  });
+});

@@ -12,7 +12,7 @@
 import { z } from "zod";
 
 import { TECHNOLOGIES, type Technology } from "../domain";
-import { countryRecord } from "./scope";
+import { countryList, countryRecord } from "./scope";
 
 const YearSchema = z.object({
   year: z.number().int(),
@@ -22,6 +22,23 @@ const YearSchema = z.object({
 });
 export type InstalledYear = z.infer<typeof YearSchema>;
 
+/**
+ * Units the platform counts in two countries' capacity (Faza AX, decision 3 (a)): TE Kosovo A and B, in
+ * Serbia's lignite in every year and in Kosovo's in the years Kosovo reports. Each country's figure stays as
+ * published; the pages say where the units are counted twice.
+ */
+const OverlapSchema = z.object({
+  countries: z.tuple([z.string(), z.string()]),
+  technology: z.enum(TECHNOLOGIES),
+  mw: z.number().positive(),
+  /** the units with their MW, as the pipeline names them ("TE Kosovo A (610 MW)") */
+  units: z.array(z.string()).min(1),
+  evidence: z.string(),
+  /** the years both countries count the units in */
+  years: z.array(z.number().int()).min(1),
+});
+export type Overlap = z.infer<typeof OverlapSchema>;
+
 export const InstalledSchema = z.object({
   version: z.literal(1),
   source: z.string(),
@@ -29,8 +46,11 @@ export const InstalledSchema = z.object({
   license: z.string(),
   documentType: z.literal("A68"),
   retrievedAt: z.string(),
-  /** the latest year every country has */
+  /** the latest year every country has, except those in `behind` */
   year: z.number().int(),
+  /** countries whose latest year is two or more years before `year`: shown with their own latest year */
+  behind: countryList(),
+  overlaps: z.array(OverlapSchema),
   /** country → its years, ascending */
   countries: countryRecord(z.array(YearSchema).min(1)),
   contentHash: z.string(),

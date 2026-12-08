@@ -4,7 +4,7 @@ import { useState } from "react";
 import { mixIntensity } from "../data/co2";
 import { krskoHalfOfHour, krskoNote } from "../data/krsko";
 import type { Live } from "../data/live";
-import { gridMix, mixCountries, productionMix } from "../data/mix";
+import { gridMix, LIGNITE_ONLY, mixCountries, productionMix } from "../data/mix";
 import type { CountryCode } from "../domain";
 import { useI18n } from "../i18n";
 import { PALETTES, type Theme } from "../map/palette";
@@ -57,6 +57,7 @@ export function MixCard({ live, index, theme, hourLabel, mapCenter, heading = tr
   // the hour the mix fell back to, not the hour asked for
   const krskoMw = mix ? krskoHalfOfHour(live, mix.index) : null;
   const krsko = krskoNote(i18n, country, krskoMw === null ? null : i18n.power(krskoMw), null);
+  const leftOut = LIGNITE_ONLY.filter((code) => !countries.includes(code)).map((code) => i18n.country(code));
 
   return (
     <section className={styles.card} aria-label={t("mixTitle")}>
@@ -175,6 +176,9 @@ export function MixCard({ live, index, theme, hourLabel, mapCenter, heading = tr
         </>
       )}
       <p className={styles.note}>{t("mixNote")}</p>
+      {leftOut.length > 0 && (
+        <p className={styles.note}>{t("mixLigniteOnly", { list: leftOut.join(", ") })}</p>
+      )}
 
       <button
         type="button"

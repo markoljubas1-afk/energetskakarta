@@ -92,6 +92,24 @@ export function lastComplete(rows: readonly YearRow[]): YearRow | null {
   return [...rows].reverse().find((row) => row.complete && row.total !== null) ?? null;
 }
 
+/**
+ * Sources a country had in an earlier complete year and lacks in its latest complete one, and the year after
+ * the last complete year that had any of them (Faza AX: Kosovo reports only lignite since 2024). Null when
+ * the latest complete year has every source the country ever had.
+ */
+export function droppedSources(rows: readonly YearRow[]): { since: string; sources: Technology[] } | null {
+  const complete = rows.filter((row) => row.complete && row.total !== null);
+  const last = complete.at(-1);
+  if (!last) return null;
+  const had = (row: YearRow, tech: Technology): boolean => (row.byTech[tech] ?? 0) > 0;
+  const sources = TECHNOLOGIES.filter(
+    (tech) => last.byTech[tech] === undefined && complete.some((row) => had(row, tech)),
+  );
+  const lastWith = complete.findLast((row) => sources.some((tech) => had(row, tech)));
+  const since = lastWith ? complete[complete.indexOf(lastWith) + 1]?.year : undefined;
+  return sources.length > 0 && since !== undefined ? { since, sources } : null;
+}
+
 /** The source that made the most in a period, or null. */
 export function largestSource(row: Pick<PeriodRow, "byTech">): Technology | null {
   const entries = Object.entries(row.byTech).filter(([, value]) => value > 0);
@@ -261,6 +279,13 @@ function countryPage(site: SiteData, lang: Lang, periods: Periods, code: Country
         share(value),
       ]),
   );
+  const dropped = droppedSources(rows);
+  const droppedText = dropped
+    ? copy.dropped(
+        dropped.since,
+        dropped.sources.map((tech) => i18n.technology(tech).toLowerCase()).join(", "),
+      )
+    : null;
   const half = krskoHalfOfPeriod(periods, "year", last.year);
   const krsko =
     half === null
@@ -281,6 +306,7 @@ function countryPage(site: SiteData, lang: Lang, periods: Periods, code: Country
     heading: copy.countryHeading(where),
     lead:
       `<p>${e(copy.countryLead(name, last.year, total, renewable, mix, last.load === null ? "" : i18n.energy(last.load)))}</p>` +
+      (droppedText === null ? "" : `<p>${e(droppedText)}</p>`) +
       (krsko === null ? "" : `<p>${e(krsko)}</p>`),
     sections: [
       { heading: copy.lastYearHeading(last.year), html: sourceTable },

@@ -761,6 +761,8 @@ export const en: Dictionary = {
   mixProduction: "Production",
   mixNone: "No generation data for this hour yet: ENTSO-E publishes it with a delay.",
   mixLatest: "Latest hour with data: {hour}",
+  mixLigniteOnly:
+    "Not in the list: {list}. Since 2024 it reports only lignite generation to ENTSO-E, so its mix would look as if all of its electricity came from coal, while it has wind and hydro plants too.",
   mixOther: "Other sources",
   mixUnknownLabel: "Imports, make-up unknown",
   mixTotal: "Total in that hour: {mw}",

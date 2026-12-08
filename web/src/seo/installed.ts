@@ -2,9 +2,10 @@
  * Installed capacity per source from ENTSO-E (A68, data/installed.ts) on the static pages: a section on the
  * generation page of each country (the latest year as bars against five years earlier, every year as a
  * table behind a click) and a tile with one sentence on the country page, which says why the figure differs
- * from the sum of the plants on the map. Croatia's and Slovenia's say where Krško is counted.
+ * from the sum of the plants on the map. Croatia's and Slovenia's say where Krško is counted; Serbia's and
+ * Kosovo's, that both count TE Kosovo (Faza AX); a country behind the others, that its year is older.
  */
-import { installedCountry, type Installed, type InstalledCountry } from "../data/installed";
+import { installedCountry, type Installed, type InstalledCountry, type Overlap } from "../data/installed";
 import { seriesFor, type Projections } from "../data/projections";
 import { KRSKO_HOST, KRSKO_PARTNER, KRSKO_PARTNER_SHARE } from "../data/krsko";
 import type { CountryCode, Technology } from "../domain";
@@ -50,6 +51,19 @@ interface InstalledCopy {
     end: number;
   }) => string;
   gapWhy: string;
+  /** a country in the document's `behind`: `year` is the latest year the others have */
+  behind: (year: number) => string;
+  /** units counted in this country's and `other`'s capacity, in the `years` both count them */
+  overlap: (v: {
+    where: string;
+    units: string;
+    mw: string;
+    tech: string;
+    other: string;
+    years: string;
+  }) => string;
+  /** "a i b" */
+  and: string;
 }
 
 const COPY: Record<Lang, InstalledCopy> = {
@@ -87,6 +101,10 @@ const COPY: Record<Lang, InstalledCopy> = {
     },
     gapWhy:
       "Izvori ne broje iste elektrane: ENTSO-E-u snagu prijavljuje operator prijenosnog sustava, često bez malih elektrana na krovovima, a Eurostatova brojka dolazi iz nacionalne statistike.",
+    behind: (year) => `Novijih podataka ENTSO-E nema; većina zemalja karte ima početak ${String(year)}.`,
+    overlap: (v) =>
+      `Među elektranama ${v.where} ENTSO-E vodi i ${v.units}, ukupno ${v.mw} (${v.tech}). Iste jedinice u svoju snagu ubraja i ${v.other} (obje zemlje ih navode za ${v.years}), pa ih zbroj tih dviju zemalja broji dvaput.`,
+    and: "i",
   },
   en: {
     heading: "Installed capacity by source",
@@ -120,6 +138,11 @@ const COPY: Record<Lang, InstalledCopy> = {
         : `For ${v.source}, ENTSO-E gives ${v.entsoe} at the start of ${String(v.start)} and Eurostat ${v.eurostat} at the end of ${String(v.end)}.`,
     gapWhy:
       "The sources do not count the same plants: the transmission system operator reports to ENTSO-E, often without small rooftop plants, while Eurostat's figure comes from national statistics.",
+    behind: (year) =>
+      `ENTSO-E has nothing newer; most of the map's countries have the start of ${String(year)}.`,
+    overlap: (v) =>
+      `Among the plants in ${v.where}, ENTSO-E also lists ${v.units}, ${v.mw} in all (${v.tech}). ${v.other} counts the same units in its own capacity (both list them for ${v.years}), so a sum of the two countries counts them twice.`,
+    and: "and",
   },
 };
 
@@ -207,6 +230,46 @@ function krskoSentence(doc: Installed, lang: Lang, code: CountryCode, i18n: I18n
   return code === KRSKO_PARTNER
     ? copy.krskoHr(figures.whole, figures.half)
     : copy.krskoSi(figures.whole, figures.half);
+}
+
+/** "2021.–2023." for consecutive years (English "2021–2023"), otherwise each year listed. */
+function yearSpan(lang: Lang, years: readonly number[]): string {
+  const dot = lang === "hr" ? "." : "";
+  const first = years[0];
+  const last = years.at(-1);
+  if (first === undefined || last === undefined) return "";
+  if (first === last) return `${String(first)}${dot}`;
+  return last - first === years.length - 1
+    ? `${String(first)}${dot}–${String(last)}${dot}`
+    : years.map((year) => `${String(year)}${dot}`).join(", ");
+}
+
+function overlapSentence(overlap: Overlap, lang: Lang, code: CountryCode, i18n: I18n): string | null {
+  const other = overlap.countries.find((each) => each !== code);
+  if (!overlap.countries.includes(code) || other === undefined) return null;
+  const copy = COPY[lang];
+  const units =
+    overlap.units.length > 1
+      ? `${overlap.units.slice(0, -1).join(", ")} ${copy.and} ${overlap.units.at(-1) ?? ""}`
+      : (overlap.units[0] ?? "");
+  return copy.overlap({
+    where: where(lang, code, i18n),
+    units,
+    mw: i18n.power(overlap.mw),
+    tech: sourceName(i18n, overlap.technology),
+    other: i18n.country(other),
+    years: yearSpan(lang, overlap.years),
+  });
+}
+
+/**
+ * What a country's figure shares with another's or lacks against the others (Faza AX): the units two
+ * countries both count, and an older latest year. Empty for most countries.
+ */
+function scopeSentences(doc: Installed, lang: Lang, code: CountryCode, i18n: I18n): string[] {
+  const behind = doc.behind.includes(code) ? [COPY[lang].behind(doc.year)] : [];
+  const shared = doc.overlaps.flatMap((overlap) => overlapSentence(overlap, lang, code, i18n) ?? []);
+  return [...behind, ...shared];
 }
 
 /** The opening sentence of the section, the answer of its question in the structured data too. */
@@ -298,6 +361,7 @@ export function installedSection(
   const paragraphs = [
     lead,
     growthSentence(country, lang, i18n),
+    ...scopeSentences(doc, lang, code, i18n),
     gapSentence(doc, projections, lang, code),
     krskoSentence(doc, lang, code, i18n),
   ]
@@ -343,6 +407,7 @@ export function installedComparison(
   return `<p>${e(
     [
       copy.compare(country.latest.year, where(lang, code, i18n), i18n.power(country.latest.total)),
+      ...scopeSentences(doc, lang, code, i18n),
       copy.whyDifferent,
       ...(gapText ? [gapText] : []),
       ...(krskoText ? [krskoText] : []),

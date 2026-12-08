@@ -32,6 +32,7 @@ export const SAMPLE_SOLAR_CAPITA: SolarCapita = {
   },
   retrievedAt: "2026-11-19T20:00:00+00:00",
   year: 2024,
+  behind: ["XK"],
   countries: {
     HR: years([
       [2023, 413.1, 3856431, 107.1],
@@ -64,6 +65,11 @@ export const SAMPLE_SOLAR_CAPITA: SolarCapita = {
     AT: years([
       [2023, 6888.539, 9131761, 754.3],
       [2024, 8143.267, 9177982, 887.3],
+    ]),
+    // Eurostat has Kosovo's average population only to 2021 (Faza AX)
+    XK: years([
+      [2020, 10.46, 1790151, 5.8],
+      [2021, 16.035, 1786079, 9],
     ]),
   },
   flagLabels: { p: "provisional" },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SAMPLE_SOLAR_CAPITA } from "../data/solarCapita.fixture";
-import { SolarCapitaSchema, solarCapitaCountries, standings } from "../data/solarCapita";
+import { lagging, SolarCapitaSchema, solarCapitaCountries, standings } from "../data/solarCapita";
 import { SCOPE_COUNTRIES } from "../domain";
 import { createI18n } from "../i18n";
 import { cardSummary, presentable } from "../panels/DayCardDialog";
@@ -45,6 +45,30 @@ describe("solar electricity per inhabitant", () => {
     expect(standings(short).map((row) => row.country)).not.toContain("HR");
     expect(solarCapitaCard(short, "HR")).toBeNull();
     expect(solarCapitaSection(short, "hr")).toBeNull();
+  });
+
+  it("shows a country behind the others with its own year, unranked (Faza AX: Kosovo, 2021)", () => {
+    expect(lagging(SAMPLE_SOLAR_CAPITA)).toEqual([
+      { country: "XK", year: 2021, kwhPerPerson: 9, gwh: 16.035, people: 1786079, flags: [] },
+    ]);
+    expect(standings(SAMPLE_SOLAR_CAPITA).map((row) => row.country)).not.toContain("XK");
+    expect(solarCapitaCard(SAMPLE_SOLAR_CAPITA, "XK")).toBeNull();
+    const html = solarCapitaSection(SAMPLE_SOLAR_CAPITA, "hr")?.html ?? "";
+    expect(html).toContain('<th scope="row">Kosovo (2021.)</th>');
+    expect(html.indexOf("Kosovo (2021.)")).toBeGreaterThan(html.indexOf("Srbija"));
+    expect(html).toContain("na kraju je tablice, sa svojom godinom, i nije u poretku");
+    const site = bareSite({ renewables: SAMPLE_RENEWABLES, solarCapita: SAMPLE_SOLAR_CAPITA });
+    expect(solarCapitaSentence(site, "hr", "XK")).toContain(
+      "Sunčana struja po stanovniku: 9 kWh u 2021. godini (16 GWh iz fotonaponskih elektrana). Novijih podataka Eurostat nema",
+    );
+  });
+
+  it("reads a document published before the field, with no country behind", () => {
+    const { behind, ...older } = SAMPLE_SOLAR_CAPITA;
+    expect(behind).toEqual(["XK"]);
+    const doc = SolarCapitaSchema.parse(older);
+    expect(doc.behind).toEqual([]);
+    expect(lagging(doc)).toEqual([]);
   });
 
   it("says Croatia's figure, its place and the change from the year before", () => {

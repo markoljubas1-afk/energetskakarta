@@ -5,12 +5,13 @@
  *
  * What it is: a calculation from two official figures, and shown as one, with both parts next to it.
  * What it is not: a figure Eurostat publishes, or what a person's own panels make. The countries are
- * compared in the latest year all of them have both figures for (`year`).
+ * compared in the latest year all of them have both figures for (`year`); a country two or more years
+ * behind (`behind`, Faza AX: Kosovo's population ends in 2021) is shown with its own latest year, unranked.
  */
 import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
-import { countryRecord } from "./scope";
+import { countryList, countryRecord } from "./scope";
 
 const DatasetSchema = z.object({ dataset: z.string(), url: z.url(), updated: z.string().nullable() });
 
@@ -31,8 +32,13 @@ export const SolarCapitaSchema = z.object({
   generation: DatasetSchema,
   population: DatasetSchema,
   retrievedAt: z.string(),
-  /** the latest year every country has both figures for */
+  /** the latest year every country has both figures for, except those in `behind` */
   year: z.number().int(),
+  /**
+   * countries whose latest year is two or more years before `year`; a document without the field (published
+   * before Faza AX) has none
+   */
+  behind: countryList().default([]),
   /** country → its years with both figures, ascending */
   countries: countryRecord(z.array(YearSchema).min(1)),
   /** Eurostat's own English words for the flags in use */
@@ -64,6 +70,26 @@ export interface Standing {
   of: number;
   /** the year before, when the country has it */
   previous: { year: number; kwhPerPerson: number } | null;
+}
+
+export type Lagging = Omit<Standing, "place" | "of" | "previous">;
+
+/** The countries in `behind`, each in its own latest year: shown, never ranked. */
+export function lagging(doc: SolarCapita): Lagging[] {
+  return doc.behind.flatMap((country) => {
+    const last = doc.countries[country]?.at(-1);
+    if (!last) return [];
+    return [
+      {
+        country,
+        year: last.year,
+        kwhPerPerson: last.kwhPerPerson,
+        gwh: last.gwh,
+        people: last.people,
+        flags: [last.generationFlag, last.populationFlag].filter((flag): flag is string => flag !== null),
+      },
+    ];
+  });
 }
 
 /** The countries in the year of comparison, the one with the most per inhabitant first. */

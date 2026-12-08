@@ -55,7 +55,12 @@ interface TransitionCopy {
     picture: string;
     /** the sentence on a country's own page; `link` is the words that lead to the comparison */
     country: (year: string, gwh: string, kwh: string, place: string, of: string) => string;
+    /** the sentence on the page of a country in `behind`: no place, and why */
+    countryBehind: (year: string, gwh: string, kwh: string) => string;
     link: string;
+    /** a country in `behind` in the table: its name and its year */
+    lagging: (country: string, year: string) => string;
+    laggingNote: string;
   };
   co2: { heading: string; note: string; columns: [string, string] };
   capacity: {
@@ -167,7 +172,12 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       picture: "Slika za dijeljenje: sunčana struja po stanovniku",
       country: (year, gwh, kwh, place, of) =>
         `Sunčana struja po stanovniku: ${kwh} kWh u ${year}. godini (${gwh} GWh iz fotonaponskih elektrana), ${place}. mjesto među ${of} zemalja regije.`,
+      countryBehind: (year, gwh, kwh) =>
+        `Sunčana struja po stanovniku: ${kwh} kWh u ${year}. godini (${gwh} GWh iz fotonaponskih elektrana). Novijih podataka Eurostat nema, pa ova zemlja nije u poretku zemalja regije.`,
       link: "Usporedba zemalja i izvori",
+      lagging: (country, year) => `${country} (${year}.)`,
+      laggingNote:
+        "Zemlja čiji su zadnji podaci dvije ili više godina stariji od ostalih na kraju je tablice, sa svojom godinom, i nije u poretku.",
     },
     co2: {
       heading: "CO₂ intenzitet proizvodnje struje",
@@ -302,7 +312,12 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       picture: "Picture to share: solar electricity per inhabitant",
       country: (year, gwh, kwh, place, of) =>
         `Solar electricity per inhabitant: ${kwh} kWh in ${year} (${gwh} GWh from photovoltaic plants), place ${place} among the ${of} countries of the region.`,
+      countryBehind: (year, gwh, kwh) =>
+        `Solar electricity per inhabitant: ${kwh} kWh in ${year} (${gwh} GWh from photovoltaic plants). Eurostat has nothing newer, so the country is not ranked among the countries of the region.`,
       link: "The countries compared, and the sources",
+      lagging: (country, year) => `${country} (${year})`,
+      laggingNote:
+        "A country whose latest figures are two or more years older than the others' is at the end of the table, with its own year, and is not ranked.",
     },
     co2: {
       heading: "Carbon intensity of electricity generation",

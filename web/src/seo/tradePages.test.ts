@@ -4,6 +4,7 @@ import { SAMPLE_EXCHANGE } from "../data/exchange.fixture";
 import { SAMPLE_TRADE } from "../data/trade.fixture";
 import { countryPage } from "./countryPages";
 import { buildPages } from "./pages";
+import type { SiteData } from "./site";
 import { bareSite } from "./site.fixture";
 import { hasTradePage, tradeLinks, tradePages } from "./tradePages";
 
@@ -94,6 +95,49 @@ describe("trade pages", () => {
     const country = countryPage(site, "hr", "HR", new Map());
     expect(country.sections.map((each) => each.html).join("")).toContain('href="/uvoz-izvoz/hr/"');
     expect(buildPages(site).filter((each) => each.path.includes("uvoz-izvoz"))).toHaveLength(3);
+  });
+});
+
+describe("gas that passes through (Faza AX)", () => {
+  /** Albania's monthly gas totals from Eurostat (nrg_ti_gasm, nrg_te_gasm) as of 2026-12-08; partners left out */
+  const month = (flow: "import" | "export", total: number[]) => ({
+    commodity: "gas" as const,
+    flow,
+    frequency: "month" as const,
+    unit: "GWh" as const,
+    dataset: flow === "import" ? "nrg_ti_gasm" : "nrg_te_gasm",
+    periods: ["2026-06", "2026-07", "2026-08"],
+    total,
+    flags: [null, null, null],
+    partners: {},
+  });
+  const albania = (exports: number[]) => ({
+    ...site,
+    trade: {
+      ...SAMPLE_TRADE,
+      countries: { AL: [month("import", [8_376, 8_843, 8_779]), month("export", exports)] },
+    },
+  });
+  const gasOf = (doc: SiteData, path: string): string => {
+    const found = tradePages(doc).find((each) => each.path === path);
+    return text(
+      found?.sections.find((each) => each.heading.includes("plin") || each.heading.includes("gas"))?.html ??
+        "",
+    );
+  };
+
+  it("says what stayed in a country that re-exports most of its gas imports", () => {
+    expect(gasOf(albania([8_322, 8_800, 8_767]), "/uvoz-izvoz/al/")).toContain(
+      "Veći dio tog plina samo je prošao kroz zemlju: u njoj je ostalo neto 12 GWh.",
+    );
+    expect(gasOf(albania([8_322, 8_800, 8_900]), "/en/imports-exports/al/")).toContain(
+      "Most of that gas only passed through the country: exports were larger than imports.",
+    );
+  });
+
+  it("says nothing of the kind where most of the gas is used at home (Croatia exports a third)", () => {
+    const croatia = page("/uvoz-izvoz/hr/").sections.find((each) => each.heading === "Prirodni plin");
+    expect(text(croatia?.html ?? "")).not.toContain("prošao kroz zemlju");
   });
 });
 
