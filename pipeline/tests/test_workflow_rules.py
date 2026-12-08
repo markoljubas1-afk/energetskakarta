@@ -9,13 +9,15 @@ never gated, so a missing secret still fails loudly when a person starts the run
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
-WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOWS = ROOT / ".github" / "workflows"
 # the switch alone, or in brackets as the first condition of a longer one
 GATE = re.compile(
     r"^(\()?github\.event_name != 'schedule' \|\| vars\.(?P<switch>SCHEDULE_[A-Z]+) == 'true'(?(1)\) && .+)$"
@@ -179,6 +181,23 @@ def test_the_deploy_guard_asks_for_the_last_commit_that_changed_the_code() -> No
         step for step in deploy["steps"] if str(step.get("uses", "")).startswith("actions/checkout")
     )
     assert checkout["with"]["fetch-depth"] == 0  # a shallow clone holds only the newest commit
+    # the paths are read where the step runs: the job's default directory is web/, where they name nothing
+    # (every data run was refused from 7 to 8 December, L-099)
+    workspace = "${{ github.workspace }}"
+    directory = str(
+        guard.get(
+            "working-directory", deploy.get("defaults", {}).get("run", {}).get("working-directory", workspace)
+        )
+    )
+    where = ROOT if directory == workspace else ROOT / directory
+    listed = subprocess.run(
+        ["git", "ls-files", "--", *found["paths"].split()],
+        cwd=where,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert {line.split("/")[0] for line in listed.stdout.splitlines()} >= {"web", "pipeline", ".github"}
 
 
 def test_code_runs_and_data_runs_cannot_cancel_one_another() -> None:
