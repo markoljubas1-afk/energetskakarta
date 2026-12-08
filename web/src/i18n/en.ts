@@ -907,7 +907,7 @@ export const en: Dictionary = {
   solarNone: "Solar potential is not published yet.",
   layer_geothermal: "Geothermal energy",
   layer_geothermal_note:
-    "Potential is heat flow from below ground (mW/m²) from the global measurement database, worked out only near measurements: for orientation, not a substitute for exploration. Sites and projects in Croatia are a hand-kept list, each with a source; outside Croatia the layer shows the map's geothermal power plants (OpenStreetMap, Global Energy Monitor).",
+    "Potential is heat flow from below ground (mW/m²) from the global measurement database, worked out only near measurements: for orientation, not a substitute for exploration. Sites and projects in Croatia are a hand-kept list, each with a source; outside Croatia the layer shows the map's geothermal power plants (OpenStreetMap, Global Energy Monitor). The blue points are thermal springs from OpenStreetMap.",
   layer_capacity: "Free grid capacity (HEP ODS)",
   layer_capacity_note:
     "Where HEP ODS's distribution grid can still take new power plants and battery storage: the category per 110/x and 35/x kV substation. Croatia only; for information.",
@@ -975,6 +975,10 @@ export const en: Dictionary = {
   geoSources: "Sources:",
   geoReviewed: "Site list reviewed: {date}.",
   geoMapPlants: "Plants on the map",
+  geoSpring: "Thermal spring",
+  geoSprings: "Thermal springs",
+  geoSpringsValue: "{count} on the map: {countries}",
+  geoSpringsNote: "(as OpenStreetMap records them; a temperature only where one is mapped)",
   geoMapOperating_one: "{count} plant in operation",
   geoMapOperating_few: "{count} plants in operation",
   geoMapOperating_other: "{count} plants in operation",

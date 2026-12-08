@@ -57,7 +57,7 @@ def test_publish_uploads_everything_and_pointer_last(make_build: BuildFactory) -
         base + "search.json", base + "stats.json", "current.json",
         base + "timeline.json",  # the fixture has plants with a start year, so the time machine has a file
         base + "plantgrid.json", base + "chargergrid.json", base + "nearby.json",
-        base + "outlines.json",
+        base + "outlines.json", base + "springs.json",
     }  # fmt: skip
 
     pointer = json.loads(store.get_bytes("current.json") or b"")
@@ -78,6 +78,7 @@ def test_publish_uploads_everything_and_pointer_last(make_build: BuildFactory) -
         "datacenters": 2,
         "chargers": 1,
         "extraction": 5,
+        "springs": 3,
         "pipelines": 2,
     }
     assert pointer["downloads"]["lines"] == base + "lines.ndjson.gz"
@@ -86,6 +87,12 @@ def test_publish_uploads_everything_and_pointer_last(make_build: BuildFactory) -
     assert pointer["search"] == base + "search.json"
     assert pointer["stats"] == base + "stats.json"
     assert pointer["outlines"] == base + "outlines.json"
+    # thermal springs (G-4): a small product, the Slovenian one outside the HR scope left out
+    assert pointer["springs"] == base + "springs.json"
+    published = json.loads(store.get_bytes(base + "springs.json") or b"")
+    assert published["license"] == "ODbL-1.0" and published["fields"][:3] == ["lon", "lat", "country"]
+    assert [row[5] for row in published["springs"]] == ["osm:node/95", "osm:node/96", "osm:way/303"]
+    assert published["springs"][0][2:5] == ["HR", "Izvor Primjer", 65.0]
 
     lines = gzip.decompress(store.get_bytes(base + "lines.ndjson.gz") or b"")
     assert lines == (build / "lines.ndjson").read_bytes()

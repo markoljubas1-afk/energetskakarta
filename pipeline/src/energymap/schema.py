@@ -333,6 +333,23 @@ class ExtractionSite(_Asset):
 Asset = TransmissionLine | Substation | PowerPlant | Pipeline | DataCenter | ChargingStation | ExtractionSite
 
 
+class HotSpring(_Model):
+    """A thermal spring as OpenStreetMap maps it (``natural=hot_spring``; Faza G, step G-4).
+
+    Not an asset of the grid: no status, no operator, not in the tiles. It is published as a small build
+    product (springs.json) and drawn with the geothermal layer. ``temperature_c`` only where the mapper
+    gave a plain number (7 of 187 on 2026-12-08); OSM also tags cool and mud springs this way, so the
+    pages say "thermal springs as OpenStreetMap records them", never a temperature they do not have.
+    """
+
+    id: Annotated[str, StringConstraints(pattern=r"^osm:(node|way|relation)/\d+$")]
+    name: str | None
+    temperature_c: float | None = Field(default=None, ge=0, le=150)
+    country: CountryCode
+    location: Coordinate
+    provenance: Annotated[tuple[Provenance, ...], Field(min_length=1)]
+
+
 class Sector(StrEnum):
     """Energy consumption sectors of the Covenant of Mayors inventory template."""
 

@@ -85,6 +85,7 @@ import {
   GAS_SOURCE,
   GEOTHERMAL_PLANTS_LAYER,
   GEOTHERMAL_SITES_LAYER,
+  GEOTHERMAL_SPRINGS_LAYER,
   GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SOURCE,
   GRID_SOURCE,
@@ -124,6 +125,7 @@ export {
   GAS_SOURCE,
   GEOTHERMAL_PLANTS_LAYER,
   GEOTHERMAL_SITES_LAYER,
+  GEOTHERMAL_SPRINGS_LAYER,
   GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SOURCE,
   GRID_SOURCE,
@@ -1145,12 +1147,27 @@ export function dataLayers({
     });
   }
 
+  // Thermal springs from OpenStreetMap (Faza G-4): small water-blue points under the sites, in the same
+  // source and told apart by `spring`; a natural feature, not a project, so one colour and one size.
+  layers.push({
+    id: GEOTHERMAL_SPRINGS_LAYER,
+    type: "circle",
+    source: GEOTHERMAL_SOURCE,
+    filter: ["all", ["==", ["geometry-type"], "Point"], ["has", "spring"]],
+    layout: { visibility: show("geothermal") },
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 2.5, 10, 4.5],
+      "circle-color": palette.geoSpring,
+      "circle-stroke-color": palette.casing,
+      "circle-stroke-width": 1,
+    },
+  });
   // Geothermal sites: solid for what runs, lighter for what is coming; size grows with electric capacity.
   layers.push({
     id: GEOTHERMAL_SITES_LAYER,
     type: "circle",
     source: GEOTHERMAL_SOURCE,
-    filter: ["==", ["geometry-type"], "Point"],
+    filter: ["all", ["==", ["geometry-type"], "Point"], ["!", ["has", "spring"]]],
     layout: { visibility: show("geothermal") },
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["get", "mw"], 0, 5, 20, 7, 100, 11],

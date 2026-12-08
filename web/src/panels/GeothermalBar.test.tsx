@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Geothermal } from "../data/geothermal";
 import { SAMPLE_PLANT_STATS } from "../data/geothermal.fixture";
+import { SAMPLE_SPRINGS } from "../data/springs.fixture";
 import { I18nProvider } from "../i18n";
 import { jsonResponse, renderWithI18n } from "../test/render";
 import { GeothermalBar } from "./GeothermalBar";
@@ -235,5 +236,29 @@ describe("GeothermalBar", () => {
     expect(screen.queryByText(/snaga nije objavljena/)).not.toBeInTheDocument();
     // not counted as capacity standing still: it never stood anywhere
     expect(screen.queryByText(/stoji/)).not.toBeInTheDocument();
+  });
+
+  it("counts the thermal springs OpenStreetMap records, by country, once they arrive (G-4)", () => {
+    const { rerender } = renderWithI18n(
+      <GeothermalBar data={data} theme="light" selected={null} onSelect={vi.fn()} onRetry={vi.fn()} />,
+    );
+    expect(screen.queryByText("Termalni izvori")).not.toBeInTheDocument();
+    rerender(
+      <I18nProvider lang="hr">
+        <GeothermalBar
+          data={data}
+          theme="light"
+          selected={null}
+          onSelect={vi.fn()}
+          onRetry={vi.fn()}
+          springs={SAMPLE_SPRINGS}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByText("Termalni izvori")).toBeInTheDocument();
+    expect(
+      screen.getByText(/^9 na karti: Italija 3, Hrvatska 2, Albanija 2, Slovenija 1, Austrija 1/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/temperatura samo gdje je upisana/)).toBeInTheDocument();
   });
 });

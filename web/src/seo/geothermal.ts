@@ -14,6 +14,7 @@ import {
   type MapPlants,
   type Phase,
 } from "../data/geothermal";
+import { springsByCountry, type Springs } from "../data/springs";
 import type { Stats } from "../data/stats";
 import {
   geothermalOf,
@@ -105,6 +106,11 @@ const COPY = {
     plantColumns: ["Zemlja", "U pogonu (MW)", "Elektrana u pogonu", "U pripremi (MW)"],
     notStated: "nije objavljena",
     plantsSource: "OpenStreetMap (ODbL) i Global Energy Monitor (CC BY 4.0): elektrane na karti",
+    springsHeading: "Termalni izvori",
+    springs: (count: string, countries: string) =>
+      `U zemljama karte OpenStreetMap bilježi ${count}: ${countries}. Temperatura je upisana samo za neke, a među njima su i hladniji i blatni izvori; na karti su plave točke sloja geotermalne energije.`,
+    springForms: ["termalni izvor", "termalna izvora", "termalnih izvora"] as Forms,
+    springsSource: "OpenStreetMap (ODbL): termalni izvori",
   },
   en: {
     title: "Geothermal energy: Croatia and the map's countries",
@@ -178,6 +184,11 @@ const COPY = {
     plantColumns: ["Country", "In operation (MW)", "Plants in operation", "In preparation (MW)"],
     notStated: "not stated",
     plantsSource: "OpenStreetMap (ODbL) and Global Energy Monitor (CC BY 4.0): the plants on the map",
+    springsHeading: "Thermal springs",
+    springs: (count: string, countries: string) =>
+      `OpenStreetMap records ${count} in the map's countries: ${countries}. Only some carry a temperature, and cooler and mud springs are among them; on the map they are the blue points of the geothermal layer.`,
+    springForms: ["thermal spring", "thermal springs", "thermal springs"] as Forms,
+    springsSource: "OpenStreetMap (ODbL): thermal springs",
   },
 };
 
@@ -282,6 +293,19 @@ function plantsSection(stats: Stats, lang: Lang): StaticPage["sections"][number]
   };
 }
 
+/** The thermal springs OpenStreetMap records, by country (Faza G, G-4); none without springs. */
+function springsSection(springs: Springs, lang: Lang): StaticPage["sections"][number] | null {
+  const rows = springsByCountry(springs);
+  if (rows.length === 0) return null;
+  const copy = COPY[lang];
+  const i18n = createI18n(lang);
+  const countries = rows.map((row) => `${i18n.country(row.country)} ${i18n.number(row.count)}`).join(", ");
+  return {
+    heading: copy.springsHeading,
+    html: `<p>${e(copy.springs(counted(lang, springs.springs.length, copy.springForms), countries))}</p>`,
+  };
+}
+
 export const hasGeothermal = (site: SiteData): boolean => (site.geothermal?.sites.length ?? 0) > 0;
 
 export const geothermalLinks = (site: SiteData, lang: Lang): string[] =>
@@ -322,6 +346,8 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
   if (stats) sections.push(statsSection(stats, doc, lang));
   const plants = plantsSection(site.stats, lang);
   if (plants) sections.push(plants);
+  const springs = site.springs ? springsSection(site.springs, lang) : null;
+  if (springs) sections.push(springs);
   sections.push({
     heading: copy.cascadeHeading,
     html: `<p>${e(copy.cascadeIntro)}</p>${list(CASCADE.map((step) => e(step.range ? `${copy.steps[step.use]} (${step.range})` : copy.steps[step.use])))}`,
@@ -344,6 +370,7 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
             )
           : []),
         ...(plants ? [e(copy.plantsSource)] : []),
+        ...(springs ? [e(copy.springsSource)] : []),
         `<a href="${lang === "hr" ? "/" : "/en/"}?l=lines,substations,geothermal">${e(copy.mapLink)}</a>`,
       ]) + `<p>${e(copy.reviewed(i18n.date(doc.sitesReviewed)))}</p>`,
   });

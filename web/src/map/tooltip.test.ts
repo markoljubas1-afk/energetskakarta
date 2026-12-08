@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createI18n } from "../i18n";
 import { fromProperties } from "./selection";
-import { geoSiteTooltip, heatTooltip, timelineTooltip, tooltipFor } from "./tooltip";
+import { geoSiteTooltip, heatTooltip, springTooltip, timelineTooltip, tooltipFor } from "./tooltip";
 
 const i18n = createI18n("hr");
 const en = createI18n("en");
@@ -130,5 +130,16 @@ describe("geothermal tooltips", () => {
       detail: "Local project · capacity not published",
     });
     expect(geoSiteTooltip({ name: "X", status: "nonsense" }, i18n)).toBeNull();
+  });
+
+  it("give a thermal spring's name, its temperature only where one is mapped, and its source (G-4)", () => {
+    expect(springTooltip({ spring: true, name: "Jokobanja", temperatureC: 52 }, i18n)).toEqual({
+      title: "Jokobanja",
+      detail: "Termalni izvor · ≈ 52 °C · OpenStreetMap",
+    });
+    // no name: the word is the title, and nothing is said twice
+    expect(springTooltip({ spring: true }, en)).toEqual({ title: "Thermal spring", detail: "OpenStreetMap" });
+    // a site is not a spring
+    expect(springTooltip({ name: "Velika 1", status: "stopped" }, i18n)).toBeNull();
   });
 });

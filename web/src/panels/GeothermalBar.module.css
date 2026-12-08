@@ -97,6 +97,16 @@
   align-items: start;
 }
 
+/* the springs' colour on the map, before their row's label (Faza G-4) */
+.springDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: baseline;
+}
+
 .phaseLabel {
   display: inline-flex;
   align-items: center;

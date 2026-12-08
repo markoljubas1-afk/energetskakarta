@@ -194,4 +194,21 @@
     <member type="way" ref="302" role="outer"/>
     <tag k="type" v="multipolygon"/><tag k="power" v="plant"/><tag k="plant:source" v="hydro"/><tag k="name" v="HE Tunel"/>
   </relation>
+  <!-- 95-101, 303: thermal springs, on the extraction pass (Faza G, G-4) -->
+  <node id="95" lat="45.30" lon="15.97" version="1">
+    <tag k="natural" v="hot_spring"/><tag k="name" v="Izvor Primjer"/><tag k="temperature" v="65 °C"/>
+  </node>
+  <node id="96" lat="45.60" lon="15.70" version="1">
+    <tag k="natural" v="hot_spring"/><tag k="temperature" v="toplo"/>
+  </node>
+  <node id="97" lat="45.50" lon="16.20" version="1"/>
+  <node id="98" lat="45.50" lon="16.21" version="1"/>
+  <node id="99" lat="45.51" lon="16.21" version="1"/>
+  <way id="303" version="1">
+    <nd ref="97"/><nd ref="98"/><nd ref="99"/><nd ref="97"/>
+    <tag k="natural" v="hot_spring"/><tag k="name" v="Blatni izvor"/>
+  </way>
+  <node id="101" lat="45.50" lon="14.00" version="1">
+    <tag k="natural" v="hot_spring"/><tag k="name" v="Izvor u Sloveniji"/>
+  </node>
 </osm>

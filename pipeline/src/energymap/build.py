@@ -49,6 +49,7 @@ from energymap.products import (
     statistics,
 )
 from energymap.routes import ROUTES_FILE, routes
+from energymap.springs import SPRINGS_FILE, springs
 from energymap.tiles import LAYERS
 from energymap.timeline import TIMELINE_FILE, build_timeline
 from energymap.validate import BuildValidationError, check_counts
@@ -458,6 +459,9 @@ def publish(
         write_json_atomic(staging / PLANT_GRID_FILE, plant_grid(plants), compact=True)
         write_json_atomic(staging / OUTLINES_FILE, outlines(index, config.REGION_BBOX, scope), compact=True)
         write_json_atomic(staging / NEARBY_FILE, nearby(plants, substations, lines), compact=True)
+        # absent when the build has none (a build of other countries, or a test without them)
+        if result.springs:
+            write_json_atomic(staging / SPRINGS_FILE, springs(result.springs.values()), compact=True)
         # absent when the lines no longer connect a route's ends: the website then does not offer its story
         story_routes = routes(lines)
         if story_routes["routes"]:

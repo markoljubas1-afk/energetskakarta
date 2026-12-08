@@ -41,6 +41,7 @@ import {
   LNG_LAYER,
   GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SITES_LAYER,
+  GEOTHERMAL_SPRINGS_LAYER,
   GRID_SOURCE,
   INTERACTIVE_LAYERS,
   LAYER_PREFIX,
@@ -77,7 +78,7 @@ import { fromProperties, toSelection, type Selection } from "./selection";
 import { canvasToBlob, composeSnapshot } from "./snapshot";
 import { FLOW_CYCLE_MS, FLOW_STEPS, stepAt, stepPattern } from "./flowAnimation";
 import { arrowShapes } from "./gasArrows";
-import { geoSiteTooltip, heatTooltip, timelineTooltip, tooltipFor } from "./tooltip";
+import { geoSiteTooltip, heatTooltip, springTooltip, timelineTooltip, tooltipFor } from "./tooltip";
 import { useMediaQuery } from "../app/useMediaQuery";
 import styles from "./MapView.module.css";
 
@@ -486,6 +487,7 @@ export function MapView(props: Props) {
     const geothermalHit = (point: Point): { title: string; detail: string | null } | null => {
       for (const [layer, describe] of [
         [GEOTHERMAL_SITES_LAYER, geoSiteTooltip],
+        [GEOTHERMAL_SPRINGS_LAYER, springTooltip],
         [GEOTHERMAL_POTENTIAL_LAYER, heatTooltip],
       ] as const) {
         if (!map.getLayer(layer)) continue;

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { GeoSite } from "../data/geothermal";
 import { SAMPLE_GEOTHERMAL, SAMPLE_PLANT_STATS } from "../data/geothermal.fixture";
 import { SAMPLE_GEOTHERMAL_STATS } from "../data/geothermalStats.fixture";
+import { SAMPLE_SPRINGS } from "../data/springs.fixture";
 import { SAMPLE_TIMELINE } from "../data/timeline.fixture";
 import { geothermalPages, geothermalSentence, hasGeothermal } from "./geothermal";
 import { homeBody } from "./home";
@@ -231,5 +232,30 @@ describe("the map's geothermal plants outside Croatia (G-2)", () => {
     const each = geothermalPages(onlyCroatia).find((p) => p.lang === "hr");
     expect(each?.sections.some((s) => s.heading.includes("na karti izvan Hrvatske"))).toBe(false);
     expect(each && text(each)).not.toContain("OpenStreetMap (ODbL)");
+  });
+});
+
+describe("the thermal springs OpenStreetMap records (G-4)", () => {
+  const withSprings: SiteData = { ...site, springs: SAMPLE_SPRINGS };
+  const found = (data: SiteData, lang: "hr" | "en"): StaticPage => {
+    const each = geothermalPages(data).find((p) => p.lang === lang);
+    if (!each) throw new Error("no page");
+    return each;
+  };
+
+  it("counts them by country, with the Croatian noun agreeing with the number, and names the source", () => {
+    const section = found(withSprings, "hr").sections.find((s) => s.heading === "Termalni izvori");
+    expect(section?.html).toContain(
+      "U zemljama karte OpenStreetMap bilježi 9 termalnih izvora: Italija 3, Hrvatska 2, Albanija 2, Slovenija 1, Austrija 1.",
+    );
+    expect(text(found(withSprings, "en"))).toContain(
+      "OpenStreetMap records 9 thermal springs in the map&#39;s countries",
+    );
+    expect(text(found(withSprings, "hr"))).toContain("OpenStreetMap (ODbL): termalni izvori");
+  });
+
+  it("has no such section without springs", () => {
+    expect(found(site, "hr").sections.some((s) => s.heading === "Termalni izvori")).toBe(false);
+    expect(text(found(site, "hr"))).not.toContain("termalni izvori");
   });
 });

@@ -48,7 +48,8 @@ import {
   type Technology,
 } from "../domain";
 import { PATHS } from "../seo/pages";
-import { assetUrl, loadCurrent, type Current } from "../data/current";
+import { assetUrl, fetchJson, loadCurrent, type Current } from "../data/current";
+import { SpringsSchema, withSprings } from "../data/springs";
 import { loadSearchIndex, placeOf, type SearchHit } from "../data/search";
 import { I18nProvider, useI18n } from "../i18n";
 import type { Basemap } from "../map/basemap";
@@ -690,6 +691,11 @@ function Explorer({
     (signal) => loadGeothermal(config.dataBaseUrl, signal),
     geoFeaturesOf,
   );
+  // thermal springs from the OSM build (Faza G-4), only while the layer is on and only from a build that has them
+  const springsUrl = geoOn && current.springs ? assetUrl(config.dataBaseUrl, current.springs) : null;
+  const [springsData] = useAsync(springsUrl, (signal) => fetchJson(springsUrl ?? "", SpringsSchema, signal));
+  const springs = springsData?.status === "ready" ? springsData.value : null;
+  const geoMapFeatures = useMemo(() => withSprings(geoFeatures, springs), [geoFeatures, springs]);
   const [geoSite, setGeoSite] = useState<string | null>(null);
   // a place clicked on the map while the geothermal layer is on: the bar reads its heat flow; a moment, not a view
   const [geoPoint, setGeoPoint] = useState<{ lng: number; lat: number } | null>(null);
@@ -1132,7 +1138,7 @@ function Explorer({
             live={liveOverlay}
             gas={gasFeatures}
             timeline={timelineFeatures}
-            geothermal={geoFeatures}
+            geothermal={geoMapFeatures}
             capacity={capOn ? capFeatures : null}
             onCapacityStation={pickCapStation}
             gasStorage={gasOn ? storagePoints : null}
@@ -1502,6 +1508,7 @@ function Explorer({
                     point={geoPoint}
                     onClearPoint={clearGeoPoint}
                     statsUrl={assetUrl(config.dataBaseUrl, current.stats)}
+                    springs={springs}
                   />
                 </ErrorBoundary>
               </div>

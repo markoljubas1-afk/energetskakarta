@@ -61,6 +61,8 @@ export const CurrentSchema = z.object({
   nearby: z.string().optional(),
   /** simplified country outlines for the static pages' map picture (data/outlines.ts); absent in older builds */
   outlines: z.string().optional(),
+  /** thermal springs from OpenStreetMap for the geothermal layer (data/springs.ts, Faza G-4); absent in older builds */
+  springs: z.string().optional(),
 });
 
 export type Current = z.infer<typeof CurrentSchema>;

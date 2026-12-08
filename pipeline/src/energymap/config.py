@@ -110,10 +110,14 @@ PIPELINE_TAGS: tuple[tuple[str, str], ...] = (("man_made", "pipeline"),)
 # ispod 50 m"). The length is the mapped way's own, so a long pipeline drawn in short ways would lose
 # those ways; the count in the build log is there to notice that.
 PIPELINE_MIN_LENGTH_M = 50.0
+# Thermal springs (Faza G, G-4) ride on the same pass, as pipelines do: 187 objects in the ten countries
+# on 2026-12-08. A spring has no lifecycle, so the plain pair only.
+HOT_SPRING_TAGS: tuple[tuple[str, str], ...] = (("natural", "hot_spring"),)
 EXTRACTION_FILTER = SourceFilter(
     "extraction",
-    pairs=tuple(
-        pair for key, value in (*EXTRACTION_TAGS, *PIPELINE_TAGS) for pair in _lifecycle_pairs(key, value)
+    pairs=(
+        *(pair for key, value in (*EXTRACTION_TAGS, *PIPELINE_TAGS) for pair in _lifecycle_pairs(key, value)),
+        *HOT_SPRING_TAGS,
     ),
 )
 SOURCE_FILTERS: tuple[SourceFilter, ...] = (POWER_FILTER, CHARGER_FILTER, EXTRACTION_FILTER)

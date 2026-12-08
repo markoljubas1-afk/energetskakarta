@@ -15,6 +15,7 @@ import {
   type MapPlants,
   type Phase,
 } from "../data/geothermal";
+import { springsByCountry, type Springs } from "../data/springs";
 import { StatsSchema } from "../data/stats";
 import { useI18n } from "../i18n";
 import { PALETTES, type Theme } from "../map/palette";
@@ -35,6 +36,8 @@ interface Props {
   onClearPoint?: () => void;
   /** the build's totals: the map's geothermal plants outside Croatia, by country (Faza G, G-2) */
   statsUrl?: string | null;
+  /** thermal springs from OpenStreetMap (Faza G-4), or null while they load or in a build without them */
+  springs?: Springs | null;
 }
 
 const STEP_X = [20, 92, 164, 236, 308, 380];
@@ -108,6 +111,7 @@ export function GeothermalBar({
   point = null,
   onClearPoint,
   statsUrl = null,
+  springs = null,
 }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -235,6 +239,23 @@ export function GeothermalBar({
             })}
           </dd>
         </div>
+        {springs && springs.springs.length > 0 && (
+          <div>
+            <dt>
+              <i className={styles.springDot} style={{ background: palette.geoSpring }} aria-hidden="true" />
+              {t("geoSprings")}
+            </dt>
+            <dd>
+              {t("geoSpringsValue", {
+                count: i18n.number(springs.springs.length),
+                countries: springsByCountry(springs)
+                  .map((row) => `${i18n.country(row.country)} ${i18n.number(row.count)}`)
+                  .join(", "),
+              })}
+              <span className={styles.muted}> {t("geoSpringsNote")}</span>
+            </dd>
+          </div>
+        )}
         {plants.length > 0 && (
           <div>
             <dt>{t("geoMapPlants")}</dt>
