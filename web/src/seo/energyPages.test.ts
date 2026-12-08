@@ -184,6 +184,26 @@ describe("sources the platform stopped reporting (Faza AX)", () => {
     expect(droppedSources(yearRows(energy, "HR") ?? [])).toBeNull();
   });
 
+  it("leaves a fossil series that disappears: the platform renamed it (Montenegro's coal became lignite)", () => {
+    // invented MWh in the shape of the published data: "coal" until 2017, "lignite" after it
+    const montenegro: Periods = {
+      version: 1,
+      unit: "MWh",
+      countries: {
+        ME: {
+          months: block([], {}, [], []),
+          years: block(
+            ["2017", "2018"],
+            { coal: [1_400_000, null], lignite: [null, 1_500_000], hydro: [1_000_000, 1_900_000] },
+            [3_300_000, 3_400_000],
+            [1, 1],
+          ),
+        },
+      },
+    };
+    expect(droppedSources(yearRows(montenegro, "ME") ?? [])).toBeNull();
+  });
+
   it("says so under the lead of the country's page", () => {
     const found = buildPages({ ...site, energy: kosovo }).find((each) => each.path === "/proizvodnja/xk/");
     expect(found?.lead).toContain(

@@ -93,16 +93,18 @@ export function lastComplete(rows: readonly YearRow[]): YearRow | null {
 }
 
 /**
- * Sources a country had in an earlier complete year and lacks in its latest complete one, and the year after
- * the last complete year that had any of them (Faza AX: Kosovo reports only lignite since 2024). Null when
- * the latest complete year has every source the country ever had.
+ * Renewable sources a country had in an earlier complete year and lacks in its latest complete one, and the
+ * year after the last complete year that had any of them (Faza AX: Kosovo reports only lignite since 2024).
+ * Only renewables: then the renewable share is the figure that is wrong. A fossil series that disappears is
+ * mostly a change of type on the platform (Bosnia and Herzegovina's and Montenegro's "coal", which became
+ * lignite in the published data of 2026-12-08), not missing generation. Null when nothing is missing.
  */
 export function droppedSources(rows: readonly YearRow[]): { since: string; sources: Technology[] } | null {
   const complete = rows.filter((row) => row.complete && row.total !== null);
   const last = complete.at(-1);
   if (!last) return null;
   const had = (row: YearRow, tech: Technology): boolean => (row.byTech[tech] ?? 0) > 0;
-  const sources = TECHNOLOGIES.filter(
+  const sources = RENEWABLE.filter(
     (tech) => last.byTech[tech] === undefined && complete.some((row) => had(row, tech)),
   );
   const lastWith = complete.findLast((row) => sources.some((tech) => had(row, tech)));

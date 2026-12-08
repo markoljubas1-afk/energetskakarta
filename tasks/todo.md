@@ -5244,18 +5244,22 @@ test `countryView`). `Intl.DisplayNames` daje „Kosovo” / „Albanija” (hr)
     u tablici ispod poretka, sa svojom godinom i bez mjesta; na stranici zemlje rečenica bez mjesta („novijih
     podataka Eurostat nema, pa zemlja nije u usporedbi”); slika za dijeljenje ostaje samo za uspoređene.
     Treba ručni run `eurostat-update` (tjedni je ponedjeljkom; zadnji 7. 12., prije AX-1): pitati vlasnika.
-  - **Plin, tranzit (`seo/tradePages.ts`), općenito, ne samo za Albaniju:** kad je izvoz plina u istom
-    razdoblju barem pola uvoza, rečenica „veći dio plina prošao je kroz zemlju: izvoz X, u zemlji ostalo
-    neto Y”. Izmjereno (Eurostat, mjesečno 2026.): AL izvozi 99 % uvoza (TAP), RS ~80 % (TurkStream prema
-    Mađarskoj), AT ~45 %, HR ~40 %, HU ~27 %: prag 0,5 hvata AL i RS, koje su stvarno tranzitne.
+  - **Plin, tranzit (`seo/tradePages.ts`), općenito, ne samo za Albaniju:** kad je izvoz plina u istih
+    dvanaest mjeseci barem 0,7 uvoza, rečenica „veći dio plina samo prolazi kroz zemlju: izvezeno X, u
+    zemlji ostalo neto Y” i pločica „većinom tranzit”. Izmjereno (Eurostat, dvanaest mjeseci do jeseni 2026.):
+    AL 0,99 (TAP), RS 0,78 (prema Mađarskoj), AT 0,60, HU 0,38, HR 0,35, SI 0,12, IT 0,02. Jedan mjesec nije
+    mjera (AT do 1,66, HR u rujnu 0,58 zbog skladišta; L-100). Godišnja tablica Albanije i dalje pokazuje
+    Eurostatov godišnji uvoz 0.
   - **Živi miks (`panels/MixCard.tsx`, `data/mix.ts` `LIGNITE_ONLY`):** Kosovo nije u popisu zemalja; ispod
     napomene redak zašto
     („Kosovo nije u popisu: ENTSO-E-u od 2024. prijavljuje samo proizvodnju iz lignita”), za zemlje karte
     bez žive proizvodnje koje imaju zapisan razlog (zasad samo XK).
-  - **Stranica proizvodnje, općenito:** izvor koji zemlja ima u ranijoj potpunoj godini, a nema ga u zadnjoj
-    potpunoj, dobiva rečenicu „od 2024. ENTSO-E za Kosovo nema hidroelektrana i vjetroelektrana, koje je
+  - **Stranica proizvodnje, općenito:** obnovljivi izvor koji zemlja ima u ranijoj potpunoj godini, a nema
+    ga u zadnjoj potpunoj, dobiva rečenicu „od 2024. ENTSO-E za Kosovo nema hidroelektrana i vjetroelektrana, koje je
     prije navodio; udio obnovljivih izvora zato je manji od stvarnog” (izmjereno: XK hidro i vjetar `null`
-    od 2024., lignit pun).
+    od 2024., lignit pun). Samo obnovljivi: na stvarnim podacima pravilo za sve izvore palilo se i za
+    „ugljen” BiH (do 2021.) i Crne Gore (do 2017.), koji je na platformi postao lignit (L-100); s obnovljivima
+    pali se samo za Kosovo.
   - **Albanija, proizvodnja:** ENTSO-E ima proizvodnju tek od 2026. (pokrivenost 2026. 0,53), pa nema potpune
     godine: stranice proizvodnje Albanije nema dok je ne bude („nema podataka, nema stranice”); ništa za
     mijenjati.
