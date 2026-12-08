@@ -21,6 +21,7 @@ import type { Diff } from "../data/diff";
 import type { Periods } from "../data/energy";
 import type { Renewables } from "../data/eurostat";
 import type { Geothermal } from "../data/geothermal";
+import type { GeothermalStats } from "../data/geothermalStats";
 import type { HepHistory, HepRelease } from "../data/hep";
 import type { Live } from "../data/live";
 import type { SearchIndex } from "../data/search";
@@ -79,6 +80,8 @@ export interface SiteData {
   timeline?: Timeline | null;
   /** geothermal sites and heat-flow potential (Faza 21), when the bucket has them */
   geothermal?: Geothermal | null;
+  /** Eurostat's geothermal electricity, capacity and heat by country (Faza G, G-1), when the bucket has them */
+  geothermalStats?: GeothermalStats | null;
   /** the official renewable shares from Eurostat (Faza 28), when the bucket has them */
   renewables?: Renewables | null;
   /** monthly totals of the day-ahead price (hours and days at or below zero), when the bucket has them */

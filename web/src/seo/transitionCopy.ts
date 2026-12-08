@@ -1,6 +1,6 @@
 /** Words of the energy transition page (Faza 20-3, the official share Faza 28), in both languages. */
 import type { Lang } from "../state/url";
-import type { Forms } from "./markup";
+import { listed, type Forms } from "./markup";
 
 /** What a section of the page is about: its description and its data set name only what is on the page (58-B). */
 export const TRANSITION_TOPICS = ["official", "share", "co2", "capacity", "pipeline", "grid"] as const;
@@ -87,14 +87,6 @@ interface TransitionCopy {
 }
 
 const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** "a", "a i b", "a, b i c" (English: "a, b, and c"; two are joined without the comma). */
-function listed(items: readonly string[], last: string): string {
-  if (items.length <= 1) return items.join("");
-  const head = items.slice(0, -1).join(", ");
-  const final = items.length === 2 ? last.replace(/^,/, "") : last;
-  return `${head}${final}${items.at(-1) ?? ""}`;
-}
 
 export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
   hr: {

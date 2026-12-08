@@ -5332,7 +5332,7 @@ SI ≈ 600, HR 173, RS 67; BA, ME, AL, XK 0. Eurostat HR 2024. još vodi 10 MW (
 PPRD nije izravna toplina (uključuje paru za elektrane). OSM: `plant:source=geothermal` IT 24, HR 3, HU 1,
 SI 1; `natural=hot_spring` IT 117, AL 40, HU 7, RS 7, AT 6, SI 4, BA 4, HR 2.
 Odobrene stavke (redoslijed i plan razraditi prije koda):
-- [ ] G-1 Geotermalna statistika po zemlji i godini (Eurostat `nrg_bal_c`/`nrg_inf_epcrw`, CC BY 4.0).
+- [x] G-1 Geotermalna statistika po zemlji i godini (Eurostat `nrg_bal_c`/`nrg_inf_epcrw`, CC BY 4.0).
 - [ ] G-2 Elektrane koje karta već ima (tehnologija `geothermal`, OSM/GEM) i u geotermalnom sloju i traci.
 - [x] G-3 Mreža toplinskog toka (IHFC) na cijelom opsegu (deset zemalja), vidi „G-3 napravljeno” ispod.
 - [ ] G-4 Termalni izvori iz OSM-a (`natural=hot_spring`, ODbL).
@@ -5401,3 +5401,66 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
   granica; stvarne granice: Larderello, Albanija, Austrija, Mađarska i Jadran unutra, Bavarska, Rumunjska i
   Solun vani, preskače se kad datoteke nema). ruff, mypy, pytest prolaze.
 - **Nakon spajanja:** ručno pokrenuti `geothermal-update` (inače tek 5. u mjesecu).
+
+### G-1 — statistika po zemlji i godini: pristup (2026-12-08, „ok, javi kad je geothermal objavljen pa kreni s G-1”)
+- **Izmjereno na živom API-ju (2026-12-08), deset zemalja, sve imaju 2024.:**
+  - `nrg_bal_peh` GEP RA200 GWh (ažurirano 2026-06-02): IT 5.675, HU 12, HR **0** (2023.: 20,6), AT 0,
+    ostali 0.
+  - `nrg_inf_epcrw` RA200 `plant_tec=CAP_NET_ELC` MW (2026-10-09): IT 771,8, HR **10**, HU 3, AT 0,25,
+    ostali 0.
+  - `nrg_bal_c` FC_E RA200 TJ (2026-08-27): HU 3.764, IT 4.452, SI 564, AT 559, HR 173, RS 67, ostali 0.
+  - Zemlje bez geotermalne Eurostat vodi kao izričitu 0, ne kao prazninu, pa se 0 objavljuje kao podatak.
+- **Pipeline `eurostat/geothermal.py`** (obrazac `solar_capita`, dijeli njegove `fetch`/`_table`/`_flag_labels`):
+  godina zemlje ulazi samo ako ima sve tri brojke; `year` = zadnja godina koju imaju sve zemlje osim
+  `behind` (zaostaju ≥ 2 godine, L-098). pydantic granice (GWh ≤ 20.000, MW ≤ 2.000, TJ ≤ 50.000, ≥ 0),
+  zastavice Eurostata čuvaju se. Dokument `eurostat/geothermal.json`, toplina u TJ kao u izvoru. Objava
+  odbija samo `year` koji ide unatrag i čita objavljeni dokument kao sirovi JSON (L-101).
+  `energymap eurostat geothermal-fetch|-publish-r2|-publish-dir`, koraci u `eurostat-update.yml` iza
+  sunca (neovisni o drugima, `!cancelled()` kao trade).
+- **Web:** `data/geothermalStats.ts` (zod, `countryRecord`/`countryList`), prerender ga čita neobavezno.
+  - Stranica `/geotermalna-energija/` (hr, en): odjeljak „Geotermalna energija u zemljama karte”, tablica
+    za `year`: zemlja, struja (GWh), snaga elektrana (MW), izravna uporaba topline (GWh, iz TJ / 3,6),
+    poredano po struji + toplini; zemlje sa svim nulama jednom rečenicom ispod tablice; zemlja iz `behind`
+    sa svojom godinom. Općenito pravilo umjesto napomene samo za HR: **snaga > 0 a proizvodnja 0** →
+    „prijavljena snaga, ali elektrane te godine nisu radile” (HR 10 MW, AT 0,25 MW u 2024.). Izvori: tri
+    skupa s poveznicama, CC BY 4.0; `isBasedOn` u JSON-LD.
+  - Stranica zemlje: rečenica u uvodu samo gdje je bilo koja brojka > 0 (struja, toplina ili snaga), s
+    poveznicom na stranicu geotermalne energije.
+- **Odbačeno:** dizalice topline (Eurostat ih vodi kao „ambient heat” RA600, nije geotermalna); bruto
+  potrošnja RA200 (miješa paru za elektrane s toplinom, dvostruko s proizvodnjom struje); traka na karti
+  (nije u planu G-1).
+- **Rizik:** FC_E ne uključuje geotermalnu toplinu predanu u toplinske mreže kroz transformaciju (npr.
+  daljinsko grijanje); tekst kaže „izravna uporaba (konačna potrošnja)”, ne „sva geotermalna toplina”.
+- **Provjera:** pytest/mypy (`src tests scripts`)/ruff, vitest/tsc/eslint/prettier; L-100: pravila
+  (nule, snaga bez proizvodnje, poredak, rečenica zemlje) pustiti na stvarni dokument svih deset zemalja
+  prije commita, s primjerom gdje rečenica ne smije nastati (AL, BA, ME, XK).
+- **Dorade nakon pregleda (prije koda):**
+  - Stupac je **neto** snaga (`CAP_NET_ELC`). Za HR napomena iz izvora: Eurostat vodi 10 MW neto, popis
+    lokacija 16,5 MW instalirano za Veliku 1, koja ne radi od 5/2023 (oba izvora navedena).
+  - Pravilo „snaga > 0, proizvodnja 0” iznosi dvije brojke („prijavljeno 0,25 MW neto, proizvodnja 0 GWh u
+    2024.”), bez zaključka o razlogu; razlog samo gdje ga daje izvor (HR, popis lokacija).
+  - Poredak: struja, pa toplina, pa snaga (bez zbrajanja različitih veličina).
+  - Rečenica na stranici zemlje samo kad stranica geotermalne energije postoji (`hasGeothermal`), kao
+    `solarCapitaSentence` s `hasTransition`.
+  - Tekstovi samo o Hrvatskoj: G-1 mijenja JSON-LD stranice (`spatialCoverage` deset zemalja, GWh/MW/TJ u
+    `variableMeasured`, tri Eurostat skupa u `isBasedOn`) i opis stranice (spominje usporedbu zemalja);
+    naslov i tekstovi trake na karti idu u G-2. „u regiji” vs „u okviru karte” čeka vlasnika.
+  - `lastModified` stranice = kasniji od `generatedAt` lokacija i `retrievedAt` statistike.
+  - Objava u radnom toku ovisi o ishodu vlastitog dohvata (`steps.<id>.outcome == 'success'`);
+    `test_workflow_rules.py` nakon izmjene; sintetički dokument u `scripts/web_fixture.py` ako e2e/seo
+    test traži odjeljak. Nakon spajanja ručno pokrenuti `eurostat-update`.
+- [x] G-1 napravljeno (2026-12-08):
+  - **Pipeline:** `eurostat/geothermal.py` (dijeli `fetch`/`_table`/`_flag_labels` sa `solar_capita`),
+    `energymap eurostat geothermal-fetch|-publish-r2|-publish-dir`, koraci u `eurostat-update.yml` (objava
+    ovisi o vlastitom dohvatu). Stvarni dokument: 2024., nitko ne zaostaje, 11 KB.
+  - **Web:** `data/geothermalStats.ts` (`geothermalRows`, `usesGeothermal`, `idleCapacity`, TJ → GWh), stranica
+    geotermalne energije dobiva tablicu zemalja (IT, HU, SI, AT, HR, RS), napomene za snagu bez proizvodnje (AT,
+    HR; za HR uz zaustavljene elektrane iz popisa lokacija) i rečenicu o zemljama bez geotermalne (BA, ME, AL,
+    XK); JSON-LD (deset zemalja, GWh, tri skupa), opis, `lastModified`. Rečenica na stranici zemlje (IT, HU,
+    HR, AT, SI, RS; ne BA, ME, AL, XK). `listed` premješten u `markup.ts`.
+  - **L-100:** odjeljak i rečenice izrađeni iz stvarnog dokumenta svih deset zemalja prije commita; testovi
+    imaju slučajeve gdje rečenica ne smije nastati.
+  - **Usput nađeno i popravljeno (L-104):** provjera `behind` u modelu mjerila je od godine usporedbe, a
+    dokument se gradi od najnovije zemlje; ista greška u `solar_capita` (test pada bez popravka).
+  - **Testovi:** pipeline +5 (+1 sunce), web +4 podaci, +4 stranica.
+  - **Nakon spajanja:** ručno pokrenuti `eurostat-update` (sljedeći raspored je mjesečni).

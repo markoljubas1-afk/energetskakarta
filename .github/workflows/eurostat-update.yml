@@ -74,6 +74,20 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: energymap eurostat solar-publish-r2 --data-dir data
+      # Geothermal electricity, capacity and direct heat use (nrg_bal_peh, nrg_inf_epcrw, nrg_bal_c; Faza G,
+      # step G-1). A failed step above does not hold it back (L-058), and its own failure publishes nothing.
+      - name: Fetch geothermal statistics
+        id: geothermal
+        if: ${{ !cancelled() }}
+        run: energymap eurostat geothermal-fetch --data-dir data >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish geothermal statistics
+        if: ${{ !cancelled() && steps.geothermal.outcome == 'success' }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: energymap eurostat geothermal-publish-r2 --data-dir data
       # Imports and exports by partner (nrg_ti_*/nrg_te_*: electricity, gas, oil), for the country pages.
       # A failed step above does not hold this one back (L-058), and its own failure publishes nothing.
       - name: Fetch imports and exports by partner

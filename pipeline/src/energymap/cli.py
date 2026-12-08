@@ -48,6 +48,7 @@ from energymap.entsoe.client import EntsoeClient, EntsoeError
 from energymap.entsoe.energy import TIMEZONE as ENERGY_TZ
 from energymap.entsoe.parse import EntsoeParseError
 from energymap.entsoe.store import EnergyDataError
+from energymap.eurostat import geothermal as eurostat_geothermal
 from energymap.eurostat import households as eurostat_households
 from energymap.eurostat import renewables as eurostat_renewables
 from energymap.eurostat import solar_capita as eurostat_solar
@@ -573,6 +574,18 @@ def parser() -> argparse.ArgumentParser:
         if name == "solar-publish-dir":
             step.add_argument("--out", type=Path, required=True)
     for name, text in (
+        (
+            "geothermal-fetch",
+            "fetch geothermal electricity, capacity and heat into data/eurostat/geothermal.json",
+        ),
+        ("geothermal-publish-r2", "publish data/eurostat/geothermal.json to Cloudflare R2"),
+        ("geothermal-publish-dir", "publish data/eurostat/geothermal.json to a local mirror"),
+    ):
+        step = eurostat.add_parser(name, help=text)
+        _data_dir(step)
+        if name == "geothermal-publish-dir":
+            step.add_argument("--out", type=Path, required=True)
+    for name, text in (
         ("trade-fetch", "fetch imports and exports by partner into data/eurostat/trade.json"),
         ("trade-publish-r2", "publish data/eurostat/trade.json to Cloudflare R2"),
         ("trade-publish-dir", "publish data/eurostat/trade.json to a local mirror"),
@@ -1085,6 +1098,37 @@ def run(args: argparse.Namespace) -> None:
                 else publish.DirectoryStore(args.out)
             )
             eurostat_solar.publish_solar_capita(capita_store, eurostat_solar.parse(read_json(solar_file)))
+    elif args.group == "eurostat" and args.step.startswith("geothermal-"):
+        geothermal_file = paths.root / "eurostat" / "geothermal.json"
+        if args.step == "geothermal-fetch":
+            with make_client() as client:
+                geothermal_stats = eurostat_geothermal.collect(client, datetime.now(UTC))
+            write_json_atomic(geothermal_file, eurostat_geothermal.dump(geothermal_stats), compact=True)
+            latest = {geo: years[-1] for geo, years in geothermal_stats.countries.items()}
+            print(
+                json.dumps(
+                    {
+                        "year": geothermal_stats.year,
+                        "gwh": {geo: last.gwh for geo, last in latest.items() if last.gwh > 0},
+                        "mw": {geo: last.mw for geo, last in latest.items() if last.mw > 0},
+                        "heatTj": {geo: last.heat_tj for geo, last in latest.items() if last.heat_tj > 0},
+                        "behind": {geo: latest[geo].year for geo in geothermal_stats.behind},
+                    }
+                )
+            )
+        else:
+            if not geothermal_file.exists():
+                raise BuildValidationError(
+                    [f"{geothermal_file} not found; run `energymap eurostat geothermal-fetch` first"]
+                )
+            geothermal_store: publish.ObjectStore = (
+                publish.R2Store.from_env()
+                if args.step == "geothermal-publish-r2"
+                else publish.DirectoryStore(args.out)
+            )
+            eurostat_geothermal.publish_geothermal(
+                geothermal_store, eurostat_geothermal.parse(read_json(geothermal_file))
+            )
     elif args.group == "eurostat" and args.step.startswith("trade-"):
         trade_file = paths.root / "eurostat" / "trade.json"
         if args.step == "trade-fetch":
