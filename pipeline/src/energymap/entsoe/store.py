@@ -168,9 +168,9 @@ def implausible_load(files: Sequence[YearFile]) -> dict[str, list[date]]:
     years. A whole country does not use less than 40 % of its usual electricity in a day: neither the
     lockdown of 2020 nor the Balkan blackout of 2024-06-21 is below it in the published data of 2026-12-08.
     What is below it there is the sources' error, with every hour reported: Albania 433 days of 2021-2023 at
-    exactly a quarter (consistent with the energy of a quarter-hour published as the power), Bosnia and Herzegovina 24 days
-    (most in 2024), zeros in Montenegro (6 days) and Austria's 2 days of 2015. A month without REFERENCE_DAYS
-    complete days elsewhere is not judged.
+    exactly a quarter (consistent with the energy of a quarter-hour published as the power), Bosnia and
+    Herzegovina 24 days (most in 2024), zeros in Montenegro (6 days) and Austria's 2 days of 2015. A month
+    without REFERENCE_DAYS complete days elsewhere is not judged.
     """
     usual_days: defaultdict[tuple[str, int], list[tuple[int, float]]] = defaultdict(list)
     for f in files:
