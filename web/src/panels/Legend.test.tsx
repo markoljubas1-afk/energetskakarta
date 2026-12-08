@@ -217,5 +217,7 @@ describe("Legend", () => {
     );
     for (const tick of ["40", "60", "80", "100", "120+"]) expect(screen.getByText(tick)).toBeInTheDocument();
     expect(screen.getByText("U pogonu")).toBeInTheDocument();
+    // the blue points of the thermal springs (G-4)
+    expect(screen.getByText("Termalni izvori")).toBeInTheDocument();
   });
 });

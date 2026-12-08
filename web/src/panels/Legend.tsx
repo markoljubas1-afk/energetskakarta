@@ -241,6 +241,10 @@ export function Legend({
                 {t(`geoPhase_${phase}`)}
               </li>
             ))}
+            <li>
+              <span className={styles.dot} style={{ background: palette.geoSpring }} aria-hidden="true" />
+              {t("geoSprings")}
+            </li>
           </ul>
         </>
       )}

@@ -5579,7 +5579,7 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
   ostavlja površini, brojači `hot_spring_without_geometry` i `hot_spring_temperature_unread`), `springs.py`
   (`springs.json`, v1), `build.py`, `publish.py` (`OPTIONAL_PRODUCTS`, ključ `springs`). Web: `data/springs.ts`
   (zod, `springFeatures`, `withSprings`, `springsByCountry`), sloj `geothermal-springs` ispod lokacija (filtar
-  lokacija isključuje `spring`), `springTooltip`, red u traci, odjeljak „Termalni izvori” na stranici i izvor.
+  lokacija isključuje `spring`), `springTooltip`, točka u legendi, red u traci, odjeljak „Termalni izvori” na stranici i izvor.
   Odstupanje od plana: umjesto vlastitog GeoJSON izvora isti izvor kao lokacije, sa svojstvom `spring` (jedan
   izvor, jedna vidljivost, bez novog učitavanja u karti). L-100 na stvarnim PBF-ovima: AT 6, BA 4, HR 2, SI 4,
   kao Overpass; Jokobanja 52 °C, Max-Quelle 40 °C. Provjere: ruff, mypy, pytest; tsc, ESLint, Prettier, vitest
