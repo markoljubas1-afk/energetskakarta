@@ -41,7 +41,7 @@ test("an example flies the map there and selects it", async ({ page }) => {
   const details = page.getByRole("complementary", { name: "Detalji objekta" });
   await expect(details.getByRole("heading", { name: "VE More" })).toBeVisible();
   // the view moved to the example
-  await expect(page).toHaveURL(/v=44\.5\d*%2C14\.0\d*/);
+  await expect(page).toHaveURL(/v=44\.6\d*%2C15\.5\d*/);
 });
 
 test("the tab is only offered when the build publishes a report", async ({ page }) => {
