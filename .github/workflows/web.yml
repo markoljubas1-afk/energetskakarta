@@ -111,14 +111,17 @@ jobs:
     needs: e2e
     # Runs once the Pages project exists and its name is set as the variable PAGES_PROJECT (infra/README.md);
     # before that, checks and e2e still run and the deploy is skipped rather than failing.
-    # Secrets are not available to pull requests from forks; those get checks only.
+    # Secrets are not available to pull requests from forks, nor to Dependabot's: those get checks only
+    # (D-3: without the Cloudflare token their preview could only fail, and a red deploy hid green tests).
     # always(): after a data workflow the tests are skipped, and a job whose needs were skipped is skipped
     # too unless it says otherwise. A code run still deploys only when its e2e passed.
     if: >-
       always() && vars.PAGES_PROJECT != '' &&
       ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
        (needs.e2e.result == 'success' &&
-        (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)))
+        (github.event_name == 'push' ||
+         (github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]'))))
     runs-on: ubuntu-24.04
     permissions:
       contents: read

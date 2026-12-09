@@ -13,6 +13,11 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # maplibre-gl brings its own style-spec; ours (used by the tests) must be the same version, or npm keeps
+      # two copies whose types do not match (D-2: #75 and #77 each moved one of them). Every update, majors
+      # too, moves both; a dependency joins the first group that matches, so this one comes first.
+      maplibre:
+        patterns: ["maplibre-gl", "@maplibre/maplibre-gl-style-spec"]
       web-minor:
         update-types: [minor, patch]
     ignore:
