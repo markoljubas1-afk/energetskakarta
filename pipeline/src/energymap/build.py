@@ -535,6 +535,8 @@ def publish(
                 "datacenters": datacenters,
                 "cities": cities,
                 "scope": sorted(scope),
+                # what the map opens on and the area it describes; the tiles' bounds follow the data instead
+                "regionBounds": index.bounds_of(scope),
                 "license": "ODbL-1.0",
                 # per-record licences are in each record's provenance
                 "licenseNotes": (

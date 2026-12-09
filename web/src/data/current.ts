@@ -17,6 +17,8 @@ export const CurrentSchema = z.object({
   /** Absent in builds published before multi-source support. */
   attributionSources: z.array(z.string()).optional(),
   license: z.string(),
+  /** west, south, east, north of the countries in scope (pipeline build.py); absent in builds before 2026-12-09 */
+  regionBounds: Bounds.optional(),
   /** `distribution` exists only in builds that have a distribution network (pipeline tiles.py). */
   tiles: z.object({
     grid: Archive,
@@ -66,6 +68,17 @@ export const CurrentSchema = z.object({
 });
 
 export type Current = z.infer<typeof CurrentSchema>;
+
+/**
+ * What the map opens on, how far it can be dragged and the area the pages describe: the countries in scope.
+ * Older builds only have the grid tiles' bounds, which follow the data, so a pipeline that runs on through
+ * Romania (BRUA, to 25.7° E) pulled the first view east of Serbia.
+ */
+export function regionBounds(
+  current: Pick<Current, "regionBounds" | "tiles">,
+): Current["tiles"]["grid"]["bounds"] {
+  return current.regionBounds ?? current.tiles.grid.bounds;
+}
 
 export class DataError extends Error {
   override name = "DataError";

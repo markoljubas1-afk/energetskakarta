@@ -116,6 +116,17 @@ class CountryIndex:
             return 0.0
         return min(geometry.distance(point) for geometry in own)
 
+    def bounds_of(self, codes: Iterable[str]) -> tuple[float, float, float, float] | None:
+        """West, south, east, north of the given countries together (6 decimals); None when the index has
+        none of them. The extent of the scope, not of the data: a pipeline that runs on into a country
+        outside it (BRUA into Romania) does not widen it."""
+        wanted = frozenset(codes)
+        own = [geometry for code, geometry in zip(self.codes, self.geometries, strict=True) if code in wanted]
+        if not own:
+            return None
+        west, south, east, north = shapely.total_bounds(own)
+        return (round(float(west), 6), round(float(south), 6), round(float(east), 6), round(float(north), 6))
+
     def line_shares(self, line: LineString) -> dict[str, float]:
         """Metres of ``line`` inside each country it intersects (before any threshold)."""
         shares: dict[str, float] = {}

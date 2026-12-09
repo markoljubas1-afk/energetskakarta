@@ -443,6 +443,17 @@ describe("files for search engines and assistants", () => {
       spatialCoverage: { "@type": "Place", geo: { "@type": "GeoShape", box: "44 13 46 17" } },
     });
   });
+
+  it("describe the region as the countries in scope when the build publishes them", () => {
+    // the grid tiles reach farther (a pipeline running on through Romania); the box stays on the countries
+    const scoped = {
+      ...site,
+      current: { ...current, regionBounds: [6.6, 35.49, 22.98, 49.01] },
+    } satisfies SiteData;
+    expect(page("/o-karti/", scoped).jsonLd[0]).toMatchObject({
+      spatialCoverage: { geo: { box: "35.49 6.6 49.01 22.98" } },
+    });
+  });
 });
 
 describe("licence of the downloads (decision 2026-11-08)", () => {

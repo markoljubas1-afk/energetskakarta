@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { assetUrl, CurrentSchema, DataError, fetchJson, loadCurrent } from "./current";
+import { assetUrl, CurrentSchema, DataError, fetchJson, loadCurrent, regionBounds } from "./current";
 
 const base = new URL("https://podaci.test/root/");
 
@@ -84,5 +84,24 @@ describe("loadCurrent", () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
       /^https:\/\/podaci\.test\/root\/current\.json\?t=\d+$/,
     );
+  });
+});
+
+describe("regionBounds", () => {
+  it("is the countries in scope when the build publishes them", () => {
+    // the grid tiles reach 25.69° E because BRUA runs on through Romania; the ten countries end at 22.98° E
+    const current = CurrentSchema.parse({
+      ...CURRENT_FIXTURE,
+      regionBounds: [6.602728, 35.489244, 22.984571, 49.009774],
+    });
+    expect(regionBounds(current)).toEqual([6.602728, 35.489244, 22.984571, 49.009774]);
+  });
+
+  it("falls back to the grid tiles' bounds for builds made before it existed", () => {
+    expect(regionBounds(CurrentSchema.parse(CURRENT_FIXTURE))).toEqual([13.5, 45.1, 18, 45.9]);
+  });
+
+  it("rejects a malformed extent", () => {
+    expect(CurrentSchema.safeParse({ ...CURRENT_FIXTURE, regionBounds: [6, 35, 23] }).success).toBe(false);
   });
 });

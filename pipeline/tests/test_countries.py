@@ -33,6 +33,12 @@ def test_distance_to_a_named_country(index: CountryIndex) -> None:
     assert index.is_in_or_near("HR", 16.0, 44.8) and not index.is_in_or_near("HR", 16.0, 44.5)
 
 
+def test_bounds_of_the_scope(index: CountryIndex) -> None:
+    assert index.bounds_of(["HR", "SI"]) == (13.0, 45.0, 17.0, 46.0)
+    assert index.bounds_of(["HR", "XX"]) == (15.0, 45.0, 17.0, 46.0)  # an unknown code adds nothing
+    assert index.bounds_of(["XX"]) is None
+
+
 def test_border_point_is_deterministic(index: CountryIndex) -> None:
     assert index.country_of_point(15.0, 45.5) == "HR"  # on the SI/HR border: alphabetical
 
