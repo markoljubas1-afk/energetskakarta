@@ -5640,3 +5640,32 @@ iz opsega, ne iz pločica) zasebna je stavka ako je vlasnik želi.
   259.674 objekta objavljenog builda i 180 izvora za 3,6 s, jedini problem Monopoli; pravi EMODnet: zadržano 118,
   izostavljen samo Monopoli. Provjere: ruff, mypy `src tests scripts`, pytest (osim dvaju `test_tiles` koji na
   Windowsima padaju i bez ove promjene).
+
+## Prvi pogled karte iz opsega zemalja, ne iz pločica — PLAN 2026-12-09 (vlasnik: „popravi prvi pogled karte zbog BRUA”; čeka potvrdu)
+
+**Problem:** karta se prvi put namješta (`firstViewBounds`), ograničava povlačenje (`regionMaxBounds`, ±12°/±8°) i opisuje
+za tražilice (`spatialCoverage`, JSON-LD) po `current.tiles.grid.bounds`, a to je opseg podataka u pločicama iz zaglavlja
+PMTiles. Plinovod BRUA (OSM put cijeli, kroz Rumunjsku) gura istočni rub na 25,69° E: [6,66; 35,51; 25,69; 48,99].
+Opseg deset zemalja (Natural Earth, unija poligona): **[6,603; 35,489; 22,985; 49,01]**, razlika je samo istok (−2,7°).
+
+**Pristup (opseg zemalja iz pipelinea):**
+1. `build.py`: manifest dobiva `regionBounds` = granice unije poligona zemalja u opsegu (`CountryIndex`, zaokruženo na
+   6 decimala), isti izvor kao obris regije na karti.
+2. `publish.pointer_document`: `regionBounds` iz manifesta u `current.json` kad postoji (stari buildovi ga nemaju).
+3. Web: `data/current.ts` zod `regionBounds` neobavezan (četiri broja); jedna funkcija `regionBounds(current)` =
+   `current.regionBounds ?? current.tiles.grid.bounds`; koriste je `App.tsx` (prvi pogled i granice povlačenja) i
+   `seo/site.ts` (`spatialCoverage`).
+
+**Alternative:** rezati BRUA i ostale putove na okvir (mijenja objavljene podatke, odbijeno kod provjere granica);
+fiksni okvir u webu (dvostruki izvor istine uz `config.SCOPE_CODES`, pa ga treba ručno pratiti); računati iz
+`outlines.json` u pregledniku (dodatno učitavanje prije prvog prikaza).
+
+**Datoteke:** `pipeline/src/energymap/build.py`, `publish.py`, testovi `test_build.py`, `test_publish*.py`;
+`web/src/data/current.ts`, `app/App.tsx`, `seo/site.ts`, njihovi testovi; e2e podaci se grade iz pipelinea.
+
+**Rizici:** pločice izvan opsega (BRUA u Rumunjskoj) i dalje se crtaju, samo prvi pogled ne bježi na istok; granice
+povlačenja (opseg ±12°) i dalje pokrivaju BRUA. Učinak je na karti tek nakon sljedeće gradnje s objavom; do tada web
+koristi `tiles.grid.bounds` kao sad.
+
+**Provjera:** pytest/mypy/ruff (manifest i `current.json` s i bez `regionBounds`), vitest/tsc/ESLint/Prettier (zod i
+pričuva), lokalno na objavljenom `current.json` uz dodani `regionBounds`: prvi pogled desktop i mobitel prije/poslije.
