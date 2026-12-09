@@ -33,6 +33,7 @@ from energymap.schema import (
     DataCenter,
     ExtractionKind,
     ExtractionSite,
+    HotSpring,
     Pipeline,
     PowerPlant,
     Provenance,
@@ -66,6 +67,8 @@ class ExtractResult:
     chargers: dict[str, ChargingStation] = field(default_factory=dict)
     # oil and gas wells, platforms, mines: their own prefilter pass (config.EXTRACTION_FILTER)
     extraction: dict[str, ExtractionSite] = field(default_factory=dict)
+    # thermal springs, from the same pass (Faza G, G-4); a build product, not a tile layer
+    springs: dict[str, HotSpring] = field(default_factory=dict)
     # cities' energy consumption comes from the Covenant of Mayors release, not from OSM (cities/)
     cities: dict[str, CityEnergy] = field(default_factory=dict)
     #: plants placed from a site relation (osm/sites.py), for conflate.leave_out_crowded_sites
@@ -89,6 +92,7 @@ class ExtractResult:
             + _merge_into(self.datacenters, other.datacenters)
             + _merge_into(self.chargers, other.chargers)
             + _merge_into(self.extraction, other.extraction)
+            + _merge_into(self.springs, other.springs)
             + _merge_into(self.pipelines, other.pipelines)
             + _merge_into(self.cities, other.cities)
         )
@@ -106,6 +110,7 @@ class ExtractResult:
             "datacenters": len(self.datacenters),
             "chargers": len(self.chargers),
             "extraction": len(self.extraction),
+            "springs": len(self.springs),
             "cities": len(self.cities),
         }
         counts.update({layer: count for layer, count in optional.items() if count})
@@ -169,6 +174,7 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
         site = t.extraction_site(tag_map) if cycle is None and centre is None and charger is None else None
         nothing_else = cycle is None and centre is None and charger is None and site is None
         pipe = t.pipeline(tag_map) if nothing_else else None
+        spring = nothing_else and pipe is None and t.hot_spring(tag_map)
         try:
             if centre is not None:
                 _add_data_center(result, ctx, centre, tag_map, obj, wkb)
@@ -181,6 +187,8 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
                 if isinstance(obj, osmium.osm.Way):
                     coords = [(n.lon, n.lat) for n in obj.nodes]
                     _add_pipeline(result, ctx, pipe, tag_map, obj.id, coords)
+            elif spring:
+                _add_hot_spring(result, ctx, tag_map, obj, wkb)
             elif cycle is None:
                 if nothing_else and tag_map.get("man_made") == "pipeline" and isinstance(obj, osmium.osm.Way):
                     # water, sewage, heat, or no substance at all: counted, so the build log says how many
@@ -339,6 +347,36 @@ def _add_extraction_site(
         substance=site.substance,
         country=country,
         location=(round(lon, 6), round(lat, 6)),
+    )
+
+
+def _add_hot_spring(
+    result: ExtractResult, ctx: _Context, tags: t.Tags, obj: object, wkb: osmium.geom.WKBFactory
+) -> None:
+    # a closed way arrives twice, as a way and as an area: the area places it
+    if isinstance(obj, osmium.osm.Way) and obj.is_closed():
+        return
+    placed = _point_of(obj, wkb)
+    if placed is None:
+        result.stats["hot_spring_without_geometry"] += 1
+        return
+    osm_type, osm_id, lon, lat = placed
+    country = ctx.index.country_of_point(lon, lat)
+    if country is None or country not in ctx.scope:
+        result.stats["outside_scope"] += 1
+        return
+    raw = tags.get("temperature")
+    temperature = t.parse_temperature_c(raw)
+    if raw is not None and temperature is None:
+        result.stats["hot_spring_temperature_unread"] += 1
+    key = asset_id(osm_type, osm_id)
+    result.springs[key] = HotSpring(
+        id=key,
+        name=t.text(tags, "name", "name:en"),
+        temperature_c=temperature,
+        country=country,
+        location=(round(lon, 6), round(lat, 6)),
+        provenance=_provenance(ctx, osm_type, osm_id),
     )
 
 

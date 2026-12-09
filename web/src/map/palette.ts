@@ -64,6 +64,8 @@ export interface Palette {
     "operating" | "project" | "potential_confirmed" | "exploration" | "local_project" | "stopped",
     string
   >;
+  /** thermal springs from OpenStreetMap (Faza G-4): water-blue, apart from the warm colours of the sites */
+  geoSpring: string;
   /**
    * The first-visit intro (Faza 22) is always at night, whatever the theme: a veil darkens the basemap under
    * the data, the region's borders glow, the grid glows at `glow`, cities give off a warm light, and around
@@ -190,6 +192,7 @@ const light: Palette = {
     local_project: "#8A949E",
     stopped: "#4E5862",
   },
+  geoSpring: "#2E86AB",
   intro: INTRO,
 };
 
@@ -287,6 +290,7 @@ const dark: Palette = {
     local_project: "#9AA6B2",
     stopped: "#5E6A76",
   },
+  geoSpring: "#5BC0EB",
   intro: INTRO,
 };
 

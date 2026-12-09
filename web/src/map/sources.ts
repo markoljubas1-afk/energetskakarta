@@ -29,6 +29,8 @@ export const GEOTHERMAL_POTENTIAL_LAYER = `${LAYER_PREFIX}geothermal-potential`;
  * sites stand for them (GEM lists plants as operating that stand still or were never built).
  */
 export const GEOTHERMAL_PLANTS_LAYER = `${LAYER_PREFIX}geothermal-plants`;
+/** thermal springs from OpenStreetMap (Faza G-4), in the geothermal source with the property `spring` */
+export const GEOTHERMAL_SPRINGS_LAYER = `${LAYER_PREFIX}geothermal-springs`;
 /** HEP ODS substations by acceptance category (data/hep.ts), loaded while the layer is on (Faza 25) */
 export const CAPACITY_SOURCE = "energymap-capacity";
 /** the point of light of a guided story and its trail (stories/travel.ts); filled by MapApi.showTraveller */

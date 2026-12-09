@@ -27,6 +27,7 @@ import { TRADE_KEY, TradeSchema } from "../data/trade";
 import { PROJECTIONS_KEY, ProjectionsSchema } from "../data/projections";
 import { INSTALLED_KEY, InstalledSchema } from "../data/installed";
 import { OutlinesSchema } from "../data/outlines";
+import { SpringsSchema } from "../data/springs";
 import { STORAGE_MONTHS_KEY, StorageMonthsSchema } from "../data/storageMonths";
 import { checkedRenewables, RENEWABLES_KEY, RenewablesSchema } from "../data/eurostat";
 import { GEOTHERMAL_KEY, GeothermalSchema } from "../data/geothermal";
@@ -183,6 +184,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     installed,
     projections,
     outlines,
+    springs,
   ] = await Promise.all([
     loadJson(options, current.stats, StatsSchema),
     loadJson(options, current.search, SearchIndexSchema),
@@ -207,6 +209,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     loadOptionalJson(options, INSTALLED_KEY, InstalledSchema),
     loadOptionalJson(options, PROJECTIONS_KEY, ProjectionsSchema),
     current.outlines ? loadJson(options, current.outlines, OutlinesSchema) : Promise.resolve(null),
+    current.springs ? loadJson(options, current.springs, SpringsSchema) : Promise.resolve(null),
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
   const energy = energyPointer ? await loadJson(options, energyPointer.periods.key, PeriodsSchema) : null;
@@ -240,6 +243,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     installed,
     projections,
     outlines,
+    springs,
     energyUpdatedAt: energyPointer?.updatedAt ?? null,
     records,
     builtAt: new Date().toISOString(),

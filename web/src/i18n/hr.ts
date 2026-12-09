@@ -900,7 +900,7 @@ export const hr = {
   solarNone: "Sunčani potencijal još nije objavljen.",
   layer_geothermal: "Geotermalna energija",
   layer_geothermal_note:
-    "Potencijal je toplinski tok iz podzemlja (mW/m²) iz svjetske baze mjerenja, izračunat samo blizu mjerenja: orijentacijski, ne zamjenjuje istraživanje. Lokacije i projekti u Hrvatskoj su ručno vođen popis, svaki s izvorom; izvan Hrvatske sloj pokazuje geotermalne elektrane s karte (OpenStreetMap, Global Energy Monitor).",
+    "Potencijal je toplinski tok iz podzemlja (mW/m²) iz svjetske baze mjerenja, izračunat samo blizu mjerenja: orijentacijski, ne zamjenjuje istraživanje. Lokacije i projekti u Hrvatskoj su ručno vođen popis, svaki s izvorom; izvan Hrvatske sloj pokazuje geotermalne elektrane s karte (OpenStreetMap, Global Energy Monitor). Plave točke su termalni izvori iz OpenStreetMapa.",
   layer_capacity: "Slobodni kapacitet (HEP ODS)",
   layer_capacity_note:
     "Gdje distribucijska mreža HEP ODS-a još može prihvatiti nove elektrane i baterijske spremnike: kategorija po trafostanici 110/x i 35/x kV. Samo Hrvatska; podaci su informativni.",
@@ -969,6 +969,10 @@ export const hr = {
   geoSources: "Izvori:",
   geoReviewed: "Popis lokacija provjeren: {date}",
   geoMapPlants: "Elektrane na karti",
+  geoSpring: "Termalni izvor",
+  geoSprings: "Termalni izvori",
+  geoSpringsValue: "{count} na karti: {countries}",
+  geoSpringsNote: "(kako ih bilježi OpenStreetMap; temperatura samo gdje je upisana)",
   geoMapOperating_one: "{count} elektrana u pogonu",
   geoMapOperating_few: "{count} elektrane u pogonu",
   geoMapOperating_other: "{count} elektrana u pogonu",

@@ -5534,3 +5534,53 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
   - **Nakon spajanja:** ručno pokrenuti `geothermal-update` (novi popis). Pitanje za vlasnika: ispravak
     statusa GEM-ovih HR elektrana: tko uključi sloj Elektrane (nije zadan; zadani su samo dalekovodi) vidi u
     Hrvatskoj Draškovec i Veliku 1 kao elektrane u pogonu, uz popis koji kaže „nikad izgrađena” i „ne radi”.
+
+### G-4 — termalni izvori iz OSM-a: pristup (2026-12-08, „može, kreni s G-4”; plan potvrđen: „može, kreni s G-4 tako”)
+- **Izmjereno (Overpass, 2026-12-08, `natural=hot_spring` u deset zemalja):** 187 objekata (138 točaka, 45 putova,
+  4 relacije); ime ima 98, temperaturu 7 (sve čisti brojevi: 22–80), `water_characteristic` 34 (sumporni 24,
+  blato 8). Po zemljama otprilike IT 117, AL 40, HU 7, RS 7, AT 6, SI 4, BA 4, HR 2. Nijedan izvor nije na mjestu
+  ručne lokacije (najbliži 14 km), a izvor je prirodna pojava, ne projekt: bez spajanja s popisom lokacija.
+  Dokument ≈ 12 KB.
+- **Promjena u odnosu na plan Faze G (moj prijedlog):** plan je predlagao izvore kao novu vrstu u PMTiles. Za
+  187 točaka to znači novu arhivu ili sloj pločica, odabir, panel detalja, pretragu, razlike i ~30 datoteka s
+  popisima koje testovi zaključavaju. Umjesto toga **mali proizvod gradnje `springs.json`** (kao `nearby.json`),
+  isti `osm-build`, ista licenca (ODbL), bez javnog Overpassa.
+- **Pipeline:**
+  - `config.EXTRACTION_FILTER` dobiva par `natural=hot_spring` (vozi se na postojećem prolazu, kao cjevovodi:
+    bez još jednog čitanja svih PBF-ova; mijenja se samo otisak filtra).
+  - `osm/tags.py` `hot_spring(tags)`, `osm/extract.py` zadnji u lancu (iza cjevovoda): točka ili točka na
+    površini (`_point_of`), zemlja `country_of_point` unutar opsega; `ExtractResult.springs`, `merge`, `counts`
+    (`springs` kao neobavezan sloj: čuvar pada > 10 % i nestanka vrijedi i za nj).
+  - `schema.py` `HotSpring` (pydantic: `id` osm:…, `name`, `temperature_c` 0–150 ili None, `country`,
+    `location`, `provenance` ODbL); temperatura se čita samo kao broj (s „°C” ili bez), inače None i brojač.
+  - `build.py` piše `springs.json` (`version`, `source`, `license`, `retrievedAt`, redovi
+    `[lon, lat, country, name, temperatureC, id]`); `publish.py` `OPTIONAL_PRODUCTS` i ključ `springs` u
+    `current.json`. Testovi: `sample.osm` +izvori (točka s temperaturom, put bez imena, jedan izvan opsega),
+    točni popisi u `test_build`/`test_publish`; e2e podaci (`web_fixture.py`) ga dobivaju sami iz gradnje.
+- **Web:**
+  - `data/current.ts` `springs` neobavezan (starije gradnje); `data/springs.ts` (zod, učitavanje, značajke, broj po
+    zemlji).
+  - Isti GeoJSON izvor kao lokacije (`GEOTHERMAL_SOURCE`, značajke sa svojstvom `spring`) i krug `geothermal-springs` (mala točka, vlastita boja u paleti, svijetla i tamna),
+    vidljiv uz geotermalni sloj, ispod lokacija; opis pri prelasku: ime (ili „Termalni izvor”), temperatura ako
+    je ima, „OpenStreetMap”. Bez klika (nema panela; ODbL atribucija karte već postoji).
+  - Traka: red „Termalni izvori (OpenStreetMap)”: ukupno i po zemlji; legenda sloja dobiva točku izvora.
+  - Stranica `/geotermalna-energija/`: kratak odjeljak „Termalni izvori” s brojem po zemlji i izvorom (ODbL);
+    prerender čita `springs.json` neobavezno (bez njega stranica kao dosad).
+- **Odbačeno:** nova vrsta u PMTiles (puno koda za 187 točaka); zaseban prolaz filtra (10 čitanja PBF-a više);
+  javni Overpass u pipelineu (plan Faze G); spajanje s popisom lokacija (druga vrsta stvari).
+- **Rizici:** izvori postoje tek nakon sljedeće gradnje (`osm-scheduled` ponedjeljkom ili ručni `osm-build`
+  nakon spajanja, uz pitanje vlasniku); OSM bilježi i hladne „hot_spring” (22 °C) i blatne izvore: tekst kaže
+  „termalni izvori kako ih bilježi OpenStreetMap”, ne tvrdi temperaturu.
+- **Provjera:** pytest/mypy/ruff, vitest/tsc/eslint/prettier; L-100: prefilter i extract pustiti lokalno na
+  stvarne PBF-ove koji postoje (AT, BA, HR, SI: očekivano ≈ 6, 4, 2, 4) i usporediti s Overpassom; čitanje
+  temperature na svih 187 oznaka; pregled sloja lokalno (Toskana, Albanija).
+- [x] G-4 napravljeno (2026-12-08): pipeline `HOT_SPRING_TAGS` u `EXTRACTION_FILTER`, `tags.hot_spring` i
+  `parse_temperature_c` (broj 0–150, s „°C” ili bez), `schema.HotSpring`, `extract._add_hot_spring` (zatvoreni put
+  ostavlja površini, brojači `hot_spring_without_geometry` i `hot_spring_temperature_unread`), `springs.py`
+  (`springs.json`, v1), `build.py`, `publish.py` (`OPTIONAL_PRODUCTS`, ključ `springs`). Web: `data/springs.ts`
+  (zod, `springFeatures`, `withSprings`, `springsByCountry`), sloj `geothermal-springs` ispod lokacija (filtar
+  lokacija isključuje `spring`), `springTooltip`, točka u legendi, red u traci, odjeljak „Termalni izvori” na stranici i izvor.
+  Odstupanje od plana: umjesto vlastitog GeoJSON izvora isti izvor kao lokacije, sa svojstvom `spring` (jedan
+  izvor, jedna vidljivost, bez novog učitavanja u karti). L-100 na stvarnim PBF-ovima: AT 6, BA 4, HR 2, SI 4,
+  kao Overpass; Jokobanja 52 °C, Max-Quelle 40 °C. Provjere: ruff, mypy, pytest; tsc, ESLint, Prettier, vitest
+  (158 datoteka, 1136 testova). Izvori su na karti tek nakon sljedećeg `osm-build` s objavom.

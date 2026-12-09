@@ -109,6 +109,7 @@ def test_build_publishes_atomically(fixtures: Path, sample_pbf: Path, tmp_path: 
         "datacenters": 2,
         "chargers": 1,
         "extraction": 5,
+        "springs": 3,
         "pipelines": 2,
     }
     assert manifest["interconnectors"] == 1

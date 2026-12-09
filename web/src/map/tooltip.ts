@@ -137,6 +137,21 @@ export function heatTooltip(properties: Record<string, unknown>, i18n: I18n): To
   };
 }
 
+/** A thermal spring (Faza G-4): its name or the word, its temperature where one is mapped, and its source. */
+export function springTooltip(properties: Record<string, unknown>, i18n: I18n): Tooltip | null {
+  const { spring, name, temperatureC } = properties;
+  if (spring !== true) return null;
+  const { t } = i18n;
+  return {
+    title: typeof name === "string" ? name : t("geoSpring"),
+    detail: join(
+      typeof name === "string" ? t("geoSpring") : null,
+      typeof temperatureC === "number" ? t("geoTemperature", { value: i18n.number(temperatureC) }) : null,
+      "OpenStreetMap",
+    ),
+  };
+}
+
 /** A geothermal site: its name, its phase, and the figures its sources state (or that none is published). */
 export function geoSiteTooltip(properties: Record<string, unknown>, i18n: I18n): Tooltip | null {
   const { name, status, mw, thermalMw, temperatureC } = properties;

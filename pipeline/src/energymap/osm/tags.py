@@ -416,6 +416,26 @@ def technology(tags: Tags) -> Technology:
     return _SOURCE_TO_TECHNOLOGY.get(sources[0], Technology.OTHER)
 
 
+def hot_spring(tags: Tags) -> bool:
+    """A thermal spring (Faza G, G-4): it rides on the extraction pass (config.EXTRACTION_FILTER)."""
+    return tags.get("natural") == "hot_spring"
+
+
+#: a temperature as mappers write it: "37", "52 °C", "29.5C"; a range or words are not read
+_TEMPERATURE_C = re.compile(r"^(\d{1,3}(?:[.,]\d+)?)\s*(?:°\s*C|C)?$")
+
+
+def parse_temperature_c(value: str | None) -> float | None:
+    """A spring's temperature in °C, or None where it is missing, not a plain number or not plausible."""
+    if value is None:
+        return None
+    match = _TEMPERATURE_C.match(value.strip())
+    if match is None:
+        return None
+    celsius = float(match.group(1).replace(",", "."))
+    return celsius if 0 <= celsius <= 150 else None
+
+
 def text(tags: Tags, *keys: str) -> str | None:
     """First non-empty value among ``keys``; multi-values (``a;b``) are joined for display."""
     for key in keys:

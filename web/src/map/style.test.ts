@@ -16,6 +16,7 @@ import {
   CAPACITY_LAYER,
   GEOTHERMAL_PLANTS_LAYER,
   GEOTHERMAL_SITES_LAYER,
+  GEOTHERMAL_SPRINGS_LAYER,
   INTERACTIVE_LAYERS,
   LINE_GLOW_LAYER,
   NOTHING_OPTED_IN,
@@ -552,6 +553,24 @@ describe("geothermal layer", () => {
     expect(visibility(on.layers, GEOTHERMAL_SITES_LAYER)).toBe("visible");
     const off = dataLayers({ state: defaultState("hr"), ...options });
     expect(visibility(off, GEOTHERMAL_SITES_LAYER)).toBe("none");
+    // thermal springs (G-4) share the source: their own layer takes them, the sites' layer leaves them out
+    const springs = on.layers.find((l) => l.id === GEOTHERMAL_SPRINGS_LAYER);
+    const sites = on.layers.find((l) => l.id === GEOTHERMAL_SITES_LAYER);
+    expect(springs?.layout?.visibility).toBe("visible");
+    expect(springs && "filter" in springs && springs.filter).toEqual([
+      "all",
+      ["==", ["geometry-type"], "Point"],
+      ["has", "spring"],
+    ]);
+    expect(sites && "filter" in sites && sites.filter).toEqual([
+      "all",
+      ["==", ["geometry-type"], "Point"],
+      ["!", ["has", "spring"]],
+    ]);
+    // under the sites, so a site standing on a spring is the one the pointer finds
+    const ids = on.layers.map((l) => l.id);
+    expect(ids.indexOf(GEOTHERMAL_SPRINGS_LAYER)).toBeLessThan(ids.indexOf(GEOTHERMAL_SITES_LAYER));
+    expect(visibility(off, GEOTHERMAL_SPRINGS_LAYER)).toBe("none");
   });
 
   it("draws the map's geothermal plants outside Croatia, and steps aside when the plants layer shows them (G-2)", () => {

@@ -271,3 +271,43 @@ def test_pipelines_survive_the_merge_of_two_countries(result: ExtractResult) -> 
     merged.merge(result)
     merged.merge(result)
     assert set(merged.pipelines) == set(result.pipelines)
+
+
+def test_thermal_springs_ride_on_the_extraction_pass(result: ExtractResult) -> None:
+    """Faza G, G-4: natural=hot_spring, a point or the surface of an area, with a temperature only when
+    it is a plain number."""
+    assert set(result.springs) == {"osm:node/95", "osm:node/96", "osm:way/303", "osm:node/101"}
+    named = result.springs["osm:node/95"]
+    assert (named.name, named.temperature_c, named.country) == ("Izvor Primjer", 65.0, "HR")
+    assert named.provenance[0].license == "ODbL-1.0" and named.provenance[0].source_id == "node/95"
+    # "toplo" is not a temperature: the spring stays, the figure does not, and the build log counts it
+    warm = result.springs["osm:node/96"]
+    assert warm.name is None and warm.temperature_c is None
+    assert result.stats["hot_spring_temperature_unread"] == 1
+    # a closed way is placed once, on its surface, not also as a bare way without geometry
+    mud = result.springs["osm:way/303"]
+    assert 16.20 <= mud.location[0] <= 16.21 and 45.50 <= mud.location[1] <= 45.51
+    assert result.stats["hot_spring_without_geometry"] == 0
+    assert result.springs["osm:node/101"].country == "SI"
+    assert result.counts()["springs"] == 4
+    # nothing of a spring leaks into the extraction sites the same pass finds
+    assert not set(result.springs) & set(result.extraction)
+
+
+@pytest.mark.parametrize(
+    ("raw", "celsius"),
+    [
+        # the seven temperatures mapped on 2026-12-08 are plain numbers
+        *((value, float(value)) for value in ("37", "43", "39", "40", "52", "22", "80")),
+        ("65 °C", 65.0),
+        ("29,5C", 29.5),
+        ("29.8-30 °C", None),
+        ("warm", None),
+        ("400", None),
+        (None, None),
+    ],
+)
+def test_a_spring_temperature_is_read_only_as_a_plain_number(raw: str | None, celsius: float | None) -> None:
+    from energymap.osm.tags import parse_temperature_c
+
+    assert parse_temperature_c(raw) == celsius
