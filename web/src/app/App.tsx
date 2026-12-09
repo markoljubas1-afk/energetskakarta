@@ -50,6 +50,7 @@ import {
 import { PATHS } from "../seo/pages";
 import { assetUrl, fetchJson, loadCurrent, regionBounds, type Current } from "../data/current";
 import { SpringsSchema, withSprings } from "../data/springs";
+import { unionCounts, unionFeatures, UnionProjectsSchema } from "../data/unionProjects";
 import { loadSearchIndex, placeOf, type SearchHit } from "../data/search";
 import { I18nProvider, useI18n } from "../i18n";
 import type { Basemap } from "../map/basemap";
@@ -696,6 +697,24 @@ function Explorer({
   const [springsData] = useAsync(springsUrl, (signal) => fetchJson(springsUrl ?? "", SpringsSchema, signal));
   const springs = springsData?.status === "ready" ? springsData.value : null;
   const geoMapFeatures = useMemo(() => withSprings(geoFeatures, springs), [geoFeatures, springs]);
+  // the Union list projects (Faza U), only while the layer is on and only from a build that publishes them;
+  // without them the layer has no switch at all
+  const unionUrl =
+    state.layers.has("union") && current.unionProjects
+      ? assetUrl(config.dataBaseUrl, current.unionProjects)
+      : null;
+  const [unionData] = useAsync(unionUrl, (signal) => fetchJson(unionUrl ?? "", UnionProjectsSchema, signal));
+  const unionDoc = unionData?.status === "ready" ? unionData.value : null;
+  const unionMap = useMemo(() => (unionDoc ? unionFeatures(unionDoc) : null), [unionDoc]);
+  const unionLegend = useMemo(
+    () =>
+      unionDoc ? { actUrl: unionDoc.actUrl, reviewed: unionDoc.reviewed, ...unionCounts(unionDoc) } : null,
+    [unionDoc],
+  );
+  const unpublished = useMemo<ReadonlySet<LayerKey>>(
+    () => new Set(current.unionProjects ? [] : ["union"]),
+    [current.unionProjects],
+  );
   const [geoSite, setGeoSite] = useState<string | null>(null);
   // a place clicked on the map while the geothermal layer is on: the bar reads its heat flow; a moment, not a view
   const [geoPoint, setGeoPoint] = useState<{ lng: number; lat: number } | null>(null);
@@ -1139,6 +1158,7 @@ function Explorer({
             gas={gasFeatures}
             timeline={timelineFeatures}
             geothermal={geoMapFeatures}
+            union={unionMap}
             capacity={capOn ? capFeatures : null}
             onCapacityStation={pickCapStation}
             gasStorage={gasOn ? storagePoints : null}
@@ -1262,6 +1282,7 @@ function Explorer({
                   theme={theme}
                   timeMachine={current.timeline !== undefined}
                   emptyLayers={seen.emptyLayers}
+                  unpublished={unpublished}
                   onSpotlight={setSpotlight}
                   plantGridUrl={current.plantGrid ? assetUrl(config.dataBaseUrl, current.plantGrid) : null}
                   viewBounds={seen.bounds}
@@ -1376,6 +1397,7 @@ function Explorer({
               chargersBanded={chargerBands !== null}
               extraction={state.layers.has("extraction")}
               geothermal={state.layers.has("geothermal")}
+              union={state.layers.has("union") ? unionLegend : null}
               gas={state.layers.has("gas")}
               cities={state.layers.has("cities")}
               inView={seen}

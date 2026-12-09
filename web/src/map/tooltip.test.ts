@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { createI18n } from "../i18n";
 import { fromProperties } from "./selection";
-import { geoSiteTooltip, heatTooltip, springTooltip, timelineTooltip, tooltipFor } from "./tooltip";
+import {
+  geoSiteTooltip,
+  heatTooltip,
+  springTooltip,
+  timelineTooltip,
+  tooltipFor,
+  unionTooltip,
+} from "./tooltip";
 
 const i18n = createI18n("hr");
 const en = createI18n("en");
@@ -141,5 +148,37 @@ describe("geothermal tooltips", () => {
     expect(springTooltip({ spring: true }, en)).toEqual({ title: "Thermal spring", detail: "OpenStreetMap" });
     // a site is not a spring
     expect(springTooltip({ name: "Velika 1", status: "stopped" }, i18n)).toBeNull();
+  });
+});
+
+describe("unionTooltip (Faza U)", () => {
+  const corridor = {
+    union: true,
+    code: "2.12",
+    list: "PMI",
+    name: "Interconnector between Subotica (RS) and Sándorfalva (HU)",
+    knownAs: "Pannonian Corridor",
+    kind: "interconnector",
+    countries: "RS, HU",
+  };
+
+  it("names the project, its list and code, and says the line is not the route", () => {
+    expect(unionTooltip(corridor, i18n)).toEqual({
+      title: "Pannonian Corridor",
+      detail: "PMI 2.12 · interkonektor · RS, HU · shematski: ravna crta između krajnjih točaka, ne trasa",
+    });
+    // no name it is known by: the list's own name
+    const plain: Record<string, unknown> = { ...corridor };
+    delete plain.knownAs;
+    expect(unionTooltip(plain, en)?.title).toBe("Interconnector between Subotica (RS) and Sándorfalva (HU)");
+  });
+
+  it("calls a storage project's point its site, and reads nothing that is not a project", () => {
+    const kozjak = { ...corridor, code: "2.22", list: "PCI", kind: "storage", countries: "SI" };
+    expect(unionTooltip(kozjak, en)?.detail).toBe(
+      "PCI 2.22 · energy storage · SI · schematic: the project's site",
+    );
+    expect(unionTooltip({ ...corridor, union: undefined }, i18n)).toBeNull();
+    expect(unionTooltip({ ...corridor, kind: "pipeline" }, i18n)).toBeNull();
   });
 });

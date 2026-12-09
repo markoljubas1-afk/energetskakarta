@@ -26,6 +26,11 @@ interface Props {
   extraction: boolean;
   /** The geothermal layer is on: its heat-flow scale and its sites' phases are explained. */
   geothermal?: boolean;
+  /**
+   * The Union list layer is on and its list has loaded (Faza U): how its projects are drawn, how many are,
+   * and the act they come from. Null while the layer is off or the list is not there.
+   */
+  union?: { actUrl: string; reviewed: string; drawn: number; total: number } | null;
   /** The gas production layer is on. */
   gas: boolean;
   /** The cities layer is on. */
@@ -49,6 +54,7 @@ export function Legend({
   chargersBanded = false,
   extraction,
   geothermal = false,
+  union = null,
   gas,
   cities,
   inView = NOTHING_IN_VIEW,
@@ -246,6 +252,37 @@ export function Legend({
               {t("geoSprings")}
             </li>
           </ul>
+        </>
+      )}
+      {union && (
+        <>
+          <h3>{t("layer_union")}</h3>
+          <ul className={styles.voltages}>
+            <li>
+              <span
+                className={styles.line}
+                style={{
+                  background: `repeating-linear-gradient(90deg, ${palette.union} 0 4px, transparent 4px 9px)`,
+                }}
+                aria-hidden="true"
+              />
+              {t("unionLegendLine")}
+            </li>
+            <li>
+              <span
+                className={styles.dot}
+                style={{ boxShadow: `inset 0 0 0 2.5px ${palette.union}` }}
+                aria-hidden="true"
+              />
+              {t("unionLegendSite")}
+            </li>
+          </ul>
+          <p className={styles.note}>
+            {t("unionLegendCount", { drawn: i18n.number(union.drawn), total: i18n.number(union.total) })}{" "}
+            <a href={union.actUrl} target="_blank" rel="noopener noreferrer">
+              {t("unionLegendAct", { date: union.reviewed })}
+            </a>
+          </p>
         </>
       )}
       {gas && (

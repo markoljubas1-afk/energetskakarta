@@ -8,6 +8,7 @@ import {
   Gauge,
   History,
   Info,
+  Landmark,
   Pickaxe,
   Plug,
   RotateCcw,
@@ -36,6 +37,8 @@ interface Props {
   timeMachine?: boolean;
   /** layers that are on but have nothing on screen right now (map/inView.ts) */
   emptyLayers?: ReadonlySet<LayerKey>;
+  /** layers this build does not publish: they have no switch */
+  unpublished?: ReadonlySet<LayerKey>;
   /** per-country totals, for the line under the status switches; without it the line is left out */
   statsUrl?: string | null;
 }
@@ -72,7 +75,7 @@ export function resetFilters(state: AppState): AppState {
  * without reading ten rows. Every LayerKey appears exactly once (layers.test.ts checks).
  */
 export const LAYER_GROUPS: readonly { key: "grid" | "energy"; layers: readonly LayerKey[] }[] = [
-  { key: "grid", layers: ["lines", "substations", "capacity", "pipelines", "distribution"] },
+  { key: "grid", layers: ["lines", "substations", "capacity", "pipelines", "distribution", "union"] },
   {
     key: "energy",
     layers: ["plants", "solar", "geothermal", "extraction", "gas", "cities", "datacenters", "chargers"],
@@ -92,6 +95,7 @@ const LAYER_NOTES: Partial<
     | "layer_geothermal_note"
     | "layer_capacity_note"
     | "layer_solar_note"
+    | "layer_union_note"
   >
 > = {
   datacenters: "layer_datacenters_note",
@@ -103,6 +107,7 @@ const LAYER_NOTES: Partial<
   geothermal: "layer_geothermal_note",
   capacity: "layer_capacity_note",
   solar: "layer_solar_note",
+  union: "layer_union_note",
 };
 
 const LAYER_ICONS: Record<LayerKey, typeof Cable> = {
@@ -119,6 +124,7 @@ const LAYER_ICONS: Record<LayerKey, typeof Cable> = {
   geothermal: ThermometerSun,
   capacity: Gauge,
   solar: SunMedium,
+  union: Landmark,
 };
 
 function Section({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
@@ -160,6 +166,7 @@ export function FiltersPanel({
   theme,
   timeMachine = false,
   emptyLayers = NO_LAYERS,
+  unpublished = NO_LAYERS,
   statsUrl = null,
 }: Props) {
   const [stats] = useAsync(statsUrl, (signal) => fetchJson(statsUrl ?? "", StatsSchema, signal));
@@ -253,7 +260,7 @@ export function FiltersPanel({
               aria-label={t(`layerGroup_${group.key}`)}
             >
               <h4 className={styles.groupLabel}>{t(`layerGroup_${group.key}`)}</h4>
-              {group.layers.map(layerRow)}
+              {group.layers.filter((layer) => !unpublished.has(layer)).map(layerRow)}
             </div>
           ))}
           <div className={styles.stack} role="group" aria-label={t("layerGroup_live")}>

@@ -4,6 +4,7 @@
  */
 import { latest } from "../data/gas";
 import { heatLevel, PHASES } from "../data/geothermal";
+import { UNION_KINDS } from "../data/unionProjects";
 import { isOneOf, TECHNOLOGIES } from "../domain";
 import type { I18n } from "../i18n";
 import { expansionNote, type Selection } from "./selection";
@@ -148,6 +149,28 @@ export function springTooltip(properties: Record<string, unknown>, i18n: I18n): 
       typeof name === "string" ? t("geoSpring") : null,
       typeof temperatureC === "number" ? t("geoTemperature", { value: i18n.number(temperatureC) }) : null,
       "OpenStreetMap",
+    ),
+  };
+}
+
+/**
+ * A project of the EU Union list (Faza U): the name it is known by, then its list and code, its kind, its
+ * countries and that the drawing is schematic, so a straight line is never taken for the route.
+ */
+export function unionTooltip(properties: Record<string, unknown>, i18n: I18n): Tooltip | null {
+  const { union, code, list, name, knownAs, kind, countries } = properties;
+  if (union !== true || typeof code !== "string" || typeof list !== "string" || typeof name !== "string") {
+    return null;
+  }
+  if (typeof kind !== "string" || !isOneOf(UNION_KINDS, kind)) return null;
+  const { t } = i18n;
+  return {
+    title: typeof knownAs === "string" ? knownAs : name,
+    detail: join(
+      `${list} ${code}`,
+      t(`unionKind_${kind}`),
+      typeof countries === "string" ? countries : null,
+      t(kind === "storage" ? "unionSchematicSite" : "unionSchematic"),
     ),
   };
 }

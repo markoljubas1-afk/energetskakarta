@@ -67,6 +67,11 @@ export interface Palette {
   /** thermal springs from OpenStreetMap (Faza G-4): water-blue, apart from the warm colours of the sites */
   geoSpring: string;
   /**
+   * Projects of the EU Union list (Faza U), schematic: one colour of its own, apart from the voltages and the
+   * plants, so a straight line between two end points is never read as a planned line of OpenStreetMap.
+   */
+  union: string;
+  /**
    * The first-visit intro (Faza 22) is always at night, whatever the theme: a veil darkens the basemap under
    * the data, the region's borders glow, the grid glows at `glow`, cities give off a warm light, and around
    * the globe there is sky.
@@ -193,6 +198,7 @@ const light: Palette = {
     stopped: "#4E5862",
   },
   geoSpring: "#2E86AB",
+  union: "#B5179E",
   intro: INTRO,
 };
 
@@ -291,6 +297,7 @@ const dark: Palette = {
     stopped: "#5E6A76",
   },
   geoSpring: "#5BC0EB",
+  union: "#F15BB5",
   intro: INTRO,
 };
 

@@ -65,6 +65,8 @@ export const CurrentSchema = z.object({
   outlines: z.string().optional(),
   /** thermal springs from OpenStreetMap for the geothermal layer (data/springs.ts, Faza G-4); absent in older builds */
   springs: z.string().optional(),
+  /** the Union list of PCIs and PMIs, schematic (data/unionProjects.ts, Faza U); absent in older builds */
+  unionProjects: z.string().optional(),
 });
 
 export type Current = z.infer<typeof CurrentSchema>;

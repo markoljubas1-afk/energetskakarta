@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { defaultState, parseState, serializeState, type AppState } from "../state/url";
 import { jsonResponse, renderWithI18n } from "../test/render";
 import { LAYER_KEYS } from "../domain";
+import { I18nProvider } from "../i18n";
 import { FiltersPanel, LAYER_GROUPS, resetFilters, toggled } from "./FiltersPanel";
 
 function Harness({ initial, onState }: { initial: AppState; onState: (s: AppState) => void }) {
@@ -161,5 +162,26 @@ describe("layer groups and notes", () => {
       ),
     ).toBeInTheDocument();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("FiltersPanel without a layer's data", () => {
+  it("has no switch for a layer this build does not publish (Faza U)", () => {
+    const state = parseState("", "hr");
+    const { rerender } = renderWithI18n(
+      <FiltersPanel
+        state={state}
+        theme="light"
+        setState={() => undefined}
+        unpublished={new Set(["union"] as const)}
+      />,
+    );
+    expect(screen.queryByRole("checkbox", { name: /Projekti EU/ })).toBeNull();
+    rerender(
+      <I18nProvider lang="hr">
+        <FiltersPanel state={state} theme="light" setState={() => undefined} />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("checkbox", { name: /Projekti EU/ })).toBeInTheDocument();
   });
 });

@@ -5752,3 +5752,18 @@ premjesti (točka je spremljena s OSM id-om, pa se vidi odakle je).
 
 **Provjera:** pytest/mypy/ruff (prazan popis, kriva zemlja, točka daleko od zemlje, dupli kod, projekt bez geometrije),
 vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka provjerena na objavljenim OSM podacima.
+
+**Stanje 2026-12-09 (vlasnik: „može, kreni s U-1 i U-2”)**
+- [x] U-1: `overrides/union_projects.yaml` (30 projekata, 9 nacrtanih, svaki nenacrtani s razlogom), `union.py`,
+  `build.py` (provjera točaka, `union.json`, izvor „eu” u atribuciji), `publish.py` (`unionProjects`), `cli.py`
+  (`--union-projects`), testovi (20), fixture `union_sample.yaml` za e2e.
+- [x] U-2: `data/unionProjects.ts` (zod; adresa akta samo https jer je poveznica), sloj `union` (isprekidana crta u
+  vlastitoj boji, prsten za skladište), tooltip na prelazak i dodir („shematski … ne trasa”), red u legendi (broj
+  nacrtanih od svih, poveznica na akt), napomena uz prekidač, izvor „eu” (hr/en). Bez `unionProjects` u
+  `current.json` sloj nema prekidač (`unpublished`). Testovi: vitest 1149 prolazi; `e2e/union.spec.ts` se izvodi u CI-ju
+  (lokalno nema preglednika Playwrighta ni tippecanoea).
+- [ ] U-0: potvrda akta u Službenom listu; tek tada `--union-projects ../overrides/union_projects.yaml` u
+  `osm-build.yml` i `osm-scheduled.yml` (zaseban mali PR) i ispravak `act`/`actUrl`. Do tada se popis ne objavljuje.
+- [ ] Krajnje točke izvan deset zemalja (Pleinting, Oradea, Nădab, Thesprotia, Rimavská Sobota, Bobov Dol, Annaba,
+  Marsa Dhib) kad Overpass bude dostupan.
+- [ ] U-3 po želji.

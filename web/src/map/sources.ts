@@ -31,6 +31,10 @@ export const GEOTHERMAL_POTENTIAL_LAYER = `${LAYER_PREFIX}geothermal-potential`;
 export const GEOTHERMAL_PLANTS_LAYER = `${LAYER_PREFIX}geothermal-plants`;
 /** thermal springs from OpenStreetMap (Faza G-4), in the geothermal source with the property `spring` */
 export const GEOTHERMAL_SPRINGS_LAYER = `${LAYER_PREFIX}geothermal-springs`;
+/** the Union list projects (data/unionProjects.ts, Faza U), loaded while the layer is on */
+export const UNION_SOURCE = "energymap-union";
+export const UNION_LINES_LAYER = `${LAYER_PREFIX}union-lines`;
+export const UNION_SITES_LAYER = `${LAYER_PREFIX}union-sites`;
 /** HEP ODS substations by acceptance category (data/hep.ts), loaded while the layer is on (Faza 25) */
 export const CAPACITY_SOURCE = "energymap-capacity";
 /** the point of light of a guided story and its trail (stories/travel.ts); filled by MapApi.showTraveller */
@@ -159,6 +163,7 @@ export interface Overlays {
   gas?: FeatureCollection | null;
   timeline?: FeatureCollection | null;
   geothermal?: FeatureCollection | null;
+  union?: FeatureCollection | null;
   capacity?: FeatureCollection | null;
   gasStorage?: FeatureCollection | null;
   lng?: FeatureCollection | null;
@@ -175,6 +180,7 @@ export function dataSources(
     gas = null,
     timeline = null,
     geothermal = null,
+    union = null,
     capacity = null,
     gasStorage = null,
     lng = null,
@@ -224,6 +230,7 @@ export function dataSources(
     [GAS_SOURCE]: { type: "geojson", data: gas ?? EMPTY, promoteId: FEATURE_ID },
     [TIMELINE_SOURCE]: { type: "geojson", data: timeline ?? EMPTY },
     [GEOTHERMAL_SOURCE]: { type: "geojson", data: geothermal ?? EMPTY },
+    [UNION_SOURCE]: { type: "geojson", data: union ?? EMPTY },
     [CAPACITY_SOURCE]: { type: "geojson", data: capacity ?? EMPTY },
     [GAS_STORAGE_SOURCE]: { type: "geojson", data: gasStorage ?? EMPTY },
     [LNG_SOURCE]: { type: "geojson", data: lng ?? EMPTY },
