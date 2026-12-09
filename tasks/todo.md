@@ -5701,3 +5701,54 @@ Tri izvora, uvjeti čitani na izvoru (citati provjereni u izvornom HTML-u):
 
 **Sljedeći korak (vlasnik: „može, kreni s PCI/PMI dok čekamo”):** pogledati ArcGIS servis EK-a (ponovni pokušaj ili kroz
 preglednik); plan PCI/PMI tek kad se zna ima li trasa i uvjeta servisa.
+
+## Faza U — projekti s popisa Unije (PCI/PMI) na karti, shematski — PLAN 2026-12-09 (vlasnik: „može, kreni s planom bez geometrije”; čeka potvrdu)
+
+**Cilj:** prijenosni i skladišni projekti od zajedničkog (PCI) i uzajamnog interesa (PMI) s popisa Unije koji dodiruju
+deset zemalja, na karti kao **shematski prikaz**: ravna crta između krajnjih trafostanica koje pravni tekst imenuje,
+ne trasa. Bez statusa i godine puštanja: popis ih ne navodi, pa karta kaže samo „na popisu Unije (PCI/PMI)”.
+
+**Izviđanje (2026-12-09):** prilog (dokument Vijeća ST-16256-2025-ADD-1) imenuje krajnje točke. U opsegu: 1.11 Kaunertal
+(AT, skladište), 1.19 ELMED (IT–TN, PMI), 1.23 Montalto–Avenza (IT), 1.28–1.31 RHE Villarosa, Taccu Sa Pruna, Favazzina,
+Serra del Corvo (IT), 1.35 Medlink (IT–DZ/TN, PMI), 2.1.1 Isar/Altheim/Ottenhofen–St. Peter, 2.1.3 Westtirol–Zell/Ziller,
+2.1.4 Pleinting–St. Peter, 2.4 Würmlach–Somplago, 2.5.1 Józsa–Oradea, 2.5.7 Nădab–Békéscsaba, 2.8 Lienz–„Veneto region”,
+2.12 Subotica–Sándorfalva (PMI), 2.14 Villanova–Fano, 2.15 Lienz–Obersielach, 2.17 Galatina–Thesprotia, 2.18 St. Peter–
+Dürnrohr, 2.19 Foggia–Forlì, 2.20 Sajóivánka–Rimavská Sobota, 2.22 RHE Kozjak (SI), 2.25 drugi Villanova–Lastva (PMI),
+2.26 Bobov Dol–Leskovac 2 (PMI); pametne mreže 12.3, 12.5 GreenSwitch (AT, HR, SI), 12.6, 12.7. Imena u objavljenim OSM
+trafostanicama: Würmlach, Somplago, Lienz, Obersielach, Westtirol, Józsa, Sándorfalva, Sajóivánka, Lastva (HVDC),
+Galatina, Avenza, Suvereto, La Spezia nađeni; više kandidata za Villanova, St. Peter, Dürnrohr, Fano, Foggia, Forlì;
+Subotica i Leskovac 2 nisu (vjerojatno ćirilica); od RHE samo Kozjak (GEM, planirano).
+
+**Pristup**
+- **U-0 (preduvjet objave):** potvrditi broj akta i tekst priloga u Službenom listu (EUR-Lex automatskim zahtjevima vraća
+  provjeru za robote, Cellar 404 za `2026/764`): kroz preglednik. Do potvrde se ništa ne objavljuje.
+- **U-1 ručni popis** `overrides/union_projects.yaml` (kao `datacenters.yaml`: prazno se ne nadopunjuje iz sjećanja):
+  po projektu `code` (npr. „2.25”), `list` (PCI | PMI), `act` (uredba), `name` (definicija iz priloga), `knownAs`,
+  `kind` (interconnector | internal_line | storage | smart_grid), `countries`, `endpoints` (ime iz priloga, zemlja,
+  `[lon, lat]` i OSM id trafostanice ili elektrane iz koje je točka uzeta, ODbL). Pravila: crta samo kad prilog imenuje
+  obje krajnje točke i obje su nađene u OSM-u (ili izvor lokacije za RHE); inače projekt ide u popis bez geometrije
+  (ELMED „Tunisia node”, 2.8 „Veneto region”, pametne mreže). Dvoznačna imena (Villanova, St. Peter…) bira se ručno,
+  po naponu iz priloga i karti, s razlogom u komentaru.
+- **U-1 pipeline** `union.py` (pydantic): čita popis, provjerava (zemlje, svaka točka do 1,0° od svoje zemlje kao
+  `check_bounds`, bar jedna zemlja u opsegu, jedinstveni `code`), piše `union.json` (v1, izvor „European Commission,
+  Union list of PCIs and PMIs”, licencija CC BY 4.0 / ponovna uporaba uz navođenje izvora, `retrievedAt`); `build.py` i
+  `publish.py` (`OPTIONAL_PRODUCTS`, ključ `unionProjects`). Datoteka s greškom ruši build glasno (kao `datacenters.yaml`).
+- **U-2 web:** `data/unionProjects.ts` (zod), sloj „Projekti EU (PCI/PMI)” isključen po zadanom: isprekidana crta
+  (druga boja od OSM „planiranih” vodova), krug za skladište; opis i detalji kažu „shematski: ravna crta između
+  krajnjih točaka, ne trasa”; oznaka, popis (PCI/PMI), naziv, zemlje, poveznica na akt; izvor u atribuciji; red u legendi.
+- **U-3 (zasebno, po želji):** stranica `/planirani-projekti/` s popisom (i onih bez geometrije), HR i EN.
+
+**Alternative:** čekati ArcGIS servis EK-a (trase, ali nedostupan i neprovjereni uvjeti); automatsko spajanje imena s
+OSM-om (dvoznačno na 6 od ~25 imena, ćirilica: ručno je pouzdanije); crtati „Veneto region” do središta regije
+(izmišljena točka, odbijeno).
+
+**Datoteke:** `overrides/union_projects.yaml`, `pipeline/src/energymap/union.py`, `build.py`, `publish.py`, testovi;
+`web/src/data/unionProjects.ts`, `map/layers.ts`, legenda, tooltip, detalji, i18n (hr, en), e2e fixture
+(`scripts/web_fixture.py`, pazeći na L-107).
+
+**Rizici:** crta se može pročitati kao trasa (zato isprekidana, drugačija boja i tekst „shematski”); popis se mijenja
+svake dvije godine (pregled pri novom popisu, zapis `reviewed`); krajnja trafostanica se u OSM-u preimenuje ili
+premjesti (točka je spremljena s OSM id-om, pa se vidi odakle je).
+
+**Provjera:** pytest/mypy/ruff (prazan popis, kriva zemlja, točka daleko od zemlje, dupli kod, projekt bez geometrije),
+vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka provjerena na objavljenim OSM podacima.
