@@ -49,10 +49,19 @@ from energymap.products import (
     statistics,
 )
 from energymap.routes import ROUTES_FILE, routes
+from energymap.schema import (
+    ChargingStation,
+    CityEnergy,
+    DataCenter,
+    ExtractionSite,
+    HotSpring,
+    PowerPlant,
+    Substation,
+)
 from energymap.springs import SPRINGS_FILE, springs
 from energymap.tiles import LAYERS
 from energymap.timeline import TIMELINE_FILE, build_timeline
-from energymap.validate import BuildValidationError, check_counts
+from energymap.validate import BuildValidationError, Placed, check_bounds, check_counts
 
 log = logging.getLogger(__name__)
 
@@ -179,6 +188,12 @@ def build(
     counts = merged.counts()
     previous = previous_counts(paths.out) if baseline == LOCAL_BASELINE else baseline
     problems = check_counts(counts, previous, max_drop=config.MAX_COUNT_DROP, allow_drop=allow_drop)
+    problems += check_bounds(
+        placements(merged),
+        index.distance_deg,
+        tolerance_deg=config.OFFSHORE_TOLERANCE_DEG,
+        bbox=config.MAP_BBOX,
+    )
     if problems:
         raise BuildValidationError(problems)
     return publish(
@@ -195,6 +210,35 @@ def build(
         extra=extra,
         timeline=build_timeline(merged.plants.values(), retired, region, built_at),
     )
+
+
+#: Records that stand at one point and name their country.
+type Located = (
+    Substation | PowerPlant | DataCenter | ChargingStation | ExtractionSite | HotSpring | CityEnergy
+)
+
+
+def placements(result: ExtractResult) -> dict[str, list[Placed]]:
+    """Every record of the build by layer, as the bounds check reads it (validate.check_bounds)."""
+
+    def points(records: Iterable[Located]) -> list[Placed]:
+        return [Placed(r.id, (r.location,), r.country) for r in records]
+
+    return {
+        "lines": [Placed(r.id, r.geometry) for r in result.lines.values()],
+        "distribution_lines": [Placed(r.id, r.geometry) for r in result.distribution_lines.values()],
+        "pipelines": [
+            Placed(r.id, [point for part in r.parts for point in part]) for r in result.pipelines.values()
+        ],
+        "substations": points(result.substations.values()),
+        "distribution_substations": points(result.distribution_substations.values()),
+        "plants": points(result.plants.values()),
+        "datacenters": points(result.datacenters.values()),
+        "chargers": points(result.chargers.values()),
+        "extraction": points(result.extraction.values()),
+        "springs": points(result.springs.values()),
+        "cities": points(result.cities.values()),
+    }
 
 
 def apply_cities(

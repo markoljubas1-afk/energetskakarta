@@ -25,6 +25,14 @@ def test_point_inside_and_outside(index: CountryIndex) -> None:
     assert index.country_of_point(16.0, 44.0) is None  # far outside
 
 
+def test_distance_to_a_named_country(index: CountryIndex) -> None:
+    assert index.distance_deg("HR", 16.0, 45.5) == 0.0  # inside
+    assert index.distance_deg("HR", 16.0, 44.5) == pytest.approx(0.5)  # at sea, south of the box
+    assert index.distance_deg("HR", 14.0, 45.5) == pytest.approx(1.0)  # inside Slovenia, 1° west
+    assert index.distance_deg("IT", 16.0, 45.5) is None  # not in the borders file
+    assert index.is_in_or_near("HR", 16.0, 44.8) and not index.is_in_or_near("HR", 16.0, 44.5)
+
+
 def test_border_point_is_deterministic(index: CountryIndex) -> None:
     assert index.country_of_point(15.0, 45.5) == "HR"  # on the SI/HR border: alphabetical
 

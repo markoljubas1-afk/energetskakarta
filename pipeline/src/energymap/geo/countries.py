@@ -102,11 +102,19 @@ class CountryIndex:
         """Whether the point lies in country ``code`` or within the coastal tolerance of it. For a source
         that names the country itself: the borders are generalised, so a town on a border or a coast may
         fall just outside its own polygon, but never far from it."""
+        distance = self.distance_deg(code, lon, lat)
+        return distance is not None and distance <= self.coastal_tolerance_deg
+
+    def distance_deg(self, code: str, lon: float, lat: float) -> float | None:
+        """Degrees from the point to country ``code`` (0 inside it); None when the index has no such
+        country. The containment test runs first, on prepared polygons, so the common case is cheap."""
         point = Point(lon, lat)
-        return any(
-            own == code and geometry.distance(point) <= self.coastal_tolerance_deg
-            for own, geometry in zip(self.codes, self.geometries, strict=True)
-        )
+        own = [geometry for c, geometry in zip(self.codes, self.geometries, strict=True) if c == code]
+        if not own:
+            return None
+        if any(geometry.intersects(point) for geometry in own):
+            return 0.0
+        return min(geometry.distance(point) for geometry in own)
 
     def line_shares(self, line: LineString) -> dict[str, float]:
         """Metres of ``line`` inside each country it intersects (before any threshold)."""

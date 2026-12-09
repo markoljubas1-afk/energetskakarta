@@ -28,11 +28,21 @@ def marine_dir(fixtures: Path, tmp_path: Path) -> Path:
     return target
 
 
+# Southern Italy as a box, for the wind farms EMODnet names Italian (the shared borders have no Italy).
+ITALY = {
+    "type": "Feature",
+    "properties": {"ISO_A2_EH": "IT", "NAME": "Italy"},
+    "geometry": {"type": "Polygon", "coordinates": [[[16, 40], [18, 40], [18, 41], [16, 41], [16, 40]]]},
+}
+
+
 @pytest.fixture
-def index(fixtures: Path) -> CountryIndex:
-    return CountryIndex.from_geojson(
-        fixtures / "countries.geojson", bbox=None, min_segment_m=500, coastal_tolerance_deg=0.25
-    )
+def index(fixtures: Path, tmp_path: Path) -> CountryIndex:
+    borders = json.loads((fixtures / "countries.geojson").read_text(encoding="utf-8"))
+    borders["features"].append(ITALY)
+    path = tmp_path / "countries.geojson"
+    path.write_text(json.dumps(borders), encoding="utf-8")
+    return CountryIndex.from_geojson(path, bbox=None, min_segment_m=500, coastal_tolerance_deg=0.25)
 
 
 def test_pipelines_are_normalised(marine_dir: Path, index: CountryIndex) -> None:
@@ -73,6 +83,23 @@ def test_wind_farms_are_normalised_once(marine_dir: Path, index: CountryIndex) -
     assert result.stats["windfarms_excluded"] == 1  # dismantled
     assert result.stats["windfarms_unknown_status"] == 1  # no status: not shown rather than guessed
     assert result.stats["windfarms_out_of_scope"] == 1  # Denmark
+    assert result.stats["windfarms_far_from_country"] == 0
+
+
+def test_wind_farm_far_from_its_named_country_is_left_out(index: CountryIndex) -> None:
+    def farm(name: str, lon: float, lat: float) -> tuple[str, dict[str, Any]]:
+        properties = {"name": name, "country": "Croatia", "status": "Planned", "power_mw": 100}
+        return "windfarms", {"type": "Feature", "id": f"windfarms.{name}", "properties": properties,
+                             "geometry": {"type": "Point", "coordinates": [lon, lat]}}  # fmt: skip
+
+    result = emodnet.MarineResult()
+    # 0.4° off the Croatian box keeps its name; 2.0° off (a swapped or mistyped point, as "Monopoli"
+    # off Corfu) is left out and counted rather than drawn at sea far from its country
+    emodnet.normalize_windfarms(
+        [farm("Blizu", 15.5, 44.6), farm("Daleko", 15.5, 43.0)], index, frozenset({"HR"}), NOW, result
+    )
+    assert [f.name for f in result.windfarms] == ["Blizu"]
+    assert result.stats["windfarms_far_from_country"] == 1
 
 
 def test_known_wind_plants_are_not_duplicated() -> None:

@@ -1017,7 +1017,7 @@ ruff, mypy --strict, ESLint, Prettier, actionlint — sve prolazi. Snimke: `preg
 - Između 1001 i 1199 px panel s detaljima (ili kartica dobrodošlice) i dalje prekriva desni rub trake uživo:
   uz tri stupca traka bi bila uža od 450 px. Odlučiti: traka ispod panela, uži panel ili sklapanje filtara.
 
-### Provjera granica builda — otvoreno (2026-11-16)
+### Provjera granica builda — otvoreno (2026-11-16); napravljeno 2026-12-09 (vidi niže)
 
 - Build se ne odbija kad neki objekt leži izvan `config.REGION_BBOX`. Gradovi se sada provjeravaju prema svojoj
   zemlji, ali opća provjera (svaki sloj, uz toleranciju za podmorske kabele) uhvatila bi i sljedeći takav slučaj
@@ -1142,7 +1142,7 @@ sastava struje, disanje svjetla mreže, zadano samo dalekovodi, crveno za HEP be
   - Pregled 2026-12-05: gotovo: 54-3 i D4-B.
 - [x] GEM: nepoznata vrsta kao brojač po nazivu u statistici builda i u manifestu (L-069); na tablici iz
       rujna 2026. takvih je 0 od 4057 jedinica. Prazan stupac goriva nije brojan zasebno.
-- [ ] Opća provjera granica builda (svaki objekt unutar regije).
+- [x] Opća provjera granica builda (svaki objekt unutar regije). Napravljeno 2026-12-09, vidi „Provjera granica builda u `validate.py`”.
 - [x] Odjeljak „Tko stoji iza karte” (2026-11-16): vlasnikov tekst, kontakt, QR kod i KEKS tag za dobrovoljne
       donacije; kontakt i u podnožju statičnih stranica. Odluke vlasnika istog dana: repozitorij ostaje javan,
       stari commitovi ostaju s prijašnjom adresom, novi idu s novom; sponzorstva i oglasi se ne traže
@@ -4814,7 +4814,7 @@ Svaka `[ ]` u planu uspoređena je s `git log`, kodom, tajnama i varijablama na 
 **Kod, bez odluke vlasnika**
 - [ ] Planirani prijenosni projekti TYNDP / PCI-PMI (ista stavka u Fazi 3, MVP-u i 7E): prvo uvjeti
   korištenja EK servisa i TYNDP-a, tek onda kod.
-- [ ] Opća provjera granica builda: `validate.py` nema provjeru je li svaki objekt unutar regije.
+- [x] Opća provjera granica builda: napravljeno 2026-12-09, vidi „Provjera granica builda u `validate.py`”.
 - [ ] Ostaci: rizik od poplava (7F, po želji), vremeplov kao film (brojač snage, samo se pušta).
 
 **Pogledano na gridatlas.eu 2026-12-05:** vrste elektrana i legenda, natpisi plinskih prijelaza, natpisi
@@ -4927,7 +4927,7 @@ Stanje: spojeni #71, #72, #73; #7 i #8 zatvoreni; CI na `main` prolazi. Prvo ovo
 
 **2. Kod bez odluke vlasnika**
 - [ ] Planirani prijenosni projekti TYNDP / PCI-PMI: prvo uvjeti korištenja podataka, tek onda plan i kod.
-- [ ] Opća provjera granica builda u `validate.py` (svaki objekt unutar regije).
+- [x] Opća provjera granica builda u `validate.py` (svaki objekt unutar regije). Napravljeno 2026-12-09, vidi „Provjera granica builda u `validate.py`”.
 - [ ] Sitnije: vremeplov kao film (brojač snage, samo se pušta); rizik od poplava (po želji).
 - [ ] Prijedlog: imena elektrana iz GEM-a su na engleskom i u hrvatskom sučelju („Senj (Norinco) wind farm”,
   „Zadar 6 wind farm”).
@@ -5585,7 +5585,7 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
   kao Overpass; Jokobanja 52 °C, Max-Quelle 40 °C. Provjere: ruff, mypy, pytest; tsc, ESLint, Prettier, vitest
   (158 datoteka, 1136 testova). Izvori su na karti tek nakon sljedećeg `osm-build` s objavom.
 
-## Provjera granica builda u `validate.py` — PLAN 2026-12-09 (vlasnik: „dodaj provjeru granica u validate.py”; čeka potvrdu)
+## Provjera granica builda u `validate.py` — PLAN 2026-12-09 (vlasnik: „dodaj provjeru granica u validate.py”; potvrđeno: „može, kreni s provjerom granica”)
 
 **Cilj:** build koji ima objekt izvan svoje zemlje ili izvan karte ne objavljuje se (otvorena stavka od 2026-11-16,
 L-068: dva grada GCoM-a u Jemenu i Iranu).
@@ -5595,7 +5595,8 @@ udaljenost od poligona Natural Earth:
 - Točke od svoje zemlje: punionice, trafostanice, gradovi, lokacije, izvori ≤ 0,25° (obalna tolerancija);
   platforme ≤ 0,61°; EMODnet pučinske VE ≤ 0,76°, osim **Monopoli** (`emodnet:windfarms/218`, IT, 19,36° E
   39,06° N, 1,23° od Italije, kraj Krfa; grad Monopoli je na 17,3° E 40,95° N). EMODnet zemlju dodjeljuje po
-  poligonu, a kad ga nema, po imenu iz izvora, bez provjere udaljenosti; GEM samo po imenu.
+  poligonu, a kad ga nema, po imenu iz izvora, bez provjere udaljenosti. (Ispravak 2026-12-09: GEM ne, on zemlju
+  uzima po položaju i izostavlja jedinice izvan opsega, `gem_outside_scope`; vidi L-106.)
 - Vodovi i cjevovodi (svaka točka od unije deset zemalja): podmorski kabeli ≤ 0,82°; **BRUA** (`osm:way/220422601`,
   RO–HU, cijeli put do 25,69° E, 2,93°) i **GALSI** (`osm:way/297761445`, prema Alžiru, 2,06°). OSM put se
   uzima cijeli kad dira opseg, pa prelazi i `REGION_BBOX`; zbog BRUA `tiles.grid.bounds` seže do 25,69° E.
@@ -5630,3 +5631,12 @@ objavljena builda: očekivano 0 problema nakon izostavljanja Monopolija.
 
 **Izvan opsega:** BRUA rasteže prvi pogled karte (`tiles.grid.bounds` do 25,69° E); popravak (granice prvog pogleda
 iz opsega, ne iz pločica) zasebna je stavka ako je vlasnik želi.
+- [x] Napravljeno (2026-12-09): `CountryIndex.distance_deg` (i `is_in_or_near` preko nje), `validate.Placed` i
+  `check_bounds`, `build.placements` (svi slojevi `ExtractResult`, test da nijedan ne ostane izvan provjere),
+  `build()` spaja probleme `check_counts` i `check_bounds` u jedan `BuildValidationError`; EMODnet izostavlja i broji
+  vjetroelektranu dalje od 1,0° od zemlje po imenu (`windfarms_far_from_country`). Odstupanje od plana: svi
+  današnji izvori (OSM, GEM, EMODnet, gradovi, podatkovni centri) već provjeravaju položaj, pa je provjera zadnja
+  linija za sljedeći izvor; test na razini gradnje zato podmeće zapis, ne GEM-ov red. L-100 na stvarnim podacima:
+  259.674 objekta objavljenog builda i 180 izvora za 3,6 s, jedini problem Monopoli; pravi EMODnet: zadržano 118,
+  izostavljen samo Monopoli. Provjere: ruff, mypy `src tests scripts`, pytest (osim dvaju `test_tiles` koji na
+  Windowsima padaju i bez ove promjene).
