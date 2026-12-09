@@ -733,3 +733,13 @@
   `pipeline/` i nisam lokalno pustio e2e.
 - Rule going forward: prije promjene bilo koje datoteke u `pipeline/tests/fixtures/` pretražiti i `web/e2e/` po
   imenu i koordinatama zapisa; ako se mijenja nešto što e2e čita, ispraviti očekivanje u istom commitu.
+
+### L-108 — Opet predložen prisilni IPv4 za Geofabrik, protiv L-082 i L-087 (2026-12-09)
+- What happened: nakon tri pada ručnog `osm-build` („[Errno 101] Network is unreachable”) vlasniku sam kao moguć
+  popravak predložio „po potrebi tražiti samo IPv4”. L-082 i L-087 pokazuju da Geofabrik s nekih runnera odbija upravo
+  IPv4, a `osm-scheduled.yml` za to već ima dijagnostiku i `download-again` na novom runneru; `osm-build.yml` ga nema.
+- Root cause: pravilo iz L-087 (pretražiti lekcije po poruci greške prije prijedloga) nisam primijenio jer je prijedlog
+  bio „samo opcija”, ne popravak.
+- Rule going forward: i opcija koja se samo spominje vlasniku je prijedlog: prije nje `grep` po `tasks/lessons.md` i
+  `tasks/todo.md` za poruku greške i ime izvora. Za Geofabrik: ručni build koji pada ponavlja se na novom runneru (ili
+  se čeka `osm-scheduled`), ne mijenja se protokol.
