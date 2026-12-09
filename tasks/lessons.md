@@ -715,3 +715,21 @@
 - Rule going forward: prije pravila koje spaja dva izvora izmjeriti udaljenosti i statuse svih parova na
   stvarnim podacima (L-100); gdje postoji ručno provjeren popis s izvorima, on vrijedi za svoje područje, a
   status koji se kosi s njim provjeriti u novijem izvoru prije prikaza.
+
+### L-106 — Plan je tvrdio kako izvor dodjeljuje zemlju bez pogleda u kod (2026-12-09)
+- What happened: plan provjere granica navodio je da GEM zemlju daje „samo po imenu”, pa je test na razini
+  gradnje trebao GEM-ov red s krivom širinom. Test nije pao: `conflate` GEM-u zemlju uzima po položaju i
+  jedinicu izvan opsega izostavlja (`gem_outside_scope`).
+- Root cause: tvrdnja o ponašanju izvora napisana iz sjećanja (normalizacija čita ime zemlje), a ne iz mjesta
+  gdje se zapis stvarno stvara.
+- Rule going forward: prije tvrdnje u planu kako izvor dodjeljuje zemlju ili položaj, pronaći mjesto gdje
+  nastaje zapis koji ide u build (`grep` na konstruktor) i citirati ga u planu.
+
+### L-107 — Pomaknut testni podatak koji čita i e2e (2026-12-09)
+- What happened: kod provjere granica testna vjetroelektrana „VE More” pomaknuta je u
+  `pipeline/tests/fixtures/emodnet/windfarms.geojson` (14,0; 44,5 → 15,5; 44,6). Pytest je prošao, a e2e u CI-ju je
+  pao: `web/e2e/changes.spec.ts` očekuje da karta odleti točno na staru koordinatu.
+- Root cause: pipelineove fixture datoteke grade i podatke za e2e (`scripts/web_fixture.py`), a pretražio sam samo
+  `pipeline/` i nisam lokalno pustio e2e.
+- Rule going forward: prije promjene bilo koje datoteke u `pipeline/tests/fixtures/` pretražiti i `web/e2e/` po
+  imenu i koordinatama zapisa; ako se mijenja nešto što e2e čita, ispraviti očekivanje u istom commitu.

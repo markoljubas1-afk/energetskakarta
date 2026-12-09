@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+from dataclasses import fields
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -22,7 +23,8 @@ from energymap.osm.download import (
     patiently,
     resolve_urls,
 )
-from energymap.validate import BuildValidationError
+from energymap.osm.extract import ExtractResult
+from energymap.validate import BuildValidationError, Placed
 
 INDEX_URL = "https://geo.test/index.json"
 PBF_URL = "https://geo.test/europe/croatia-latest.osm.pbf"
@@ -136,6 +138,28 @@ def test_build_rejects_large_drop_and_keeps_previous(
 
     forced = pipeline.build(paths, HR_ONLY, allow_drop=True, now=datetime(2026, 9, 17, 12, tzinfo=UTC))
     assert (paths.out / "LATEST").read_text().strip() == forced.name
+
+
+def test_build_out_of_bounds_is_not_published(
+    fixtures: Path, sample_pbf: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = config.Paths(tmp_path)
+    _prepare(paths, fixtures, sample_pbf)
+    first = pipeline.build(paths, HR_ONLY, now=datetime(2026, 9, 16, 12, tzinfo=UTC))
+    # every source checks its own points today, so the gate is the last line: a record 4.9° south of
+    # Croatia stands for the next source that does not (L-068)
+    far = {"plants": [Placed("gem:L1:operating", [(16.9, 40.1)], "HR")]}
+    monkeypatch.setattr(pipeline, "placements", lambda _result: far)
+
+    with pytest.raises(BuildValidationError, match=r"gem:L1:operating at \(16\.9, 40\.1\) is 4\.90° from HR"):
+        pipeline.build(paths, HR_ONLY, now=datetime(2026, 9, 17, 12, tzinfo=UTC))
+    assert (paths.out / "LATEST").read_text().strip() == first.name
+
+
+def test_placements_cover_every_layer() -> None:
+    # a layer added to ExtractResult without a place in the bounds check would go unchecked
+    layers = {f.name for f in fields(ExtractResult)} - {"site_plants", "stats"}
+    assert set(pipeline.placements(ExtractResult())) == layers
 
 
 def test_build_without_download_fails_clearly(tmp_path: Path, fixtures: Path) -> None:

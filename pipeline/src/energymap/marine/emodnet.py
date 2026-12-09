@@ -25,6 +25,7 @@ import httpx
 from shapely.errors import GEOSException
 from shapely.geometry import shape
 
+from energymap import config
 from energymap.files import write_json_atomic
 from energymap.geo.countries import CountryIndex, haversine_m
 from energymap.schema import Medium, Pipeline, PowerPlant, Provenance, Status, Technology
@@ -314,6 +315,16 @@ def normalize_windfarms(
         code = index.country_of_point(point.x, point.y) or _COUNTRY_NAMES.get((country or "").lower())
         if code not in scope:
             result.stats["windfarms_out_of_scope"] += 1
+            continue
+        # The name decides the country of a farm at sea, so its point is checked against that country:
+        # "Monopoli" (Italy, 61.6 km from the coast by EMODnet's own field) stood off Corfu, 1.23° away.
+        away = index.distance_deg(code, point.x, point.y)
+        if away is None or away > config.OFFSHORE_TOLERANCE_DEG:
+            result.stats["windfarms_far_from_country"] += 1
+            log.warning(
+                "EMODnet wind farm far from its country left out",
+                extra={"farm": name, "country": code, "lon": point.x, "lat": point.y, "degrees": away},
+            )
             continue
         # the same farm may exist as a point and as a polygon; keep one per name (polygon first)
         dedupe = (name or "").lower() or f"{round(point.x, 3)},{round(point.y, 3)}"
