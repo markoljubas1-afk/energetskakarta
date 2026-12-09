@@ -5641,7 +5641,7 @@ iz opsega, ne iz pločica) zasebna je stavka ako je vlasnik želi.
   izostavljen samo Monopoli. Provjere: ruff, mypy `src tests scripts`, pytest (osim dvaju `test_tiles` koji na
   Windowsima padaju i bez ove promjene).
 
-## Prvi pogled karte iz opsega zemalja, ne iz pločica — PLAN 2026-12-09 (vlasnik: „popravi prvi pogled karte zbog BRUA”; čeka potvrdu)
+## Prvi pogled karte iz opsega zemalja, ne iz pločica — PLAN 2026-12-09 (vlasnik: „popravi prvi pogled karte zbog BRUA”; potvrđeno: „može, kreni s popravkom prvog pogleda”)
 
 **Problem:** karta se prvi put namješta (`firstViewBounds`), ograničava povlačenje (`regionMaxBounds`, ±12°/±8°) i opisuje
 za tražilice (`spatialCoverage`, JSON-LD) po `current.tiles.grid.bounds`, a to je opseg podataka u pločicama iz zaglavlja
@@ -5669,3 +5669,9 @@ koristi `tiles.grid.bounds` kao sad.
 
 **Provjera:** pytest/mypy/ruff (manifest i `current.json` s i bez `regionBounds`), vitest/tsc/ESLint/Prettier (zod i
 pričuva), lokalno na objavljenom `current.json` uz dodani `regionBounds`: prvi pogled desktop i mobitel prije/poslije.
+- [x] Napravljeno (2026-12-09): `CountryIndex.bounds_of`, manifest `regionBounds` (`build.py`), `current.json`
+  `regionBounds` kad ga manifest ima (`publish.pointer_document`); web `CurrentSchema.regionBounds` (neobavezan) i
+  `regionBounds(current)` s pričuvom na `tiles.grid.bounds`, u `App.tsx` (prvi pogled, granice povlačenja) i
+  `seo/site.ts` (`spatialCoverage`). Stvarni opseg deset zemalja: [6,602728; 35,489244; 22,984571; 49,009774].
+  Provjere: ruff, mypy `src tests scripts`, pytest (osim dvaju `test_tiles` na Windowsima); tsc, ESLint, vitest;
+  `web_fixture.py` prolazi gradnju. Na karti nakon sljedećeg `osm-build` s objavom.

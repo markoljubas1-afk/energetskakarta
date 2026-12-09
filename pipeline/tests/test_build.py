@@ -194,6 +194,7 @@ def test_scope_can_be_wider_than_extracts(fixtures: Path, sample_pbf: Path, tmp_
     build_dir = pipeline.build(paths, HR_ONLY, scope={"HR", "SI"}, now=datetime(2026, 9, 16, 12, tzinfo=UTC))
     manifest = json.loads((build_dir / "manifest.json").read_text())
     assert manifest["scope"] == ["HR", "SI"]
+    assert manifest["regionBounds"] == [13.0, 45.0, 17.0, 46.0]  # the two countries, not the data in them
     assert manifest["counts"]["plants"] == 4  # the Slovenian wind farm is now in scope
 
 

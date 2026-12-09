@@ -16,7 +16,7 @@ import type { Outlines } from "../data/outlines";
 import type { StorageMonths } from "../data/storageMonths";
 import type { Door } from "./markup";
 import type { CityRegister } from "../data/cities";
-import type { Current } from "../data/current";
+import { regionBounds, type Current } from "../data/current";
 import type { Diff } from "../data/diff";
 import type { Periods } from "../data/energy";
 import type { Renewables } from "../data/eurostat";
@@ -378,9 +378,9 @@ export function publisher(site: SiteData, i18n: I18n): Record<string, unknown> {
   };
 }
 
-/** The region as a place with a bounding box ("south west north east"), from the grid archive's bounds. */
+/** The region as a place with a bounding box ("south west north east"): the countries in scope (data/current.ts). */
 export function spatialCoverage(site: SiteData, i18n: I18n): Record<string, unknown> {
-  const [west, south, east, north] = site.current.tiles.grid.bounds;
+  const [west, south, east, north] = regionBounds(site.current);
   return {
     "@type": "Place",
     name: SCOPE_COUNTRIES.map((code) => i18n.country(code)).join(", "),

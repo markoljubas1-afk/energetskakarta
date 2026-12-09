@@ -258,6 +258,7 @@ def test_pointer_lists_attribution_sources(make_build: BuildFactory) -> None:
     publish.publish_build(store, build)
     pointer = json.loads(store.get_bytes("current.json") or b"")
     assert pointer["attributionSources"] == ["openstreetmap", "naturalearth"]
+    assert pointer["regionBounds"] == [15.0, 45.0, 17.0, 46.0]  # Croatia in the fixture borders
 
 
 def test_pointer_falls_back_for_older_manifests() -> None:
@@ -267,6 +268,7 @@ def test_pointer_falls_back_for_older_manifests() -> None:
     manifest = {"createdAt": "x", "counts": {}, "attribution": "a", "license": "ODbL-1.0"}
     pointer = publish.pointer_document("20260101T000000Z", manifest, tiles_info)
     assert pointer["attributionSources"] == ["openstreetmap", "naturalearth"]
+    assert "regionBounds" not in pointer  # the site then uses the grid tiles' bounds
 
 
 def test_builds_from_before_optional_layers_can_still_be_published(make_build: BuildFactory) -> None:

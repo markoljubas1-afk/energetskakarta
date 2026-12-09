@@ -346,6 +346,8 @@ def pointer_document(
         # builds from before multi-source support only had OpenStreetMap and Natural Earth
         "attributionSources": manifest.get("attributionSources", ["openstreetmap", "naturalearth"]),
         "license": manifest["license"],
+        # the scope's extent (builds since 2026-12-09); the site falls back to the grid tiles' bounds
+        **({"regionBounds": manifest["regionBounds"]} if manifest.get("regionBounds") else {}),
         # optional archives (the distribution network) appear only in builds that have them
         "tiles": {
             archive.key: {

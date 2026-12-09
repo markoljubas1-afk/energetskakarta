@@ -48,7 +48,7 @@ import {
   type Technology,
 } from "../domain";
 import { PATHS } from "../seo/pages";
-import { assetUrl, fetchJson, loadCurrent, type Current } from "../data/current";
+import { assetUrl, fetchJson, loadCurrent, regionBounds, type Current } from "../data/current";
 import { SpringsSchema, withSprings } from "../data/springs";
 import { loadSearchIndex, placeOf, type SearchHit } from "../data/search";
 import { I18nProvider, useI18n } from "../i18n";
@@ -1128,7 +1128,7 @@ function Explorer({
         <Suspense fallback={<LoadingScreen label={t("mapLoading")} />}>
           <MapView
             tiles={tiles}
-            regionBounds={current.tiles.grid.bounds}
+            regionBounds={regionBounds(current)}
             spotlight={shownSpotlight}
             around={around}
             chargerBands={chargerBands}
