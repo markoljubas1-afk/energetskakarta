@@ -1,0 +1,38 @@
+# Invented Union list for tests and the e2e fixture (scripts/web_fixture.py): end points inside the
+# synthetic borders (SI lon 13-15, HR lon 15-17, lat 45-46), refs shaped like the real ones.
+version: 1
+act: "Union list of projects of common and mutual interest (test sample)"
+actUrl: "https://example.invalid/union-list"
+reviewed: "2026-12-09"
+projects:
+  - code: "2.12"
+    list: PMI
+    kind: interconnector
+    countries: [SI, HR]
+    name: "Interconnector between Primjer (SI) and Uzorak (HR)"
+    knownAs: "Test Corridor"
+    segments:
+      - - name: "Primjer"
+          country: SI
+          location: [14.6, 45.6]
+          ref: osm:way/901
+        - name: "Uzorak"
+          country: HR
+          location: [16.2, 45.7]
+          ref: osm:way/902
+  - code: "2.4"
+    list: PCI
+    kind: storage
+    countries: [HR]
+    name: "Hydro-pumped storage in Uzorak (HR)"
+    site:
+      name: "Uzorak"
+      country: HR
+      location: [16.4, 45.3]
+      ref: gem:L100000000099:planned
+  - code: "12.5"
+    list: PCI
+    kind: smart_grid
+    countries: [SI, HR]
+    name: "Pametna mreža (SI, HR)"
+    notDrawn: "a smart grid project has no single place on the map"

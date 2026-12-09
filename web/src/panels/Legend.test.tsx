@@ -14,6 +14,27 @@ const legend = (): HTMLDetailsElement => {
 };
 
 describe("Legend", () => {
+  it("explains the Union list projects while their layer is on, with the act they come from (Faza U)", () => {
+    renderWithI18n(
+      <Legend
+        theme="light"
+        compact={false}
+        distribution={false}
+        chargers={false}
+        extraction={false}
+        gas={false}
+        cities={false}
+        union={{ actUrl: "https://example.org/act", reviewed: "2026-12-09", drawn: 9, total: 30 }}
+      />,
+    );
+    expect(screen.getByText("vod: ravna crta između krajnjih točaka, ne trasa")).toBeInTheDocument();
+    expect(screen.getByText(/Na karti 9 od 30 projekata/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Popis Unije (pregledano 2026-12-09)" })).toHaveAttribute(
+      "href",
+      "https://example.org/act",
+    );
+  });
+
   it("is open by default and lists every voltage class and technology", () => {
     renderWithI18n(
       <Legend

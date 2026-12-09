@@ -52,7 +52,7 @@ import {
   SELECTED_RING_SUFFIX,
   type TileUrls,
 } from "./layers";
-import { GAS_BORDER_SOURCE, TRAVEL_SOURCE } from "./sources";
+import { GAS_BORDER_SOURCE, TRAVEL_SOURCE, UNION_LINES_LAYER, UNION_SITES_LAYER } from "./sources";
 import type { Traveller } from "../stories/travel";
 import type { Band } from "../data/greenShare";
 import type { Around } from "../data/nearby";
@@ -78,7 +78,14 @@ import { fromProperties, toSelection, type Selection } from "./selection";
 import { canvasToBlob, composeSnapshot } from "./snapshot";
 import { FLOW_CYCLE_MS, FLOW_STEPS, stepAt, stepPattern } from "./flowAnimation";
 import { arrowShapes } from "./gasArrows";
-import { geoSiteTooltip, heatTooltip, springTooltip, timelineTooltip, tooltipFor } from "./tooltip";
+import {
+  geoSiteTooltip,
+  heatTooltip,
+  springTooltip,
+  timelineTooltip,
+  tooltipFor,
+  unionTooltip,
+} from "./tooltip";
 import { useMediaQuery } from "../app/useMediaQuery";
 import styles from "./MapView.module.css";
 
@@ -147,6 +154,8 @@ interface Props {
   timeline: FeatureCollection | null;
   /** geothermal potential and sites (Faza 21), or null while the layer is off */
   geothermal?: FeatureCollection | null;
+  /** the Union list projects (Faza U), schematic, or null while the layer is off */
+  union?: FeatureCollection | null;
   /** a geothermal site was clicked on the map */
   onGeothermalSite?: (id: string) => void;
   /** HEP ODS substations by acceptance category (Faza 25), or null while the layer is off */
@@ -220,6 +229,7 @@ export function MapView(props: Props) {
   const around = props.around ?? null;
   const chargerBands = props.chargerBands ?? null;
   const geothermal = props.geothermal ?? null;
+  const union = props.union ?? null;
   const capacity = props.capacity ?? null;
   const gasStorage = props.gasStorage ?? null;
   const lngTerminals = props.lngTerminals ?? null;
@@ -404,6 +414,18 @@ export function MapView(props: Props) {
       // the overview ends where the single stations begin: half a level past that
       return { center: [lng, lat], zoom: layer.maxzoom + 0.5 };
     };
+    // a Union list project under the pointer (Faza U): not in the tiles and nothing to select, so a hover
+    // or a tap shows what it is and that it is drawn schematically
+    const unionHit = (point: Point): { title: string; detail: string | null } | null => {
+      const layers = [UNION_SITES_LAYER, UNION_LINES_LAYER].filter((layer) => map.getLayer(layer));
+      if (layers.length === 0) return null;
+      const box: [PointLike, PointLike] = [
+        [point.x - HIT_TOLERANCE_PX, point.y - HIT_TOLERANCE_PX],
+        [point.x + HIT_TOLERANCE_PX, point.y + HIT_TOLERANCE_PX],
+      ];
+      const feature = map.queryRenderedFeatures(box, { layers })[0];
+      return feature ? unionTooltip(feature.properties, i18nRef.current) : null;
+    };
     map.on("click", (event) => {
       const overlay = overlayHit(event.point);
       const open =
@@ -425,6 +447,13 @@ export function MapView(props: Props) {
       if (cell) {
         // not `essential`: under prefers-reduced-motion MapLibre jumps instead of flying (Faza 56)
         map.flyTo({ center: cell.center, zoom: cell.zoom });
+        return;
+      }
+      // a Union list project ends on a substation or a plant of the map, which keeps its click; elsewhere on
+      // the project a tap says what it is, as the pointer does
+      const project = feature ? null : unionHit(event.point);
+      if (project) {
+        placeTooltip(project, event.point);
         return;
       }
       const selection = feature ? toSelection(feature) : null;
@@ -500,7 +529,11 @@ export function MapView(props: Props) {
     map.on("mousemove", (event) => {
       const feature = hit(event.point);
       const overlay = overlayHit(event.point);
-      map.getCanvas().style.cursor = feature || overlay || chargerCell(event.point) ? "pointer" : "";
+      // a Union list project only where nothing else of the map is under the pointer: its end points are
+      // substations and plants of the map, which keep their own tooltip and click
+      const project = feature || overlay ? null : unionHit(event.point);
+      map.getCanvas().style.cursor =
+        feature || overlay || project || chargerCell(event.point) ? "pointer" : "";
       hoverCrossing(overlay?.layer === GAS_BORDER_HIT_LAYER ? overlay.id : null);
       const id: unknown = feature?.properties.id;
       if (!feature || typeof id !== "string") {
@@ -512,6 +545,10 @@ export function MapView(props: Props) {
             : undefined;
         if (crossing) {
           placeTooltip({ title: crossing.properties.name, detail: crossing.properties.detail }, event.point);
+          return;
+        }
+        if (project) {
+          placeTooltip(project, event.point);
           return;
         }
         // geothermal: a site's name and figures, or the heat flow of the coloured area under the pointer
@@ -777,6 +814,7 @@ export function MapView(props: Props) {
           gas,
           timeline,
           geothermal,
+          union,
           capacity,
           gasStorage,
           lng: lngTerminals,
@@ -812,6 +850,7 @@ export function MapView(props: Props) {
     gas,
     timeline,
     geothermal,
+    union,
     capacity,
     gasStorage,
     lngTerminals,

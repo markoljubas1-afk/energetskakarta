@@ -1,0 +1,313 @@
+# Projects on the Union list (PCIs and PMIs) that touch the ten countries, for the map's schematic layer (Faza U).
+#
+# Taken from the list's annex as the Commission sent it to the Council (document ST 16256/25 ADD 1); the act's
+# number and text in the Official Journal are still to be confirmed (Faza U, step U-0). Nothing here is filled
+# in from memory: `name` is the act's definition, and a project is drawn only where the act names both end
+# points and each was found as a record of its own.
+#
+# - segments: one pair of end points per link, drawn as a straight line: SCHEMATIC, not a route.
+# - site: a storage plant's place.
+# - notDrawn: why there is no geometry (the act names a region, an end point is not located yet...).
+# - ref: the record the location was taken from: OpenStreetMap (ODbL) or GEM (CC BY 4.0). Locations were looked
+#   up by id in build 20261209T064145Z; the comment after each ref is the record's own name.
+#
+# Review when the Commission adopts a new list (every two years) and update `reviewed`.
+version: 1
+act: "Union list of projects of common and mutual interest, Commission Delegated Regulation C(2025) 8144, annex (Council document ST 16256/25 ADD 1)"
+actUrl: "https://data.consilium.europa.eu/doc/document/ST-16256-2025-ADD-1/en/pdf"
+reviewed: "2026-12-09"
+projects:
+
+  - code: "1.10"
+    list: PCI
+    kind: interconnector
+    countries: [IT, FR]
+    name: "Interconnection between mainland Italy - Corsica (FR) and Sardinia (IT)"
+    knownAs: "SACOI 3"
+    notDrawn: "the act names regions, not substations"
+
+  - code: "1.11"
+    list: PCI
+    kind: storage
+    countries: [AT]
+    name: "Kaunertal Storage Extension Project (AT)"
+    notDrawn: "no public source for the site's location has been checked yet"
+
+  - code: "1.19"
+    list: PMI
+    kind: interconnector
+    countries: [IT, TN]
+    name: "Interconnection between Sicily (IT) and Tunisia node (TN)"
+    knownAs: "ELMED"
+    notDrawn: "the act names Sicily and a 'Tunisia node', not substations"
+
+  - code: "1.23"
+    list: PCI
+    kind: internal_line
+    countries: [IT]
+    name: "Internal line between Montalto and Avenza (IT)"
+    knownAs: "HG North Tyrrhenian Corridor"
+    # Montalto: Terna's 380 kV station (not the power station's own yard); Avenza: Terna's 220 kV station, the only Terna one
+    segments:
+      - - name: "Montalto"
+          country: IT
+          location: [11.601645, 42.37449]
+          ref: osm:way/59219335  # Montalto
+        - name: "Avenza"
+          country: IT
+          location: [10.079593, 44.045272]
+          ref: osm:way/158599954  # Stazione elettrica di Avenza
+
+  - code: "1.28"
+    list: PCI
+    kind: storage
+    countries: [IT]
+    name: "Pumped Hydroelectric Energy Storage Villarosa (IT)"
+    notDrawn: "no public source for the site's location has been checked yet"
+
+  - code: "1.29"
+    list: PCI
+    kind: storage
+    countries: [IT]
+    name: "Pumped Hydroelectric Energy Storage Taccu Sa Pruna (IT)"
+    notDrawn: "no public source for the site's location has been checked yet"
+
+  - code: "1.30"
+    list: PCI
+    kind: storage
+    countries: [IT]
+    name: "Pumped Hydroelectric Energy Storage Favazzina (IT)"
+    notDrawn: "no public source for the site's location has been checked yet"
+
+  - code: "1.31"
+    list: PCI
+    kind: storage
+    countries: [IT]
+    name: "Pumped Hydroelectric Energy Storage Serra Del Corvo (IT)"
+    notDrawn: "no public source for the site's location has been checked yet"
+
+  - code: "1.35"
+    list: PMI
+    kind: interconnector
+    countries: [IT, DZ, TN]
+    name: "Interconnection between La Spezia (IT) and Annaba (DZ) and between Suvereto (IT) and Marsa Dhib (TN)"
+    knownAs: "Medlink"
+    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+
+  - code: "2.1.1"
+    list: PCI
+    kind: interconnector
+    countries: [DE, AT]
+    name: "Interconnection between Isar/Altheim/Ottenhofen (DE) - St.Peter (AT)"
+    notDrawn: "the act names three German substations for one end"
+
+  - code: "2.1.3"
+    list: PCI
+    kind: internal_line
+    countries: [AT]
+    name: "Internal line between Westtirol - Zell/Ziller (AT)"
+    segments:
+      - - name: "Westtirol"
+          country: AT
+          location: [10.874291, 47.243928]
+          ref: osm:way/727225348  # APG Umspannwerk Westtirol
+        - name: "Zell/Ziller"
+          country: AT
+          location: [11.897861, 47.233383]
+          ref: osm:way/156973414  # Umspannwerk Zell am Ziller
+
+  - code: "2.1.4"
+    list: PCI
+    kind: interconnector
+    countries: [DE, AT]
+    name: "Interconnector between Pleinting (DE) - St.Peter (AT)"
+    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+
+  - code: "2.4"
+    list: PCI
+    kind: interconnector
+    countries: [AT, IT]
+    name: "Interconnector between Würmlach (AT) - Somplago (IT)"
+    segments:
+      - - name: "Würmlach"
+          country: AT
+          location: [13.070921, 46.649181]
+          ref: osm:way/85586883  # Umspannwerk Würmlach
+        - name: "Somplago"
+          country: IT
+          location: [13.066737, 46.343126]
+          ref: osm:way/61650514  # Somplago centrale
+
+  - code: "2.5.1"
+    list: PCI
+    kind: interconnector
+    countries: [HU, RO]
+    name: "Interconnector between Józsa (HU) and Oradea (RO)"
+    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+
+  - code: "2.5.7"
+    list: PCI
+    kind: interconnector
+    countries: [RO, HU]
+    name: "Interconnector between Nadab (RO) and Bekecsaba (HU)"
+    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+
+  - code: "2.8"
+    list: PCI
+    kind: interconnector
+    countries: [AT, IT]
+    name: "Interconnector between Lienz (AT) - Veneto region (IT)"
+    notDrawn: "the act names the Veneto region, not a substation"
+
+  - code: "2.12"
+    list: PMI
+    kind: interconnector
+    countries: [RS, HU]
+    name: "Interconnector between Subotica (RS) and Sándorfalva (HU)"
+    knownAs: "Pannonian Corridor"
+    # Subotica: EMS's 400 kV station Subotica 3
+    segments:
+      - - name: "Subotica"
+          country: RS
+          location: [19.714647, 46.039305]
+          ref: osm:way/89109496  # Суботица 3
+        - name: "Sándorfalva"
+          country: HU
+          location: [20.128397, 46.305868]
+          ref: osm:way/100962927  # Sándorfalva alállomás
+
+  - code: "2.14"
+    list: PCI
+    kind: internal_line
+    countries: [IT]
+    name: "Internal line between Villanova and Fano (IT)"
+    knownAs: "Adriatic HVDC link"
+    # Villanova: the 380 kV station near Pescara (also the Italy-Montenegro converter); Fano: Terna's 380 kV Fano Entroterra
+    segments:
+      - - name: "Villanova"
+          country: IT
+          location: [14.129368, 42.403743]
+          ref: osm:relation/13844905  # 380kV Villanova
+        - name: "Fano"
+          country: IT
+          location: [12.955863, 43.787435]
+          ref: osm:way/74943205  # Fano Entroterra
+
+  - code: "2.15"
+    list: PCI
+    kind: internal_line
+    countries: [AT]
+    name: "Internal line between Lienz Malta and Obersielach (AT)"
+    notDrawn: "the act's 'Lienz Malta' does not name one substation"
+
+  - code: "2.17"
+    list: PCI
+    kind: interconnector
+    countries: [IT, GR]
+    name: "Interconnection between Galatina (IT) and Thesprotia (EL)"
+    knownAs: "GRITA 2"
+    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+
+  - code: "2.18"
+    list: PCI
+    kind: internal_line
+    countries: [AT]
+    name: "Internal line between St. Peter and Dürnrohr (AT)"
+    # APG's 380 kV yards in both places (St. Peter am Hart has two adjacent ways; the older one is used)
+    segments:
+      - - name: "St. Peter"
+          country: AT
+          location: [13.081408, 48.256165]
+          ref: osm:way/81540198  # Umspannwerk St. Peter
+        - name: "Dürnrohr"
+          country: AT
+          location: [15.885142, 48.32896]
+          ref: osm:way/59531071  # Umspannwerk Dürnrohr
+
+  - code: "2.19"
+    list: PCI
+    kind: internal_line
+    countries: [IT]
+    name: "Internal line between Foggia and Forli (IT)"
+    knownAs: "HG Adriatic Corridor"
+    # Terna's 380 kV stations Foggia and Forlì via Oraziana
+    segments:
+      - - name: "Foggia"
+          country: IT
+          location: [15.538732, 41.501532]
+          ref: osm:way/418565263  # Foggia
+        - name: "Forlì"
+          country: IT
+          location: [12.093725, 44.273227]
+          ref: osm:way/81931074  # Forlì via Oraziana
+
+  - code: "2.20"
+    list: PCI
+    kind: interconnector
+    countries: [HU, SK]
+    name: "Interconnection between Sajóivánka (HU) - Rimavská Sobota (SK)"
+    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+
+  - code: "2.22"
+    list: PCI
+    kind: storage
+    countries: [SI]
+    name: "Hydro-pumped storage in Kozjak (SI)"
+    # GEM: Kozjak pumped storage, 440 MW, on the Drava near Maribor
+    site:
+      name: "Kozjak"
+      country: SI
+      location: [15.4554, 46.5572]
+      ref: gem:L100000603313:planned  # Kozjak hydroelectric plant (Slovenia)
+
+  - code: "2.25"
+    list: PMI
+    kind: interconnector
+    countries: [IT, ME]
+    name: "Second interconnection between Villanova (IT) and Lastva (ME)"
+    # Lastva: the HVDC converter station of the first link
+    segments:
+      - - name: "Villanova"
+          country: IT
+          location: [14.129368, 42.403743]
+          ref: osm:relation/13844905  # 380kV Villanova
+        - name: "Lastva"
+          country: ME
+          location: [18.795143, 42.317562]
+          ref: osm:way/665827369  # HVDC Lastva
+
+  - code: "2.26"
+    list: PMI
+    kind: interconnector
+    countries: [BG, RS]
+    name: "Interconnection between Bobov Dol (BG) and Leskovac 2 (RS)"
+    knownAs: "Central Balkan Corridor"
+    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+
+  - code: "12.3"
+    list: PCI
+    kind: smart_grid
+    countries: [HU, SK]
+    name: "Danube InGrid (HU, SK)"
+    notDrawn: "a smart grid project has no single place on the map"
+
+  - code: "12.5"
+    list: PCI
+    kind: smart_grid
+    countries: [AT, HR, SI]
+    name: "GreenSwitch (AT, HR, SI)"
+    notDrawn: "a smart grid project has no single place on the map"
+
+  - code: "12.6"
+    list: PCI
+    kind: smart_grid
+    countries: [CZ, HU, SK]
+    name: "Selena (CZ, HU, SK)"
+    notDrawn: "a smart grid project has no single place on the map"
+
+  - code: "12.7"
+    list: PCI
+    kind: smart_grid
+    countries: [HU, SI, SK]
+    name: "Tune (HU, SI, SK)"
+    notDrawn: "a smart grid project has no single place on the map"

@@ -55,6 +55,7 @@ export const LAYER_KEYS = [
   "geothermal",
   "capacity",
   "solar",
+  "union",
 ] as const;
 /**
  * The map opens on the transmission lines alone (decision 2026-11-16): the grid is the picture, and with
@@ -139,6 +140,7 @@ export const DATA_SOURCES = [
   "com",
   "entsog",
   "gie",
+  "eu",
 ] as const;
 export type DataSource = (typeof DATA_SOURCES)[number];
 

@@ -96,6 +96,9 @@ import {
   SOLAR_SOURCE,
   TIMELINE_SOURCE,
   TRAVEL_SOURCE,
+  UNION_LINES_LAYER,
+  UNION_SITES_LAYER,
+  UNION_SOURCE,
   type OptIn,
 } from "./sources";
 
@@ -648,6 +651,37 @@ export function dataLayers({
         "line-color": palette.selection,
         "line-width": byZoom(LINE_WIDTH_STOPS, 1, 4),
         "line-opacity": 0.55,
+      },
+    },
+  );
+
+  // Projects of the EU Union list (Faza U), above the grid: a line is drawn straight between the end points
+  // the list names (schematic, not the route), so it is dashed and in a colour of its own; a storage project
+  // is a ring at its site.
+  layers.push(
+    {
+      id: UNION_LINES_LAYER,
+      type: "line",
+      source: UNION_SOURCE,
+      filter: ["!=", ["geometry-type"], "Point"],
+      layout: { visibility: show("union"), "line-cap": "round" },
+      paint: {
+        "line-color": palette.union,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 5, 2.5, 10, 4],
+        "line-dasharray": [1, 1.5],
+      },
+    },
+    {
+      id: UNION_SITES_LAYER,
+      type: "circle",
+      source: UNION_SOURCE,
+      filter: ["==", ["geometry-type"], "Point"],
+      layout: { visibility: show("union") },
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 5, 10, 8],
+        "circle-color": palette.casing,
+        "circle-stroke-color": palette.union,
+        "circle-stroke-width": 3,
       },
     },
   );

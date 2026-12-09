@@ -834,6 +834,22 @@ export const en: Dictionary = {
   detailsSubstance: "Substance",
   layer_gas: "Gas: production, storage and LNG (daily)",
   layer_solar: "Solar potential",
+  layer_union: "EU projects (PCI/PMI)",
+  layer_union_note:
+    "Projects of common and mutual interest on the Union list that concern these countries. The list names end points, not routes: a line is drawn straight between the substations it connects, a storage project as a point. Projects the list does not place precisely enough are not drawn.",
+  unionSchematic: "schematic: a straight line between the end points, not the route",
+  unionSchematicSite: "schematic: the project's site",
+  unionKind_interconnector: "interconnector",
+  unionKind_internal_line: "line within a country",
+  unionKind_storage: "energy storage",
+  unionKind_smart_grid: "smart grid",
+  unionLegendLine: "line: straight between the end points, not the route",
+  unionLegendSite: "storage: the project's site",
+  unionLegendCount:
+    "{drawn} of {total} projects on the map; the list does not place the others precisely enough.",
+  unionLegendAct: "Union list (reviewed {date})",
+  source_eu: "European Commission",
+  attr_eu: "Projects of common and mutual interest: European Commission, Union list (CC BY 4.0)",
   layer_solar_note:
     "The expected yearly output of a solar plant per installed kilowatt, from the Global Solar Atlas. A model's long-term average, not a measurement. Click the map for the value at that place.",
   solarTitle: "Solar potential",

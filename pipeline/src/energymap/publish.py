@@ -65,6 +65,7 @@ OPTIONAL_PRODUCTS: tuple[str, ...] = (
     "nearby.json",
     "outlines.json",
     "springs.json",
+    "union.json",
 )
 
 
@@ -372,6 +373,7 @@ def pointer_document(
         **({"nearby": base + "nearby.json"} if "nearby.json" in present else {}),
         **({"outlines": base + "outlines.json"} if "outlines.json" in present else {}),
         **({"springs": base + "springs.json"} if "springs.json" in present else {}),
+        **({"unionProjects": base + "union.json"} if "union.json" in present else {}),
     }
 
 

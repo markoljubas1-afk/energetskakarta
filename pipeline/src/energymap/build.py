@@ -16,6 +16,7 @@ from typing import Any, Final, Literal
 import httpx
 
 from energymap import config, datacenters, diff
+from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.cities import load as cities_load
 from energymap.conflate import Overrides, conflate, leave_out_crowded_sites
@@ -125,6 +126,7 @@ def build(
     marine: Path | None = None,
     datacenter_list: Path | None = None,
     cities: Path | None = None,
+    union_projects: Path | None = None,
 ) -> Path:
     """Build from already downloaded sources and publish atomically. Returns the build directory.
 
@@ -194,6 +196,12 @@ def build(
         tolerance_deg=config.OFFSHORE_TOLERANCE_DEG,
         bbox=config.MAP_BBOX,
     )
+    # the hand-kept Union list: read only when named; a broken file stops the build like any failed check
+    union = union_list.load(union_projects) if union_projects is not None else None
+    if union is not None:
+        problems += union_list.check(
+            union, index.distance_deg, region, tolerance_deg=config.OFFSHORE_TOLERANCE_DEG
+        )
     if problems:
         raise BuildValidationError(problems)
     return publish(
@@ -209,6 +217,7 @@ def build(
         cities=cities_info,
         extra=extra,
         timeline=build_timeline(merged.plants.values(), retired, region, built_at),
+        union=union_list.document(union, built_at.isoformat()) if union is not None else None,
     )
 
 
@@ -342,6 +351,7 @@ ATTRIBUTIONS: dict[str, str] = {
     "emodnet": "EMODnet Human Activities",
     "manual": "Data centres: hand-kept list (each record names its source)",
     "com": "Cities: Covenant of Mayors / JRC (CC BY 4.0)",
+    "eu": "Projects of common and mutual interest: European Commission, Union list (CC BY 4.0)",
     "naturalearth": "Borders: Natural Earth",
 }
 
@@ -351,6 +361,8 @@ def attribution_sources(
     marine: Mapping[str, Any] | None = None,
     datacenters: Mapping[str, Any] | None = None,
     cities: Mapping[str, Any] | None = None,
+    *,
+    union: bool = False,
 ) -> list[str]:
     """Keys of ``ATTRIBUTIONS`` that apply to a build; the website shows them in its own language."""
     sources = ["openstreetmap"]
@@ -365,6 +377,8 @@ def attribution_sources(
         sources.append("manual")
     if cities is not None:
         sources.append("com")
+    if union:
+        sources.append("eu")
     sources.append("naturalearth")
     return sources
 
@@ -444,6 +458,7 @@ def publish(
     cities: Mapping[str, Any] | None = None,
     extra: Mapping[str, Any] | None = None,
     timeline: Mapping[str, Any] | None = None,
+    union: Mapping[str, Any] | None = None,
 ) -> Path:
     build_id = now.strftime("%Y%m%dT%H%M%SZ")
     builds = out_dir / "builds"
@@ -519,7 +534,9 @@ def publish(
             write_json_atomic(staging / name, content)
         if timeline is not None:
             write_json_atomic(staging / TIMELINE_FILE, timeline, compact=True)
-        sources = attribution_sources(gem, marine, datacenters, cities)
+        if union is not None:
+            write_json_atomic(staging / union_list.UNION_FILE, union, compact=True)
+        sources = attribution_sources(gem, marine, datacenters, cities, union=union is not None)
         parts = [ATTRIBUTIONS[key] for key in sources]
         write_json_atomic(
             staging / "manifest.json",

@@ -23,6 +23,8 @@ interface Props {
   timeMachine?: boolean;
   /** layers that are on but have nothing on screen right now */
   emptyLayers?: ReadonlySet<LayerKey>;
+  /** layers this build does not publish: they have no switch */
+  unpublished?: ReadonlySet<LayerKey>;
   /** a row of the overview is pointed at: the map lights that technology or voltage */
   onSpotlight?: (spotlight: Spotlight) => void;
   /** for "what is on the map" in the overview: the plant grid of this build and the map's current extent */
@@ -45,6 +47,7 @@ export function SidePanel({
   theme,
   timeMachine = false,
   emptyLayers = NO_LAYERS,
+  unpublished = NO_LAYERS,
   onSpotlight,
   plantGridUrl = null,
   viewBounds = null,
@@ -106,6 +109,7 @@ export function SidePanel({
             theme={theme}
             timeMachine={timeMachine}
             emptyLayers={emptyLayers}
+            unpublished={unpublished}
             statsUrl={statsUrl}
           />
         )}
