@@ -5584,3 +5584,49 @@ stvarne podatke svih zemalja prije commita); za G-3 izmjerena veličina i pregle
   izvor, jedna vidljivost, bez novog učitavanja u karti). L-100 na stvarnim PBF-ovima: AT 6, BA 4, HR 2, SI 4,
   kao Overpass; Jokobanja 52 °C, Max-Quelle 40 °C. Provjere: ruff, mypy, pytest; tsc, ESLint, Prettier, vitest
   (158 datoteka, 1136 testova). Izvori su na karti tek nakon sljedećeg `osm-build` s objavom.
+
+## Provjera granica builda u `validate.py` — PLAN 2026-12-09 (vlasnik: „dodaj provjeru granica u validate.py”; čeka potvrdu)
+
+**Cilj:** build koji ima objekt izvan svoje zemlje ili izvan karte ne objavljuje se (otvorena stavka od 2026-11-16,
+L-068: dva grada GCoM-a u Jemenu i Iranu).
+
+**Mjerenje na objavljenim buildovima (L-100)** `20261208T231834Z` (svi slojevi) i `20261209T064145Z` (180 izvora),
+udaljenost od poligona Natural Earth:
+- Točke od svoje zemlje: punionice, trafostanice, gradovi, lokacije, izvori ≤ 0,25° (obalna tolerancija);
+  platforme ≤ 0,61°; EMODnet pučinske VE ≤ 0,76°, osim **Monopoli** (`emodnet:windfarms/218`, IT, 19,36° E
+  39,06° N, 1,23° od Italije, kraj Krfa; grad Monopoli je na 17,3° E 40,95° N). EMODnet zemlju dodjeljuje po
+  poligonu, a kad ga nema, po imenu iz izvora, bez provjere udaljenosti; GEM samo po imenu.
+- Vodovi i cjevovodi (svaka točka od unije deset zemalja): podmorski kabeli ≤ 0,82°; **BRUA** (`osm:way/220422601`,
+  RO–HU, cijeli put do 25,69° E, 2,93°) i **GALSI** (`osm:way/297761445`, prema Alžiru, 2,06°). OSM put se
+  uzima cijeli kad dira opseg, pa prelazi i `REGION_BBOX`; zbog BRUA `tiles.grid.bounds` seže do 25,69° E.
+- Sam okvir `REGION_BBOX` premalo hvata (točka u Grčkoj, Sjevernoj Makedoniji ili Tunisu prolazi) i odbio bi
+  današnji build zbog BRUA.
+
+**Pristup**
+1. `validate.check_bounds` (čista funkcija, kao `check_counts`): za svaki sloj `ExtractResult` (vodovi, trafostanice,
+   elektrane, cjevovodi, distribucija, podatkovni centri, punionice, ekstrakcija, izvori, gradovi):
+   - točka: unutar poligona svoje zemlje ili do `OFFSHORE_TOLERANCE_DEG` (1,0°) od njega;
+   - vod i cjevovod: svaka točka unutar `MAP_BBOX` (dio svijeta koji karta uopće prikazuje); da dira opseg,
+     već osigurava dodjela zemalja.
+   Problem navodi sloj, id, izvor, koordinatu i udaljenost (najviše 5 po sloju + ukupan broj).
+2. `build()`: problemi `check_counts` i `check_bounds` zajedno u jednom `BuildValidationError`, prije objave.
+3. **Monopoli:** EMODnet točka dalje od 1,0° od zemlje koju joj daje ime izostavlja se i broji
+   (`marine` statistika, zapis u logu), kao gradovi po L-068; build se zbog nje ne odbija. Prije koda pogledati
+   zapis u EMODnetu (možda planirano plutajuće polje s krivom koordinatom).
+
+**Alternative:** samo `REGION_BBOX` (odbija BRUA, propušta susjede); rezanje vodova i cjevovoda na okvir (mijenja
+objavljene podatke, `length_km` i zemlje; zasebna odluka); zastavica `--allow-out-of-bounds` (ne predlažem:
+OSM točke bez zemlje već se izostavljaju pri dodjeli, a OSM put bi morao seći 12° izvan opsega).
+
+**Datoteke:** `pipeline/src/energymap/validate.py`, `build.py`, `marine/emodnet.py`, testovi
+`tests/test_validate.py`, `tests/test_build*.py`, `tests/test_emodnet*.py`.
+
+**Rizici:** novi izvor ili mapper može zaustaviti `osm-scheduled` dok se ne popravi (poruka kaže točno što);
+trajanje provjere na ~380.000 objekata (STRtree po zemlji, mjereno lokalno prije spajanja).
+
+**Provjera:** pytest (točka u zemlji, 0,3° na moru, 1,5° na moru, zamijenjene koordinate, vod do `MAP_BBOX` i
+preko, izvori i gradovi kao izvori koji sami navode zemlju), mypy, ruff; skriptom provjeru pustiti na oba
+objavljena builda: očekivano 0 problema nakon izostavljanja Monopolija.
+
+**Izvan opsega:** BRUA rasteže prvi pogled karte (`tiles.grid.bounds` do 25,69° E); popravak (granice prvog pogleda
+iz opsega, ne iz pločica) zasebna je stavka ako je vlasnik želi.
