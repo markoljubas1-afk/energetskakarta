@@ -4988,7 +4988,7 @@ Stanje: spojeni #71, #72, #73; #7 i #8 zatvoreni; CI na `main` prolazi. Prvo ovo
   bez oglasa (odluka 2026-09-16 potvrđena).
 
 **5. Pospremanje**
-- [ ] `web/tsconfig.tsbuildinfo` u `.gitignore`.
+- [x] `web/tsconfig.tsbuildinfo` u `.gitignore` (2026-12-09: `*.tsbuildinfo` u `web/.gitignore`).
 - [ ] Lokalni OSM izvadci (~1,5 GB u `pipeline/data/raw`, nisu u gitu) mogu se obrisati.
 - [ ] Pipeline testovi lokalno s `PYTHONUTF8=1` (L-095).
 

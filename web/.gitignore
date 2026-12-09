@@ -8,3 +8,5 @@ e2e/.data
 .env.local
 .prerender
 .prerender-notify
+# TypeScript incremental build cache (tsc -b)
+*.tsbuildinfo
