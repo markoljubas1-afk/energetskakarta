@@ -5675,3 +5675,29 @@ pričuva), lokalno na objavljenom `current.json` uz dodani `regionBounds`: prvi 
   `seo/site.ts` (`spatialCoverage`). Stvarni opseg deset zemalja: [6,602728; 35,489244; 22,984571; 49,009774].
   Provjere: ruff, mypy `src tests scripts`, pytest (osim dvaju `test_tiles` na Windowsima); tsc, ESLint, vitest;
   `web_fixture.py` prolazi gradnju. Na karti nakon sljedećeg `osm-build` s objavom.
+
+## Planirani prijenosni projekti: provjera licencija — 2026-12-09 (vlasnik: „može, kreni s provjerom licencija za TYNDP”)
+
+Tri izvora, uvjeti čitani na izvoru (citati provjereni u izvornom HTML-u):
+- **ENTSO-E TYNDP — ne bez pisane dozvole.** https://www.entsoe.eu/about/legal-and-regulatory/disclaimer, t. 3: preuzimanje
+  „only for non-commercial, personal use”; „you may not distribute, modify, … reuse, reproduce, publish, license, create
+  derivative works from … without ENTSO-E's written permission”. TYNDP stranice nemaju drugu licenciju. Podaci su ipak
+  najbolji: `https://tyndp2024.entsoe.eu/api/maps/all` je GeoJSON s trasama i trafostanicama (363 obilježja, 206
+  projekata; 43 dodiruju opseg, npr. 343 CSE1 Lika–Melina/Konjsko/Tumbri i Banja Luka–Lika, 243 Sombor–Ernestinovo,
+  227 Transbalkanski koridor). Vlasnik šalje upit za dozvolu na tyndp@entsoe.eu (nacrt 2026-12-09: karta, stranice
+  projekata, preuzimanja pod ODbL-om, navođenje izvora). **Bez pisanog odgovora nema TYNDP-a u buildu.**
+- **EK PCI/PMI — dopušteno uz navođenje izvora.** CINEA (https://cinea.ec.europa.eu/…/pci-transparency-platform_en):
+  „Information displayed at the viewer is downloadable and it can be reused if reference is mentioned.” Sadržaj EK općenito
+  CC BY 4.0 (pravna obavijest EK). Popis: Delegirana uredba (EU) 2026/764 (drugi popis, primjenjuje se od 29. 4. 2026.;
+  prilog prema dokumentu Vijeća ST-16256-2025-ADD-1). U opsegu npr. 2.4 Würmlach–Somplago, 2.8 Lienz–Veneto, 2.12 PMI
+  Pannonski koridor (RS–HU), 2.14 i 2.19 (IT), 2.22 Kozjak (SI), 2.25 PMI drugi Villanova–Lastva (IT–ME), 12.5 GreenSwitch
+  (AT, HR, SI; jedini HR projekt). ArcGIS servis preglednika (`webgate.ec.europa.eu/getis/rest/services/TENTEA/TP_PCI_ALL/
+  MapServer`) 2026-12-09 automatskim zahtjevima vraća „Server temporarily unavailable”: polja, geometrija i uvjeti servisa
+  **nisu provjereni**.
+- **Energetska zajednica PECI — dopušteno uz navođenje izvora, ODbL nejasan.** https://www.energy-community.org/disclaimer.html:
+  „Reproduction is authorised, provided the source is acknowledged, save where otherwise stated.” Bez koordinata (samo
+  krajnje TS i duljine); usvojeni popis 2026. (odluka 2026/16/MC-EnC) objavljen bez priloga. Popis 2024.: E01 Trebinje–
+  Perućica (BA–ME), E04 Transbalkanski koridor, E06 AL–XK 400 kV, E07 albanski prsten.
+
+**Sljedeći korak (vlasnik: „može, kreni s PCI/PMI dok čekamo”):** pogledati ArcGIS servis EK-a (ponovni pokušaj ili kroz
+preglednik); plan PCI/PMI tek kad se zna ima li trasa i uvjeta servisa.
