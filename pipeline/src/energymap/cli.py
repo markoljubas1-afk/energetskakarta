@@ -193,6 +193,11 @@ def parser() -> argparse.ArgumentParser:
                 type=Path,
                 help="Covenant of Mayors release directory (energymap cities download)",
             )
+            step.add_argument(
+                "--union-projects",
+                type=Path,
+                help="hand-kept Union list of PCIs and PMIs (YAML), e.g. ../overrides/union_projects.yaml",
+            )
 
     tile_cmd = groups.add_parser("tiles", help="vector tiles").add_subparsers(dest="step", required=True)
     tile_build = tile_cmd.add_parser("build", help="create the PMTiles archives for a build")
@@ -716,6 +721,7 @@ def run(args: argparse.Namespace) -> None:
                     marine=args.marine,
                     datacenter_list=args.datacenters,
                     cities=args.cities,
+                    union_projects=args.union_projects,
                 )
             )
     elif args.group == "live" and args.step.startswith("days-"):
