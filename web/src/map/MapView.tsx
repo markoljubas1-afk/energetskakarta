@@ -427,11 +427,6 @@ export function MapView(props: Props) {
       return feature ? unionTooltip(feature.properties, i18nRef.current) : null;
     };
     map.on("click", (event) => {
-      const project = unionHit(event.point);
-      if (project) {
-        placeTooltip(project, event.point);
-        return;
-      }
       const overlay = overlayHit(event.point);
       const open =
         overlay?.layer === CAPACITY_LAYER
@@ -452,6 +447,13 @@ export function MapView(props: Props) {
       if (cell) {
         // not `essential`: under prefers-reduced-motion MapLibre jumps instead of flying (Faza 56)
         map.flyTo({ center: cell.center, zoom: cell.zoom });
+        return;
+      }
+      // a Union list project ends on a substation or a plant of the map, which keeps its click; elsewhere on
+      // the project a tap says what it is, as the pointer does
+      const project = feature ? null : unionHit(event.point);
+      if (project) {
+        placeTooltip(project, event.point);
         return;
       }
       const selection = feature ? toSelection(feature) : null;
@@ -525,17 +527,13 @@ export function MapView(props: Props) {
       return null;
     };
     map.on("mousemove", (event) => {
-      // drawn above the grid, so it wins over the line it may lie on
-      const project = unionHit(event.point);
-      if (project) {
-        clearHover();
-        map.getCanvas().style.cursor = "pointer";
-        placeTooltip(project, event.point);
-        return;
-      }
       const feature = hit(event.point);
       const overlay = overlayHit(event.point);
-      map.getCanvas().style.cursor = feature || overlay || chargerCell(event.point) ? "pointer" : "";
+      // a Union list project only where nothing else of the map is under the pointer: its end points are
+      // substations and plants of the map, which keep their own tooltip and click
+      const project = feature || overlay ? null : unionHit(event.point);
+      map.getCanvas().style.cursor =
+        feature || overlay || project || chargerCell(event.point) ? "pointer" : "";
       hoverCrossing(overlay?.layer === GAS_BORDER_HIT_LAYER ? overlay.id : null);
       const id: unknown = feature?.properties.id;
       if (!feature || typeof id !== "string") {
@@ -547,6 +545,10 @@ export function MapView(props: Props) {
             : undefined;
         if (crossing) {
           placeTooltip({ title: crossing.properties.name, detail: crossing.properties.detail }, event.point);
+          return;
+        }
+        if (project) {
+          placeTooltip(project, event.point);
           return;
         }
         // geothermal: a site's name and figures, or the heat flow of the coloured area under the pointer

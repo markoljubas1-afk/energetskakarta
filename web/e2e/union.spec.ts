@@ -18,7 +18,7 @@ test.beforeEach(({ page }) => {
 });
 
 test("a Union list project says what it is and that the line is not its route", async ({ page }) => {
-  await open(page, "l=lines,union&v=45.65,15.4,9");
+  await open(page, "l=union&v=45.65,15.4,9");
   const canvas = page.locator("canvas.maplibregl-canvas");
   const box = await canvas.boundingBox();
   if (!box) throw new Error("map canvas has no size");
@@ -35,7 +35,7 @@ test("a Union list project says what it is and that the line is not its route", 
 });
 
 test("the legend explains the drawing and links the act; the layer has its switch", async ({ page }) => {
-  await open(page, "l=lines,union&v=45.65,15.4,7");
+  await open(page, "l=union&v=45.65,15.4,7");
   const legend = page.locator("details", { hasText: "Legenda" });
   if (await legend.isVisible()) {
     // getAttribute("open") is "" (falsy) on an open element, so ask the element itself

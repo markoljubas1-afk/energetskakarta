@@ -5762,6 +5762,10 @@ vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka pr
   nacrtanih od svih, poveznica na akt), napomena uz prekidač, izvor „eu” (hr/en). Bez `unionProjects` u
   `current.json` sloj nema prekidač (`unpublished`). Testovi: vitest 1149 prolazi; `e2e/union.spec.ts` se izvodi u CI-ju
   (lokalno nema preglednika Playwrighta ni tippecanoea).
+  Odstupanje od plana: nema kartice s detaljima ni odabira projekta (nije u pločicama, nema što otvoriti); tooltip je
+  naslovljen nazivom „poznat kao” kad postoji, pa službeni naziv tada ne piše; poveznica na akt je u legendi, ne uz
+  svaki projekt. Projekt je zadnji u redu na prelasku i dodiru: krajnje točke su trafostanice i elektrane karte, koje
+  zadržavaju svoj tooltip i klik. Detalji po projektu idu uz U-3 ako se radi.
 - [ ] U-0: potvrda akta u Službenom listu; tek tada `--union-projects ../overrides/union_projects.yaml` u
   `osm-build.yml` i `osm-scheduled.yml` (zaseban mali PR) i ispravak `act`/`actUrl`. Do tada se popis ne objavljuje.
 - [ ] Krajnje točke izvan deset zemalja (Pleinting, Oradea, Nădab, Thesprotia, Rimavská Sobota, Bobov Dol, Annaba,
