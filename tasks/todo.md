@@ -5771,3 +5771,33 @@ vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka pr
 - [ ] Krajnje točke izvan deset zemalja (Pleinting, Oradea, Nădab, Thesprotia, Rimavská Sobota, Bobov Dol, Annaba,
   Marsa Dhib) kad Overpass bude dostupan.
 - [ ] U-3 po želji.
+
+## Ručni osm-build: drugi pokušaj preuzimanja na novom runneru, i D-4 — PLAN 2026-12-09 (vlasnik: „može, kreni s osm-build i D-4”)
+
+**Nalaz (mjereno na logovima):**
+- Tri pada `osm-build` 9. 12.: runneri 3.42.157.123/.136/.145, Geofabrik odbija IPv4 za 0,7 s (curl exit 7), IPv6
+  nema puta; jutarnji uspjeh istog dana s 51.8.153.120 (HTTP 200). Isto kao L-082: ovisi o runneru, ne o kodu.
+- **D-4 (osm-scheduled 7. 12.):** `download` na 3.41.210.132 odbijen; `download-again` na 172.208.62.173 prošao
+  (HTTP 200) i preuzimao HR–ME oko 1,3 MB/s, počeo Italiju (2,26 GB) u 13:17 i u 13:59 ga je zaustavio
+  `timeout-minutes: 60`. Nije bilo vrtnje ponavljanja: ograničenje je premalo za spor runner. Cijelo preuzimanje je
+  ~4,4 GB (IT 2,26, AT 0,82); trajalo je 12 min (9. 12.), 21 min (30. 11.), a pri 1,3 MB/s treba ~60 min.
+
+**Pristup**
+1. `osm-build.yml` dobiva strukturu `osm-scheduled.yml`: posao `download` (dijagnostika, `continue-on-error`,
+   izlaz `ok`), `download-again` na novom runneru kad prvi ne uspije, a `build` uzima izvatke iz cachea ovog
+   pokretanja (`osm-raw-${{ github.run_id }}`, `fail-on-cache-miss`) i sam ne ide na Geofabrik. Zemlje iz unosa
+   `countries` idu u oba preuzimanja.
+2. `timeout-minutes` za oba posla preuzimanja 60 → 120 u oba radna toka (D-4).
+3. `test_workflow_rules.py`: test „drugi pokušaj na drugom runneru” parametriziran za oba radna toka (posao gradnje
+   `update` odnosno `build`), plus provjera da je ograničenje preuzimanja ≥ 120 min.
+
+**Alternativa (odbijena za sada):** zajednički `workflow_call` tok za preuzimanje, bez dupliciranja ~40 redaka
+YAML-a. Mijenja `osm-scheduled` (i pravila o prekidaču rasporeda u testovima) tik pred ponedjeljak, a ne može se
+isprobati na grani bez objave; kopija s testom koji drži oba toka istima je manji rizik. Prisilni IPv4: isključen
+(L-082, L-087, L-108).
+
+**Rizici:** cache od ~4,4 GB po pokretanju (GitHub limit 10 GB po repozitoriju, stari unosi se brišu); ručni build na
+grani pokreće se bez objave.
+
+**Provjera:** pytest (`test_workflow_rules`), actionlint ako je dostupan; ručni `osm-build` na grani **bez objave**
+(`publish=false`) mora proći preuzimanje (ili drugi pokušaj) i build.
