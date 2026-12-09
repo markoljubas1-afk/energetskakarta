@@ -208,6 +208,25 @@ def test_code_runs_and_data_runs_cannot_cancel_one_another() -> None:
     assert "github.event.workflow_run.conclusion == 'success' && 'data' || 'idle'" in group
 
 
+def test_dependabot_pull_requests_get_checks_but_no_preview() -> None:
+    """Dependabot's pull requests get no Actions secrets: their preview deploy could only fail (D-3)."""
+    condition = " ".join(str(load(WORKFLOWS / "web.yml")["jobs"]["deploy"]["if"]).split())
+    assert "github.event.pull_request.user.login != 'dependabot[bot]'" in condition
+    # still deployed on a push (a merged Dependabot update included) and after a data run
+    assert "github.event_name == 'push' ||" in condition
+
+
+def test_maplibre_and_its_style_spec_move_together() -> None:
+    """Two versions of the style spec give two StyleSpecification types that do not match (D-2)."""
+    npm = next(
+        u for u in load(ROOT / ".github" / "dependabot.yml")["updates"] if u["package-ecosystem"] == "npm"
+    )
+    groups = list(npm["groups"].items())
+    name, group = groups[0]
+    assert name == "maplibre" and "update-types" not in group
+    assert set(group["patterns"]) == {"maplibre-gl", "@maplibre/maplibre-gl-style-spec"}
+
+
 def test_the_trigger_worker_only_starts_workflows_a_person_could_start() -> None:
     """The Cloudflare Worker (infra/trigger-worker) starts workflows by file name. A renamed workflow, or
     one without a manual trigger, would fail there every hour, far from this repository's own checks."""
