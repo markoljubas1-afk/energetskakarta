@@ -5772,7 +5772,7 @@ vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka pr
   Marsa Dhib) kad Overpass bude dostupan.
 - [ ] U-3 po želji.
 
-## Faza V — vidljivost i prvi dojam (SEO, GEO, UX) — PLAN 2026-12-11 (vlasnik: „sagledaj SEO i GEO … pa frontend i UX”; „kad stigne UX, piši plan”; čeka potvrdu)
+## Faza V — vidljivost i prvi dojam (SEO, GEO, UX) — PLAN 2026-12-11 (vlasnik: „sagledaj SEO i GEO … pa frontend i UX”; „kad stigne UX, piši plan”; potvrđeno 2026-12-11: „može, pushaj i kreni s V-1”)
 
 **Izvor:** tri pregleda živog `gridatlas.eu` 11. 12. (samo čitanje): tehnički SEO (puzanje bez JS-a, svih 8 642
 URL-ova iz sitemapa), GEO (AI tražilice) i brzi UX prolaz (Claude in Chrome, desktop i 500 px; 390 px nije išlo).
