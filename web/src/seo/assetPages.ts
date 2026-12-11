@@ -125,6 +125,10 @@ export function citiesPage(site: SiteData, lang: Lang, register: CityRegister): 
         license: "https://creativecommons.org/licenses/by/4.0/",
         isBasedOn: "https://data.jrc.ec.europa.eu/collection/CoM",
         dateModified: site.current.createdAt,
+        ...inventoryYears(rows),
+        spatialCoverage: SCOPE_COUNTRIES.filter((code) => rows.some((row) => row.country === code)).map(
+          (code) => ({ "@type": "Place", name: i18n.country(code) }),
+        ),
         creator: publisher(site, i18n),
         ...(absolute(site, path) ? { url: absolute(site, path) } : {}),
       },
@@ -133,6 +137,14 @@ export function citiesPage(site: SiteData, lang: Lang, register: CityRegister): 
     breadcrumbs: [home(lang)],
     apiPath: API_PATHS.cities,
   };
+}
+
+/** schema.org temporalCoverage of the register: its first and last inventory year ("2016/2021"); none if empty. */
+function inventoryYears(rows: readonly CityRow[]): { temporalCoverage?: string } {
+  if (rows.length === 0) return {};
+  const years = rows.map((row) => row.inventoryYear);
+  const [first, last] = [Math.min(...years), Math.max(...years)];
+  return { temporalCoverage: first === last ? String(first) : `${first}/${last}` };
 }
 
 const PAGE_WORTHY_EXTRACTION: ReadonlySet<ExtractionKind> = new Set(["platform", "mine", "quarry"]);

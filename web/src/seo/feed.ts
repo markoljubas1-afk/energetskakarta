@@ -126,7 +126,7 @@ export function atomFeed(
   <link href="${e(feedUrl)}" rel="self" type="application/atom+xml"/>
   <link href="${e(homeUrl)}"/>
   <updated>${updated}</updated>
-  <author><name>Energetska karta – suradnici</name></author>
+  <author><name>${e(createI18n(lang).t("appName"))}</name></author>
   <rights>ODbL 1.0 / CC BY 4.0 / partly CC BY-NC 4.0 (downloads non-commercial as a whole)</rights>
 ${entryXml}
 </feed>

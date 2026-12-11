@@ -5857,7 +5857,12 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
 `/uvoz-izvoz/al/`, pretraga „Krško” na 500 px.
 
 **Redoslijed:** V-1 → V-2 → V-3 → V-4 (V-1 i V-3 su neovisni i mogu paralelno).
-- [ ] V-1 sitni popravci
+- [x] V-1 sitni popravci (2026-12-11): opis početne iz `SCOPE_COUNT_WORD` („Hrvatske i regije, deset zemalja”) +
+  test da `index.html` kaže isto; `hasGenerationPage` u `energyPages.ts`, poveznica s uvoza/izvoza samo na izgrađenu
+  stranicu (test na svim poveznicama); `kindAndName` u opisu objekta; autor feeda GridAtlas; `publisher` s
+  `alternateName`, `sameAs` (repo), `logo`; `temporalCoverage` (dan builda) na Datasetu stranice i zemalja, godine
+  inventara + `spatialCoverage` na `/gradovi/`; `aria-label` platna karte kroz `labelControls`; `i18n.distance`
+  („1,1 km”) u panelu detalja. Statične stranice već pišu km, nisu dirane (ne mijenjaju `lastmod`).
 - [ ] V-2 izviđanje izvora brojki (nalaz ovdje)
 - [ ] V-2 pogon/plan na statičnim stranicama
 - [ ] V-3 karta: učitavanje, padding, pretraga, dobrodošlica, mobitel

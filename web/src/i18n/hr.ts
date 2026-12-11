@@ -6,6 +6,8 @@ export const hr = {
   appTagline: "Regionalna energetska karta",
   mapZoomIn: "Približi",
   mapZoomOut: "Udalji",
+  /** what a screen reader calls the map itself (MapLibre says "Map") */
+  mapCanvas: "Karta",
   mapCreditsToggle: "Prikaži ili sakrij izvore karte",
   /** the browser tab and what search engines show for the home page; matches <title> in index.html */
   documentTitle: "GridAtlas: energetska karta Hrvatske, elektrane, mreža, plin",
@@ -1126,6 +1128,7 @@ export const hr = {
   unitGw: "GW",
   unitKv: "kV",
   unitKm: "km",
+  unitM: "m",
 } as const;
 
 export type MessageKey = keyof typeof hr;

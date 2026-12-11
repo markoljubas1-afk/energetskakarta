@@ -6,6 +6,7 @@ export const en: Dictionary = {
   appTagline: "Regional energy map",
   mapZoomIn: "Zoom in",
   mapZoomOut: "Zoom out",
+  mapCanvas: "Map",
   mapCreditsToggle: "Show or hide the map credits",
   documentTitle: "GridAtlas: energy map of Croatia, power plants, grid, gas",
   skipToMap: "Skip to map",
@@ -1133,4 +1134,5 @@ export const en: Dictionary = {
   unitGw: "GW",
   unitKv: "kV",
   unitKm: "km",
+  unitM: "m",
 };

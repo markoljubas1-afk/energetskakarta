@@ -733,3 +733,14 @@
   `pipeline/` i nisam lokalno pustio e2e.
 - Rule going forward: prije promjene bilo koje datoteke u `pipeline/tests/fixtures/` pretražiti i `web/e2e/` po
   imenu i koordinatama zapisa; ako se mijenja nešto što e2e čita, ispraviti očekivanje u istom commitu.
+
+### L-108 — Broj i poveznica napisani rukom, bez izvora istine (2026-12-11)
+- What happened: opis početne stranice (tekst koji tražilice prikazuju za najvažniji URL) govorio je „još sedam
+  zemalja” od proširenja na deset; stranica uvoza/izvoza za Albaniju vodila je na `/proizvodnja/al/`, koja se ne
+  gradi (404, HR i EN). Oboje je našao vanjski pregled živog sajta, ne testovi.
+- Root cause: broj zemalja upisan kao riječ u `copy.ts` i `index.html` mimo `SCOPE_COUNT_WORD`; poveznica na
+  proizvodnju dodana bez provjere postoji li stranica, iako je odmah ispod nje susjedna poveznica tu provjeru imala
+  (`hasTradePage`). Pregled opsega u AX tražio je `SCOPE_COUNTRIES`, a riječ „sedam” se ne vidi u takvoj pretrazi.
+- Rule going forward: svaka brojka o opsegu u tekstu dolazi iz `SCOPE_COUNT_WORD` ili `SCOPE_COUNTRIES`, a
+  rukom pisani HTML (`index.html`) ima test koji ga veže uz izvor. Svaka poveznica na stranicu koju gradi drugi
+  modul ide kroz `has…Page` tog modula; test provjerava da je svaki takav cilj u `buildPages`.
