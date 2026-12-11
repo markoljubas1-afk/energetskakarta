@@ -5771,3 +5771,94 @@ vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka pr
 - [ ] Krajnje točke izvan deset zemalja (Pleinting, Oradea, Nădab, Thesprotia, Rimavská Sobota, Bobov Dol, Annaba,
   Marsa Dhib) kad Overpass bude dostupan.
 - [ ] U-3 po želji.
+
+## Faza V — vidljivost i prvi dojam (SEO, GEO, UX) — PLAN 2026-12-11 (vlasnik: „sagledaj SEO i GEO … pa frontend i UX”; „kad stigne UX, piši plan”; čeka potvrdu)
+
+**Izvor:** tri pregleda živog `gridatlas.eu` 11. 12. (samo čitanje): tehnički SEO (puzanje bez JS-a, svih 8 642
+URL-ova iz sitemapa), GEO (AI tražilice) i brzi UX prolaz (Claude in Chrome, desktop i 500 px; 390 px nije išlo).
+Tehnička osnova je zdrava (canonical, hreflang, 308/404, sitemap, robots za AI botove, `llms.txt`, `index.md`, API,
+„Kako citirati”), pa se ne dira. Problem je **sadržaj**: brojke miješaju pogon i plan, a AI ih citira doslovno.
+Provjereno u kodu prije pisanja (L-106): `web/index.html:9` i `copy.ts:246` („još sedam zemalja”), `copy.ts:494`
+(lead „svi statusi”), `copy.ts:363` (`${kind} ${name}` → „Elektrana Sunčana elektrana”), `tradePages.ts:841`
+(poveznica na proizvodnju bez provjere), `search.ts:197` (samo „počinje s” / „sadrži”), `MapView.tsx:640` (`flyTo`
+bez `padding`), indeks pretrage već nosi `expansion` (`search.ts:56`).
+
+**Cilj:** (1) nijedna statična stranica ne daje planiranu snagu kao da je u pogonu; (2) sitne greške koje tražilice
+citiraju (broj zemalja, 404, ponovljena imenica) nestanu; (3) novi posjetitelj karte ne vidi crni pravokutnik i vidi
+ono što je odabrao.
+
+### V-1 Sitni popravci (jedan PR, mali)
+- Opis početne: „još sedam” → „devet” u `web/index.html:9`, `copy.ts:246`, EN `copy.ts:579`; test da broj u opisu
+  odgovara `SCOPE_COUNTRIES` (da se ne ponovi kod sljedećeg proširenja, L-100).
+- `tradePages.ts:841`: poveznica na `/proizvodnja/<zemlja>/` samo ako je ta stranica izgrađena (kao `hasTradePage`);
+  danas AL → 404 (HR i EN).
+- `asset.description` / `assetTitle`: bez prefiksa vrste kad ga ime već sadrži („Sunčana elektrana X”, „TE X”).
+- Feed `<author>`: „Energetska karta – suradnici” → GridAtlas.
+- `Organization` JSON-LD: `sameAs` (javni GitHub repo), `logo`, `alternateName`; `Dataset`: `temporalCoverage`
+  (site, zemlje, `/gradovi/`) i `spatialCoverage` na `/gradovi/` postojećim pomoćnikom.
+- Karta: `aria-label` platna na jeziku sučelja (MapLibre `locale`); udaljenosti iznad 1 km u km („1,1 km”).
+
+### V-2 Pogon odvojen od plana na statičnim stranicama (glavni posao)
+- **Prvi korak (izviđanje, prije koda):** pročitati odakle tematske stranice (`/zemlja/<cc>/<vrsta>/`), stranica
+  zemlje i `/najvece-elektrane/` uzimaju broj, zbroj i „najveći”, i nose li ti zapisi status. Ako ne nose, dodati ga
+  u ulaz builda (ne u tekst). Nalaz upisati ovdje prije nastavka.
+- Lead: „U pogonu: N, X GW (stanje <datum builda>)”, zaseban red „u izgradnji: …, planirano: …”; „Najveći objekt”
+  samo iz pogona; tablica dobiva stupac **Status** (i godinu gdje postoji) kako je 16-B3 tražio (kvačica u `:2053`
+  bila je preuranjena; zapisati lekciju).
+- Stranica zemlje i tematska stranica moraju dati **isti** broj za pogon (danas HR vjetar 44 / 1,1 GW naspram
+  41 / 2,19 GW); test koji to uspoređuje na fixture podacima.
+- `/najvece-elektrane/`: zadano samo pogon; u izgradnji i planirano u drugoj tablici; bez dvostrukih zapisa (Paks,
+  Sardinia South 1); EN stranica s latiničnim imenom gdje postoji (`name:en`/`name:latn`, inače transliteracija).
+- Stranice objekata koji nisu u pogonu: status na početku naslova i opisa („Planirano: …”, „U izgradnji: …”).
+- Krško i slični parovi (OSM u pogonu + GEM proširenje): operativni zapis dobiva hrvatsko/englesko ime i
+  `alternateName` iz Wikidate; obje stranice se međusobno povežu („elektrana u pogonu” ↔ „planirano proširenje”).
+
+### V-3 Karta: prvi dojam i odabir (jedan PR)
+- Pokazatelj „Učitavanje karte…” preko karte dok je `data-map-status=loading` (danas crno > 10 s na hladnom učitavanju).
+- `flyTo` s `padding` = visina donjeg lista na mobitelu / širina panela na desktopu (odabrano je danas ispod lista).
+- Pretraga: početak bilo koje riječi računa se kao „počinje s”; pogon ispred plana; izjednačenje po snazi; status
+  kao vidljiva oznaka, ne u podnaslovu (danas „Krško” daje planirano proširenje ispred elektrane u pogonu).
+- Padajući popis pretrage iznad ručke panela (`Header.module.css:3`, z-index 3 naspram ručke).
+- Kartica dobrodošlice: jedan gumb „Prikaži elektrane” (zadani sloj ostaje samo vodovi, odluka Faze 33).
+- Mobitel: fotografija u listu najviše ~120 px, ključne brojke iznad pregiba.
+
+### V-4 Klijentski paket bez SEO koda
+- `PATHS` i male zajedničke konstante u list-modul bez uvoza; komponente (`App.tsx:50`, `Header.tsx:15`,
+  `Welcome.tsx:5`, `CapacityBar.tsx`, `SolarBar.tsx`) i `reports/compare.ts` ne povlače graditelje stranica.
+  Mjeriti veličinu `main-*.js` prije i poslije (danas ~262 KB gzip, od toga ~177 KB izvora iz `src/seo`).
+
+### Kasnije, svako traži zasebnu odluku
+- Stranice interkonektora po paru granica (vodovi: ime, kV, sustavi, status; NTC tek uz ENTSO-E/JAO token) i
+  `/zemlja/hr/interkonektori/` iz 16-B3.
+- „10 najvećih u pogonu” na stranici svake zemlje (danas `/en/country/ba/` ne imenuje nijednu elektranu).
+- 2–3 naslova-pitanja s odgovorom iz podataka na tematskim stranicama.
+- Tanke stranice objekata (~60 jedinstvenih riječi): obogatiti (godina, operator, priključni vod) ili izbaciti
+  najslabije iz sitemapa — tek nakon pogleda u Search Console.
+- Legenda: red statusa sa stvarnim oznakama (puno = pogon, prazno = plan) i razdvojene boje plin/nafta/lignit/geo.
+- Detalji odmah iz pogotka pretrage dok se pločica učitava (danas ~5 s „Učitavanje detalja”).
+- Stabilne poveznice za preuzimanje (`latest/` na vlastitoj domeni bucketa umjesto `r2.dev/builds/<id>`) — infra.
+- `llms.txt`: jedan sažetak (spec), odjeljak „Ključne brojke” (pogon po zemlji, s datumom).
+- Zasebne OG slike po zemlji.
+
+### Na vlasniku (ne može se iz koda)
+- Bing Webmaster Tools (hrani ChatGPT i Copilot; nema traga provjere osim moguće DNS) i Search Console → „Pages”
+  (koliko stranica objekata je „Crawled – currently not indexed”).
+
+**Alternative razmotrene:** izbaciti planirane zapise sa stranica (odbačeno: legitimna informacija, dovoljna je
+oznaka statusa); promijeniti zadane slojeve karte (odbačeno: odluka Faze 33, umjesto toga gumb u dobrodošlici).
+
+**Rizici:** promjena naslova ~7 000 stranica mijenja `lastmod` i šalje ih kroz IndexNow odjednom (ispod 10 000,
+prihvatljivo, ali jednokratno); e2e i `web_fixture.py` čitaju iste podatke (L-103, L-107) — fixture dobiva zapise
+sa statusom; Krško: OSM i GEM zapis moraju ostati dva objekta (L-105), samo se povežu.
+
+**Provjera:** `npm run check` + jedinični testovi za lead (pogon/plan), jednakost brojki zemlja↔tema, rangiranje
+pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon objave ručno na živom:
+`/zemlja/hr/vjetroelektrane/`, `/zemlja/hr/`, `/en/largest-power-plants/`, `/en/asset/gem-L100000500165-planned/`,
+`/uvoz-izvoz/al/`, pretraga „Krško” na 500 px.
+
+**Redoslijed:** V-1 → V-2 → V-3 → V-4 (V-1 i V-3 su neovisni i mogu paralelno).
+- [ ] V-1 sitni popravci
+- [ ] V-2 izviđanje izvora brojki (nalaz ovdje)
+- [ ] V-2 pogon/plan na statičnim stranicama
+- [ ] V-3 karta: učitavanje, padding, pretraga, dobrodošlica, mobitel
+- [ ] V-4 `PATHS` u list-modul, mjerenje paketa
