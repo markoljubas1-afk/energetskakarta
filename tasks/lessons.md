@@ -772,3 +772,14 @@
   u paketu ostao samo jedan izraz.
 - Rule going forward: veličina dijela paketa mjeri se iz mapiranja (generirani bajtovi po izvoru), nikad iz
   `sourcesContent`; plan koji obećava uštedu navodi tu brojku prije koraka koda.
+
+### L-112 — Provjera deploya tražila commit s grane PR-a (2026-12-12)
+- What happened: od 9. 12. (spajanje #99) svaki deploy pokrenut novim podacima (17 runova) odbijen je s „Commit …,
+  the last to change the code, has no successful 'web' push run”. Statične stranice su se obnavljale samo kad
+  se nešto spoji u main.
+- Root cause: `git log -1 -- <putanje>` bez `--first-parent` slijedi granu PR-a kroz merge commit i vraća njezin
+  zadnji commit; on je imao samo `pull_request` run, a `push` run ima merge commit. Test je provjeravao tekst
+  naredbe, ne što ona vrati na povijesti s merge commitom. Treći lom iste provjere (L-096, L-099).
+- Rule going forward: naredba koja bira commit iz povijesti testira se izvođenjem na maloj povijesti oblika kakav
+  main stvarno ima (merge commit, commit izvan filtera), ne regexom nad njezinim tekstom. Nakon promjene načina
+  spajanja PR-ova pogledati i deploy runove pokrenute podacima, ne samo push runove.

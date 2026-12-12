@@ -173,7 +173,7 @@ def test_the_deploy_guard_asks_for_the_last_commit_that_changed_the_code() -> No
     workflow = load(WORKFLOWS / "web.yml")
     deploy = workflow["jobs"]["deploy"]
     guard = next(step for step in deploy["steps"] if "passed its own tests" in str(step.get("name", "")))
-    found = re.search(r"code=\$\(git log -1 --format=%H -- (?P<paths>[^)]+)\)", guard["run"])
+    found = re.search(r"code=\$\(git log -1 --first-parent --format=%H -- (?P<paths>[^)]+)\)", guard["run"])
     assert found, guard["run"]
     push_paths = workflow[True]["push"]["paths"]  # PyYAML reads the key `on` as True
     assert sorted(found["paths"].split()) == sorted(path.removesuffix("**") for path in push_paths)
@@ -198,6 +198,45 @@ def test_the_deploy_guard_asks_for_the_last_commit_that_changed_the_code() -> No
         check=True,
     )
     assert {line.split("/")[0] for line in listed.stdout.splitlines()} >= {"web", "pipeline", ".github"}
+
+
+def test_the_deploy_guard_finds_the_merge_commit_not_the_branch_commit_it_merged(tmp_path: Path) -> None:
+    """A pull request merged with a merge commit gets its push run on the merge commit; its own commits ran
+    only as a pull request. Without --first-parent git log finds the branch commit, and every data run was
+    refused from 9 to 12 December (L-112). The guard's own command is run on a small history like main's."""
+    deploy = load(WORKFLOWS / "web.yml")["jobs"]["deploy"]
+    guard = next(step for step in deploy["steps"] if "passed its own tests" in str(step.get("name", "")))
+    found = re.search(r"code=\$\((?P<command>git log [^)]+)\)", guard["run"])
+    assert found, guard["run"]
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    git("init", "-q", "-b", "main")
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "app.ts").write_text("1\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "start")
+    git("checkout", "-q", "-b", "feature")
+    (tmp_path / "web" / "app.ts").write_text("2\n")
+    git("commit", "-q", "-am", "change on the branch")
+    branch_commit = git("rev-parse", "HEAD")
+    git("checkout", "-q", "main")
+    git("merge", "-q", "--no-ff", "-m", "merge the pull request", "feature")
+    merge_commit = git("rev-parse", "HEAD")
+    (tmp_path / "tasks.md").write_text("plan\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "a plan commit outside the push filter")
+
+    command = found["command"].split()
+    assert command[0] == "git"
+    assert git(*command[1:]) == merge_commit != branch_commit
 
 
 def test_code_runs_and_data_runs_cannot_cancel_one_another() -> None:
