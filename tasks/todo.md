@@ -5013,15 +5013,19 @@ dva očekivana `test_tiles` (L-095). Web nakon `npm ci`: tsc i ESLint čisti, Pr
   pogođene, jer čuvar radi samo za podatke). Korak dobiva `working-directory: ${{ github.workspace }}`;
   `test_workflow_rules` sada pokreće `git ls-files` s tim putanjama u direktoriju u kojem korak radi
   (bez popravka pada).
-- [ ] **D-2 Dependabot #75 (web-minor) ne prolazi tsc:** novi `maplibre-gl` ima svoj ugniježđeni
+- [x] **D-2 Dependabot #75 (web-minor) ne prolazi tsc:** (2026-12-09, grana `deps/maplibre-together`: nadogradnje
+  iz #75, ali `maplibre-gl` 6.21.0 + style-spec 27.2.0, jedna kopija (`npm ls`); zamjenjuje #75 i #77; Dependabot grupa
+  `maplibre` za oba paketa i sve vrste nadogradnji, prva po redu; test u `test_workflow_rules`.) novi `maplibre-gl` ima svoj ugniježđeni
   `@maplibre/maplibre-gl-style-spec`, a naš izravni paket je druge verzije; uz `exactOptionalPropertyTypes` dva
   tipa `StyleSpecification` nisu spojiva (`src/map/style.test.ts`). Izravni paket poravnati s verzijom koju traži
   novi `maplibre-gl` (`npm ls @maplibre/maplibre-gl-style-spec` na grani). #77 (style-spec 27) je isti problem i ne
   spaja se sam.
-- [ ] **D-3 #74, #76, #77 crveni samo na `deploy`:** Dependabot PR-ovi ne dobivaju Actions tajne, pa preview nema
+- [x] **D-3 #74, #76, #77 crveni samo na `deploy`:** (2026-12-09: deploy u `web.yml` preskače PR-ove kojima je
+  autor `dependabot[bot]`; nakon spajanja push i dalje objavljuje; test u `test_workflow_rules`.) Dependabot PR-ovi ne dobivaju Actions tajne, pa preview nema
   `CLOUDFLARE_API_TOKEN`. Prijedlog: preview deploy preskočiti za `github.actor == 'dependabot[bot]'`; check i e2e
   im prolaze.
-- [ ] **D-4 osm-scheduled 7. 12. otkazan:** prvi pokušaj = poznato odbijanje Geofabrika na IPv4 (L-082/L-087);
+- [x] **D-4 osm-scheduled 7. 12. otkazan:** (2026-12-09: drugi runner preuzimao 1,3 MB/s, zaustavio ga
+  `timeout-minutes: 60` u Italiji; ograničenje 120 min, PR #100.) prvi pokušaj = poznato odbijanje Geofabrika na IPv4 (L-082/L-087);
   `download-again` je trajao punih sat vremena do otkazivanja. Log tog posla još nije pročitan (spor prijenos ili
   ponavljanje koje troši minute?).
 
