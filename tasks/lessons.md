@@ -783,3 +783,13 @@
 - Rule going forward: naredba koja bira commit iz povijesti testira se izvođenjem na maloj povijesti oblika kakav
   main stvarno ima (merge commit, commit izvan filtera), ne regexom nad njezinim tekstom. Nakon promjene načina
   spajanja PR-ova pogledati i deploy runove pokrenute podacima, ne samo push runove.
+
+### L-113 — Opet predložen prisilni IPv4 za Geofabrik, protiv L-082 i L-087 (2026-12-09)
+- What happened: nakon tri pada ručnog `osm-build` („[Errno 101] Network is unreachable”) vlasniku sam kao moguć
+  popravak predložio „po potrebi tražiti samo IPv4”. L-082 i L-087 pokazuju da Geofabrik s nekih runnera odbija upravo
+  IPv4, a `osm-scheduled.yml` za to već ima dijagnostiku i `download-again` na novom runneru; `osm-build.yml` ga nema.
+- Root cause: pravilo iz L-087 (pretražiti lekcije po poruci greške prije prijedloga) nisam primijenio jer je prijedlog
+  bio „samo opcija”, ne popravak.
+- Rule going forward: i opcija koja se samo spominje vlasniku je prijedlog: prije nje `grep` po `tasks/lessons.md` i
+  `tasks/todo.md` za poruku greške i ime izvora. Za Geofabrik: ručni build koji pada ponavlja se na novom runneru (ili
+  se čeka `osm-scheduled`), ne mijenja se protokol.

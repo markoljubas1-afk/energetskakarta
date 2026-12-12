@@ -24,7 +24,9 @@ jobs:
     # succeeded; until then scheduled runs are skipped instead of failing every time. Manual runs always run.
     if: github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # 4.4 GB from Geofabrik took 12 minutes on one runner; at the 1.3 MB/s another got on 2026-12-07 it takes
+    # an hour, and a 60-minute limit stopped `download-again` halfway through Italy (D-4)
+    timeout-minutes: 120
     outputs:
       # the run goes on to `download-again` instead of failing here
       ok: ${{ steps.fetch.outcome == 'success' }}
@@ -82,7 +84,7 @@ jobs:
       (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') &&
       needs.download.outputs.ok != 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: pipeline

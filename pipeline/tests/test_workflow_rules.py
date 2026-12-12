@@ -95,13 +95,19 @@ def steps_running(job: dict[Any, Any], command: str) -> list[int]:
     return [i for i, step in enumerate(job["steps"]) if command in str(step.get("run", ""))]
 
 
-def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner() -> None:
-    """Geofabrik refuses some GitHub runners and not others (L-082; 2026-11-19 and 2026-11-27): a second try
-    on the same runner meets the same refusal, so it runs as a job of its own, on a new machine. The build
-    takes the extracts from this run's cache and never reaches Geofabrik itself."""
-    jobs = load(WORKFLOWS / "osm-scheduled.yml")["jobs"]
-    first, again, update = jobs["download"], jobs["download-again"], jobs["update"]
+@pytest.mark.parametrize(("name", "build_job"), [("osm-scheduled.yml", "update"), ("osm-build.yml", "build")])
+def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner(
+    name: str, build_job: str
+) -> None:
+    """Geofabrik refuses some GitHub runners and not others (L-082; 2026-11-19, 2026-11-27, 2026-12-09): a
+    second try on the same runner meets the same refusal, so it runs as a job of its own, on a new machine.
+    The build takes the extracts from this run's cache and never reaches Geofabrik itself. The manual build
+    works the same way: on 2026-12-09 it failed three times in a row without it."""
+    jobs = load(WORKFLOWS / name)["jobs"]
+    first, again, update = jobs["download"], jobs["download-again"], jobs[build_job]
     for job in (first, again):
+        # 4.4 GB took an hour at the 1.3 MB/s one runner got; a 60-minute limit stopped it in Italy (D-4)
+        assert job["timeout-minutes"] >= 120
         download = steps_running(job, "energymap osm download")
         diagnostic = steps_running(job, "getent ahosts download.geofabrik.de")
         assert len(download) == 1 and len(diagnostic) == 1
