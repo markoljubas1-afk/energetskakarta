@@ -358,6 +358,7 @@ export function datasetJsonLd(site: SiteData, lang: Lang, i18n: I18n, copy: Copy
     isAccessibleForFree: true,
     dateModified: site.current.createdAt,
     version: site.current.buildId,
+    temporalCoverage: snapshotDay(site),
     spatialCoverage: spatialCoverage(site, i18n),
     creator: publisher(site, i18n),
     publisher: publisher(site, i18n),
@@ -369,13 +370,26 @@ export function datasetJsonLd(site: SiteData, lang: Lang, i18n: I18n, copy: Copy
   };
 }
 
-/** Who publishes the data: the project, with its address when the build knows it. */
+/** The project's public source repository: the one other place that is GridAtlas (Organization `sameAs`). */
+export const SOURCE_REPOSITORY = "https://github.com/markoljubas1-afk/energetskakarta";
+
+/**
+ * Who publishes the data: the project, with its address and logo when the build knows the site's address.
+ * The tagline and repository tell it apart from other "Grid Atlas" projects (Faza V-1).
+ */
 export function publisher(site: SiteData, i18n: I18n): Record<string, unknown> {
   return {
     "@type": "Organization",
     name: i18n.t("appName"),
-    ...(site.siteUrl ? { url: `${site.siteUrl}/` } : {}),
+    alternateName: `${i18n.t("appName")} – ${i18n.t("appTagline")}`,
+    sameAs: [SOURCE_REPOSITORY],
+    ...(site.siteUrl ? { url: `${site.siteUrl}/`, logo: `${site.siteUrl}/icon-512.png` } : {}),
   };
+}
+
+/** schema.org temporalCoverage of a snapshot of the map: the day of the build. */
+export function snapshotDay(site: SiteData): string {
+  return site.current.createdAt.slice(0, 10);
 }
 
 /** The region as a place with a bounding box ("south west north east"): the countries in scope (data/current.ts). */

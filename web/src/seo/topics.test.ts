@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import type { Current } from "../data/current";
 import type { SearchIndex } from "../data/search";
 import type { Stats } from "../data/stats";
+import { SCOPE_COUNT_WORD } from "../domain";
+import { COPY } from "./copy";
 import { BODY_MARKER, HEAD_MARKER, homeHtml } from "./home";
 import { breadcrumbJsonLd, renderPage } from "./html";
 import { buildPages, groupHubs, HUB_ROWS, type SiteData, type StaticPage } from "./pages";
@@ -243,6 +245,13 @@ describe("asset pages", () => {
       "Podatkovni centar DC Primjer, Hrvatska. Podaci, izvori i položaj na GridAtlasu.",
     );
     expect(dc.description).not.toContain("()");
+    // a name that says what it is is not preceded by the kind again (Faza V-1)
+    expect(COPY.hr.asset.description("Elektrana", "Sunčana elektrana Aprilia-5", "10 MW", "Italija")).toBe(
+      "Sunčana elektrana Aprilia-5 (10 MW), Italija. Podaci, izvori i položaj na GridAtlasu.",
+    );
+    expect(COPY.en.asset.description("Power plant", "Krško nuclear power plant", "", "Slovenia")).toBe(
+      "Krško nuclear power plant, Slovenia. Data, sources and location on GridAtlas.",
+    );
   });
 
   it("show the trail home › country › topic and describe it as a BreadcrumbList", () => {
@@ -293,6 +302,16 @@ describe("asset pages", () => {
 });
 
 describe("home page", () => {
+  it("describes the home with the number of countries read from the scope, in the template too", () => {
+    for (const lang of ["hr", "en"] as const) {
+      const description = COPY[lang].metaDescription;
+      expect(description).toContain(` ${SCOPE_COUNT_WORD[lang]} `);
+      expect(description.length).toBeLessThanOrEqual(155);
+    }
+    // index.html is written by hand: it must say what the copy says, or the Croatian home drifts
+    expect(template.replace(/\s+/g, " ")).toContain(`content="${COPY.hr.metaDescription}"`);
+  });
+
   it("gets an absolute canonical, share image and WebSite address, and a summary per country", () => {
     const html = homeHtml(template, site);
     expect(html).not.toContain(HEAD_MARKER);

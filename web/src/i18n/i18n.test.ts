@@ -25,6 +25,9 @@ describe("formatting", () => {
     expect(hrI18n.power(276)).toBe("276 MW");
     expect(hrI18n.power(1200)).toBe("1,2 GW");
     expect(enI18n.power(1250.5)).toBe("1.25 GW");
+    expect(hrI18n.distance(850)).toBe("850 m");
+    expect(hrI18n.distance(1094)).toBe("1,1 km");
+    expect(enI18n.distance(12_400)).toBe("12 km");
   });
 
   it("fills placeholders and leaves unknown ones visible", () => {

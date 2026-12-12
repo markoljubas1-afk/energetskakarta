@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { Periods } from "../data/energy";
 import { SAMPLE_EXCHANGE } from "../data/exchange.fixture";
 import { SAMPLE_TRADE } from "../data/trade.fixture";
 import { countryPage } from "./countryPages";
@@ -95,6 +96,52 @@ describe("trade pages", () => {
     const country = countryPage(site, "hr", "HR", new Map());
     expect(country.sections.map((each) => each.html).join("")).toContain('href="/uvoz-izvoz/hr/"');
     expect(buildPages(site).filter((each) => each.path.includes("uvoz-izvoz"))).toHaveLength(3);
+  });
+
+  it("link a country's generation page only when it is built (Faza V-1: Albania linked a 404)", () => {
+    const year = (total: number | null, complete: number) => ({
+      periods: ["2025"],
+      generation: { hydro: [total] },
+      consumption: {},
+      load: [total],
+      coverage: { generation: [complete], load: [complete] },
+    });
+    const empty = {
+      periods: [],
+      generation: {},
+      consumption: {},
+      load: [],
+      coverage: { generation: [], load: [] },
+    };
+    // HR has a complete year; BA only a partial one, so no generation page is built for it
+    const energy: Periods = {
+      version: 1,
+      unit: "MWh",
+      countries: {
+        HR: { months: empty, years: year(1_000_000, 1) },
+        BA: { months: empty, years: year(500_000, 0.4) },
+      },
+    };
+    const withEnergy: SiteData = { ...site, energy };
+    const built = new Set(buildPages(withEnergy).map((each) => each.path));
+    const linked = (pages: ReturnType<typeof tradePages>) =>
+      pages.flatMap((each) =>
+        [
+          ...each.sections
+            .map((s) => s.html)
+            .join("")
+            .matchAll(/href="([^"]+)"/g),
+        ]
+          .map(([, href = ""]) => href)
+          .filter((href) => /\/(proizvodnja|electricity-generation)\//.test(href)),
+      );
+    expect(linked(tradePages(withEnergy)).sort()).toEqual([
+      "/en/electricity-generation/hr/",
+      "/proizvodnja/hr/",
+    ]);
+    for (const href of linked(tradePages(withEnergy))) expect(built).toContain(href);
+    // without generation data no country gets the link
+    expect(linked(tradePages(site))).toEqual([]);
   });
 });
 

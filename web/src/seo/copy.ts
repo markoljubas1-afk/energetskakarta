@@ -12,9 +12,18 @@ import type { Lang } from "../state/url";
  * saying it twice ("Hidroelektrana Zakučac: 538 MW, Hrvatska", Faza 51-4).
  */
 export function assetTitle(name: string, kind: string, figure: string, country: string): string {
-  const said = kind !== "" && name.toLocaleLowerCase().includes(kind.toLocaleLowerCase());
-  const what = [said ? "" : kind, figure].filter(Boolean).join(" ");
+  const what = [saysKind(name, kind) ? "" : kind, figure].filter(Boolean).join(" ");
   return `${name}${what ? `: ${what}` : ""}${country ? `, ${country}` : ""}`;
+}
+
+/** Whether `name` already says `kind` ("Sunčana elektrana Aprilia-5" says "elektrana"). */
+function saysKind(name: string, kind: string): boolean {
+  return kind !== "" && name.toLocaleLowerCase().includes(kind.toLocaleLowerCase());
+}
+
+/** "Elektrana HE Velika", but "Sunčana elektrana Aprilia-5", not "Elektrana Sunčana elektrana …" (Faza V-1). */
+function kindAndName(kind: string, name: string): string {
+  return saysKind(name, kind) ? name : `${kind} ${name}`;
 }
 
 export const AUTHOR = { email: "marko.ljubas1@gmail.com", keksTag: "#markol363" } as const;
@@ -242,8 +251,7 @@ const hr: Copy = {
     "jugoistočna Europa",
   ],
   variables: ["instalirana snaga (MW)", "napon (kV)", "duljina vodova (km)", "status objekta"],
-  metaDescription:
-    "Otvorena karta elektrana, dalekovoda, trafostanica i plinovoda Hrvatske i još sedam zemalja regije, s podacima uživo. Besplatno, pod otvorenom licencom.",
+  metaDescription: `Otvorena karta elektrana, dalekovoda, trafostanica i plinovoda Hrvatske i regije, ${SCOPE_COUNT_WORD.hr} zemalja, s podacima uživo. Besplatno, pod otvorenom licencom.`,
   siteDescription:
     "Otvorena karta elektrana, dalekovoda, trafostanica, cjevovoda i podatkovnih centara Hrvatske, Slovenije, Mađarske, Srbije, BiH, Crne Gore, Italije, Austrije, Albanije i Kosova. Podaci OpenStreetMap, Global Energy Monitor i ENTSO-E, tjedno ažurirani, za preuzimanje pod otvorenom licencom.",
   about: {
@@ -361,7 +369,7 @@ const hr: Copy = {
   },
   asset: {
     description: (kind, name, detail, country) =>
-      `${kind} ${name}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Podaci, izvori i položaj na GridAtlasu.`,
+      `${kindAndName(kind, name)}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Podaci, izvori i položaj na GridAtlasu.`,
     title: (name, kind, figure, country) => assetTitle(name, kind, figure, country),
     cityTitle: (name, country) => `${name}: potrošnja struje po namjeni${country ? `, ${country}` : ""}`,
     plant: {
@@ -575,8 +583,7 @@ const en: Copy = {
     "South East Europe",
   ],
   variables: ["installed capacity (MW)", "voltage (kV)", "line length (km)", "asset status"],
-  metaDescription:
-    "An open map of power plants, transmission lines, substations and gas pipelines in Croatia and seven more countries of the region, with live data. Free.",
+  metaDescription: `An open map of power plants, transmission lines, substations and gas pipelines in Croatia and the region, ${SCOPE_COUNT_WORD.en} countries, with live data. Free.`,
   siteDescription:
     "An open map of power plants, transmission lines, substations, pipelines and data centres in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo. Data from OpenStreetMap, Global Energy Monitor and ENTSO-E, updated weekly, downloadable under an open licence.",
   about: {
@@ -694,7 +701,7 @@ const en: Copy = {
   },
   asset: {
     description: (kind, name, detail, country) =>
-      `${kind} ${name}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Data, sources and location on GridAtlas.`,
+      `${kindAndName(kind, name)}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Data, sources and location on GridAtlas.`,
     title: (name, kind, figure, country) => assetTitle(name, kind, figure, country),
     cityTitle: (name, country) => `${name}: electricity use by purpose${country ? `, ${country}` : ""}`,
     plant: {

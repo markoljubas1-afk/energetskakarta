@@ -738,6 +738,7 @@ export function MapView(props: Props) {
     labelControls(map.getContainer(), {
       zoomIn: t("mapZoomIn"),
       zoomOut: t("mapZoomOut"),
+      canvas: t("mapCanvas"),
       credits: t("mapCreditsToggle"),
     });
   }, [t, attribution]);

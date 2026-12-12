@@ -31,6 +31,7 @@ import {
   other,
   PATHS,
   publisher,
+  snapshotDay,
   type SiteData,
   type StaticPage,
 } from "./site";
@@ -245,6 +246,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
         isAccessibleForFree: true,
         dateModified: site.current.createdAt,
         creator: publisher(site, i18n),
+        temporalCoverage: snapshotDay(site),
         spatialCoverage: { "@type": "Place", name },
         distribution: [
           {
