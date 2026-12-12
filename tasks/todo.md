@@ -5994,5 +5994,5 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   (d) zaglavlje `z-index: 6` dok je popis otvoren; (e) gumb „Prikaži elektrane” na dobrodošlici; (f) fotografija
   na mobitelu 120 px. Status u pretrazi vrijedi tek od prvog OSM builda nakon spajanja (indeks se gradi u
   pipelineu); do tada ga znaju samo proširenja.
-- [ ] V-4 `PATHS` u list-modul, mjerenje paketa — izmjereno 2026-12-12: SEO kod je u paketu ~10 KB, premještanje ne
-  donosi uštedu; čeka odluku vlasnika (zatvoriti / jezik na zahtjev)
+- [x] V-4 zatvoren bez koda (2026-12-12, odluka vlasnika): SEO kod je u paketu ~10 KB, premještanje `PATHS` ne
+  donosi uštedu; drugi jezik na zahtjev (~7 % `main`) se ne radi, dobitak je premali za asinkronu promjenu jezika.
