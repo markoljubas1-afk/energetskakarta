@@ -673,16 +673,17 @@ export function MapView(props: Props) {
           document.querySelectorAll("[data-map-cover]").forEach((element) => {
             watch.observe(element);
           });
+          // Any move the reader starts (drag, wheel, touch, keyboard, the zoom buttons) carries its DOM event;
+          // the flight and the follow-up eases do not.
+          const onMove = (event: { originalEvent?: unknown }): void => {
+            if (event.originalEvent !== undefined) stop();
+          };
           const stop = (): void => {
             watch.disconnect();
-            map.off("dragstart", stop);
-            map.off("wheel", stop);
-            map.off("touchstart", stop);
+            map.off("movestart", onMove);
             followCovers.current = null;
           };
-          map.on("dragstart", stop);
-          map.on("wheel", stop);
-          map.on("touchstart", stop);
+          map.on("movestart", onMove);
           followCovers.current = stop;
         });
       },
