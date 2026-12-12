@@ -744,3 +744,23 @@
 - Rule going forward: svaka brojka o opsegu u tekstu dolazi iz `SCOPE_COUNT_WORD` ili `SCOPE_COUNTRIES`, a
   rukom pisani HTML (`index.html`) ima test koji ga veže uz izvor. Svaka poveznica na stranicu koju gradi drugi
   modul ide kroz `has…Page` tog modula; test provjerava da je svaki takav cilj u `buildPages`.
+
+### L-109 — PR složen na drugi PR spojio se u plansku granu, ne u main (2026-12-12)
+- What happened: #103 (V-1) imao je za bazu `plan/visibility-seo-geo-ux` (#102). Nakon što je #102 spojen,
+  `gh pr merge 103` spojio je V-1 u tu plansku granu, ne u `main`. GitHub bazu mijenja samo kad se stara
+  baza obriše. V-1 je na `main` stigao tek kroz #104.
+- Root cause: prije spajanja nisam provjerio `baseRefName`; „MERGED” sam čitao kao „na mainu”.
+- Rule going forward: prije spajanja PR-a provjeriti `gh pr view N --json baseRefName`. PR složen na drugi
+  nakon spajanja donjeg prebaciti na `main` (`gh pr edit N --base main`), pa tek onda spojiti. Nakon spajanja
+  potvrditi `git branch -r --contains <commit>` za `origin/main`.
+
+### L-110 — Kvačica 16-B3 stavljena bez stupca Status (2026-12-12)
+- What happened: 16-B3 (tematske stranice i `/najvece-elektrane/`) tražio je razlikovanje statusa i označen je
+  gotovim (`todo.md:2053`). Stranice su ipak zbrajale pogon i plan: HR vjetar 2,19 GW umjesto 1,1 GW u pogonu,
+  a na popisu najvećih elektrana 63 od 100 nisu u pogonu. Indeks pretrage uopće ne nosi status običnog
+  planiranog zapisa.
+- Root cause: stavka je odrađena kroz kod (stranice postoje), a ne kroz zahtjev (što stranica tvrdi). Nijedan
+  test nije uspoređivao brojku tematske stranice sa stranicom zemlje.
+- Rule going forward: svaka brojka statične stranice koja se može izračunati na dva mjesta ima test da se ta
+  mjesta slažu. Kvačica na stavci sa sadržajnim zahtjevom (status, godina) ide tek kad se zahtjev vidi u
+  izgrađenom HTML-u.
