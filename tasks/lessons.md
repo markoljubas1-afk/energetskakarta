@@ -793,3 +793,12 @@
 - Rule going forward: i opcija koja se samo spominje vlasniku je prijedlog: prije nje `grep` po `tasks/lessons.md` i
   `tasks/todo.md` za poruku greške i ime izvora. Za Geofabrik: ručni build koji pada ponavlja se na novom runneru (ili
   se čeka `osm-scheduled`), ne mijenja se protokol.
+
+### L-114 — Tekst za preglednike bez JavaScripta vidio se pri svakom učitavanju (2026-12-12)
+- What happened: vlasnik je primijetio da se pri učitavanju gridatlas.eu na trenutak vidi „SEO stranica”: blok
+  `.no-script` u `#root` (naslov, popis zemalja, tablica) stajao je vidljiv dok glavni paket (~270 KB gzip) ne
+  stigne i React ga ne zamijeni.
+- Root cause: blok je pisan za čitatelje bez skripti i za tražilice, ali ga je vidio i svaki čitatelj sa
+  skriptama; CSP ne dopušta inline skriptu ni stil, pa uobičajeni razred `js` na `<html>` nije bio moguć.
+- Rule going forward: sadržaj samo za preglednike bez skripti skriva se s `@media (scripting: enabled)` u
+  vanjskom CSS-u; svaka promjena `index.html` provjerava se i s usporenim glavnim paketom, ne samo kad se učita.

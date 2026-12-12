@@ -142,3 +142,11 @@ select {
   padding: 0 16px;
   font-family: system-ui, sans-serif;
 }
+
+/* A browser that runs scripts would show this text for the second or two the application takes to load and replace
+   it: there it stays hidden. Without scripts, and for crawlers reading the HTML, nothing changes. */
+@media (scripting: enabled) {
+  .no-script {
+    display: none;
+  }
+}
