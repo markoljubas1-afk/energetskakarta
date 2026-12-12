@@ -707,6 +707,7 @@ export const en: Dictionary = {
   welcomeSupport: "An independent open-data project.",
   welcomeSupportLink: "Support it",
   welcomeClose: "Close the welcome",
+  welcomePlants: "Show the power plants",
   layer_live: "Electricity flows and prices (live)",
   liveTitle: "Hourly cross-border flows and prices",
   liveClose: "Turn off live flows",

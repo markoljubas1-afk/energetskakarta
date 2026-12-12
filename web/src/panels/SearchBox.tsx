@@ -40,11 +40,7 @@ export function SearchBox({ indexUrl, onPick }: Props) {
     const where = hit.country ? i18n.country(hit.country) : "";
     let what: (string | null)[];
     if (hit.kind === "plant") {
-      what = [
-        i18n.technology(hit.technology),
-        hit.capacityMw !== null ? i18n.power(hit.capacityMw) : null,
-        hit.expansion ? t(`expansion_${hit.expansion}`) : null,
-      ];
+      what = [i18n.technology(hit.technology), hit.capacityMw !== null ? i18n.power(hit.capacityMw) : null];
     } else if (hit.kind === "datacenter") {
       what = [t("kind_datacenter"), hit.powerMw !== null ? i18n.power(hit.powerMw) : null];
     } else if (hit.kind === "city") {
@@ -62,6 +58,13 @@ export function SearchBox({ indexUrl, onPick }: Props) {
       ];
     }
     return [...what, where].filter(Boolean).join(", ");
+  };
+
+  // a plant that does not run says so as a mark beside its name, not lost in the line below (Faza V-3)
+  const mark = (hit: SearchHit): string | null => {
+    if (hit.kind !== "plant") return null;
+    if (hit.expansion) return t(`expansion_${hit.expansion}`);
+    return hit.project ? t(`status_${hit.project}`) : null;
   };
 
   let status: string | null = null;
@@ -138,7 +141,10 @@ export function SearchBox({ indexUrl, onPick }: Props) {
               setActive(i);
             }}
           >
-            <span className={styles.name}>{shownName(hit)}</span>
+            <span className={styles.name}>
+              {shownName(hit)}
+              {mark(hit) && <span className={styles.mark}>{mark(hit)}</span>}
+            </span>
             <span className={styles.meta}>{describe(hit)}</span>
           </li>
         ))}

@@ -265,6 +265,17 @@
   background: var(--surface-2);
 }
 
+/*
+ * On a phone the sheet is short: a 16:10 photo filled it, and the key figures fell below the fold (Faza V-3).
+ * A fixed, lower frame keeps them in view; the crop is the photo's middle.
+ */
+@media (max-width: 720px) {
+  .photo img {
+    height: 120px;
+    aspect-ratio: auto;
+  }
+}
+
 .photo figcaption {
   margin-top: 4px;
   color: var(--muted);

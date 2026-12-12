@@ -210,6 +210,22 @@ def test_the_search_index_tells_an_expansion_from_the_plant_it_extends(index: Co
     assert details == {"osm:way/1": "nuclear|700", "gem:L100000000007:planned": "nuclear|1100|planned"}
 
 
+def test_the_search_index_tells_a_project_from_a_plant_that_runs(index: CountryIndex) -> None:
+    # Faza V-3: an ordinary project (no expansion) carries its status in a fourth field, so search can rank
+    # the plants that run first; a client that reads three fields sees the row as before
+    from energymap.products import search_index
+
+    project = gem(9, 16.5, 45.8, name="VE Projekt", tech=Technology.WIND, status=Status.PLANNED, mw=300)
+    building = gem(
+        10, 15.8, 45.2, name="SE Gradnja", tech=Technology.SOLAR, status=Status.CONSTRUCTION, mw=20
+    )
+    running = osm("osm:way/1", 16.0, 45.5, name="HE Primjer", tech=Technology.HYDRO, mw=40)
+    result = conflate({"osm:way/1": running}, [project, building], index=index, scope=SCOPE, retrieved_at=NOW)
+
+    details = {row[6] for row in search_index(result.plants.values(), [])["rows"]}
+    assert details == {"hydro|40", "wind|300||planned", "solar|20||construction"}
+
+
 def test_a_plant_on_the_same_spot_with_the_same_capacity_matches_whatever_its_name() -> None:
     # Paks: GEM "Paks nuclear power plant" 2027 MW, OSM "Paksi Atomerőmű" 2000 MW, 0.35 km apart
     plant = osm("osm:way/5", 16.0, 45.5, name="Paksi Atomerőmű", tech=Technology.NUCLEAR, mw=2000)

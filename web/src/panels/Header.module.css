@@ -10,6 +10,14 @@
   border-bottom: 1px solid var(--line);
 }
 
+/*
+ * While the search list is open it lies over the map's sheets (z-index 4 on a phone) and the energy view (5):
+ * it used to drop under an open sheet (Faza V-3). Only then, so the header never covers them otherwise.
+ */
+.header:has([role="combobox"][aria-expanded="true"]) {
+  z-index: 6;
+}
+
 .skip {
   position: absolute;
   left: 12px;

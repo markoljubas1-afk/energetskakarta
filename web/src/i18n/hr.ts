@@ -702,6 +702,7 @@ export const hr = {
   welcomeSupport: "Neovisan projekt otvorenih podataka.",
   welcomeSupportLink: "Podržite ga",
   welcomeClose: "Zatvori dobrodošlicu",
+  welcomePlants: "Prikaži elektrane",
   layer_live: "Tokovi i cijene struje uživo",
   liveTitle: "Tokovi preko granica i cijene po satu",
   liveClose: "Isključi tokove i cijene uživo",
