@@ -764,3 +764,11 @@
 - Rule going forward: svaka brojka statične stranice koja se može izračunati na dva mjesta ima test da se ta
   mjesta slažu. Kvačica na stavci sa sadržajnim zahtjevom (status, godina) ide tek kad se zahtjev vidi u
   izgrađenom HTML-u.
+
+### L-111 — Veličina paketa procijenjena iz `sourcesContent` (2026-12-12)
+- What happened: plan V-4 tvrdio je da ~177 KB klijentskog paketa dolazi iz `src/seo` i predlagao premještanje
+  `PATHS`. Mjerenje bajtova po izvoru iz source mape pokazalo je ~10 KB; graditelji stranica već se izbacuju.
+- Root cause: zbrojena je duljina `sourcesContent` datoteka koje mapa navodi, a mapa navodi i datoteke od kojih je
+  u paketu ostao samo jedan izraz.
+- Rule going forward: veličina dijela paketa mjeri se iz mapiranja (generirani bajtovi po izvoru), nikad iz
+  `sourcesContent`; plan koji obećava uštedu navodi tu brojku prije koraka koda.
