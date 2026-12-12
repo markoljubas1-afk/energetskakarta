@@ -5996,3 +5996,8 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   pipelineu); do tada ga znaju samo proširenja.
 - [x] V-4 zatvoren bez koda (2026-12-12, odluka vlasnika): SEO kod je u paketu ~10 KB, premještanje `PATHS` ne
   donosi uštedu; drugi jezik na zahtjev (~7 % `main`) se ne radi, dobitak je premali za asinkronu promjenu jezika.
+- [ ] CI pouzdanost (2026-12-12, PR „fix/deploy-guard-first-parent”): provjera deploya nakon podataka traži commit
+  s `--first-parent` (od 9. 12. odbijeno 17 runova, L-112) + test koji naredbu izvodi na povijesti s merge
+  commitom; dva sunčana e2e testa (kuća s baterijom, strana i nagib krova) `test.slow()`: 13–55 s prema granici
+  od 45 s na svim granama, vrijeme odlazi na snimke zaslona uz softverski WebGL. #101 (MapLibre 6.21) nije uzrok:
+  lokalno main i #101 jednako (bez crtanja u mirovanju, snimka ~1 s).
