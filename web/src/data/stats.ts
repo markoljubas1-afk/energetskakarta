@@ -7,6 +7,7 @@ import {
   TECHNOLOGIES,
   VOLTAGE_CLASSES,
   type CountryCode,
+  type Status,
   type Technology,
   type VoltageClass,
 } from "../domain";
@@ -45,6 +46,11 @@ export interface TechnologyTotal {
   plants: number;
   /** operating only, to stand next to `operatingMw` */
   operatingPlants: number;
+  /** the pipeline by status, so a page can say how much is being built and how much only planned (Faza V-2) */
+  constructionPlants: number;
+  constructionMw: number;
+  plannedPlants: number;
+  plannedMw: number;
   plantsWithoutCapacity: number;
 }
 
@@ -56,6 +62,46 @@ export interface CountrySummary {
   substations: number;
   /** Data centres: how many, and the published power of those that state one. */
   datacenters: { count: number; powerMw: number; withPower: number };
+}
+
+export function emptyTotal(technology: Technology): TechnologyTotal {
+  return {
+    technology,
+    operatingMw: 0,
+    pipelineMw: 0,
+    plants: 0,
+    operatingPlants: 0,
+    constructionPlants: 0,
+    constructionMw: 0,
+    plannedPlants: 0,
+    plannedMw: 0,
+    plantsWithoutCapacity: 0,
+  };
+}
+
+/** Add one status bucket (from stats.json or the plant grid) to a technology's total. */
+export function addBucket(
+  total: TechnologyTotal,
+  status: Status,
+  count: number,
+  withCapacity: number,
+  capacityMw: number,
+): void {
+  if (status === "operating") {
+    total.operatingMw += capacityMw;
+    total.operatingPlants += count;
+  } else {
+    total.pipelineMw += capacityMw;
+    if (status === "construction") {
+      total.constructionPlants += count;
+      total.constructionMw += capacityMw;
+    } else {
+      total.plannedPlants += count;
+      total.plannedMw += capacityMw;
+    }
+  }
+  total.plants += count;
+  total.plantsWithoutCapacity += count - withCapacity;
 }
 
 /** Aggregate one country, or all given countries when `country` is "ALL". */
@@ -73,22 +119,10 @@ export function summarize(
   for (const code of codes) {
     for (const [rawTech, byStatus] of Object.entries(stats.plants[code] ?? {})) {
       const technology = isOneOf(TECHNOLOGIES, rawTech) ? rawTech : "other";
-      const total = tech.get(technology) ?? {
-        technology,
-        operatingMw: 0,
-        pipelineMw: 0,
-        plants: 0,
-        operatingPlants: 0,
-        plantsWithoutCapacity: 0,
-      };
+      const total = tech.get(technology) ?? emptyTotal(technology);
       for (const [status, bucket] of Object.entries(byStatus)) {
         if (!isOneOf(STATUSES, status)) continue;
-        if (status === "operating") {
-          total.operatingMw += bucket.capacityMw;
-          total.operatingPlants += bucket.count;
-        } else total.pipelineMw += bucket.capacityMw;
-        total.plants += bucket.count;
-        total.plantsWithoutCapacity += bucket.count - bucket.withCapacity;
+        addBucket(total, status, bucket.count, bucket.withCapacity, bucket.capacityMw);
       }
       tech.set(technology, total);
     }

@@ -30,6 +30,20 @@ export const AUTHOR = { email: "marko.ljubas1@gmail.com", keksTag: "#markol363" 
 
 export type HubKey = Technology | "substations" | "datacenters" | "extraction";
 
+/** A plant topic's figures, already formatted; a capacity is null when no plant of that status states one. */
+export interface PlantFigures {
+  operating: string;
+  operatingMw: string | null;
+  construction: string;
+  constructionMw: string | null;
+  planned: string;
+  plannedMw: string | null;
+  /** the day of the build the figures are from */
+  day: string;
+  /** whether anything is under construction or planned at all */
+  pipeline: boolean;
+}
+
 export interface Faq {
   question: string;
   answer: string;
@@ -125,6 +139,9 @@ export interface Copy {
         operating: boolean,
       ) => string;
       share: (percent: string, inCountry: string) => string;
+      /** on an expansion's page, the plant that runs; on that plant's page, its expansions (Faza V-2) */
+      expansionOf: string;
+      expansions: string;
     };
     openMap: string;
     /** on a city's page: the house with panels, opened on that city */
@@ -186,6 +203,20 @@ export interface Copy {
       kind: string;
       substance: string;
       country: string;
+      status: string;
+    };
+    /** a plant topic page tells what runs from what is only built or planned (Faza V-2) */
+    plants: {
+      /** the figures come from the build's statistics, so they match the country page */
+      lead: (figures: PlantFigures) => string;
+      description: (plural: string, where: string, figures: PlantFigures) => string;
+      /** the list has the plants with a name; the statistics count those without one too */
+      unnamed: (listed: string, operating: string) => string;
+      operatingHeading: string;
+      pipelineHeading: string;
+      /** the projects' list: not running, some never built */
+      pipelineNote: string;
+      figures: { operating: string; operatingMw: string; largest: string; pipelineMw: string };
     };
   };
   largest: {
@@ -194,6 +225,9 @@ export interface Copy {
     heading: string;
     lead: (count: string) => string;
     linkText: string;
+    /** the second table: the largest projects that do not run yet (Faza V-2) */
+    pipelineHeading: string;
+    pipelineLead: (count: string) => string;
   };
   home: {
     countriesHeading: string;
@@ -407,6 +441,8 @@ const hr: Copy = {
           : `${ordinal} ${largest} ${where} ${among}.`;
       },
       share: (percent, inCountry) => `To je ${percent} snage u pogonu zabilježene ${inCountry}.`,
+      expansionOf: "Elektrana u pogonu",
+      expansions: "Proširenja u izgradnji i planirana",
     },
     openMap: "Prikaži na karti",
     homeHere: "Kuća s panelima na ovom mjestu: kamo ide struja",
@@ -510,16 +546,44 @@ const hr: Copy = {
       kind: "Vrsta",
       substance: "Sirovina",
       country: "Zemlja",
+      status: "Status",
+    },
+    plants: {
+      lead: (f) =>
+        `U pogonu: ${f.operating}${f.operatingMw ? `, ${f.operatingMw}` : ""} (stanje ${f.day}).` +
+        (f.pipeline
+          ? ` U izgradnji: ${f.construction}${f.constructionMw ? ` (${f.constructionMw})` : ""} · planirano: ${f.planned}${f.plannedMw ? ` (${f.plannedMw})` : ""}.`
+          : "") +
+        " Snaga je ono što je upisano u izvorima, pa je donja granica stvarnog stanja.",
+      description: (plural, where, f) =>
+        `${plural} ${where}: u pogonu ${f.operating}${f.operatingMw ? ` (${f.operatingMw})` : ""}` +
+        (f.pipeline ? `, u izgradnji ${f.construction}, planirano ${f.planned}` : "") +
+        ` (stanje ${f.day}). Popis, položaj i izvori na GridAtlasu; otvoreni podaci, tjedno ažurirani.`,
+      unnamed: (listed, operating) =>
+        `Popis ima elektrane s imenom u izvorima: ${listed} od ${operating} u pogonu. Sve su na karti.`,
+      operatingHeading: "U pogonu",
+      pipelineHeading: "U izgradnji i planirano",
+      pipelineNote:
+        "Ovi objekti još ne rade i nisu zbrojeni u snagu u pogonu. Neki planirani projekti nikad se ne izgrade.",
+      figures: {
+        operating: "U pogonu",
+        operatingMw: "Snaga u pogonu",
+        largest: "Najveća u pogonu",
+        pipelineMw: "U izgradnji i planirano",
+      },
     },
   },
   largest: {
     title: "Najveće elektrane Hrvatske i regije: popis po snazi",
     description:
-      "Sto najvećih elektrana u Hrvatskoj, Sloveniji, Mađarskoj, Srbiji, BiH, Crnoj Gori, Italiji i Austriji po upisanoj snazi, s tehnologijom, zemljom i položajem na karti.",
+      "Sto najvećih elektrana u pogonu u Hrvatskoj, Sloveniji, Mađarskoj, Srbiji, BiH, Crnoj Gori, Italiji, Austriji, Albaniji i na Kosovu po upisanoj snazi, s tehnologijom, zemljom i položajem na karti, te najveći projekti u izgradnji i planirani.",
     heading: "Najveće elektrane Hrvatske i regije",
     lead: (count) =>
-      `${count} elektrana s najvećom upisanom snagom u ${SCOPE_COUNT_WORD.hr} zemalja karte. Snaga je ono što je upisano u izvorima (OpenStreetMap, Global Energy Monitor), za sve statuse.`,
+      `${count} elektrana u pogonu s najvećom upisanom snagom u ${SCOPE_COUNT_WORD.hr} zemalja karte. Snaga je ono što je upisano u izvorima (OpenStreetMap, Global Energy Monitor).`,
     linkText: "Najveće elektrane u regiji",
+    pipelineHeading: "Najveći projekti u izgradnji i planirani",
+    pipelineLead: (count) =>
+      `${count} najvećih objekata koji još ne rade. Nisu u tablici iznad i neki se nikad ne izgrade; isti projekt ponekad dolazi iz dvaju izvora pod malo drukčijim imenom.`,
   },
   home: {
     countriesHeading: "Zemlje na karti",
@@ -738,6 +802,8 @@ const en: Copy = {
           : `The ${ordinal} largest ${where} ${among}.`;
       },
       share: (percent, inCountry) => `That is ${percent} of the operating capacity recorded ${inCountry}.`,
+      expansionOf: "The plant in operation",
+      expansions: "Expansions under construction and planned",
     },
     openMap: "Show on the map",
     homeHere: "A house with panels at this place: where the electricity goes",
@@ -841,16 +907,44 @@ const en: Copy = {
       kind: "Kind",
       substance: "Substance",
       country: "Country",
+      status: "Status",
+    },
+    plants: {
+      lead: (f) =>
+        `In operation: ${f.operating}${f.operatingMw ? `, ${f.operatingMw}` : ""} (as of ${f.day}).` +
+        (f.pipeline
+          ? ` Under construction: ${f.construction}${f.constructionMw ? ` (${f.constructionMw})` : ""} · planned: ${f.planned}${f.plannedMw ? ` (${f.plannedMw})` : ""}.`
+          : "") +
+        " Capacity is what the sources record, so it is a lower bound.",
+      description: (plural, where, f) =>
+        `${plural} ${where}: ${f.operating} in operation${f.operatingMw ? ` (${f.operatingMw})` : ""}` +
+        (f.pipeline ? `, ${f.construction} under construction, ${f.planned} planned` : "") +
+        ` (as of ${f.day}). The list, locations and sources on GridAtlas; open data, updated weekly.`,
+      unnamed: (listed, operating) =>
+        `The list has the plants the sources name: ${listed} of ${operating} in operation. All of them are on the map.`,
+      operatingHeading: "In operation",
+      pipelineHeading: "Under construction and planned",
+      pipelineNote:
+        "These do not run yet and are not counted in the operating capacity. Some planned projects are never built.",
+      figures: {
+        operating: "In operation",
+        operatingMw: "Operating capacity",
+        largest: "Largest in operation",
+        pipelineMw: "Under construction and planned",
+      },
     },
   },
   largest: {
     title: "Largest power plants in Croatia and the region by capacity",
     description:
-      "The hundred largest power plants in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo by recorded capacity, with technology, country and location on the map.",
+      "The hundred largest operating power plants in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo by recorded capacity, with technology, country and location on the map, and the largest projects under construction and planned.",
     heading: "Largest power plants in Croatia and the region",
     lead: (count) =>
-      `The ${count} power plants with the largest recorded capacity in the ${SCOPE_COUNT_WORD.en} countries of the map. Capacity is what the sources record (OpenStreetMap, Global Energy Monitor), for every status.`,
+      `The ${count} operating power plants with the largest recorded capacity in the ${SCOPE_COUNT_WORD.en} countries of the map. Capacity is what the sources record (OpenStreetMap, Global Energy Monitor).`,
     linkText: "Largest power plants in the region",
+    pipelineHeading: "Largest projects under construction and planned",
+    pipelineLead: (count) =>
+      `The ${count} largest that do not run yet. They are not in the table above, and some are never built; the same project sometimes comes from two sources under a slightly different name.`,
   },
   home: {
     countriesHeading: "Countries on the map",

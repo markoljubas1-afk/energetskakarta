@@ -12,6 +12,7 @@ const record = (sources: AssetRecord["sources"]): AssetRecord => ({
   wikidata: null,
   wikipedia: null,
   sources,
+  expansionOf: null,
 });
 const osm = { source: "openstreetmap", sourceId: "way/7", license: "ODbL-1.0", url: null };
 const gem = { source: "gem", sourceId: "L100000000007:operating", license: "CC-BY-4.0", url: null };

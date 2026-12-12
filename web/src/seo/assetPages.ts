@@ -4,6 +4,7 @@
  */
 import { type CityRegister, type CityRow, cityRows } from "../data/cities";
 import { krskoPlantLead } from "./krsko";
+import { statusOf } from "./records";
 import type { SearchHit } from "../data/search";
 import { type ExtractionKind, SCOPE_COUNTRIES, SECTORS } from "../domain";
 import { createI18n, type I18n } from "../i18n";
@@ -193,6 +194,10 @@ export function assetPage(
   const expansion = hit.kind === "plant" && hit.expansion ? i18n.t(`expansion_${hit.expansion}`) : null;
   const own = displayName(hit, i18n);
   const named = expansion ? `${own} (${expansion})` : own;
+  // a plant that does not run says so at once, in the title and the description (Faza V-2)
+  const status = hit.kind === "plant" ? statusOf(context.records, hit.id) : null;
+  const notRunning = status === "construction" || status === "planned" ? i18n.t(`status_${status}`) : null;
+  const titleName = expansion ? named : notRunning ? `${own} (${notRunning.toLocaleLowerCase(lang)})` : own;
   const detail =
     hit.kind === "plant"
       ? [
@@ -263,7 +268,11 @@ export function assetPage(
   const title =
     hit.kind === "city"
       ? copy.asset.cityTitle(hit.name, country)
-      : copy.asset.title(own, singularKind(hit, lang, i18n), keyFigure(hit, i18n), country);
+      : copy.asset.title(titleName, singularKind(hit, lang, i18n), keyFigure(hit, i18n), country);
+  const description =
+    // an expansion's detail already says "planirano proširenje"
+    (notRunning && !expansion ? `${notRunning}: ` : "") +
+    copy.asset.description(kind, own, detailText, country);
   const breadcrumbs: Crumb[] = [
     home(lang),
     ...(hit.kind === "city" && site.cities ? [{ name: copy.cities.title, path: PATHS[lang].cities }] : []),
@@ -275,7 +284,7 @@ export function assetPage(
     lang,
     alternatePath: PATHS[other(lang)].asset(slug),
     title,
-    description: copy.asset.description(kind, own, detailText, country),
+    description,
     heading: named,
     lead: `<p>${e(kind)}${detailText ? ` · ${e(detailText)}` : ""}${country ? ` · ${e(country)}` : ""}</p>${extras.lead}${krskoPlantLead(site.energy, lang, hit.id)}`,
     sections: [
@@ -302,7 +311,7 @@ export function assetPage(
         name: own,
         // the name the source gives, when the page says it in its own language
         ...(own !== hit.name ? { alternateName: hit.name } : {}),
-        description: copy.asset.description(kind, own, detailText, country),
+        description,
         geo: { "@type": "GeoCoordinates", latitude: hit.lat, longitude: hit.lon },
         ...(country ? { address: { "@type": "PostalAddress", addressCountry: hit.country } } : {}),
         additionalProperty: [
@@ -313,6 +322,7 @@ export function assetPage(
           ...(hit.kind === "plant" && hit.capacityMw !== null
             ? [{ "@type": "PropertyValue", name: "capacityMw", value: hit.capacityMw, unitCode: "MAW" }]
             : []),
+          ...(status ? [{ "@type": "PropertyValue", name: "status", value: status }] : []),
           ...(hit.kind === "substation" && hit.maxVoltageKv !== null
             ? [{ "@type": "PropertyValue", name: "maxVoltageKv", value: hit.maxVoltageKv, unitCode: "KVT" }]
             : []),

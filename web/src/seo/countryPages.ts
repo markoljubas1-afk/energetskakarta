@@ -2,12 +2,19 @@
  * Country pages, their topic hubs and the largest plants (Faza 26 split from pages.ts).
  */
 import { type SearchHit, toHit } from "../data/search";
-import { summarize } from "../data/stats";
-import { type CountryCode, SCOPE_COUNTRIES } from "../domain";
+import { emptyTotal, summarize, type TechnologyTotal } from "../data/stats";
+import {
+  type CountryCode,
+  isOneOf,
+  SCOPE_COUNTRIES,
+  type Status,
+  TECHNOLOGIES,
+  type Technology,
+} from "../domain";
 import { createI18n, type I18n } from "../i18n";
 import type { Lang } from "../state/url";
 import { displayName, hubKeyOf, pageWorthy } from "./assetPages";
-import { COPY, type HubKey } from "./copy";
+import { COPY, type HubKey, type PlantFigures } from "./copy";
 import { counted, definitions, e, type Forms, linkedTable, list, table } from "./markup";
 import {
   CHART_COPY,
@@ -26,11 +33,13 @@ import {
   home,
   HUB_KEYS,
   HUB_ROWS,
+  LARGEST_PIPELINE_ROWS,
   LARGEST_ROWS,
   mapLink,
   other,
   PATHS,
   publisher,
+  type Section,
   snapshotDay,
   type SiteData,
   type StaticPage,
@@ -45,6 +54,7 @@ import { energyLinks } from "./energyPages";
 import { projectionLinks } from "./projectionPages";
 import { installedComparison, installedFigure } from "./installed";
 import { kosovoNote } from "./kosovo";
+import { statusOf } from "./records";
 import { DATASET_LICENSE } from "./license";
 import { mapPicture, type PictureDot } from "./mapPicture";
 
@@ -119,7 +129,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
             share: row.operatingMw > 0 ? i18n.percent(row.operatingMw / summary.operatingMw) : "",
             value: row.operatingMw,
             before: row.pipelineMw,
-            change: counted(lang, row.plants, words.plantForms),
+            change: counted(lang, row.operatingPlants, words.plantForms),
           })),
           { now: labels.operating, before: words.planned },
         )
@@ -162,7 +172,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
             : behind(
                 capacityChart,
                 table(
-                  [labels.technology, labels.operating, labels.pipeline, labels.plants],
+                  [labels.technology, labels.operating, labels.pipeline, words.plants],
                   summary.technologies.map((row) => [
                     i18n.technology(row.technology),
                     // plants are there but none has a figure in the sources: "0 MW" would read as "no wind power"
@@ -170,7 +180,8 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
                       ? labels.notStated
                       : i18n.power(row.operatingMw),
                     i18n.power(row.pipelineMw),
-                    i18n.number(row.plants),
+                    // operating plants, next to the operating capacity (Faza V-2: all statuses read as running)
+                    i18n.number(row.operatingPlants),
                   ]),
                 ),
               )) +
@@ -376,42 +387,222 @@ function powerOf(hit: SearchHit): number | null {
   return hit.kind === "plant" ? hit.capacityMw : hit.kind === "datacenter" ? hit.powerMw : null;
 }
 
+type PlantHit = Extract<SearchHit, { kind: "plant" }>;
+
 /**
- * The top of a topic page (D4): the count, and where there is power to add up, the total and the largest as
- * tiles, and the ten largest as bars over the full list.
+ * Where a plant stands on the static pages (Faza V-2): what runs, what is being built or only planned, and,
+ * in a release without the records (tests that bring the index alone), unknown: no page claims that it runs.
  */
-function hubFigures(
-  hits: readonly SearchHit[],
-  lang: Lang,
-  i18n: I18n,
-): { figures: string; ranking: string } {
-  const words = COPY[lang].hub.figures;
-  const withPower = hits
+type Standing = "operating" | "pipeline" | "unknown";
+
+function standingOf(status: Status | null): Standing {
+  return status === "operating" ? "operating" : status === null ? "unknown" : "pipeline";
+}
+
+/** The hits with a power, largest first. */
+function byPower(hits: readonly SearchHit[]): { hit: SearchHit; mw: number }[] {
+  return hits
     .map((hit) => ({ hit, mw: powerOf(hit) ?? 0 }))
     .filter((row) => row.mw > 0)
     .sort((a, b) => b.mw - a.mw);
-  const total = withPower.reduce((sum, row) => sum + row.mw, 0);
-  const [largest] = withPower;
+}
+
+/** The ten largest as bars against the largest (D4); nothing for fewer than two. */
+function ranking(hits: readonly SearchHit[], lang: Lang, i18n: I18n): string {
+  const ranked = byPower(hits).slice(0, RANKED);
+  const [largest] = ranked;
+  return largest && ranked.length >= 2
+    ? rankBars(
+        ranked.map((row) => ({
+          name: nameCell(row.hit, lang),
+          value: row.mw / largest.mw,
+          text: i18n.power(row.mw),
+          detail: "",
+        })),
+      )
+    : "";
+}
+
+/** The tile of the largest one, when any has a power. */
+function largestTile(hits: readonly SearchHit[], label: string, i18n: I18n): KeyFigure[] {
+  const [largest] = byPower(hits);
+  if (!largest) return [];
+  const [value, unit] = splitUnit(i18n.power(largest.mw));
+  return [{ label, value, unit, note: displayName(largest.hit, i18n) }];
+}
+
+/** The top of a substation, data centre or extraction page (D4): the count, the total and the largest. */
+function hubFigures(hits: readonly SearchHit[], lang: Lang, i18n: I18n): string {
+  const words = COPY[lang].hub.figures;
+  const total = byPower(hits).reduce((sum, row) => sum + row.mw, 0);
   const tiles: KeyFigure[] = [{ label: words.count, value: i18n.number(hits.length), unit: "" }];
-  if (largest) {
+  if (total > 0) {
     const [value, unit] = splitUnit(i18n.power(total));
-    tiles.push({ label: words.total, value, unit });
-    const [big, bigUnit] = splitUnit(i18n.power(largest.mw));
-    tiles.push({ label: words.largest, value: big, unit: bigUnit, note: displayName(largest.hit, i18n) });
+    tiles.push({ label: words.total, value, unit }, ...largestTile(hits, words.largest, i18n));
   }
-  const ranked = withPower.slice(0, RANKED);
-  const ranking =
-    largest && ranked.length >= 2
-      ? rankBars(
-          ranked.map((row) => ({
-            name: nameCell(row.hit, lang),
-            value: row.mw / largest.mw,
-            text: i18n.power(row.mw),
-            detail: "",
-          })),
-        )
-      : "";
-  return { figures: keyFigures(tiles, CHART_COPY[lang].figures), ranking };
+  return keyFigures(tiles, CHART_COPY[lang].figures);
+}
+
+/** One technology of a country as the build's statistics count it: the figures of the country page too. */
+function technologyTotal(site: SiteData, code: CountryCode, technology: Technology): TechnologyTotal {
+  return (
+    summarize(site.stats, code, SCOPE_COUNTRIES).technologies.find((row) => row.technology === technology) ??
+    emptyTotal(technology)
+  );
+}
+
+function plantFigures(total: TechnologyTotal, i18n: I18n, day: string): PlantFigures {
+  const mw = (value: number): string | null => (value > 0 ? i18n.power(value) : null);
+  return {
+    operating: i18n.number(total.operatingPlants),
+    operatingMw: mw(total.operatingMw),
+    construction: i18n.number(total.constructionPlants),
+    constructionMw: mw(total.constructionMw),
+    planned: i18n.number(total.plannedPlants),
+    plannedMw: mw(total.plannedMw),
+    day,
+    pipeline: total.constructionPlants + total.plannedPlants > 0,
+  };
+}
+
+/** The tiles of a plant topic page: what runs from the statistics, the largest from the named plants that run. */
+function plantTiles(total: TechnologyTotal, operating: readonly PlantHit[], lang: Lang, i18n: I18n): string {
+  const words = COPY[lang].hub.plants.figures;
+  const tiles: KeyFigure[] = [
+    { label: words.operating, value: i18n.number(total.operatingPlants), unit: "" },
+  ];
+  if (total.operatingMw > 0) {
+    const [value, unit] = splitUnit(i18n.power(total.operatingMw));
+    tiles.push({ label: words.operatingMw, value, unit });
+  }
+  tiles.push(...largestTile(operating, words.largest, i18n));
+  if (total.pipelineMw > 0) {
+    const [value, unit] = splitUnit(i18n.power(total.pipelineMw));
+    tiles.push({ label: words.pipelineMw, value, unit });
+  }
+  return keyFigures(tiles, CHART_COPY[lang].figures);
+}
+
+/** A table of at most HUB_ROWS, with a sentence when the list is longer. */
+function capped<T extends SearchHit>(
+  hits: readonly T[],
+  render: (shown: T[]) => string,
+  lang: Lang,
+  i18n: I18n,
+): string {
+  const shown = hits.slice(0, HUB_ROWS);
+  return (
+    render(shown) +
+    (hits.length > shown.length
+      ? `<p>${e(COPY[lang].hub.truncated(i18n.number(shown.length), i18n.number(hits.length)))}</p>`
+      : "")
+  );
+}
+
+const statusText = (status: Status | null, i18n: I18n): string =>
+  status === null ? "" : i18n.t(`status_${status}`);
+
+/** The plants of one standing, as a page's list. */
+interface PlantLists {
+  operating: PlantHit[];
+  pipeline: PlantHit[];
+  unknown: PlantHit[];
+}
+
+function plantLists(site: SiteData, hits: readonly PlantHit[]): PlantLists {
+  const lists: PlantLists = { operating: [], pipeline: [], unknown: [] };
+  for (const hit of hits) lists[standingOf(statusOf(site.records, hit.id))].push(hit);
+  return lists;
+}
+
+/**
+ * A plant topic page's lists (Faza V-2): the plants that run, then those being built or planned in a table
+ * of their own with their status, so a project never reads as a plant that runs.
+ */
+function plantSections(
+  site: SiteData,
+  key: Technology,
+  lists: PlantLists,
+  total: TechnologyTotal,
+  plural: string,
+  lang: Lang,
+  i18n: I18n,
+): Section[] {
+  const words = COPY[lang].hub.plants;
+  const c = COPY[lang].hub.columns;
+  const simple = (hits: readonly PlantHit[]): string =>
+    capped(
+      hits,
+      (shown) => {
+        const { head, rows } = hubRows(shown, key, lang, i18n);
+        return linkedTable(head, rows);
+      },
+      lang,
+      i18n,
+    );
+  const sections: Section[] = [];
+  // without the records every plant's standing is unknown: then nothing is said about what runs
+  const known = lists.unknown.length === 0;
+  if (lists.operating.length > 0 || (known && total.operatingPlants > 0))
+    sections.push({
+      heading: words.operatingHeading,
+      html:
+        ranking(lists.operating, lang, i18n) +
+        (lists.operating.length > 0 ? simple(lists.operating) : "") +
+        (known && lists.operating.length < total.operatingPlants
+          ? `<p>${e(words.unnamed(i18n.number(lists.operating.length), i18n.number(total.operatingPlants)))}</p>`
+          : ""),
+    });
+  if (lists.pipeline.length > 0)
+    sections.push({
+      heading: words.pipelineHeading,
+      html:
+        `<p>${e(words.pipelineNote)}</p>` +
+        capped(
+          lists.pipeline,
+          (shown) =>
+            linkedTable(
+              [c.name, c.capacity, c.status],
+              shown.map((hit): [string, ...string[]] => [
+                nameCell(hit, lang),
+                hit.capacityMw === null ? "" : i18n.power(hit.capacityMw),
+                statusText(statusOf(site.records, hit.id), i18n),
+              ]),
+            ),
+          lang,
+          i18n,
+        ),
+    });
+  if (lists.unknown.length > 0)
+    sections.push({ heading: plural, html: ranking(lists.unknown, lang, i18n) + simple(lists.unknown) });
+  return sections;
+}
+
+/** The ItemList of a topic page: the first hundred of its list. */
+function itemList(
+  site: SiteData,
+  lang: Lang,
+  i18n: I18n,
+  name: string,
+  description: string,
+  hits: readonly SearchHit[],
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    description,
+    numberOfItems: hits.length,
+    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    itemListElement: hits.slice(0, 100).map((hit, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: displayName(hit, i18n),
+      ...(pageWorthy(hit) && absolute(site, PATHS[lang].asset(assetSlug(hit.id)))
+        ? { url: absolute(site, PATHS[lang].asset(assetSlug(hit.id))) }
+        : {}),
+    })),
+  };
 }
 
 export function hubPage(
@@ -426,69 +617,71 @@ export function hubPage(
   const country = i18n.country(code);
   const plural = copy.hub.plural[key];
   const where = copy.hub.inCountry[code];
-  const isPlants = key !== "substations" && key !== "datacenters" && key !== "extraction";
-  const totalMw = isPlants
-    ? hits.reduce((sum, hit) => sum + (hit.kind === "plant" ? (hit.capacityMw ?? 0) : 0), 0)
-    : null;
-  const total = totalMw !== null && totalMw > 0 ? i18n.power(totalMw) : null;
-  const count = i18n.number(hits.length);
-  const shown = hits.slice(0, HUB_ROWS);
-  const { head, rows } = hubRows(shown, key, lang, i18n);
-  const { figures, ranking } = hubFigures(hits, lang, i18n);
   const path = PATHS[lang].hub(code.toLowerCase(), key);
   const title = copy.hub.title(plural, where);
-  const description = copy.hub.description(plural, where, count, total);
-  return {
+  const mapSection = {
+    heading: copy.nav.map,
+    html:
+      (site.outlines
+        ? mapPicture(site.outlines, code, hits.map(topicDot), { label: `${plural} ${where}`, lang })
+        : "") +
+      list([
+        `<a href="${e(mapLink(lang, { c: code }))}">${e(copy.country.openMap)}</a>`,
+        `<a href="${PATHS[lang].country(code.toLowerCase())}">${e(copy.asset.countryOverview)}: ${e(country)}</a>`,
+      ]),
+  };
+  const shell = {
     path,
     lang,
     alternatePath: PATHS[other(lang)].hub(code.toLowerCase(), key),
     title,
-    description,
     heading: `${plural} ${where}`,
+    lastModified: site.current.createdAt,
+    breadcrumbs: [home(lang), { name: country, path: PATHS[lang].country(code.toLowerCase()) }],
+  };
+  if (isOneOf(TECHNOLOGIES, key)) {
+    // a plant topic: the figures from the statistics, as on the country page; the lists split by status (V-2)
+    const total = technologyTotal(site, code, key);
+    const figures = plantFigures(total, i18n, i18n.date(site.current.createdAt));
+    const plants = hits.filter((hit): hit is PlantHit => hit.kind === "plant");
+    const lists = plantLists(site, plants);
+    const description = copy.hub.plants.description(plural, where, figures);
+    return {
+      ...shell,
+      description,
+      lead: `<p>${e(copy.hub.plants.lead(figures))}</p>`,
+      figures: plantTiles(total, lists.operating, lang, i18n),
+      sections: [...plantSections(site, key, lists, total, plural, lang, i18n), mapSection],
+      jsonLd: [itemList(site, lang, i18n, title, description, [...lists.operating, ...lists.unknown])],
+    };
+  }
+  const datacentreMw = key === "datacenters" ? byPower(hits).reduce((sum, row) => sum + row.mw, 0) : 0;
+  const total = datacentreMw > 0 ? i18n.power(datacentreMw) : null;
+  const count = i18n.number(hits.length);
+  const description = copy.hub.description(plural, where, count, total);
+  return {
+    ...shell,
+    description,
     lead: `<p>${e(copy.hub.lead(count, total))}</p>`,
-    figures,
+    figures: hubFigures(hits, lang, i18n),
     sections: [
       {
         heading: plural,
         html:
-          ranking +
-          linkedTable(head, rows) +
-          (hits.length > shown.length
-            ? `<p>${e(copy.hub.truncated(i18n.number(shown.length), count))}</p>`
-            : ""),
+          ranking(hits, lang, i18n) +
+          capped(
+            hits,
+            (shown) => {
+              const { head, rows } = hubRows(shown, key, lang, i18n);
+              return linkedTable(head, rows);
+            },
+            lang,
+            i18n,
+          ),
       },
-      {
-        heading: copy.nav.map,
-        html:
-          (site.outlines
-            ? mapPicture(site.outlines, code, hits.map(topicDot), { label: `${plural} ${where}`, lang })
-            : "") +
-          list([
-            `<a href="${e(mapLink(lang, { c: code }))}">${e(copy.country.openMap)}</a>`,
-            `<a href="${PATHS[lang].country(code.toLowerCase())}">${e(copy.asset.countryOverview)}: ${e(country)}</a>`,
-          ]),
-      },
+      mapSection,
     ],
-    jsonLd: [
-      {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        name: title,
-        description,
-        numberOfItems: hits.length,
-        itemListOrder: "https://schema.org/ItemListOrderDescending",
-        itemListElement: shown.slice(0, 100).map((hit, index) => ({
-          "@type": "ListItem",
-          position: index + 1,
-          name: displayName(hit, i18n),
-          ...(pageWorthy(hit) && absolute(site, PATHS[lang].asset(assetSlug(hit.id)))
-            ? { url: absolute(site, PATHS[lang].asset(assetSlug(hit.id))) }
-            : {}),
-        })),
-      },
-    ],
-    lastModified: site.current.createdAt,
-    breadcrumbs: [home(lang), { name: country, path: PATHS[lang].country(code.toLowerCase()) }],
+    jsonLd: [itemList(site, lang, i18n, title, description, hits)],
   };
 }
 
@@ -497,16 +690,18 @@ export function largestPage(site: SiteData, lang: Lang): StaticPage {
   const i18n = createI18n(lang);
   const plants = site.index.rows
     .map(toHit)
-    .filter((hit) => hit.kind === "plant" && hit.capacityMw !== null && hit.country !== null)
-    .sort(byWeight)
-    .slice(0, LARGEST_ROWS);
+    .filter((hit): hit is PlantHit => hit.kind === "plant" && hit.capacityMw !== null && hit.country !== null)
+    .sort(byWeight);
+  // the plants that run first; the projects in a table of their own (Faza V-2: 63 of the 100 did not run)
+  const lists = plantLists(site, plants);
+  const operating = lists.operating.slice(0, LARGEST_ROWS);
+  const pipeline = lists.pipeline.slice(0, LARGEST_PIPELINE_ROWS);
   const c = copy.hub.columns;
-  const rows = plants.map((hit): [string, ...string[]] => [
-    nameCell(hit, lang),
-    hit.kind === "plant" ? i18n.technology(hit.technology) : "",
-    hit.kind === "plant" && hit.capacityMw !== null ? i18n.power(hit.capacityMw) : "",
-    hit.country ? i18n.country(hit.country) : "",
-  ]);
+  const cells = (hit: PlantHit): string[] => [
+    i18n.technology(hit.technology),
+    hit.capacityMw === null ? "" : i18n.power(hit.capacityMw),
+  ];
+  const countryCell = (hit: PlantHit): string => (hit.country ? i18n.country(hit.country) : "");
   const path = PATHS[lang].largest;
   return {
     path,
@@ -515,12 +710,37 @@ export function largestPage(site: SiteData, lang: Lang): StaticPage {
     title: copy.largest.title,
     description: copy.largest.description,
     heading: copy.largest.heading,
-    lead: `<p>${e(copy.largest.lead(i18n.number(plants.length)))}</p>`,
+    lead: `<p>${e(copy.largest.lead(i18n.number(operating.length)))}</p>`,
     sections: [
       {
         heading: copy.largest.heading,
-        html: linkedTable([c.name, copy.labels.technology, c.capacity, c.country], rows),
+        html: linkedTable(
+          [c.name, copy.labels.technology, c.capacity, c.country],
+          operating.map((hit): [string, ...string[]] => [
+            nameCell(hit, lang),
+            ...cells(hit),
+            countryCell(hit),
+          ]),
+        ),
       },
+      ...(pipeline.length > 0
+        ? [
+            {
+              heading: copy.largest.pipelineHeading,
+              html:
+                `<p>${e(copy.largest.pipelineLead(i18n.number(pipeline.length)))}</p>` +
+                linkedTable(
+                  [c.name, copy.labels.technology, c.capacity, c.status, c.country],
+                  pipeline.map((hit): [string, ...string[]] => [
+                    nameCell(hit, lang),
+                    ...cells(hit),
+                    statusText(statusOf(site.records, hit.id), i18n),
+                    countryCell(hit),
+                  ]),
+                ),
+            },
+          ]
+        : []),
       {
         heading: copy.nav.countries,
         html: list(
@@ -536,9 +756,9 @@ export function largestPage(site: SiteData, lang: Lang): StaticPage {
         "@type": "ItemList",
         name: copy.largest.title,
         description: copy.largest.description,
-        numberOfItems: plants.length,
+        numberOfItems: operating.length,
         itemListOrder: "https://schema.org/ItemListOrderDescending",
-        itemListElement: plants.map((hit, index) => ({
+        itemListElement: operating.map((hit, index) => ({
           "@type": "ListItem",
           position: index + 1,
           name: displayName(hit, i18n),

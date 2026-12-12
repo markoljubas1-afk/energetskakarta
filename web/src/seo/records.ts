@@ -2,7 +2,8 @@
  * The complete records behind the asset pages (Faza 17-11): the search index has a name, a place and one
  * figure; the NDJSON downloads (pipeline build.py, one GeoJSON feature per line) also have the status,
  * operator, commissioning year, every voltage, the sources with their licences and links to Wikidata and
- * Wikipedia. Only the assets that get a page are kept.
+ * Wikipedia. The assets that get a page are kept, and every plant of the search index, whose status tells
+ * the static pages what runs and what is only planned (Faza V-2).
  */
 import { isOneOf, STATUSES, type Status } from "../domain";
 
@@ -22,6 +23,8 @@ export interface AssetRecord {
   wikidata: string | null;
   wikipedia: string | null;
   sources: AssetSource[];
+  /** a planned or under-construction part of a plant that already runs: that plant's id (pipeline conflate.py) */
+  expansionOf: string | null;
 }
 
 /** More broken lines than this share means the file is not what the pipeline writes: the build stops. */
@@ -82,12 +85,36 @@ export function parseRecords(ndjson: string, wanted: ReadonlySet<string>): Map<s
       wikidata: text(record.wikidata),
       wikipedia: text(record.wikipedia),
       sources: sourcesOf(record.provenance),
+      expansionOf: text(record.expansionOf),
     });
   }
   if (lines > 0 && broken > MAX_BROKEN_SHARE * lines) {
     throw new Error(`prerender: ${broken} of ${lines} NDJSON lines are not features; the download is broken`);
   }
   return records;
+}
+
+/**
+ * Every plant of the search index must have its status in the downloads: the static pages tell what runs
+ * from what is only planned by it (Faza V-2), and a plant without one would be silently left out of both.
+ * The pipeline writes both files from the same records, so a gap means a broken build: stop it.
+ */
+export function checkPlantStatuses(
+  plantIds: Iterable<string>,
+  records: ReadonlyMap<string, AssetRecord>,
+): void {
+  const missing = [...plantIds].filter((id) => !records.get(id)?.status);
+  if (missing.length > 0) {
+    throw new Error(
+      `prerender: ${String(missing.length)} plants of the search index have no status in the plants download ` +
+        `(first: ${missing.slice(0, 5).join(", ")})`,
+    );
+  }
+}
+
+/** The status of a plant, or null when the release has no records (tests that bring the index alone). */
+export function statusOf(records: ReadonlyMap<string, AssetRecord> | undefined, id: string): Status | null {
+  return records?.get(id)?.status ?? null;
 }
 
 /** "hr:HE Zakučac" → its address on Wikipedia. */

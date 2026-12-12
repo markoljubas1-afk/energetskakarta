@@ -14,6 +14,7 @@ const record = (status: AssetRecord["status"], commissioningYear: number | null 
   wikidata: null,
   wikipedia: null,
   sources: [],
+  expansionOf: null,
 });
 
 const index: SearchIndex = {

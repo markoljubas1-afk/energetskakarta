@@ -8,8 +8,9 @@ import { describe, expect, it } from "vitest";
 import type { Current } from "../data/current";
 import type { SearchIndex } from "../data/search";
 import type { Stats } from "../data/stats";
-import { SCOPE_COUNT_WORD } from "../domain";
+import { SCOPE_COUNT_WORD, type Status } from "../domain";
 import { COPY } from "./copy";
+import type { AssetRecord } from "./records";
 import { BODY_MARKER, HEAD_MARKER, homeHtml } from "./home";
 import { breadcrumbJsonLd, renderPage } from "./html";
 import { buildPages, groupHubs, HUB_ROWS, type SiteData, type StaticPage } from "./pages";
@@ -45,7 +46,15 @@ const stats: Stats = {
   version: 1,
   voltageClasses: [],
   note: "",
-  plants: { HR: { hydro: { operating: { count: 2, capacityMw: 316, withCapacity: 2 } } } },
+  plants: {
+    HR: {
+      hydro: {
+        operating: { count: 2, capacityMw: 316, withCapacity: 2 },
+        planned: { count: 1, capacityMw: 2.5, withCapacity: 1 },
+      },
+    },
+    SI: { solar: { operating: { count: 1, capacityMw: 12, withCapacity: 1 } } },
+  },
   substations: { HR: { "380+": 1 } },
   lineKm: { HR: { "380+": { operating: 39 } } },
 };
@@ -64,6 +73,26 @@ const index: SearchIndex = {
   ],
 };
 
+/** A plant's record with its status alone: what the release reads from the plants download (Faza V-2). */
+const withStatus = (status: Status): AssetRecord => ({
+  status,
+  operator: null,
+  commissioningYear: null,
+  voltagesKv: [],
+  wikidata: null,
+  wikipedia: null,
+  sources: [],
+  expansionOf: null,
+});
+
+// MHE Potok is only planned: it is no plant that runs, so the pages keep it apart
+const records = new Map<string, AssetRecord>([
+  ["osm:way/1", withStatus("operating")],
+  ["osm:way/2", withStatus("operating")],
+  ["osm:node/3", withStatus("planned")],
+  ["osm:node/4", withStatus("operating")],
+]);
+
 const site: SiteData = {
   siteUrl: "https://karta.example",
   dataBaseUrl: "https://podaci.example/",
@@ -72,6 +101,7 @@ const site: SiteData = {
   index,
   cities: null,
   diff: null,
+  records,
 };
 
 const page = (path: string, of: SiteData = site): StaticPage => {
@@ -99,20 +129,27 @@ describe("topic pages", () => {
     expect(hydro.alternatePath).toBe("/en/country/hr/hydropower-plants/");
     expect(hydro.title).toBe("Hidroelektrane u Hrvatskoj: popis, snaga i karta");
     expect(hydro.heading).toBe("Hidroelektrane u Hrvatskoj");
-    // 276 + 40 + 2.5 = 318.5 MW, shown rounded
-    expect(hydro.lead).toContain("Ukupno na karti: 3");
-    expect(hydro.lead).toContain("319 MW");
+    // the statistics' figures, as on the country page: 276 + 40 runs, 2.5 is only planned (Faza V-2)
+    expect(hydro.lead).toContain("U pogonu: 2, 316 MW (stanje 19. rujna 2026.).");
+    expect(hydro.lead).toContain("U izgradnji: 0 · planirano: 1 (2,5 MW).");
+    expect(hydro.description).toContain("u pogonu 2 (316 MW), u izgradnji 0, planirano 1");
     expect(page("/en/country/si/solar-power-plants/").title).toBe(
       "Solar power plants in Slovenia: list, capacity and map",
     );
   });
 
   it("link the assets that have a page and list the others as plain text", () => {
-    const html = page("/zemlja/hr/hidroelektrane/").sections[0]?.html ?? "";
+    const hydro = page("/zemlja/hr/hidroelektrane/");
+    const html = hydro.sections[0]?.html ?? "";
+    expect(hydro.sections[0]?.heading).toBe("U pogonu");
     expect(html).toContain('<a href="/objekt/osm-way-2/">HE Velika</a>');
     expect(html).toContain('<a href="/objekt/osm-way-1/">HE Mala</a>');
-    expect(html).toContain('<th scope="row">MHE Potok</th>'); // 2.5 MW: below the asset-page threshold
     expect(html.indexOf("HE Velika")).toBeLessThan(html.indexOf("HE Mala"));
+    // only planned: in a table of its own, with its status; 2.5 MW is below the asset-page threshold
+    expect(html).not.toContain("MHE Potok");
+    expect(hydro.sections[1]?.heading).toBe("U izgradnji i planirano");
+    expect(hydro.sections[1]?.html).toContain('<th scope="row">MHE Potok</th>');
+    expect(hydro.sections[1]?.html).toContain("Planirano");
     const substations = page("/zemlja/hr/trafostanice/").sections[0]?.html ?? "";
     expect(substations.indexOf("Žerjavinec")).toBeLessThan(substations.indexOf("TS Area"));
     expect(substations).toContain("400 kV");
@@ -121,12 +158,13 @@ describe("topic pages", () => {
   it("open with key figures and a chart of the largest, above the full list (D4)", () => {
     const hydro = page("/zemlja/hr/hidroelektrane/");
     const figures = (hydro.figures ?? "").replace(/\s/gu, " "); // Intl puts no-break spaces before units
-    expect(figures).toContain('<p class="label">Na karti</p><p class="big">3<small></small></p>');
+    expect(figures).toContain('<p class="label">U pogonu</p><p class="big">2<small></small></p>');
+    expect(figures).toContain('<p class="label">Snaga u pogonu</p><p class="big">316<small>MW</small></p>');
     expect(figures).toContain(
-      '<p class="label">Zbroj upisane snage</p><p class="big">319<small>MW</small></p>',
+      '<p class="label">Najveća u pogonu</p><p class="big">276<small>MW</small></p><p>HE Velika</p>',
     );
     expect(figures).toContain(
-      '<p class="label">Najveći objekt</p><p class="big">276<small>MW</small></p><p>HE Velika</p>',
+      '<p class="label">U izgradnji i planirano</p><p class="big">2,5<small>MW</small></p>',
     );
     const html = hydro.sections[0]?.html ?? "";
     expect(html).toContain('<div class="ranking">');
@@ -149,6 +187,7 @@ describe("topic pages", () => {
           ["gem:L9:operating", "Senj II hydroelectric plant", "plants", "HR", 15, 45, "hydro|412"],
         ],
       },
+      records: new Map([...records, ["gem:L9:operating", withStatus("operating")]]),
     };
     const hr = page("/zemlja/hr/hidroelektrane/", gem);
     expect(hr.sections[0]?.html).toContain(">Hidroelektrana Senj II</a>");
@@ -199,7 +238,80 @@ describe("topic pages", () => {
     const html = largest.sections[0]?.html ?? "";
     expect(html.indexOf("HE Velika")).toBeLessThan(html.indexOf("SE Polje"));
     expect(html).toContain("Slovenija");
-    expect(largest.jsonLd[0]).toMatchObject({ "@type": "ItemList", numberOfItems: 4 });
+    expect(largest.jsonLd[0]).toMatchObject({ "@type": "ItemList", numberOfItems: 3 });
+  });
+
+  it("list only what runs as the largest plants, and the largest projects apart (Faza V-2)", () => {
+    // a planned 3 GW project is larger than anything that runs: it must not head the list of plants
+    const project: SiteData = {
+      ...site,
+      index: {
+        ...index,
+        rows: [...index.rows, ["gem:L7:planned", "VE Projekt", "plants", "HR", 15, 44, "wind|3000"]],
+      },
+      records: new Map([...records, ["gem:L7:planned", withStatus("planned")]]),
+    };
+    const largest = page("/najvece-elektrane/", project);
+    expect(largest.sections[0]?.html).not.toContain("VE Projekt");
+    expect(largest.sections[0]?.html).not.toContain("MHE Potok");
+    expect(largest.sections[1]?.heading).toBe("Najveći projekti u izgradnji i planirani");
+    const projects = largest.sections[1]?.html ?? "";
+    expect(projects.indexOf("VE Projekt")).toBeLessThan(projects.indexOf("MHE Potok"));
+    expect(projects).toContain("Planirano");
+    expect(JSON.stringify(largest.jsonLd)).not.toContain("VE Projekt");
+  });
+
+  it("give a topic page the same operating figures as its country page (Faza V-2)", () => {
+    const country = page("/zemlja/hr/");
+    const capacity = country.sections[0]?.html ?? "";
+    // the country table: hydro runs with 316 MW in 2 plants; the planned one is not counted as a plant
+    expect(capacity).toMatch(
+      /Hidro<\/th><td class="num">316\s?MW<\/td><td class="num">2,5\s?MW<\/td><td class="num">2<\/td>/u,
+    );
+    expect(page("/zemlja/hr/hidroelektrane/").lead).toMatch(/U pogonu: 2, 316\s?MW/u);
+  });
+
+  it("say how many of the plants that run have no name, and so are not on the list", () => {
+    const unnamed: SiteData = {
+      ...site,
+      stats: {
+        ...stats,
+        plants: { HR: { hydro: { operating: { count: 5, capacityMw: 330, withCapacity: 3 } } } },
+      },
+    };
+    expect(page("/zemlja/hr/hidroelektrane/", unnamed).sections[0]?.html).toContain(
+      "Popis ima elektrane s imenom u izvorima: 2 od 5 u pogonu.",
+    );
+  });
+
+  it("read sensibly for a topic where nothing runs yet", () => {
+    const planned: SiteData = {
+      ...site,
+      index: {
+        ...index,
+        rows: [["gem:L8:planned", "RHE Projekt", "plants", "AL", 20, 41, "pumped_storage|1200"]],
+      },
+      stats: {
+        ...stats,
+        plants: { AL: { pumped_storage: { planned: { count: 1, capacityMw: 1200, withCapacity: 1 } } } },
+      },
+      records: new Map([["gem:L8:planned", withStatus("planned")]]),
+    };
+    const hub = page("/zemlja/al/reverzibilne-hidroelektrane/", planned);
+    expect(hub.lead).toContain("U pogonu: 0 (stanje");
+    expect(hub.lead).toContain("planirano: 1 (1,2 GW)");
+    expect(hub.figures).not.toContain("Najveća u pogonu");
+    expect(hub.sections.map((section) => section.heading)).toEqual(["U izgradnji i planirano", "Karta"]);
+    expect(hub.jsonLd[0]).toMatchObject({ numberOfItems: 0 });
+  });
+
+  it("claim nothing runs when the release has no records (tests that bring the index alone)", () => {
+    const bare: SiteData = { ...site };
+    delete bare.records;
+    const hydro = page("/zemlja/hr/hidroelektrane/", bare);
+    expect(hydro.sections[0]?.heading).toBe("Hidroelektrane");
+    expect(hydro.sections[0]?.html).not.toContain("Popis ima elektrane s imenom");
+    expect(page("/najvece-elektrane/", bare).jsonLd[0]).toMatchObject({ numberOfItems: 0 });
   });
 });
 

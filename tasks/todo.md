@@ -5848,14 +5848,29 @@ ono što je odabrao.
 - **16-B3 kvačica (`todo.md:2053`)** bila je preuranjena: stupac Status nije ni postojao. To je lekcija.
 
 #### V-2 koraci
-- [ ] a) `loadRecords`: sve elektrane indeksa. Pomoćnik `plantStatus(site, hit)`, test na grešku kad status nedostaje.
-- [ ] b) Stranica zemlje: stupac „Elektrane” postaje „u pogonu” (`operatingPlants`) + „u izgradnji i planirano” (broj).
-- [ ] c) Tematska stranica: lead i pločice iz stats (pogon; zaseban red gradnja/plan; „najveći” samo pogon),
-      stupac Status, opis (`description`) s pogonom. Test: isti broj i snaga kao stranica zemlje.
-- [ ] d) `/najvece-elektrane/`: tablica pogona (100) + tablica „u izgradnji i planirano” (50), JSON-LD samo pogon.
-      EN imena latinicom tamo gdje ih imamo.
-- [ ] e) Stranice objekata koji nisu u pogonu: status na početku naslova i opisa.
-- [ ] f) Krško par: međusobne poveznice pogon ↔ proširenje; `alternateName` iz Wikidate samo ako ga zapis već nosi.
+- [x] a) `loadRecords` čita sve elektrane indeksa (`prerender.ts`). `checkPlantStatuses` zaustavlja build kad
+      elektrani nedostaje status, `statusOf` je pomoćnik. Na živom buildu 20261209T064145Z provjera prolazi.
+      Bez zapisa (testovi samo s indeksom) nijedna stranica ne tvrdi da išta radi.
+- [x] b) Stranica zemlje: stupac „Elektrane u pogonu” (`operatingPlants`), i u tablici i u grafu. `summarize`
+      zna i gradnju i plan posebno (`constructionPlants/Mw`, `plannedPlants/Mw`). `addBucket`/`emptyTotal` dijele
+      `stats.ts` i `plantGrid.ts`.
+- [x] c) Tematska stranica elektrana: lead, opis i pločice iz `summarize` (isto kao stranica zemlje); „Najveća u
+      pogonu” i rang-trake samo iz pogona. Tablica „U pogonu” i zasebna tablica „U izgradnji i planirano” sa
+      stupcem Status. Rečenica o elektranama bez imena (živo HR vjetar: 28 od 31). JSON-LD samo pogon.
+      Testovi: ista brojka kao stranica zemlje; tema u kojoj ništa ne radi (AL reverzibilne); stanje bez zapisa.
+      Živo HR vjetar: zemlja 1,1 GW / 31 = tema 31 / 1,1 GW (prije 41 / 2,19 GW).
+- [x] d) `/najvece-elektrane/`: 100 u pogonu + 50 najvećih projekata sa statusom; JSON-LD samo pogon. HR opis sad
+      nabraja svih deset zemalja (nedostajali su AL i XK). `llms.txt` redak usklađen.
+      **Izvan V-2:** EN imena latinicom. NDJSON nema `name:en`/`name:latn` (polja: id, name, status, …), pa je to
+      promjena pipelinea. Ćirilična imena (TE Nikola Tesla A, HE Đerdap I) ostaju kako ih daje OSM.
+- [x] e) Stranica objekta koji ne radi: „Ime (planirano): …” u naslovu, „Planirano: …” na početku opisa (proširenje
+      to već kaže svojom oznakom), `status` u JSON-LD-u i u API-ju objekta. Status ide iza imena, a ne ispred,
+      jer `assetTitle` već koristi dvotočku iza imena.
+- [x] f) Parovi pogon ↔ proširenje iz `expansionOf` (svih 33, ne samo Krško): obje stranice se međusobno vežu
+      (živo: Jedrska elektrarna Krško ↔ Nuklearna elektrana Krško (planirano proširenje)).
+      **Izvan V-2:** `alternateName` iz Wikidate; zapis nosi samo Q-oznaku, ne imena.
+- Lokalno: `report.test.ts` povremeno pada na 5 s timeoutu pod punim opterećenjem (7 na čistom `main`, 3–6 s
+  V-2). Isto stanje kao prije, ne dira V-2; u CI-ju prolazi.
 - [ ] Zasebna odluka, nije V-2: EMODnet ↔ GEM dvostruki offshore zapisi (pipeline, L-105: prvo izmjeriti parove).
 
 ### V-3 Karta: prvi dojam i odabir (jedan PR)
@@ -5908,7 +5923,7 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   `alternateName`, `sameAs` (repo), `logo`; `temporalCoverage` (dan builda) na Datasetu stranice i zemalja, godine
   inventara + `spatialCoverage` na `/gradovi/`; `aria-label` platna karte kroz `labelControls`; `i18n.distance`
   („1,1 km”) u panelu detalja. Statične stranice već pišu km, nisu dirane (ne mijenjaju `lastmod`).
-- [ ] V-2 izviđanje izvora brojki (nalaz ovdje)
-- [ ] V-2 pogon/plan na statičnim stranicama
+- [x] V-2 izviđanje izvora brojki (nalaz ovdje)
+- [x] V-2 pogon/plan na statičnim stranicama (2026-12-12, koraci a–f iznad)
 - [ ] V-3 karta: učitavanje, padding, pretraga, dobrodošlica, mobitel
 - [ ] V-4 `PATHS` u list-modul, mjerenje paketa
