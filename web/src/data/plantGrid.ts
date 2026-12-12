@@ -8,7 +8,7 @@
 import { z } from "zod";
 
 import { isOneOf, STATUSES, TECHNOLOGIES, type Technology } from "../domain";
-import type { TechnologyTotal } from "./stats";
+import { addBucket, emptyTotal, type TechnologyTotal } from "./stats";
 
 export const PlantGridSchema = z.object({
   version: z.literal(1),
@@ -50,20 +50,8 @@ export function summarizeView(grid: PlantGrid, [west, south, east, north]: Bound
   for (const [lon, lat, technology, status, count, withCapacity, capacityMw] of grid.rows) {
     if (lon >= east || lon + grid.cellDeg <= west || lat >= north || lat + grid.cellDeg <= south) continue;
     if (!isOneOf(TECHNOLOGIES, technology) || !isOneOf(STATUSES, status)) continue;
-    const total = totals.get(technology) ?? {
-      technology,
-      operatingMw: 0,
-      pipelineMw: 0,
-      plants: 0,
-      operatingPlants: 0,
-      plantsWithoutCapacity: 0,
-    };
-    if (status === "operating") {
-      total.operatingMw += capacityMw;
-      total.operatingPlants += count;
-    } else total.pipelineMw += capacityMw;
-    total.plants += count;
-    total.plantsWithoutCapacity += count - withCapacity;
+    const total = totals.get(technology) ?? emptyTotal(technology);
+    addBucket(total, status, count, withCapacity, capacityMw);
     totals.set(technology, total);
   }
   const technologies = [...totals.values()].sort(

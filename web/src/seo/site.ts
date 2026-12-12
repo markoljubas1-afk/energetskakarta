@@ -54,8 +54,10 @@ export const ASSET_ZOOM = 12;
 /** A topic page lists at most this many assets (the largest first); the map has them all. */
 export const HUB_ROWS = 500;
 
-/** The regional list of the largest plants. */
+/** The regional list of the largest plants in operation. */
 export const LARGEST_ROWS = 100;
+/** Under it, the largest projects that do not run yet (Faza V-2). */
+export const LARGEST_PIPELINE_ROWS = 50;
 
 export interface SiteData {
   /** "https://karta.example" without a trailing slash, or null when the build has no public address */
@@ -72,7 +74,8 @@ export interface SiteData {
   /** HEP ODS grid capacity (Faza 15), when the bucket has it */
   capacity?: HepRelease | null;
   capacityHistory?: HepHistory | null;
-  /** complete records of the assets that get a page, from the NDJSON downloads (17-11) */
+  /** complete records of the assets that get a page and of every plant of the index, from the NDJSON downloads
+   * (17-11, V-2); absent in tests that bring the index alone, and then no page claims what runs */
   records?: ReadonlyMap<string, AssetRecord>;
   /** ENTSO-E generation by period and the live document with day-ahead prices (17-10), when published */
   energy?: Periods | null;

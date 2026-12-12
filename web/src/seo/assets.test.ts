@@ -5,7 +5,13 @@ import type { SearchIndex } from "../data/search";
 import { NEARBY } from "./assetFacts";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
 import { parseSeoManifest, SEO_MANIFEST, staticFiles } from "./prerender";
-import { MAX_BROKEN_SHARE, parseRecords, wikipediaUrl, type AssetRecord } from "./records";
+import {
+  checkPlantStatuses,
+  MAX_BROKEN_SHARE,
+  parseRecords,
+  wikipediaUrl,
+  type AssetRecord,
+} from "./records";
 import { SAMPLE_CURRENT } from "./site.fixture";
 
 const feature = (properties: Record<string, unknown>): string =>
@@ -61,6 +67,7 @@ describe("parseRecords", () => {
           url: "https://www.gem.wiki/HE_Velika",
         },
       ],
+      expansionOf: null,
     } satisfies AssetRecord);
   });
 
@@ -69,6 +76,24 @@ describe("parseRecords", () => {
     expect(parseRecords([...good, "{not json"].join("\n"), new Set(["osm:node/1"])).size).toBe(1);
     const broken = Array.from({ length: Math.ceil(200 * MAX_BROKEN_SHARE) + 2 }, () => "<html>");
     expect(() => parseRecords([...good, ...broken].join("\n"), new Set())).toThrow("broken");
+  });
+
+  it("reads which running plant a planned part extends", () => {
+    const ndjson = feature({ id: "gem:L1:planned", status: "planned", expansionOf: "osm:way/2", provenance });
+    expect(parseRecords(ndjson, new Set(["gem:L1:planned"])).get("gem:L1:planned")?.expansionOf).toBe(
+      "osm:way/2",
+    );
+  });
+
+  it("stops the build when a plant of the search index has no status (Faza V-2)", () => {
+    const records = new Map<string, AssetRecord>([
+      ["osm:way/1", { ...bare, status: "operating" }],
+      ["osm:way/2", bare],
+    ]);
+    expect(() => checkPlantStatuses(["osm:way/1"], records)).not.toThrow();
+    expect(() => checkPlantStatuses(["osm:way/1", "osm:way/2", "osm:way/3"], records)).toThrow(
+      "2 plants of the search index have no status in the plants download (first: osm:way/2, osm:way/3)",
+    );
   });
 
   it("turns a Wikipedia title into its address", () => {
@@ -92,6 +117,7 @@ const bare: AssetRecord = {
   wikidata: null,
   wikipedia: null,
   sources: [],
+  expansionOf: null,
 };
 
 const index: SearchIndex = {
@@ -140,6 +166,7 @@ const site: SiteData = {
             url: "https://www.gem.wiki/HE_Velika",
           },
         ],
+        expansionOf: null,
       },
     ],
     [
@@ -152,6 +179,7 @@ const site: SiteData = {
         wikidata: null,
         wikipedia: null,
         sources: [],
+        expansionOf: null,
       },
     ],
     // HE Najveća (400 MW) is only planned; HE Mala and the battery run (Faza 31: rankings count those only)
@@ -221,6 +249,40 @@ describe("asset pages with the complete record", () => {
         "https://hr.wikipedia.org/wiki/HE_Velika",
       ],
     });
+  });
+
+  it("say in the title and the description when a plant does not run yet (Faza V-2)", () => {
+    const planned = page("/objekt/osm-way-1/");
+    expect(planned.title).toBe("HE Najveća (planirano): hidroelektrana 400 MW, Hrvatska");
+    expect(planned.description.startsWith("Planirano: ")).toBe(true);
+    expect(page("/en/asset/osm-way-1/").title.startsWith("HE Najveća (planned): ")).toBe(true);
+    expect(planned.jsonLd[0]).toMatchObject({ description: planned.description });
+    expect(JSON.stringify(planned.jsonLd[0])).toContain(
+      '{"@type":"PropertyValue","name":"status","value":"planned"}',
+    );
+    // a plant that runs keeps its plain title
+    expect(page("/objekt/osm-way-2/").title).toBe("HE Velika: hidroelektrana 276 MW, Hrvatska");
+    expect(page("/objekt/osm-way-2/").description.startsWith("Planirano")).toBe(false);
+  });
+
+  it("link a running plant and its planned part to each other (Faza V-2)", () => {
+    const linked: SiteData = {
+      ...site,
+      records: new Map([
+        ...(site.records ?? []),
+        ["osm:way/1", { ...bare, status: "planned", expansionOf: "osm:way/2" }],
+      ]),
+    };
+    const linkedPages = buildPages(linked);
+    const linksOf = (path: string): string =>
+      linkedPages.find((p) => p.path === path)?.sections.find((s) => s.heading === "Karta")?.html ?? "";
+    expect(linksOf("/objekt/osm-way-1/")).toContain(
+      'Elektrana u pogonu: <a href="/objekt/osm-way-2/">HE Velika</a>',
+    );
+    expect(linksOf("/objekt/osm-way-2/")).toContain(
+      'Proširenja u izgradnji i planirana: <a href="/objekt/osm-way-1/">HE Najveća</a>',
+    );
+    expect(linksOf("/objekt/osm-way-3/")).not.toContain("Proširenja");
   });
 
   it("list the nearest assets with a page, nearest first", () => {
