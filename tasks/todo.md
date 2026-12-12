@@ -5890,6 +5890,49 @@ ono što je odabrao.
 - Kartica dobrodošlice: jedan gumb „Prikaži elektrane” (zadani sloj ostaje samo vodovi, odluka Faze 33).
 - Mobitel: fotografija u listu najviše ~120 px, ključne brojke iznad pregiba.
 
+#### V-3 pristup (izviđanje 2026-12-12, `main` ff347a6)
+- **a) Učitavanje.** `MapView.tsx:949` ima `status` = `loading` dok stil nije miran. Taj status je `loading` i kod
+  svake promjene podloge, pa pokazatelj stoji samo do **prvog** `ready`. Unutar kontejnera karte je
+  `role="status"` s postojećim tekstom `mapLoading` („Učitavanje karte…”), pa je dio istog regiona.
+- **b) Odabir izvan pokrova: `flyTo` s `offset`, ne s `padding`.** `padding` u MapLibreu ostaje zapamćen i nakon
+  leta. Onda bi svaki kasniji let bio pomaknut (priče, `goToCountry`), a `v` u adresi bi se mijenjao.
+  - Odabir se postavlja prije nego što je panel nacrtan (`App.tsx:251`), pa se pokrov mjeri u sljedećem okviru
+    (`requestAnimationFrame`).
+  - Elementi koji pokrivaju kartu nose `data-map-cover` (panel detalja, bočni panel i list na mobitelu). Čista
+    funkcija od njihovih pravokutnika izračuna vidljivi dio karte, a `offset` je razlika njegova središta i
+    središta karte. Primjenjuje se na sva tri mjesta: `onPick`, `onLocate` i `flyToSelected`.
+  - Nema konstanti rasporeda u JS-u. Alternativa (širine iz CSS-a prepisane u JS) je odbačena: dva izvora istine
+    u dva jezika.
+  - **Izvan V-3:** prvo otvaranje s poveznice „Prikaži na karti” (`sel` + `v`) ostaje centrirano na objekt.
+    Pomak bi promijenio `v` koji je stranica objekta upravo poslala.
+- **c) Pretraga.**
+  - Status u indeksu dolazi kao **četvrto polje** retka elektrane, samo kad elektrana nije u pogonu:
+    `tech|cap||planned`. Proširenja ostaju kakva jesu, s `tech|cap|<status>`.
+  - Stari klijent čita samo tri polja, pa novi podaci ne mijenjaju ništa. Novi klijent na starim podacima ne zna
+    status, pa ne prikazuje oznaku i rangira kao danas. Deploy weba i podataka može ići bilo kojim redom.
+  - Pipeline: `products.py:97` + pytest. Podaci stižu sa sljedećim OSM buildom.
+  - Rang: (1) ime ili neka njegova riječ počinje upitom, (2) ime ga sadrži. Unutar razine: pogon ispred projekata,
+    pa veća snaga ili napon, pa redoslijed indeksa. Prve dvije razine iz plana su spojene, jer bi inače planirani
+    „Krško nuclear power plant” (počinje upitom) i dalje bio ispred elektrane u pogonu „Jedrska elektrarna
+    Krško”. Početci riječi računaju se jednom, u `prepareIndex`. Sve se sortira prije `slice(limit)`.
+  - Test na stvarnim parovima iz živog indeksa: Krško, Paks („Paksi Atomerőmű” i „Paks nuclear power plant”).
+  - Status je vidljiva oznaka (značka) u retku rezultata, a ne dio podnaslova.
+- **d) Padajući popis** iznad otvorenog lista: na mobitelu su listovi `z-index: 4` (`App.module.css:363`), a
+  zaglavlje `3`. Zaglavlje (i s njim popis) ide na `5`; ne prekriva listove jer je iznad njih.
+- **e) Dobrodošlica:** gumb „Prikaži elektrane” uključuje sloj elektrana i zatvara karticu. Zadani sloj ostaje
+  samo vodovi (Faza 33).
+- **f) Mobitel:** fotografija u panelu ima najviše 120 px (`object-fit: cover`), pa brojke dolaze iznad pregiba.
+- **a)** Pokazatelj nestaje i na putu greške. Ne blokira kartu (`pointer-events: none`). Značenje
+  `data-map-status` ostaje isto, jer e2e čeka `ready`.
+- **e)** Provjeriti crta li se sloj elektrana na zadanoj razini zuma.
+- **d)** Zaglavlje se diže samo dok je popis otvoren (`:has([aria-expanded="true"])`), da se ne sudari s
+  `EnergyView` (5) i `Screens` (4).
+- **Provjera:**
+  - vitest (pretraga, pokrov, dobrodošlica); pytest i `mypy src tests scripts` za indeks; e2e (prije toga
+    pretražiti `web/e2e/` za redoslijed pretrage i karticu dobrodošlice, L-107).
+  - Karta na 390 i 1280 px kroz chrome-devtools (`emulate`): hladno učitavanje, „Krško” u pretrazi, odabir s
+    otvorenim listom.
+
 ### V-4 Klijentski paket bez SEO koda
 - `PATHS` i male zajedničke konstante u list-modul bez uvoza; komponente (`App.tsx:50`, `Header.tsx:15`,
   `Welcome.tsx:5`, `CapacityBar.tsx`, `SolarBar.tsx`) i `reports/compare.ts` ne povlače graditelje stranica.
