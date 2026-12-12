@@ -28,7 +28,14 @@ describe("a data set on a page", () => {
     expect(completeDataset({ "@type": "Dataset" }, page, site)).toEqual({
       "@type": "Dataset",
       dateModified: "2026-11-20T06:14:26+00:00",
-      creator: { "@type": "Organization", name: "GridAtlas", url: "https://karta.example/" },
+      creator: {
+        "@type": "Organization",
+        name: "GridAtlas",
+        alternateName: "GridAtlas – Regionalna energetska karta",
+        sameAs: ["https://github.com/markoljubas1-afk/energetskakarta"],
+        url: "https://karta.example/",
+        logo: "https://karta.example/icon-512.png",
+      },
       distribution: [
         {
           "@type": "DataDownload",
