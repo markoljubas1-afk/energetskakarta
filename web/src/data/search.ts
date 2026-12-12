@@ -54,6 +54,11 @@ export type SearchHit =
        * names both alike, so the result says which one this is. Null for an ordinary plant.
        */
       expansion: "planned" | "construction" | null;
+      /**
+       * A plant that does not run yet: under construction or planned, whether an expansion or a project of its
+       * own (the fourth field, Faza V-3). Null for a plant that runs, and in an index that does not say.
+       */
+      project: "planned" | "construction" | null;
     }
   | {
       kind: "substation";
@@ -103,7 +108,8 @@ export function toHit(row: SearchIndex["rows"][number]): SearchHit {
   const [id, name, layer, rawCountry, lon, lat, detail] = row;
   const country = isOneOf(SCOPE_COUNTRIES, rawCountry) ? rawCountry : null;
   if (layer === "plants") {
-    const [tech = "", capacity = "", status = ""] = detail.split("|");
+    const [tech = "", capacity = "", status = "", own = ""] = detail.split("|");
+    const expansion = isProject(status) ? status : null;
     return {
       kind: "plant",
       id,
@@ -113,7 +119,8 @@ export function toHit(row: SearchIndex["rows"][number]): SearchHit {
       lat,
       technology: isOneOf(TECHNOLOGIES, tech) ? tech : "other",
       capacityMw: capacity === "" ? null : Number(capacity),
-      expansion: status === "planned" || status === "construction" ? status : null,
+      expansion,
+      project: isProject(own) ? own : expansion,
     };
   }
   if (layer === "cities") {
@@ -164,13 +171,29 @@ export function toHit(row: SearchIndex["rows"][number]): SearchHit {
   };
 }
 
+const isProject = (status: string): status is "planned" | "construction" =>
+  status === "planned" || status === "construction";
+
 export interface PreparedIndex {
   rows: SearchIndex["rows"];
   keys: string[];
+  /** where each name's words start in its key, computed once rather than on every keystroke */
+  wordStarts: number[][];
+}
+
+/** A word starts at the key's start and after anything that is not a letter or digit ("el-to zagreb"). */
+function wordStartsOf(key: string): number[] {
+  const starts: number[] = [];
+  for (let i = 0; i < key.length; i++) {
+    if (/[\p{L}\p{N}]/u.test(key.charAt(i)) && (i === 0 || !/[\p{L}\p{N}]/u.test(key.charAt(i - 1))))
+      starts.push(i);
+  }
+  return starts;
 }
 
 export function prepareIndex(index: SearchIndex): PreparedIndex {
-  return { rows: index.rows, keys: index.rows.map((row) => normalize(row[1])) };
+  const keys = index.rows.map((row) => normalize(row[1]));
+  return { rows: index.rows, keys, wordStarts: keys.map(wordStartsOf) };
 }
 
 /** Where an object of the index is; null for anything the index does not hold. */
@@ -194,18 +217,42 @@ export function loadSearchIndex(url: string): Promise<PreparedIndex> {
   return loading;
 }
 
-/** Names starting with the query rank first, then names containing it; ties keep index order. */
+/** How large a result is, to put the larger of two alike first: a plant's capacity, a data centre's power. */
+function sizeOf(hit: SearchHit): number {
+  if (hit.kind === "plant") return hit.capacityMw ?? 0;
+  if (hit.kind === "datacenter") return hit.powerMw ?? 0;
+  return 0;
+}
+
+/**
+ * The exact name first; then names with a word that starts with the query ("Jedrska elektrarna Krško" for
+ * "krško"); then names that only contain it. Within each, what runs comes before what is built or planned
+ * (Faza V-3: the planned "Krško nuclear power plant" used to come before the plant itself), then the larger
+ * first, then index order.
+ */
 export function search(index: PreparedIndex, query: string, limit = 8): SearchHit[] {
   const needle = normalize(query);
   if (needle.length < 2) return [];
-  const starts: number[] = [];
-  const contains: number[] = [];
+  const found: { hit: SearchHit; tier: number; order: number }[] = [];
   index.keys.forEach((key, i) => {
-    if (key.startsWith(needle)) starts.push(i);
-    else if (key.includes(needle)) contains.push(i);
-  });
-  return [...starts, ...contains].slice(0, limit).flatMap((i) => {
     const row = index.rows[i];
-    return row ? [toHit(row)] : [];
+    if (!row) return;
+    let tier: number;
+    if (key === needle) tier = 0;
+    else if ((index.wordStarts[i] ?? []).some((at) => key.startsWith(needle, at))) tier = 1;
+    else if (key.includes(needle)) tier = 2;
+    else return;
+    found.push({ hit: toHit(row), tier, order: i });
   });
+  const project = (hit: SearchHit): number => (hit.kind === "plant" && hit.project ? 1 : 0);
+  return found
+    .sort(
+      (a, b) =>
+        a.tier - b.tier ||
+        project(a.hit) - project(b.hit) ||
+        sizeOf(b.hit) - sizeOf(a.hit) ||
+        a.order - b.order,
+    )
+    .slice(0, limit)
+    .map((entry) => entry.hit);
 }

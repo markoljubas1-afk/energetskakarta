@@ -12,14 +12,35 @@ import type { Lang } from "../state/url";
  * saying it twice ("Hidroelektrana Zakučac: 538 MW, Hrvatska", Faza 51-4).
  */
 export function assetTitle(name: string, kind: string, figure: string, country: string): string {
-  const said = kind !== "" && name.toLocaleLowerCase().includes(kind.toLocaleLowerCase());
-  const what = [said ? "" : kind, figure].filter(Boolean).join(" ");
+  const what = [saysKind(name, kind) ? "" : kind, figure].filter(Boolean).join(" ");
   return `${name}${what ? `: ${what}` : ""}${country ? `, ${country}` : ""}`;
+}
+
+/** Whether `name` already says `kind` ("Sunčana elektrana Aprilia-5" says "elektrana"). */
+function saysKind(name: string, kind: string): boolean {
+  return kind !== "" && name.toLocaleLowerCase().includes(kind.toLocaleLowerCase());
+}
+
+/** "Elektrana HE Velika", but "Sunčana elektrana Aprilia-5", not "Elektrana Sunčana elektrana …" (Faza V-1). */
+function kindAndName(kind: string, name: string): string {
+  return saysKind(name, kind) ? name : `${kind} ${name}`;
 }
 
 export const AUTHOR = { email: "marko.ljubas1@gmail.com", keksTag: "#markol363" } as const;
 
 export type HubKey = Technology | "substations" | "datacenters" | "extraction";
+
+/** A plant topic's figures, already formatted; a capacity is null when no plant of that status states one. */
+export interface PlantFigures {
+  operating: string;
+  operatingMw: string | null;
+  construction: string;
+  constructionMw: string | null;
+  planned: string;
+  plannedMw: string | null;
+  /** whether anything is under construction or planned at all */
+  pipeline: boolean;
+}
 
 export interface Faq {
   question: string;
@@ -116,6 +137,9 @@ export interface Copy {
         operating: boolean,
       ) => string;
       share: (percent: string, inCountry: string) => string;
+      /** on an expansion's page, the plant that runs; on that plant's page, its expansions (Faza V-2) */
+      expansionOf: string;
+      expansions: string;
     };
     openMap: string;
     /** on a city's page: the house with panels, opened on that city */
@@ -170,6 +194,8 @@ export interface Copy {
     figures: { count: string; total: string; largest: string };
     /** the section of the country page that links its topic pages */
     sectionHeading: string;
+    /** next to a plant topic's link: how many run, the figure the topic page opens with (Faza V-2) */
+    inOperation: (count: string) => string;
     columns: {
       name: string;
       capacity: string;
@@ -177,6 +203,23 @@ export interface Copy {
       kind: string;
       substance: string;
       country: string;
+      status: string;
+    };
+    /** a plant topic page tells what runs from what is only built or planned (Faza V-2) */
+    plants: {
+      /**
+       * the figures come from the build's statistics, so they match the country page; no build day here: it
+       * would change the page every week (lastmod, IndexNow), and the footer already gives the data's date
+       */
+      lead: (figures: PlantFigures) => string;
+      description: (plural: string, where: string, figures: PlantFigures) => string;
+      /** the list has the plants with a name; the statistics count those without one too */
+      unnamed: (listed: string, operating: string) => string;
+      operatingHeading: string;
+      pipelineHeading: string;
+      /** the projects' list: not running, some never built */
+      pipelineNote: string;
+      figures: { operating: string; operatingMw: string; largest: string; pipelineMw: string };
     };
   };
   largest: {
@@ -185,6 +228,9 @@ export interface Copy {
     heading: string;
     lead: (count: string) => string;
     linkText: string;
+    /** the second table: the largest projects that do not run yet (Faza V-2) */
+    pipelineHeading: string;
+    pipelineLead: (count: string) => string;
   };
   home: {
     countriesHeading: string;
@@ -242,8 +288,7 @@ const hr: Copy = {
     "jugoistočna Europa",
   ],
   variables: ["instalirana snaga (MW)", "napon (kV)", "duljina vodova (km)", "status objekta"],
-  metaDescription:
-    "Otvorena karta elektrana, dalekovoda, trafostanica i plinovoda Hrvatske i još sedam zemalja regije, s podacima uživo. Besplatno, pod otvorenom licencom.",
+  metaDescription: `Otvorena karta elektrana, dalekovoda, trafostanica i plinovoda Hrvatske i regije, ${SCOPE_COUNT_WORD.hr} zemalja, s podacima uživo. Besplatno, pod otvorenom licencom.`,
   siteDescription:
     "Otvorena karta elektrana, dalekovoda, trafostanica, cjevovoda i podatkovnih centara Hrvatske, Slovenije, Mađarske, Srbije, BiH, Crne Gore, Italije, Austrije, Albanije i Kosova. Podaci OpenStreetMap, Global Energy Monitor i ENTSO-E, tjedno ažurirani, za preuzimanje pod otvorenom licencom.",
   about: {
@@ -361,7 +406,7 @@ const hr: Copy = {
   },
   asset: {
     description: (kind, name, detail, country) =>
-      `${kind} ${name}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Podaci, izvori i položaj na GridAtlasu.`,
+      `${kindAndName(kind, name)}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Podaci, izvori i položaj na GridAtlasu.`,
     title: (name, kind, figure, country) => assetTitle(name, kind, figure, country),
     cityTitle: (name, country) => `${name}: potrošnja struje po namjeni${country ? `, ${country}` : ""}`,
     plant: {
@@ -399,6 +444,8 @@ const hr: Copy = {
           : `${ordinal} ${largest} ${where} ${among}.`;
       },
       share: (percent, inCountry) => `To je ${percent} snage u pogonu zabilježene ${inCountry}.`,
+      expansionOf: "Elektrana u pogonu",
+      expansions: "Proširenja u izgradnji i planirana",
     },
     openMap: "Prikaži na karti",
     homeHere: "Kuća s panelima na ovom mjestu: kamo ide struja",
@@ -495,6 +542,7 @@ const hr: Copy = {
     truncated: (shown, total) => `Prikazano je ${shown} najvećih od ${total}; svi su na karti.`,
     figures: { count: "Na karti", total: "Zbroj upisane snage", largest: "Najveći objekt" },
     sectionHeading: "Po vrstama objekata",
+    inOperation: (count) => `${count} u pogonu`,
     columns: {
       name: "Naziv",
       capacity: "Snaga",
@@ -502,16 +550,44 @@ const hr: Copy = {
       kind: "Vrsta",
       substance: "Sirovina",
       country: "Zemlja",
+      status: "Status",
+    },
+    plants: {
+      lead: (f) =>
+        `U pogonu: ${f.operating}${f.operatingMw ? `, ${f.operatingMw}` : ""}.` +
+        (f.pipeline
+          ? ` U izgradnji: ${f.construction}${f.constructionMw ? ` (${f.constructionMw})` : ""} · planirano: ${f.planned}${f.plannedMw ? ` (${f.plannedMw})` : ""}.`
+          : "") +
+        " Snaga je ono što je upisano u izvorima, pa je donja granica stvarnog stanja.",
+      description: (plural, where, f) =>
+        `${plural} ${where}: u pogonu ${f.operating}${f.operatingMw ? ` (${f.operatingMw})` : ""}` +
+        (f.pipeline ? `, u izgradnji ${f.construction}, planirano ${f.planned}` : "") +
+        `. Popis, položaj i izvori na GridAtlasu; otvoreni podaci, tjedno ažurirani.`,
+      unnamed: (listed, operating) =>
+        `Popis ima elektrane s imenom u izvorima: ${listed} od ${operating} u pogonu. Sve su na karti.`,
+      operatingHeading: "U pogonu",
+      pipelineHeading: "U izgradnji i planirano",
+      pipelineNote:
+        "Ovi objekti još ne rade i nisu zbrojeni u snagu u pogonu. Neki planirani projekti nikad se ne izgrade.",
+      figures: {
+        operating: "U pogonu",
+        operatingMw: "Snaga u pogonu",
+        largest: "Najveća u pogonu",
+        pipelineMw: "U izgradnji i planirano",
+      },
     },
   },
   largest: {
     title: "Najveće elektrane Hrvatske i regije: popis po snazi",
     description:
-      "Sto najvećih elektrana u Hrvatskoj, Sloveniji, Mađarskoj, Srbiji, BiH, Crnoj Gori, Italiji i Austriji po upisanoj snazi, s tehnologijom, zemljom i položajem na karti.",
+      "Sto najvećih elektrana u pogonu u Hrvatskoj, Sloveniji, Mađarskoj, Srbiji, BiH, Crnoj Gori, Italiji, Austriji, Albaniji i na Kosovu po upisanoj snazi, s tehnologijom, zemljom i položajem na karti, te najveći projekti u izgradnji i planirani.",
     heading: "Najveće elektrane Hrvatske i regije",
     lead: (count) =>
-      `${count} elektrana s najvećom upisanom snagom u ${SCOPE_COUNT_WORD.hr} zemalja karte. Snaga je ono što je upisano u izvorima (OpenStreetMap, Global Energy Monitor), za sve statuse.`,
+      `${count} elektrana u pogonu s najvećom upisanom snagom u ${SCOPE_COUNT_WORD.hr} zemalja karte. Snaga je ono što je upisano u izvorima (OpenStreetMap, Global Energy Monitor).`,
     linkText: "Najveće elektrane u regiji",
+    pipelineHeading: "Najveći projekti u izgradnji i planirani",
+    pipelineLead: (count) =>
+      `${count} najvećih objekata koji još ne rade. Nisu u tablici iznad i neki se nikad ne izgrade; isti projekt ponekad dolazi iz dvaju izvora pod malo drukčijim imenom.`,
   },
   home: {
     countriesHeading: "Zemlje na karti",
@@ -575,8 +651,7 @@ const en: Copy = {
     "South East Europe",
   ],
   variables: ["installed capacity (MW)", "voltage (kV)", "line length (km)", "asset status"],
-  metaDescription:
-    "An open map of power plants, transmission lines, substations and gas pipelines in Croatia and seven more countries of the region, with live data. Free.",
+  metaDescription: `An open map of power plants, transmission lines, substations and gas pipelines in Croatia and the region, ${SCOPE_COUNT_WORD.en} countries, with live data. Free.`,
   siteDescription:
     "An open map of power plants, transmission lines, substations, pipelines and data centres in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo. Data from OpenStreetMap, Global Energy Monitor and ENTSO-E, updated weekly, downloadable under an open licence.",
   about: {
@@ -694,7 +769,7 @@ const en: Copy = {
   },
   asset: {
     description: (kind, name, detail, country) =>
-      `${kind} ${name}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Data, sources and location on GridAtlas.`,
+      `${kindAndName(kind, name)}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Data, sources and location on GridAtlas.`,
     title: (name, kind, figure, country) => assetTitle(name, kind, figure, country),
     cityTitle: (name, country) => `${name}: electricity use by purpose${country ? `, ${country}` : ""}`,
     plant: {
@@ -731,6 +806,8 @@ const en: Copy = {
           : `The ${ordinal} largest ${where} ${among}.`;
       },
       share: (percent, inCountry) => `That is ${percent} of the operating capacity recorded ${inCountry}.`,
+      expansionOf: "The plant in operation",
+      expansions: "Expansions under construction and planned",
     },
     openMap: "Show on the map",
     homeHere: "A house with panels at this place: where the electricity goes",
@@ -827,6 +904,7 @@ const en: Copy = {
     truncated: (shown, total) => `Showing the ${shown} largest of ${total}; all of them are on the map.`,
     figures: { count: "On the map", total: "Capacity recorded", largest: "Largest" },
     sectionHeading: "By kind of asset",
+    inOperation: (count) => `${count} in operation`,
     columns: {
       name: "Name",
       capacity: "Capacity",
@@ -834,16 +912,44 @@ const en: Copy = {
       kind: "Kind",
       substance: "Substance",
       country: "Country",
+      status: "Status",
+    },
+    plants: {
+      lead: (f) =>
+        `In operation: ${f.operating}${f.operatingMw ? `, ${f.operatingMw}` : ""}.` +
+        (f.pipeline
+          ? ` Under construction: ${f.construction}${f.constructionMw ? ` (${f.constructionMw})` : ""} · planned: ${f.planned}${f.plannedMw ? ` (${f.plannedMw})` : ""}.`
+          : "") +
+        " Capacity is what the sources record, so it is a lower bound.",
+      description: (plural, where, f) =>
+        `${plural} ${where}: ${f.operating} in operation${f.operatingMw ? ` (${f.operatingMw})` : ""}` +
+        (f.pipeline ? `, ${f.construction} under construction, ${f.planned} planned` : "") +
+        `. The list, locations and sources on GridAtlas; open data, updated weekly.`,
+      unnamed: (listed, operating) =>
+        `The list has the plants the sources name: ${listed} of ${operating} in operation. All of them are on the map.`,
+      operatingHeading: "In operation",
+      pipelineHeading: "Under construction and planned",
+      pipelineNote:
+        "These do not run yet and are not counted in the operating capacity. Some planned projects are never built.",
+      figures: {
+        operating: "In operation",
+        operatingMw: "Operating capacity",
+        largest: "Largest in operation",
+        pipelineMw: "Under construction and planned",
+      },
     },
   },
   largest: {
     title: "Largest power plants in Croatia and the region by capacity",
     description:
-      "The hundred largest power plants in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo by recorded capacity, with technology, country and location on the map.",
+      "The hundred largest operating power plants in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo by recorded capacity, with technology, country and location on the map, and the largest projects under construction and planned.",
     heading: "Largest power plants in Croatia and the region",
     lead: (count) =>
-      `The ${count} power plants with the largest recorded capacity in the ${SCOPE_COUNT_WORD.en} countries of the map. Capacity is what the sources record (OpenStreetMap, Global Energy Monitor), for every status.`,
+      `The ${count} operating power plants with the largest recorded capacity in the ${SCOPE_COUNT_WORD.en} countries of the map. Capacity is what the sources record (OpenStreetMap, Global Energy Monitor).`,
     linkText: "Largest power plants in the region",
+    pipelineHeading: "Largest projects under construction and planned",
+    pipelineLead: (count) =>
+      `The ${count} largest that do not run yet. They are not in the table above, and some are never built; the same project sometimes comes from two sources under a slightly different name.`,
   },
   home: {
     countriesHeading: "Countries on the map",

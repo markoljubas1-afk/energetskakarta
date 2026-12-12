@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Building2, Gauge, History, Route, Sparkles, X } from "lucide-react";
+import { ArrowLeftRight, Building2, Factory, Gauge, History, Route, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 
 import { useI18n } from "../i18n";
@@ -41,6 +41,11 @@ export function useWelcome(embed: boolean, selected: string | null): [boolean, (
 }
 
 export interface WelcomeEntries {
+  /**
+   * The first door (Faza V-3): the map opens on the grid alone (Faza 33), and a first visit should see the
+   * plants with one click. The largest are drawn at the opening zoom, so no flight is needed.
+   */
+  plants: () => void;
   /** null while the hourly flows and prices are not published: a first door must never open on nothing */
   live: (() => void) | null;
   /** where the grid has room for new plants; stands in for `live` while there is none */
@@ -77,6 +82,10 @@ export function Welcome({ entries, onClose, support = false }: Props) {
         </button>
       </div>
       <p className={styles.lead}>{t("welcomeLead")}</p>
+      <button type="button" className={styles.primary} onClick={take(entries.plants)}>
+        <Factory size={18} strokeWidth={1.75} aria-hidden="true" />
+        {t("welcomePlants")}
+      </button>
       <ul className={styles.entries}>
         <li>
           <button type="button" onClick={take(entries.story)}>

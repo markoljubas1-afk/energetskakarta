@@ -40,7 +40,7 @@ import { SearchIndexSchema, toHit, type SearchIndex } from "../data/search";
 import { StatsSchema } from "../data/stats";
 import { apiFiles } from "./api";
 import { pageWorthy } from "./assetPages";
-import { parseRecords, type AssetRecord } from "./records";
+import { checkPlantStatuses, parseRecords, type AssetRecord } from "./records";
 import { atomFeed, FEED_PATHS } from "./feed";
 import { reportFeedEntries } from "./report";
 import { homeHtml } from "./home";
@@ -134,19 +134,17 @@ export async function loadGzipText(options: PrerenderOptions, key: string): Prom
 /**
  * The complete records of the assets that get a page (17-11): status, operator, year, voltages, sources and
  * Wikidata, from the plants and substations downloads. Without them the asset pages have only the search
- * index's name, place and one figure (Faza 31: they were never loaded in production).
+ * index's name, place and one figure (Faza 31: they were never loaded in production). Every plant of the
+ * index is read too, for its status (Faza V-2), and each must have one.
  */
 async function loadRecords(
   options: PrerenderOptions,
   current: Current,
   index: SearchIndex,
 ): Promise<Map<string, AssetRecord>> {
-  const wanted = new Set(
-    index.rows
-      .map(toHit)
-      .filter(pageWorthy)
-      .map((hit) => hit.id),
-  );
+  const hits = index.rows.map(toHit);
+  const plantIds = hits.filter((hit) => hit.kind === "plant").map((hit) => hit.id);
+  const wanted = new Set([...hits.filter(pageWorthy).map((hit) => hit.id), ...plantIds]);
   const records = new Map<string, AssetRecord>();
   if (wanted.size === 0) return records;
   for (const layer of ["plants", "substations"] as const) {
@@ -155,6 +153,7 @@ async function loadRecords(
       throw new Error(`prerender: the ${layer} download ${current.downloads[layer]} is missing`);
     for (const [id, record] of parseRecords(text, wanted)) records.set(id, record);
   }
+  checkPlantStatuses(plantIds, records);
   return records;
 }
 

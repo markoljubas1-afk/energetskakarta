@@ -6,6 +6,7 @@ export const en: Dictionary = {
   appTagline: "Regional energy map",
   mapZoomIn: "Zoom in",
   mapZoomOut: "Zoom out",
+  mapCanvas: "Map",
   mapCreditsToggle: "Show or hide the map credits",
   documentTitle: "GridAtlas: energy map of Croatia, power plants, grid, gas",
   skipToMap: "Skip to map",
@@ -706,6 +707,7 @@ export const en: Dictionary = {
   welcomeSupport: "An independent open-data project.",
   welcomeSupportLink: "Support it",
   welcomeClose: "Close the welcome",
+  welcomePlants: "Show the power plants",
   layer_live: "Electricity flows and prices (live)",
   liveTitle: "Hourly cross-border flows and prices",
   liveClose: "Turn off live flows",
@@ -1133,4 +1135,5 @@ export const en: Dictionary = {
   unitGw: "GW",
   unitKv: "kV",
   unitKm: "km",
+  unitM: "m",
 };

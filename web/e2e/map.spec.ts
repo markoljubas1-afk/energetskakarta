@@ -30,6 +30,8 @@ test("loads real tiles on the fallback basemap without errors", async ({ page })
     if (message.type() === "error") problems.push(message.text());
   });
   await openMap(page);
+  // the loading note of a cold start (Faza V-3) is gone once the map is ready
+  await expect(page.locator("[data-map-loading]")).toHaveCount(0);
   await expect(page.locator("[data-basemap]")).toHaveAttribute("data-basemap", "fallback");
   await expect(page.locator("[data-data-version]")).toContainText("Karta od");
   // no MapTiler key configured: no fallback warning either
@@ -43,6 +45,9 @@ test("search finds an asset, flies there and shows its details", async ({ page }
   await search.fill("rhe");
   // two results share the name: the operating plant (276 MW) and GEM's announced expansion (150 MW)
   await expect(page.getByRole("option", { name: /RHE Primjer/ })).toHaveCount(2);
+  // the plant that runs comes first; the expansion carries its mark (Faza V-3)
+  await expect(page.getByRole("option").first()).toContainText("276 MW");
+  await expect(page.getByRole("option").nth(1)).toContainText("planirano proširenje");
   await page.getByRole("option", { name: /RHE Primjer.*276 MW/ }).click();
   await expect(page).toHaveURL(new RegExp(`sel=${encodeURIComponent(RHE.id)}`));
   const details = page.getByRole("complementary", { name: "Detalji objekta" });

@@ -5794,10 +5794,240 @@ vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka pr
 **Alternativa (odbijena za sada):** zajednički `workflow_call` tok za preuzimanje, bez dupliciranja ~40 redaka
 YAML-a. Mijenja `osm-scheduled` (i pravila o prekidaču rasporeda u testovima) tik pred ponedjeljak, a ne može se
 isprobati na grani bez objave; kopija s testom koji drži oba toka istima je manji rizik. Prisilni IPv4: isključen
-(L-082, L-087, L-108).
+(L-082, L-087, L-113).
 
 **Rizici:** cache od ~4,4 GB po pokretanju (GitHub limit 10 GB po repozitoriju, stari unosi se brišu); ručni build na
 grani pokreće se bez objave.
 
 **Provjera:** pytest (`test_workflow_rules`), actionlint ako je dostupan; ručni `osm-build` na grani **bez objave**
 (`publish=false`) mora proći preuzimanje (ili drugi pokušaj) i build.
+
+## Faza V — vidljivost i prvi dojam (SEO, GEO, UX) — PLAN 2026-12-11 (vlasnik: „sagledaj SEO i GEO … pa frontend i UX”; „kad stigne UX, piši plan”; potvrđeno 2026-12-11: „može, pushaj i kreni s V-1”)
+
+**Izvor:** tri pregleda živog `gridatlas.eu` 11. 12. (samo čitanje): tehnički SEO (puzanje bez JS-a, svih 8 642
+URL-ova iz sitemapa), GEO (AI tražilice) i brzi UX prolaz (Claude in Chrome, desktop i 500 px; 390 px nije išlo).
+Tehnička osnova je zdrava (canonical, hreflang, 308/404, sitemap, robots za AI botove, `llms.txt`, `index.md`, API,
+„Kako citirati”), pa se ne dira. Problem je **sadržaj**: brojke miješaju pogon i plan, a AI ih citira doslovno.
+Provjereno u kodu prije pisanja (L-106): `web/index.html:9` i `copy.ts:246` („još sedam zemalja”), `copy.ts:494`
+(lead „svi statusi”), `copy.ts:363` (`${kind} ${name}` → „Elektrana Sunčana elektrana”), `tradePages.ts:841`
+(poveznica na proizvodnju bez provjere), `search.ts:197` (samo „počinje s” / „sadrži”), `MapView.tsx:640` (`flyTo`
+bez `padding`), indeks pretrage već nosi `expansion` (`search.ts:56`).
+
+**Cilj:** (1) nijedna statična stranica ne daje planiranu snagu kao da je u pogonu; (2) sitne greške koje tražilice
+citiraju (broj zemalja, 404, ponovljena imenica) nestanu; (3) novi posjetitelj karte ne vidi crni pravokutnik i vidi
+ono što je odabrao.
+
+### V-1 Sitni popravci (jedan PR, mali)
+- Opis početne: „još sedam” → „devet” u `web/index.html:9`, `copy.ts:246`, EN `copy.ts:579`; test da broj u opisu
+  odgovara `SCOPE_COUNTRIES` (da se ne ponovi kod sljedećeg proširenja, L-100).
+- `tradePages.ts:841`: poveznica na `/proizvodnja/<zemlja>/` samo ako je ta stranica izgrađena (kao `hasTradePage`);
+  danas AL → 404 (HR i EN).
+- `asset.description` / `assetTitle`: bez prefiksa vrste kad ga ime već sadrži („Sunčana elektrana X”, „TE X”).
+- Feed `<author>`: „Energetska karta – suradnici” → GridAtlas.
+- `Organization` JSON-LD: `sameAs` (javni GitHub repo), `logo`, `alternateName`; `Dataset`: `temporalCoverage`
+  (site, zemlje, `/gradovi/`) i `spatialCoverage` na `/gradovi/` postojećim pomoćnikom.
+- Karta: `aria-label` platna na jeziku sučelja (MapLibre `locale`); udaljenosti iznad 1 km u km („1,1 km”).
+
+### V-2 Pogon odvojen od plana na statičnim stranicama (glavni posao)
+- **Prvi korak (izviđanje, prije koda):** pročitati odakle tematske stranice (`/zemlja/<cc>/<vrsta>/`), stranica
+  zemlje i `/najvece-elektrane/` uzimaju broj, zbroj i „najveći”, i nose li ti zapisi status. Ako ne nose, dodati ga
+  u ulaz builda (ne u tekst). Nalaz upisati ovdje prije nastavka.
+- Lead: „U pogonu: N, X GW (stanje <datum builda>)”, zaseban red „u izgradnji: …, planirano: …”; „Najveći objekt”
+  samo iz pogona; tablica dobiva stupac **Status** (i godinu gdje postoji) kako je 16-B3 tražio (kvačica u `:2053`
+  bila je preuranjena; zapisati lekciju).
+- Stranica zemlje i tematska stranica moraju dati **isti** broj za pogon (danas HR vjetar 44 / 1,1 GW naspram
+  41 / 2,19 GW); test koji to uspoređuje na fixture podacima.
+- `/najvece-elektrane/`: zadano samo pogon; u izgradnji i planirano u drugoj tablici; bez dvostrukih zapisa (Paks,
+  Sardinia South 1); EN stranica s latiničnim imenom gdje postoji (`name:en`/`name:latn`, inače transliteracija).
+- Stranice objekata koji nisu u pogonu: status na početku naslova i opisa („Planirano: …”, „U izgradnji: …”).
+- Krško i slični parovi (OSM u pogonu + GEM proširenje): operativni zapis dobiva hrvatsko/englesko ime i
+  `alternateName` iz Wikidate; obje stranice se međusobno povežu („elektrana u pogonu” ↔ „planirano proširenje”).
+
+#### V-2 nalaz izviđanja (2026-12-12, kod na `main` f063f70, podaci živog builda 20261209T064145Z)
+- **Odakle brojke.** Stranica zemlje (`countryPage`, `countryPages.ts:79`) sve uzima iz `stats.json` kroz
+  `summarize`: snaga u pogonu i broj u pogonu su točni, ali stupac „Elektrane” u tablici (`:173`, `row.plants`)
+  broji sve statuse. Tematska stranica (`hubPage`, `:417`) i `/najvece-elektrane/` (`largestPage`, `:495`) broje,
+  zbrajaju i rangiraju **sve** zapise indeksa pretrage, bez obzira na status. Jedino `topPlants.ts:77` već
+  filtrira pogon, i to preko `site.records`.
+- **Status u indeksu nema.** `products.py:97` piše `|<status>` samo za proširenja (`expansion_of`), pa `toHit`
+  (`search.ts:106`) za običan planirani zapis ne zna da je planiran. Status imaju NDJSON preuzimanja
+  (`records.ts:18`). Prerender ih već skida cijele (`prerender.ts:152`), ali parsira samo zapise koji dobivaju
+  vlastitu stranicu (≥ 10 MW).
+- **Na živim podacima.** U indeksu je 5 814 elektrana: 5 275 u pogonu, 486 planiranih, 53 u izgradnji. Svaki zapis
+  indeksa ima status u NDJSON-u (0 nedostaje).
+  - HR vjetar, stats: u pogonu 31 (28 s imenom) / 1 100,6 MW, u izgradnji 1 / 45 MW, planirano 12 / 1 049,1 MW.
+    Stranica zemlje daje 1,1 GW, a tablica „44 elektrane”. Tematska stranica daje 41 / 2,19 GW (pogon i plan
+    zbrojeni). Isti problem u stupcu: 44 su svi statusi, 41 su svi statusi s imenom.
+  - `/najvece-elektrane/`: od 100 redaka 59 je planiranih i 4 u izgradnji. Prvih 14 su sve planirani/u gradnji
+    (HyMed 3,2 GW …); prvi pogon je TE Nikola Tesla A tek iza njih.
+  - Dvostruki zapisi u planu nisu samo Paks: talijanski offshore vjetar dolazi i iz EMODneta i iz GEM-a
+    (`emodnet:windfarms/242` „Sardinia South 1” ↔ `gem:L100000920411:planned` „Sardinia South 1 wind farm”, isto
+    Puglia A, Odra Energia, Bluwind Pozzallo …; razmak do ~60 km). To je spajanje izvora u pipelineu (L-105), ne
+    V-2. Paks (`Paksi Atomerőmű` u pogonu + `Paks nuclear power plant` proširenje u gradnji) se s podjelom
+    tablica sam rješava, jer zapisi završe u različitim tablicama.
+- **Odluka (Elegant Way): status iz `records`, bez promjene pipelinea ni formata indeksa.** `loadRecords` parsira
+  sve elektrane indeksa, ne samo one koje dobivaju vlastitu stranicu. NDJSON se ionako skida cijeli; prerender radi
+  samo u deployu, pa se klijentski paket ne mijenja. Zapis bez statusa je greška builda, kao i danas za
+  `MAX_BROKEN_SHARE`, a ne tihi „u pogonu”.
+  - Alternativa: puni status u `detail` indeksa (+4,6 KB sirovo). Odbačeno za V-2, jer stari klijent treće polje
+    čita kao „proširenje”: dva deploya trebaju zajednički redoslijed, a statične stranice to ne trebaju. Za
+    rangiranje pretrage o tome odlučuje V-3 (pogon ispred plana), uz novo, četvrto polje.
+- **Broj na tematskoj stranici = broj na stranici zemlje.** Lead i pločice dolaze iz istog `summarize`
+  (HubKey za elektrane = tehnologija). Tablica imena ostaje iz indeksa i dobiva stupac Status, uz rečenicu
+  „N bez imena nije na popisu” kad se broj razlikuje. Test na fixture podacima uspoređuje dvije stranice.
+- **16-B3 kvačica (`todo.md:2053`)** bila je preuranjena: stupac Status nije ni postojao. To je lekcija.
+
+#### V-2 koraci
+- [x] a) `loadRecords` čita sve elektrane indeksa (`prerender.ts`). `checkPlantStatuses` zaustavlja build kad
+      elektrani nedostaje status, `statusOf` je pomoćnik. Na živom buildu 20261209T064145Z provjera prolazi.
+      Bez zapisa (testovi samo s indeksom) nijedna stranica ne tvrdi da išta radi.
+- [x] b) Stranica zemlje: stupac „Elektrane u pogonu” (`operatingPlants`), i u tablici i u grafu. `summarize`
+      zna i gradnju i plan posebno (`constructionPlants/Mw`, `plannedPlants/Mw`). `addBucket`/`emptyTotal` dijele
+      `stats.ts` i `plantGrid.ts`.
+- [x] c) Tematska stranica elektrana: lead, opis i pločice iz `summarize` (isto kao stranica zemlje); „Najveća u
+      pogonu” i rang-trake samo iz pogona. Tablica „U pogonu” i zasebna tablica „U izgradnji i planirano” sa
+      stupcem Status. Rečenica o elektranama bez imena (živo HR vjetar: 28 od 31). JSON-LD samo pogon.
+      Testovi: ista brojka kao stranica zemlje; tema u kojoj ništa ne radi (AL reverzibilne); stanje bez zapisa.
+      Živo HR vjetar: zemlja 1,1 GW / 31 = tema 31 / 1,1 GW (prije 41 / 2,19 GW).
+- [x] d) `/najvece-elektrane/`: 100 u pogonu + 50 najvećih projekata sa statusom; JSON-LD samo pogon. HR opis sad
+      nabraja svih deset zemalja (nedostajali su AL i XK). `llms.txt` redak usklađen.
+      **Izvan V-2:** EN imena latinicom. NDJSON nema `name:en`/`name:latn` (polja: id, name, status, …), pa je to
+      promjena pipelinea. Ćirilična imena (TE Nikola Tesla A, HE Đerdap I) ostaju kako ih daje OSM.
+- [x] e) Stranica objekta koji ne radi: „Ime (planirano): …” u naslovu, „Planirano: …” na početku opisa (proširenje
+      to već kaže svojom oznakom), `status` u JSON-LD-u i u API-ju objekta. Status ide iza imena, a ne ispred,
+      jer `assetTitle` već koristi dvotočku iza imena.
+- [x] f) Parovi pogon ↔ proširenje iz `expansionOf` (svih 33, ne samo Krško): obje stranice se međusobno vežu
+      (živo: Jedrska elektrarna Krško ↔ Nuklearna elektrana Krško (planirano proširenje)).
+      **Izvan V-2:** `alternateName` iz Wikidate; zapis nosi samo Q-oznaku, ne imena.
+- Pregled prije PR-a (2026-12-12): datum builda izbačen iz leada i opisa tematske stranice. Ulazi u `pageHash`,
+  pa bi se `lastmod` svih tematskih stranica elektrana pomicao svaki tjedan (i išao na IndexNow). Datum podataka
+  već stoji u podnožju („verzija podataka”), a test čuva hash kad se mijenja samo dan builda. Poveznica s
+  stranice zemlje na temu sada kaže „(31 u pogonu)”, kao i tematska stranica, a ne „(41)”.
+  Jednokratno: `lastmod` se pomiče stranicama s novim tekstom (sve teme elektrana, ~540 objekata koji ne
+  rade, oni s poveznicom na proširenje).
+- Zabilježeno, nije V-2: slika karte na temi i zemlji crta planirane elektrane kao obične točke (HR vjetar:
+  Lički Medvjed 425 MW kao velika točka). Zasebna oznaka za projekte ide uz V-3 ili kasnije.
+- Lokalno: `report.test.ts` povremeno pada na 5 s timeoutu pod punim opterećenjem (7 na čistom `main`, 3–6 s
+  V-2). Isto stanje kao prije, ne dira V-2; u CI-ju prolazi.
+- [ ] Zasebna odluka, nije V-2: EMODnet ↔ GEM dvostruki offshore zapisi (pipeline, L-105: prvo izmjeriti parove).
+
+### V-3 Karta: prvi dojam i odabir (jedan PR)
+- Pokazatelj „Učitavanje karte…” preko karte dok je `data-map-status=loading` (danas crno > 10 s na hladnom učitavanju).
+- `flyTo` s `padding` = visina donjeg lista na mobitelu / širina panela na desktopu (odabrano je danas ispod lista).
+- Pretraga: početak bilo koje riječi računa se kao „počinje s”; pogon ispred plana; izjednačenje po snazi; status
+  kao vidljiva oznaka, ne u podnaslovu (danas „Krško” daje planirano proširenje ispred elektrane u pogonu).
+- Padajući popis pretrage iznad ručke panela (`Header.module.css:3`, z-index 3 naspram ručke).
+- Kartica dobrodošlice: jedan gumb „Prikaži elektrane” (zadani sloj ostaje samo vodovi, odluka Faze 33).
+- Mobitel: fotografija u listu najviše ~120 px, ključne brojke iznad pregiba.
+
+#### V-3 pristup (izviđanje 2026-12-12, `main` ff347a6)
+- **a) Učitavanje.** `MapView.tsx:949` ima `status` = `loading` dok stil nije miran. Taj status je `loading` i kod
+  svake promjene podloge, pa pokazatelj stoji samo do **prvog** `ready`. Unutar kontejnera karte je
+  `role="status"` s postojećim tekstom `mapLoading` („Učitavanje karte…”), pa je dio istog regiona.
+- **b) Odabir izvan pokrova: `flyTo` s `offset`, ne s `padding`.** `padding` u MapLibreu ostaje zapamćen i nakon
+  leta. Onda bi svaki kasniji let bio pomaknut (priče, `goToCountry`), a `v` u adresi bi se mijenjao.
+  - Odabir se postavlja prije nego što je panel nacrtan (`App.tsx:251`), pa se pokrov mjeri u sljedećem okviru
+    (`requestAnimationFrame`).
+  - Elementi koji pokrivaju kartu nose `data-map-cover` (panel detalja, bočni panel i list na mobitelu). Čista
+    funkcija od njihovih pravokutnika izračuna vidljivi dio karte, a `offset` je razlika njegova središta i
+    središta karte. Primjenjuje se na sva tri mjesta: `onPick`, `onLocate` i `flyToSelected`.
+  - Nema konstanti rasporeda u JS-u. Alternativa (širine iz CSS-a prepisane u JS) je odbačena: dva izvora istine
+    u dva jezika.
+  - **Izvan V-3:** prvo otvaranje s poveznice „Prikaži na karti” (`sel` + `v`) ostaje centrirano na objekt.
+    Pomak bi promijenio `v` koji je stranica objekta upravo poslala.
+- **c) Pretraga.**
+  - Status u indeksu dolazi kao **četvrto polje** retka elektrane, samo kad elektrana nije u pogonu:
+    `tech|cap||planned`. Proširenja ostaju kakva jesu, s `tech|cap|<status>`.
+  - Stari klijent čita samo tri polja, pa novi podaci ne mijenjaju ništa. Novi klijent na starim podacima ne zna
+    status, pa ne prikazuje oznaku i rangira kao danas. Deploy weba i podataka može ići bilo kojim redom.
+  - Pipeline: `products.py:97` + pytest. Podaci stižu sa sljedećim OSM buildom.
+  - Rang: (1) ime ili neka njegova riječ počinje upitom, (2) ime ga sadrži. Unutar razine: pogon ispred projekata,
+    pa veća snaga ili napon, pa redoslijed indeksa. Prve dvije razine iz plana su spojene, jer bi inače planirani
+    „Krško nuclear power plant” (počinje upitom) i dalje bio ispred elektrane u pogonu „Jedrska elektrarna
+    Krško”. Početci riječi računaju se jednom, u `prepareIndex`. Sve se sortira prije `slice(limit)`.
+  - Test na stvarnim parovima iz živog indeksa: Krško, Paks („Paksi Atomerőmű” i „Paks nuclear power plant”).
+  - Status je vidljiva oznaka (značka) u retku rezultata, a ne dio podnaslova.
+- **d) Padajući popis** iznad otvorenog lista: na mobitelu su listovi `z-index: 4` (`App.module.css:363`), a
+  zaglavlje `3`. Zaglavlje (i s njim popis) ide na `5`; ne prekriva listove jer je iznad njih.
+- **e) Dobrodošlica:** gumb „Prikaži elektrane” uključuje sloj elektrana i zatvara karticu. Zadani sloj ostaje
+  samo vodovi (Faza 33).
+- **f) Mobitel:** fotografija u panelu ima najviše 120 px (`object-fit: cover`), pa brojke dolaze iznad pregiba.
+- **a)** Pokazatelj nestaje i na putu greške. Ne blokira kartu (`pointer-events: none`). Značenje
+  `data-map-status` ostaje isto, jer e2e čeka `ready`.
+- **e)** Provjeriti crta li se sloj elektrana na zadanoj razini zuma.
+- **d)** Zaglavlje se diže samo dok je popis otvoren (`:has([aria-expanded="true"])`), da se ne sudari s
+  `EnergyView` (5) i `Screens` (4).
+- **Provjera:**
+  - vitest (pretraga, pokrov, dobrodošlica); pytest i `mypy src tests scripts` za indeks; e2e (prije toga
+    pretražiti `web/e2e/` za redoslijed pretrage i karticu dobrodošlice, L-107).
+  - Karta na 390 i 1280 px kroz chrome-devtools (`emulate`): hladno učitavanje, „Krško” u pretrazi, odabir s
+    otvorenim listom.
+
+### V-4 Klijentski paket bez SEO koda
+- `PATHS` i male zajedničke konstante u list-modul bez uvoza; komponente (`App.tsx:50`, `Header.tsx:15`,
+  `Welcome.tsx:5`, `CapacityBar.tsx`, `SolarBar.tsx`) i `reports/compare.ts` ne povlače graditelje stranica.
+  Mjeriti veličinu `main-*.js` prije i poslije (danas ~262 KB gzip, od toga ~177 KB izvora iz `src/seo`).
+- **Mjerenje 2026-12-12 (main @ 129006e, `vite build --sourcemap`, bajtovi po izvoru iz mape):** pretpostavka ne
+  stoji. `main-*.js` je 876 KB / 273 KB gzip, a iz `src/seo` u njemu ostaje **~10 KB izvornog koda**:
+  `capacityCopy.ts` 6 KB (tekst koji paneli stvarno prikazuju), `site.ts` 2 KB (`PATHS`), `license.ts` 1 KB, ostalo
+  ~0. Graditelji stranica se već izbacuju (tree-shaking). „~177 KB” je bila veličina `sourcesContent` datoteka
+  koje mapa navodi (188 KB), ne kod koji se šalje. Premještanje `PATHS` ne bi smanjilo paket.
+- Najveći dijelovi `main`: `react-dom`, `src/panels` 127 KB, `src/i18n` 114 KB (oba jezika: `en.ts` 19 KB gzip,
+  `hr.ts` 21 KB gzip; `map/layers.ts` uvozi oba), `src/data` 57 KB. Karta (`MapView-*.js`, 304 KB gzip) je zaseban
+  komad. Jedina stvarna ušteda u ovom smjeru: drugi jezik učitati tek na zahtjev (~19–21 KB gzip, ~7 % `main`),
+  uz asinkronu promjenu jezika: zasebna odluka.
+
+### Kasnije, svako traži zasebnu odluku
+- Stranice interkonektora po paru granica (vodovi: ime, kV, sustavi, status; NTC tek uz ENTSO-E/JAO token) i
+  `/zemlja/hr/interkonektori/` iz 16-B3.
+- „10 najvećih u pogonu” na stranici svake zemlje (danas `/en/country/ba/` ne imenuje nijednu elektranu).
+- 2–3 naslova-pitanja s odgovorom iz podataka na tematskim stranicama.
+- Tanke stranice objekata (~60 jedinstvenih riječi): obogatiti (godina, operator, priključni vod) ili izbaciti
+  najslabije iz sitemapa — tek nakon pogleda u Search Console.
+- Legenda: red statusa sa stvarnim oznakama (puno = pogon, prazno = plan) i razdvojene boje plin/nafta/lignit/geo.
+- Detalji odmah iz pogotka pretrage dok se pločica učitava (danas ~5 s „Učitavanje detalja”).
+- Stabilne poveznice za preuzimanje (`latest/` na vlastitoj domeni bucketa umjesto `r2.dev/builds/<id>`) — infra.
+- `llms.txt`: jedan sažetak (spec), odjeljak „Ključne brojke” (pogon po zemlji, s datumom).
+- Zasebne OG slike po zemlji.
+
+### Na vlasniku (ne može se iz koda)
+- Bing Webmaster Tools (hrani ChatGPT i Copilot; nema traga provjere osim moguće DNS) i Search Console → „Pages”
+  (koliko stranica objekata je „Crawled – currently not indexed”).
+
+**Alternative razmotrene:** izbaciti planirane zapise sa stranica (odbačeno: legitimna informacija, dovoljna je
+oznaka statusa); promijeniti zadane slojeve karte (odbačeno: odluka Faze 33, umjesto toga gumb u dobrodošlici).
+
+**Rizici:** promjena naslova ~7 000 stranica mijenja `lastmod` i šalje ih kroz IndexNow odjednom (ispod 10 000,
+prihvatljivo, ali jednokratno); e2e i `web_fixture.py` čitaju iste podatke (L-103, L-107) — fixture dobiva zapise
+sa statusom; Krško: OSM i GEM zapis moraju ostati dva objekta (L-105), samo se povežu.
+
+**Provjera:** `npm run check` + jedinični testovi za lead (pogon/plan), jednakost brojki zemlja↔tema, rangiranje
+pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon objave ručno na živom:
+`/zemlja/hr/vjetroelektrane/`, `/zemlja/hr/`, `/en/largest-power-plants/`, `/en/asset/gem-L100000500165-planned/`,
+`/uvoz-izvoz/al/`, pretraga „Krško” na 500 px.
+
+**Redoslijed:** V-1 → V-2 → V-3 → V-4 (V-1 i V-3 su neovisni i mogu paralelno).
+- [x] V-1 sitni popravci (2026-12-11): opis početne iz `SCOPE_COUNT_WORD` („Hrvatske i regije, deset zemalja”) +
+  test da `index.html` kaže isto; `hasGenerationPage` u `energyPages.ts`, poveznica s uvoza/izvoza samo na izgrađenu
+  stranicu (test na svim poveznicama); `kindAndName` u opisu objekta; autor feeda GridAtlas; `publisher` s
+  `alternateName`, `sameAs` (repo), `logo`; `temporalCoverage` (dan builda) na Datasetu stranice i zemalja, godine
+  inventara + `spatialCoverage` na `/gradovi/`; `aria-label` platna karte kroz `labelControls`; `i18n.distance`
+  („1,1 km”) u panelu detalja. Statične stranice već pišu km, nisu dirane (ne mijenjaju `lastmod`).
+- [x] V-2 izviđanje izvora brojki (nalaz ovdje)
+- [x] V-2 pogon/plan na statičnim stranicama (2026-12-12, koraci a–f iznad)
+- [x] V-3 karta (PR #106, spojen 2026-12-12): (a) napomena „Učitavanje karte…” do prvog `ready` (`data-map-loading`, ne prekriva
+  kartu); (b) `cover.ts` → `offset` iz `data-map-cover` panela, u svakom `api.flyTo` (pretraga, primjer promjene,
+  odabrani objekt, „prikaži zemlju”); cilj prati panel koji raste (`ResizeObserver`, pomak ≥ 24 px) dok
+  čitatelj ne pomakne kartu (`movestart` s `originalEvent`: povlačenje, kotačić, dodir, tipkovnica, gumbi +/−),
+  ne krene sljedeći let ili se panel ne zatvori; (c) četvrto polje statusa u indeksu (`products.py`), `project` u `toHit`,
+  rang: točno ime → početak riječi → sadrži, pogon ispred projekata, veće ispred manjeg; oznaka statusa uz ime;
+  (d) zaglavlje `z-index: 6` dok je popis otvoren; (e) gumb „Prikaži elektrane” na dobrodošlici; (f) fotografija
+  na mobitelu 120 px. Status u pretrazi vrijedi tek od prvog OSM builda nakon spajanja (indeks se gradi u
+  pipelineu); do tada ga znaju samo proširenja.
+- [x] V-4 zatvoren bez koda (2026-12-12, odluka vlasnika): SEO kod je u paketu ~10 KB, premještanje `PATHS` ne
+  donosi uštedu; drugi jezik na zahtjev (~7 % `main`) se ne radi, dobitak je premali za asinkronu promjenu jezika.
+- [ ] CI pouzdanost (2026-12-12, PR „fix/deploy-guard-first-parent”): provjera deploya nakon podataka traži commit
+  s `--first-parent` (od 9. 12. odbijeno 17 runova, L-112) + test koji naredbu izvodi na povijesti s merge
+  commitom; dva sunčana e2e testa (kuća s baterijom, strana i nagib krova) `test.slow()`: 13–55 s prema granici
+  od 45 s na svim granama, vrijeme odlazi na snimke zaslona uz softverski WebGL. #101 (MapLibre 6.21) nije uzrok:
+  lokalno main i #101 jednako (bez crtanja u mirovanju, snimka ~1 s).

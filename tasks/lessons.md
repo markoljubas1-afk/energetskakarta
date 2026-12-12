@@ -734,7 +734,57 @@
 - Rule going forward: prije promjene bilo koje datoteke u `pipeline/tests/fixtures/` pretražiti i `web/e2e/` po
   imenu i koordinatama zapisa; ako se mijenja nešto što e2e čita, ispraviti očekivanje u istom commitu.
 
-### L-108 — Opet predložen prisilni IPv4 za Geofabrik, protiv L-082 i L-087 (2026-12-09)
+### L-108 — Broj i poveznica napisani rukom, bez izvora istine (2026-12-11)
+- What happened: opis početne stranice (tekst koji tražilice prikazuju za najvažniji URL) govorio je „još sedam
+  zemalja” od proširenja na deset; stranica uvoza/izvoza za Albaniju vodila je na `/proizvodnja/al/`, koja se ne
+  gradi (404, HR i EN). Oboje je našao vanjski pregled živog sajta, ne testovi.
+- Root cause: broj zemalja upisan kao riječ u `copy.ts` i `index.html` mimo `SCOPE_COUNT_WORD`; poveznica na
+  proizvodnju dodana bez provjere postoji li stranica, iako je odmah ispod nje susjedna poveznica tu provjeru imala
+  (`hasTradePage`). Pregled opsega u AX tražio je `SCOPE_COUNTRIES`, a riječ „sedam” se ne vidi u takvoj pretrazi.
+- Rule going forward: svaka brojka o opsegu u tekstu dolazi iz `SCOPE_COUNT_WORD` ili `SCOPE_COUNTRIES`, a
+  rukom pisani HTML (`index.html`) ima test koji ga veže uz izvor. Svaka poveznica na stranicu koju gradi drugi
+  modul ide kroz `has…Page` tog modula; test provjerava da je svaki takav cilj u `buildPages`.
+
+### L-109 — PR složen na drugi PR spojio se u plansku granu, ne u main (2026-12-12)
+- What happened: #103 (V-1) imao je za bazu `plan/visibility-seo-geo-ux` (#102). Nakon što je #102 spojen,
+  `gh pr merge 103` spojio je V-1 u tu plansku granu, ne u `main`. GitHub bazu mijenja samo kad se stara
+  baza obriše. V-1 je na `main` stigao tek kroz #104.
+- Root cause: prije spajanja nisam provjerio `baseRefName`; „MERGED” sam čitao kao „na mainu”.
+- Rule going forward: prije spajanja PR-a provjeriti `gh pr view N --json baseRefName`. PR složen na drugi
+  nakon spajanja donjeg prebaciti na `main` (`gh pr edit N --base main`), pa tek onda spojiti. Nakon spajanja
+  potvrditi `git branch -r --contains <commit>` za `origin/main`.
+
+### L-110 — Kvačica 16-B3 stavljena bez stupca Status (2026-12-12)
+- What happened: 16-B3 (tematske stranice i `/najvece-elektrane/`) tražio je razlikovanje statusa i označen je
+  gotovim (`todo.md:2053`). Stranice su ipak zbrajale pogon i plan: HR vjetar 2,19 GW umjesto 1,1 GW u pogonu,
+  a na popisu najvećih elektrana 63 od 100 nisu u pogonu. Indeks pretrage uopće ne nosi status običnog
+  planiranog zapisa.
+- Root cause: stavka je odrađena kroz kod (stranice postoje), a ne kroz zahtjev (što stranica tvrdi). Nijedan
+  test nije uspoređivao brojku tematske stranice sa stranicom zemlje.
+- Rule going forward: svaka brojka statične stranice koja se može izračunati na dva mjesta ima test da se ta
+  mjesta slažu. Kvačica na stavci sa sadržajnim zahtjevom (status, godina) ide tek kad se zahtjev vidi u
+  izgrađenom HTML-u.
+
+### L-111 — Veličina paketa procijenjena iz `sourcesContent` (2026-12-12)
+- What happened: plan V-4 tvrdio je da ~177 KB klijentskog paketa dolazi iz `src/seo` i predlagao premještanje
+  `PATHS`. Mjerenje bajtova po izvoru iz source mape pokazalo je ~10 KB; graditelji stranica već se izbacuju.
+- Root cause: zbrojena je duljina `sourcesContent` datoteka koje mapa navodi, a mapa navodi i datoteke od kojih je
+  u paketu ostao samo jedan izraz.
+- Rule going forward: veličina dijela paketa mjeri se iz mapiranja (generirani bajtovi po izvoru), nikad iz
+  `sourcesContent`; plan koji obećava uštedu navodi tu brojku prije koraka koda.
+
+### L-112 — Provjera deploya tražila commit s grane PR-a (2026-12-12)
+- What happened: od 9. 12. (spajanje #99) svaki deploy pokrenut novim podacima (17 runova) odbijen je s „Commit …,
+  the last to change the code, has no successful 'web' push run”. Statične stranice su se obnavljale samo kad
+  se nešto spoji u main.
+- Root cause: `git log -1 -- <putanje>` bez `--first-parent` slijedi granu PR-a kroz merge commit i vraća njezin
+  zadnji commit; on je imao samo `pull_request` run, a `push` run ima merge commit. Test je provjeravao tekst
+  naredbe, ne što ona vrati na povijesti s merge commitom. Treći lom iste provjere (L-096, L-099).
+- Rule going forward: naredba koja bira commit iz povijesti testira se izvođenjem na maloj povijesti oblika kakav
+  main stvarno ima (merge commit, commit izvan filtera), ne regexom nad njezinim tekstom. Nakon promjene načina
+  spajanja PR-ova pogledati i deploy runove pokrenute podacima, ne samo push runove.
+
+### L-113 — Opet predložen prisilni IPv4 za Geofabrik, protiv L-082 i L-087 (2026-12-09)
 - What happened: nakon tri pada ručnog `osm-build` („[Errno 101] Network is unreachable”) vlasniku sam kao moguć
   popravak predložio „po potrebi tražiti samo IPv4”. L-082 i L-087 pokazuju da Geofabrik s nekih runnera odbija upravo
   IPv4, a `osm-scheduled.yml` za to već ima dijagnostiku i `download-again` na novom runneru; `osm-build.yml` ga nema.

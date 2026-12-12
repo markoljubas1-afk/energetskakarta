@@ -83,6 +83,82 @@ describe("search", () => {
     });
   });
 
+  it("reads a project's status from the fourth field, and an expansion's from the third (Faza V-3)", () => {
+    const shapes = [
+      toHit(["osm:way/1", "HE Dubrovnik", "plants", "HR", 18.1, 42.6, "hydro|252"]),
+      toHit(["gem:L1:planned", "NE Primjer", "plants", "SI", 15.5, 45.9, "nuclear|1100|planned"]),
+      toHit(["gem:L3:planned", "VE Projekt", "plants", "HR", 16, 44, "wind|300||planned"]),
+      toHit(["gem:L4:construction", "SE Gradnja", "plants", "HR", 16, 45, "solar|20||construction"]),
+    ];
+    expect(shapes.map((hit) => (hit.kind === "plant" ? [hit.expansion, hit.project] : null))).toEqual([
+      [null, null],
+      ["planned", "planned"],
+      [null, "planned"],
+      [null, "construction"],
+    ]);
+  });
+
+  it("ranks the plant that runs above a project of the same name (Faza V-3: Krško, Paks)", () => {
+    // the rows as the live index of 2026-12-09 has them; the index is sorted by name
+    const live = prepareIndex(
+      SearchIndexSchema.parse({
+        version: 1,
+        fields: ["id", "name", "layer", "country", "lon", "lat", "detail"],
+        rows: [
+          ["osm:way/89819245", "Jedrska elektrarna Krško", "plants", "SI", 15.52, 45.94, "nuclear|727"],
+          [
+            "gem:L100000500165:planned",
+            "Krško nuclear power plant",
+            "plants",
+            "SI",
+            15.52,
+            45.94,
+            "nuclear|1100|planned",
+          ],
+          [
+            "gem:L100000102856:construction",
+            "Paks nuclear power plant",
+            "plants",
+            "HU",
+            18.85,
+            46.57,
+            "nuclear|2530|construction",
+          ],
+          ["osm:way/7", "Paksi Atomerőmű", "plants", "HU", 18.85, 46.57, "nuclear|2027"],
+        ],
+      }),
+    );
+    expect(search(live, "krsko").map((hit) => hit.id)).toEqual([
+      "osm:way/89819245",
+      "gem:L100000500165:planned",
+    ]);
+    expect(search(live, "paks").map((hit) => hit.id)).toEqual([
+      "osm:way/7",
+      "gem:L100000102856:construction",
+    ]);
+  });
+
+  it("counts the start of any word as a start, puts an exact name first and the larger plant before the smaller", () => {
+    const words = prepareIndex(
+      SearchIndexSchema.parse({
+        version: 1,
+        fields: ["id", "name", "layer", "country", "lon", "lat", "detail"],
+        rows: [
+          ["c:1", "Zagreb", "cities", "HR", 16, 45.8, "2019|900000"],
+          ["p:1", "EL-TO Zagreb", "plants", "HR", 16, 45.8, "gas|90"],
+          ["p:2", "TE-TO Zagreb", "plants", "HR", 16, 45.8, "gas|440"],
+          ["p:3", "Mozagrebina", "plants", "HR", 16, 45.8, "solar|1"],
+          ["p:4", "VE Projekt Zagreb", "plants", "HR", 16, 45.8, "wind|900||planned"],
+        ],
+      }),
+    );
+    // the city by its exact name; then the plants whose word starts so, those that run first and larger first;
+    // a name that only contains the query comes last
+    expect(search(words, "zagreb").map((hit) => hit.id)).toEqual(["c:1", "p:2", "p:1", "p:4", "p:3"]);
+    // a query of more than one word still starts at a word
+    expect(search(words, "to zag").map((hit) => hit.id)).toEqual(["p:2", "p:1"]);
+  });
+
   it("respects the limit", () => {
     expect(search(prepared, "ts", 1)).toHaveLength(1);
   });

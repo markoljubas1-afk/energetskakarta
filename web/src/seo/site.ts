@@ -54,8 +54,10 @@ export const ASSET_ZOOM = 12;
 /** A topic page lists at most this many assets (the largest first); the map has them all. */
 export const HUB_ROWS = 500;
 
-/** The regional list of the largest plants. */
+/** The regional list of the largest plants in operation. */
 export const LARGEST_ROWS = 100;
+/** Under it, the largest projects that do not run yet (Faza V-2). */
+export const LARGEST_PIPELINE_ROWS = 50;
 
 export interface SiteData {
   /** "https://karta.example" without a trailing slash, or null when the build has no public address */
@@ -72,7 +74,8 @@ export interface SiteData {
   /** HEP ODS grid capacity (Faza 15), when the bucket has it */
   capacity?: HepRelease | null;
   capacityHistory?: HepHistory | null;
-  /** complete records of the assets that get a page, from the NDJSON downloads (17-11) */
+  /** complete records of the assets that get a page and of every plant of the index, from the NDJSON downloads
+   * (17-11, V-2); absent in tests that bring the index alone, and then no page claims what runs */
   records?: ReadonlyMap<string, AssetRecord>;
   /** ENTSO-E generation by period and the live document with day-ahead prices (17-10), when published */
   energy?: Periods | null;
@@ -358,6 +361,7 @@ export function datasetJsonLd(site: SiteData, lang: Lang, i18n: I18n, copy: Copy
     isAccessibleForFree: true,
     dateModified: site.current.createdAt,
     version: site.current.buildId,
+    temporalCoverage: snapshotDay(site),
     spatialCoverage: spatialCoverage(site, i18n),
     creator: publisher(site, i18n),
     publisher: publisher(site, i18n),
@@ -369,13 +373,26 @@ export function datasetJsonLd(site: SiteData, lang: Lang, i18n: I18n, copy: Copy
   };
 }
 
-/** Who publishes the data: the project, with its address when the build knows it. */
+/** The project's public source repository: the one other place that is GridAtlas (Organization `sameAs`). */
+export const SOURCE_REPOSITORY = "https://github.com/markoljubas1-afk/energetskakarta";
+
+/**
+ * Who publishes the data: the project, with its address and logo when the build knows the site's address.
+ * The tagline and repository tell it apart from other "Grid Atlas" projects (Faza V-1).
+ */
 export function publisher(site: SiteData, i18n: I18n): Record<string, unknown> {
   return {
     "@type": "Organization",
     name: i18n.t("appName"),
-    ...(site.siteUrl ? { url: `${site.siteUrl}/` } : {}),
+    alternateName: `${i18n.t("appName")} – ${i18n.t("appTagline")}`,
+    sameAs: [SOURCE_REPOSITORY],
+    ...(site.siteUrl ? { url: `${site.siteUrl}/`, logo: `${site.siteUrl}/icon-512.png` } : {}),
   };
+}
+
+/** schema.org temporalCoverage of a snapshot of the map: the day of the build. */
+export function snapshotDay(site: SiteData): string {
+  return site.current.createdAt.slice(0, 10);
 }
 
 /** The region as a place with a bounding box ("south west north east"): the countries in scope (data/current.ts). */

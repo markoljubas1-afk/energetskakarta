@@ -16,6 +16,7 @@ import {
   type NeighbourFlow,
 } from "../data/exchange";
 import { KRSKO_HOST, KRSKO_PARTNER, krskoHalfOfPeriod } from "../data/krsko";
+import { hasGenerationPage } from "./energyPages";
 import { pastHr } from "./grammar";
 import {
   lastTwelveMonths,
@@ -838,7 +839,11 @@ function tradePage(site: SiteData, doc: Trade, code: CountryCode, lang: Lang): S
       heading: copy.more.heading,
       html: list([
         `<a href="${e(PATHS[lang].country(code.toLowerCase()))}">${e(copy.more.country)}: ${e(ctx.country)}</a>`,
-        `<a href="${e(PATHS[lang].generationCountry(code.toLowerCase()))}">${e(copy.more.generation)}: ${e(ctx.country)}</a>`,
+        ...(hasGenerationPage(site, code)
+          ? [
+              `<a href="${e(PATHS[lang].generationCountry(code.toLowerCase()))}">${e(copy.more.generation)}: ${e(ctx.country)}</a>`,
+            ]
+          : []),
         ...SCOPE_COUNTRIES.filter((other) => other !== code && hasTradePage(site, other)).map(
           (other) =>
             `<a href="${e(PATHS[lang].trade(other.toLowerCase()))}">${e(copy.heading(i18n.country(other)))}</a>`,

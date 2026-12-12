@@ -150,7 +150,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          code=$(git log -1 --format=%H -- web/ pipeline/ .github/workflows/web.yml)
+          # --first-parent: main's own history. A pull request merged with a merge commit is otherwise found
+          # by its own last commit, which never had a push run (every data run was refused from 9 December, L-112)
+          code=$(git log -1 --first-parent --format=%H -- web/ pipeline/ .github/workflows/web.yml)
           if [ -z "$code" ]; then
             echo "::error::No commit in the checked-out history changes the code; is the checkout shallow?"
             exit 1
