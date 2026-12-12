@@ -27,6 +27,8 @@ export interface I18n {
   /** 12.3 MW, or 1.2 GW from 1000 MW upwards */
   power: (mw: number) => string;
   km: (value: number) => string;
+  /** a distance in metres as people say it: "850 m", "1,1 km", "12 km" */
+  distance: (metres: number) => string;
   /** MWh, GWh or TWh, whichever reads best */
   energy: (mwh: number) => string;
   /** "srp 2025" / "Jul 2025" for "2025-07"; a year stays as it is */
@@ -82,6 +84,10 @@ export function createI18n(lang: Lang): I18n {
     power: (mw) =>
       mw >= 1000 ? `${number(mw / 1000, 2)} ${dict.unitGw}` : `${number(mw, mw < 10 ? 1 : 0)} ${dict.unitMw}`,
     km: (value) => `${number(value)} ${dict.unitKm}`,
+    distance: (metres) =>
+      metres < 1000
+        ? `${number(metres)} ${dict.unitM}`
+        : `${number(metres / 1000, metres < 10_000 ? 1 : 0)} ${dict.unitKm}`,
     energy: (mwh) => {
       const size = Math.abs(mwh);
       if (size >= 1e6) return `${number(mwh / 1e6, 2)} ${dict.unitTwh}`;

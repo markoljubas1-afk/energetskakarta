@@ -365,7 +365,7 @@ export function DetailsPanel({
           {around && (
             <Row label={t("detailsAround")}>
               {t("detailsAroundValue", {
-                distance: `${i18n.number(around.metres, 0)} m`,
+                distance: i18n.distance(around.metres),
                 lines: around.lines.length,
               })}
               <span className={styles.aside}>{t("detailsAroundNote")}</span>

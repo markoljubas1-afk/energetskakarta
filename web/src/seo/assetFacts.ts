@@ -30,6 +30,9 @@ export interface AssetContext {
   operatingMw: Map<CountryCode, number>;
   /** the full records are loaded, so rankings count operating plants only (Faza 31) */
   operatingOnly: boolean;
+  /** a plant that runs → its expansions with a page; an expansion → the plant it extends (Faza V-2) */
+  expansions: Map<string, SearchHit[]>;
+  extends: Map<string, SearchHit>;
 }
 
 const rankKey = (country: CountryCode, technology: Technology): string => `${country}|${technology}`;
@@ -49,7 +52,29 @@ export function assetContext(site: SiteData, hits: SearchHit[], paged: SearchHit
   const operatingMw = new Map<CountryCode, number>(
     SCOPE_COUNTRIES.map((code) => [code, summarize(site.stats, code, SCOPE_COUNTRIES).operatingMw]),
   );
-  return { capacities, paged, records, operatingMw, operatingOnly };
+  const { expansions, extended } = expansionLinks(records, paged);
+  return { capacities, paged, records, operatingMw, operatingOnly, expansions, extends: extended };
+}
+
+/**
+ * The pairs of a plant that runs and its planned or under-construction part (Krško and the new unit, Paks
+ * and Paks II), where both have a page: each page links the other, so neither reads as the other.
+ */
+function expansionLinks(
+  records: ReadonlyMap<string, AssetRecord>,
+  paged: readonly SearchHit[],
+): { expansions: Map<string, SearchHit[]>; extended: Map<string, SearchHit> } {
+  const byId = new Map(paged.map((hit) => [hit.id, hit]));
+  const expansions = new Map<string, SearchHit[]>();
+  const extended = new Map<string, SearchHit>();
+  for (const [id, record] of records) {
+    const part = byId.get(id);
+    const plant = record.expansionOf ? byId.get(record.expansionOf) : undefined;
+    if (!part || !plant) continue;
+    expansions.set(plant.id, [...(expansions.get(plant.id) ?? []), part]);
+    extended.set(part.id, plant);
+  }
+  return { expansions, extended };
 }
 
 /** 1 for the largest; ties share the better rank. */
@@ -146,6 +171,12 @@ export function assetExtras(
 
   const links: string[] = [];
   const sameAs: string[] = [];
+  const pageLink = (other: SearchHit): string =>
+    `<a href="${PATHS[lang].asset(assetSlug(other.id))}">${e(other.kind === "plant" ? i18n.plantName(other.name, other.technology) : other.name)}</a>`;
+  const plant = context.extends.get(hit.id);
+  if (plant) links.push(`${e(labels.expansionOf)}: ${pageLink(plant)}`);
+  const parts = context.expansions.get(hit.id);
+  if (parts) links.push(`${e(labels.expansions)}: ${parts.map(pageLink).join(", ")}`);
   if (record?.wikidata) {
     const url = wikidataUrl(record.wikidata);
     links.push(`<a href="${e(url)}" rel="noopener">Wikidata: ${e(record.wikidata)}</a>`);

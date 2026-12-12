@@ -1031,6 +1031,9 @@ function Explorer({
   const timelinePublished = current.timeline !== undefined;
   const welcomeEntries = useMemo<WelcomeEntries>(
     () => ({
+      plants: () => {
+        setState((s) => ({ ...s, layers: new Set([...s.layers, "plants"]) }));
+      },
       live: livePublished
         ? () => {
             setState((s) => ({ ...s, live: true }));
@@ -1268,6 +1271,7 @@ function Explorer({
             <aside
               id="settings-panel"
               className={styles.side}
+              data-map-cover
               data-open={sheetOpen}
               data-folded={sideFolded}
               aria-label={t("panelLabel")}
@@ -1313,7 +1317,7 @@ function Explorer({
           )}
 
           {story && !state.selected && (
-            <aside className={styles.details}>
+            <aside className={styles.details} data-map-cover>
               <ErrorBoundary area="story" fallback={panelFallback}>
                 <StoryCard
                   story={story}
@@ -1361,7 +1365,7 @@ function Explorer({
           )}
 
           {state.selected && (
-            <aside className={styles.details} aria-label={t("detailsLabel")}>
+            <aside className={styles.details} aria-label={t("detailsLabel")} data-map-cover>
               <ErrorBoundary area="details" fallback={panelFallback}>
                 <DetailsPanel
                   id={state.selected}

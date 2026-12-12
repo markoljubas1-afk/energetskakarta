@@ -134,6 +134,12 @@ export function hasGenerationOverview(site: SiteData): boolean {
   });
 }
 
+/** Whether the generation page of `code` is built: the same test `countryPage` makes (Faza V-1: AL linked a 404). */
+export function hasGenerationPage(site: SiteData, code: CountryCode): boolean {
+  const rows = site.energy ? yearRows(site.energy, code) : null;
+  return Boolean(rows && lastComplete(rows)?.total != null);
+}
+
 /** Whether the price page is built. */
 export function hasPrices(site: SiteData): boolean {
   return Boolean(site.live && priceDays(site.live));

@@ -40,8 +40,9 @@ test("an example flies the map there and selects it", async ({ page }) => {
   await expect(page).toHaveURL(/sel=emodnet%3Awindfarms%2F2/);
   const details = page.getByRole("complementary", { name: "Detalji objekta" });
   await expect(details.getByRole("heading", { name: "VE More" })).toBeVisible();
-  // the view moved to the example
-  await expect(page).toHaveURL(/v=44\.6\d*%2C15\.5\d*/);
+  // the view moved to the example (44.6, 15.5); the panel over the map shifts the middle a little so the example
+  // stays in sight beside it (Faza V-3), so the view is near the example, not on it
+  await expect(page).toHaveURL(/v=44\.[4-7]\d*%2C15\.[3-7]\d*/);
 });
 
 test("the tab is only offered when the build publishes a report", async ({ page }) => {

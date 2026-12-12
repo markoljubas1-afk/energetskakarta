@@ -141,11 +141,14 @@ test("a topic page lists the country's assets of one kind and links each to its 
 }) => {
   await page.goto("/zemlja/hr/reverzibilne-hidroelektrane/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reverzibilne hidroelektrane u Hrvatskoj");
-  // the planned unit of the same plant (known only to GEM) carries the same name and is listed too
-  // the list's own link (the chart of the largest above it links the same page, D4)
+  // the list's own link; the only plant that runs is also the largest tile (D4)
   const plant = page.locator('table a[href="/objekt/osm-way-109/"]');
   await expect(plant).toHaveText("RHE Primjer");
-  await expect(page.locator('.ranking a[href="/objekt/osm-way-109/"]')).toHaveText("RHE Primjer");
+  await expect(page.locator(".kpis")).toContainText("Najveća u pogonu");
+  // the planned unit of the same plant (known only to GEM) carries the same name: it is listed apart,
+  // with its status, so it never reads as a second plant that runs (Faza V-2)
+  await expect(page.getByRole("heading", { name: "U izgradnji i planirano" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Planirano" })).toBeVisible();
   const crumbs = page.getByRole("navigation", { name: "Putanja" });
   await expect(crumbs.getByRole("link", { name: "Hrvatska" })).toHaveAttribute("href", "/zemlja/hr/");
   await plant.click();

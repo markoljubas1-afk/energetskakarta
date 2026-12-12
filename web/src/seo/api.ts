@@ -8,6 +8,7 @@ import { cityRows, type CityRow } from "../data/cities";
 import { HEP_KEYS } from "../data/hep";
 import { toHit, type SearchHit } from "../data/search";
 import { summarize } from "../data/stats";
+import { statusOf } from "./records";
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { createI18n } from "../i18n";
 import { assetSlug, downloadUrl, mapLink, PATHS, type SiteData } from "./site";
@@ -43,7 +44,12 @@ function assetJson(site: SiteData, hit: SearchHit, city: CityRow | undefined): J
   const download = site.current.downloads[layer];
   const facts: Json =
     hit.kind === "plant"
-      ? { technology: hit.technology, capacityMw: hit.capacityMw }
+      ? {
+          technology: hit.technology,
+          capacityMw: hit.capacityMw,
+          // what runs and what is only planned (Faza V-2); null in a release without the records
+          status: statusOf(site.records, hit.id),
+        }
       : hit.kind === "substation"
         ? { maxVoltageKv: hit.maxVoltageKv }
         : hit.kind === "datacenter"

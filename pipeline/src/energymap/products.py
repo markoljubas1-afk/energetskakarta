@@ -22,6 +22,7 @@ from energymap.schema import (
     ExtractionSite,
     PowerPlant,
     Sector,
+    Status,
     Substation,
     TransmissionLine,
 )
@@ -63,6 +64,15 @@ def voltage_class(max_kv: float | None) -> VoltageClass:
     return "<60"
 
 
+def _status_suffix(plant: PowerPlant) -> str:
+    """An expansion's status in the third field, as before; any other project's in a fourth."""
+    if plant.expansion_of is not None:
+        return f"|{plant.status.value}"
+    if plant.status is not Status.OPERATING:
+        return f"||{plant.status.value}"
+    return ""
+
+
 def search_index(
     plants: Iterable[PowerPlant],
     substations: Iterable[Substation],
@@ -75,7 +85,9 @@ def search_index(
     ``detail`` is a short machine-readable hint the UI can format per language:
     ``"<technology>|<capacity MW or empty>"`` for plants, with ``|<status>`` added when the record is a
     planned or under-construction part of a plant that already runs (``expansion_of``: the source names
-    both alike, so search has to tell them apart), ``"<max kV or empty>"`` for substations and
+    both alike, so search has to tell them apart), and ``||<status>`` for any other plant that does not run
+    yet, so search ranks the plants that run first (Faza V-3; a client reading three fields is unaffected),
+    ``"<max kV or empty>"`` for substations and
     ``"<power MW or empty>"`` for data centres, ``"<inventory year>|<electricity MWh>"`` for cities and
     ``"<kind>|<substance>"`` for extraction sites.
 
@@ -93,8 +105,7 @@ def search_index(
                     "plants",
                     plant.country,
                     *plant.location,
-                    f"{plant.technology}|{capacity}"
-                    + (f"|{plant.status.value}" if plant.expansion_of is not None else ""),
+                    f"{plant.technology}|{capacity}" + _status_suffix(plant),
                 ]
             )
     for station in substations:

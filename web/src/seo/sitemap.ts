@@ -146,7 +146,7 @@ export function llmsTxt(site: SiteData): string {
     `- [Learn: how electricity and gas reach a home (English)](${base}${PATHS.en.learn}): the path of electricity and of gas explained step by step, a glossary and questions answered, each fact with its source`,
     `- [Who is behind GridAtlas (English)](${base}${PATHS.en.author}): who makes the map, why, and how to get in touch`,
     `- [Interactive map](${base}/): every asset; the URL carries the view, filters and the selected asset`,
-    `- [Largest power plants in the region](${base}${PATHS.en.largest}): the ${LARGEST_ROWS} largest by recorded capacity`,
+    `- [Largest power plants in the region](${base}${PATHS.en.largest}): the ${LARGEST_ROWS} largest in operation by recorded capacity, then the largest projects under construction and planned in a table of their own`,
     ...(hasGenerationOverview(site)
       ? [
           `- [Electricity generation by country and source (English)](${base}${PATHS.en.generation}): yearly totals by source and the renewable share, ENTSO-E data`,
