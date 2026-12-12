@@ -5937,6 +5937,15 @@ ono što je odabrao.
 - `PATHS` i male zajedničke konstante u list-modul bez uvoza; komponente (`App.tsx:50`, `Header.tsx:15`,
   `Welcome.tsx:5`, `CapacityBar.tsx`, `SolarBar.tsx`) i `reports/compare.ts` ne povlače graditelje stranica.
   Mjeriti veličinu `main-*.js` prije i poslije (danas ~262 KB gzip, od toga ~177 KB izvora iz `src/seo`).
+- **Mjerenje 2026-12-12 (main @ 129006e, `vite build --sourcemap`, bajtovi po izvoru iz mape):** pretpostavka ne
+  stoji. `main-*.js` je 876 KB / 273 KB gzip, a iz `src/seo` u njemu ostaje **~10 KB izvornog koda**:
+  `capacityCopy.ts` 6 KB (tekst koji paneli stvarno prikazuju), `site.ts` 2 KB (`PATHS`), `license.ts` 1 KB, ostalo
+  ~0. Graditelji stranica se već izbacuju (tree-shaking). „~177 KB” je bila veličina `sourcesContent` datoteka
+  koje mapa navodi (188 KB), ne kod koji se šalje. Premještanje `PATHS` ne bi smanjilo paket.
+- Najveći dijelovi `main`: `react-dom`, `src/panels` 127 KB, `src/i18n` 114 KB (oba jezika: `en.ts` 19 KB gzip,
+  `hr.ts` 21 KB gzip; `map/layers.ts` uvozi oba), `src/data` 57 KB. Karta (`MapView-*.js`, 304 KB gzip) je zaseban
+  komad. Jedina stvarna ušteda u ovom smjeru: drugi jezik učitati tek na zahtjev (~19–21 KB gzip, ~7 % `main`),
+  uz asinkronu promjenu jezika: zasebna odluka.
 
 ### Kasnije, svako traži zasebnu odluku
 - Stranice interkonektora po paru granica (vodovi: ime, kV, sustavi, status; NTC tek uz ENTSO-E/JAO token) i
@@ -5976,7 +5985,7 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   („1,1 km”) u panelu detalja. Statične stranice već pišu km, nisu dirane (ne mijenjaju `lastmod`).
 - [x] V-2 izviđanje izvora brojki (nalaz ovdje)
 - [x] V-2 pogon/plan na statičnim stranicama (2026-12-12, koraci a–f iznad)
-- [ ] V-3 karta (u PR-u #106, 2026-12-12): (a) napomena „Učitavanje karte…” do prvog `ready` (`data-map-loading`, ne prekriva
+- [x] V-3 karta (PR #106, spojen 2026-12-12): (a) napomena „Učitavanje karte…” do prvog `ready` (`data-map-loading`, ne prekriva
   kartu); (b) `cover.ts` → `offset` iz `data-map-cover` panela, u svakom `api.flyTo` (pretraga, primjer promjene,
   odabrani objekt, „prikaži zemlju”); cilj prati panel koji raste (`ResizeObserver`, pomak ≥ 24 px) dok
   čitatelj ne pomakne kartu (`movestart` s `originalEvent`: povlačenje, kotačić, dodir, tipkovnica, gumbi +/−),
@@ -5985,4 +5994,5 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   (d) zaglavlje `z-index: 6` dok je popis otvoren; (e) gumb „Prikaži elektrane” na dobrodošlici; (f) fotografija
   na mobitelu 120 px. Status u pretrazi vrijedi tek od prvog OSM builda nakon spajanja (indeks se gradi u
   pipelineu); do tada ga znaju samo proširenja.
-- [ ] V-4 `PATHS` u list-modul, mjerenje paketa
+- [x] V-4 zatvoren bez koda (2026-12-12, odluka vlasnika): SEO kod je u paketu ~10 KB, premještanje `PATHS` ne
+  donosi uštedu; drugi jezik na zahtjev (~7 % `main`) se ne radi, dobitak je premali za asinkronu promjenu jezika.
