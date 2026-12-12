@@ -131,6 +131,9 @@ test("a link with a place opens the reading and the house there, without a click
 test("the house under the calculator shows where the electricity goes, hour by hour, with a battery", async ({
   page,
 }, testInfo) => {
+  // Two screenshots of the drawing for review: with the map's WebGL in software rendering they take 20–40 s on
+  // a loaded CI runner, and the test ran 13–55 s against the 45 s limit on every branch (2026-12-12).
+  test.slow();
   await page.route("**/local-data/solar/home.json", (route) => route.fulfill({ json: HOME }));
   await open(page);
   const bar = page.getByRole("region", { name: "Sunčani potencijal" });
@@ -211,6 +214,9 @@ const PLANES = {
 };
 
 test("the reader picks the roof's direction and tilt, and the house follows", async ({ page }, testInfo) => {
+  // Two screenshots of the drawing for review: with the map's WebGL in software rendering they take 20–40 s on
+  // a loaded CI runner, and the test ran 13–55 s against the 45 s limit on every branch (2026-12-12).
+  test.slow();
   await page.route("**/local-data/solar/home.json", (route) => route.fulfill({ json: HOME }));
   await page.route("**/local-data/solar/planes/0-0.json", (route) => route.fulfill({ json: PLANES }));
   await page.route("**/local-data/solar/index.json", (route) => route.fulfill({ json: SOLAR }));
