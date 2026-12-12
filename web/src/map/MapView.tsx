@@ -25,6 +25,7 @@ import type { CrossingProperties } from "../data/gasFlows";
 import type { LiveOverlay } from "../data/live";
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { useI18n } from "../i18n";
+import { coverOffset } from "./cover";
 import { DEFAULT_VIEW, type AppState } from "../state/url";
 import { composeStyle, loadBasemap, type Basemap } from "./basemap";
 import { foldCreditsWhenNarrow, showCredits } from "./credits";
@@ -223,6 +224,9 @@ interface Hovered {
   id: string;
 }
 
+/** How much a panel over the map must grow or shrink before a flight's target follows it. */
+const COVER_FOLLOW_MIN_PX = 24;
+
 export function MapView(props: Props) {
   const { tiles, regionBounds, maptilerKey, attribution, theme, state, live, gas, timeline } = props;
   const spotlight = props.spotlight ?? null;
@@ -246,6 +250,8 @@ export function MapView(props: Props) {
   const { t } = i18n;
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  /** stops the last flight's watch on the panels over the map (see flyTo) */
+  const followCovers = useRef<(() => void) | null>(null);
   // "ready" means the most recently applied style has finished rendering, so tests and users never act
   // on a map that is still showing the previous filters.
   const appliedStyle = useRef<StyleSpecification | null>(null);
@@ -638,8 +644,47 @@ export function MapView(props: Props) {
     mapRef.current = map;
     onReady({
       flyTo: (lng, lat, zoom) => {
-        // search and locate: not `essential` either, so reduced motion jumps (Faza 56)
-        map.flyTo({ center: [lng, lat], zoom });
+        // The panel a pick opens is drawn in the next frame: the panels over the map are measured then, and the
+        // target lands in the part of the map they leave in view (Faza V-3). Not `essential`, so reduced
+        // motion jumps (Faza 56).
+        requestAnimationFrame(() => {
+          const covered = (): [number, number] =>
+            coverOffset(
+              map.getContainer().getBoundingClientRect(),
+              [...document.querySelectorAll("[data-map-cover]")].map((element) =>
+                element.getBoundingClientRect(),
+              ),
+            );
+          let offset = covered();
+          map.flyTo({ center: [lng, lat], zoom, offset });
+          // A phone's sheet grows when the details arrive, which can take seconds: the target follows the free
+          // part of the map until the reader moves the map, the next flight starts or the panel closes.
+          followCovers.current?.();
+          const watch = new ResizeObserver((entries) => {
+            if (entries.some((entry) => !entry.target.isConnected)) {
+              stop();
+              return;
+            }
+            const next = covered();
+            if (Math.hypot(next[0] - offset[0], next[1] - offset[1]) < COVER_FOLLOW_MIN_PX) return;
+            offset = next;
+            map.easeTo({ center: [lng, lat], zoom, offset, duration: 300 });
+          });
+          document.querySelectorAll("[data-map-cover]").forEach((element) => {
+            watch.observe(element);
+          });
+          const stop = (): void => {
+            watch.disconnect();
+            map.off("dragstart", stop);
+            map.off("wheel", stop);
+            map.off("touchstart", stop);
+            followCovers.current = null;
+          };
+          map.on("dragstart", stop);
+          map.on("wheel", stop);
+          map.on("touchstart", stop);
+          followCovers.current = stop;
+        });
       },
       showTraveller: (traveller) => {
         const source = map.getSource(TRAVEL_SOURCE);
@@ -947,6 +992,10 @@ export function MapView(props: Props) {
   }, [style]);
 
   const status = style !== null && idleStyle === style ? "ready" : "loading";
+  // Faza V-3: a cold start used to show a black map for over ten seconds; until the first time the map is
+  // ready, it says that it is loading. A later restyle (another basemap) redraws over the map that is there.
+  const [shownOnce, setShownOnce] = useState(false);
+  if (status === "ready" && !shownOnce) setShownOnce(true);
 
   // The gas border arrows keep their size on the screen (gasArrows.ts), so their shape depends on the zoom:
   // they are set on the map's source, never in the style (whose copy stays empty, so a style diff leaves
@@ -1156,6 +1205,12 @@ export function MapView(props: Props) {
       data-basemap={basemap?.value.kind ?? "loading"}
       data-intro={intro ?? undefined}
     >
+      {!shownOnce && (
+        <div className={styles.loading} role="status" data-map-loading>
+          <span className={styles.spinner} aria-hidden="true" />
+          {t("mapLoading")}
+        </div>
+      )}
       <div ref={tooltipRef} className={styles.tooltip} hidden data-map-tooltip>
         <span className={styles.tooltipTitle} />
         <span className={styles.tooltipDetail} />

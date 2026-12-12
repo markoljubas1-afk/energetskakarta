@@ -5976,5 +5976,12 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   („1,1 km”) u panelu detalja. Statične stranice već pišu km, nisu dirane (ne mijenjaju `lastmod`).
 - [x] V-2 izviđanje izvora brojki (nalaz ovdje)
 - [x] V-2 pogon/plan na statičnim stranicama (2026-12-12, koraci a–f iznad)
-- [ ] V-3 karta: učitavanje, padding, pretraga, dobrodošlica, mobitel
+- [x] V-3 karta (2026-12-12): (a) napomena „Učitavanje karte…” do prvog `ready` (`data-map-loading`, ne prekriva
+  kartu); (b) `cover.ts` → `offset` iz `data-map-cover` panela, u svakom `api.flyTo` (pretraga, primjer promjene,
+  odabrani objekt, „prikaži zemlju”); cilj prati panel koji raste (`ResizeObserver`, pomak ≥ 24 px) dok
+  čitatelj ne pomakne kartu, ne krene sljedeći let ili se panel ne zatvori; (c) četvrto polje statusa u indeksu (`products.py`), `project` u `toHit`,
+  rang: točno ime → početak riječi → sadrži, pogon ispred projekata, veće ispred manjeg; oznaka statusa uz ime;
+  (d) zaglavlje `z-index: 6` dok je popis otvoren; (e) gumb „Prikaži elektrane” na dobrodošlici; (f) fotografija
+  na mobitelu 120 px. Status u pretrazi vrijedi tek od prvog OSM builda nakon spajanja (indeks se gradi u
+  pipelineu); do tada ga znaju samo proširenja.
 - [ ] V-4 `PATHS` u list-modul, mjerenje paketa

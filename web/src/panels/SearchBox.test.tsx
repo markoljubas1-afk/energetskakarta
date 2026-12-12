@@ -41,6 +41,27 @@ describe("SearchBox", () => {
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
   });
 
+  it("marks a plant that does not run yet beside its name, below the one that runs (Faza V-3)", async () => {
+    const projects = {
+      ...index,
+      rows: [
+        ["gem:L1:planned", "Primjer nuclear power plant", "plants", "SI", 15.5, 45.9, "nuclear|1100|planned"],
+        ["gem:L2:planned", "VE Primjer", "plants", "HR", 16, 44, "wind|300||planned"],
+        ...index.rows,
+      ],
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(projects)));
+    const user = userEvent.setup();
+    renderWithI18n(<SearchBox indexUrl="https://d.test/projects.json" onPick={vi.fn()} />);
+    await user.type(screen.getByRole("combobox"), "primjer");
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "RHE PrimjerReverzibilna hidro, 276 MW, Hrvatska",
+      "Nuklearna elektrana Primjerplanirano proširenjeNuklearna, 1,1 GW, Slovenija",
+      "VE PrimjerPlaniranoVjetar, 300 MW, Hrvatska",
+    ]);
+  });
+
   it("says when nothing matches", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(index)));
     const user = userEvent.setup();
