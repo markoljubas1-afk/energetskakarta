@@ -38,8 +38,6 @@ export interface PlantFigures {
   constructionMw: string | null;
   planned: string;
   plannedMw: string | null;
-  /** the day of the build the figures are from */
-  day: string;
   /** whether anything is under construction or planned at all */
   pipeline: boolean;
 }
@@ -196,6 +194,8 @@ export interface Copy {
     figures: { count: string; total: string; largest: string };
     /** the section of the country page that links its topic pages */
     sectionHeading: string;
+    /** next to a plant topic's link: how many run, the figure the topic page opens with (Faza V-2) */
+    inOperation: (count: string) => string;
     columns: {
       name: string;
       capacity: string;
@@ -207,7 +207,10 @@ export interface Copy {
     };
     /** a plant topic page tells what runs from what is only built or planned (Faza V-2) */
     plants: {
-      /** the figures come from the build's statistics, so they match the country page */
+      /**
+       * the figures come from the build's statistics, so they match the country page; no build day here: it
+       * would change the page every week (lastmod, IndexNow), and the footer already gives the data's date
+       */
       lead: (figures: PlantFigures) => string;
       description: (plural: string, where: string, figures: PlantFigures) => string;
       /** the list has the plants with a name; the statistics count those without one too */
@@ -539,6 +542,7 @@ const hr: Copy = {
     truncated: (shown, total) => `Prikazano je ${shown} najvećih od ${total}; svi su na karti.`,
     figures: { count: "Na karti", total: "Zbroj upisane snage", largest: "Najveći objekt" },
     sectionHeading: "Po vrstama objekata",
+    inOperation: (count) => `${count} u pogonu`,
     columns: {
       name: "Naziv",
       capacity: "Snaga",
@@ -550,7 +554,7 @@ const hr: Copy = {
     },
     plants: {
       lead: (f) =>
-        `U pogonu: ${f.operating}${f.operatingMw ? `, ${f.operatingMw}` : ""} (stanje ${f.day}).` +
+        `U pogonu: ${f.operating}${f.operatingMw ? `, ${f.operatingMw}` : ""}.` +
         (f.pipeline
           ? ` U izgradnji: ${f.construction}${f.constructionMw ? ` (${f.constructionMw})` : ""} · planirano: ${f.planned}${f.plannedMw ? ` (${f.plannedMw})` : ""}.`
           : "") +
@@ -558,7 +562,7 @@ const hr: Copy = {
       description: (plural, where, f) =>
         `${plural} ${where}: u pogonu ${f.operating}${f.operatingMw ? ` (${f.operatingMw})` : ""}` +
         (f.pipeline ? `, u izgradnji ${f.construction}, planirano ${f.planned}` : "") +
-        ` (stanje ${f.day}). Popis, položaj i izvori na GridAtlasu; otvoreni podaci, tjedno ažurirani.`,
+        `. Popis, položaj i izvori na GridAtlasu; otvoreni podaci, tjedno ažurirani.`,
       unnamed: (listed, operating) =>
         `Popis ima elektrane s imenom u izvorima: ${listed} od ${operating} u pogonu. Sve su na karti.`,
       operatingHeading: "U pogonu",
@@ -900,6 +904,7 @@ const en: Copy = {
     truncated: (shown, total) => `Showing the ${shown} largest of ${total}; all of them are on the map.`,
     figures: { count: "On the map", total: "Capacity recorded", largest: "Largest" },
     sectionHeading: "By kind of asset",
+    inOperation: (count) => `${count} in operation`,
     columns: {
       name: "Name",
       capacity: "Capacity",
@@ -911,7 +916,7 @@ const en: Copy = {
     },
     plants: {
       lead: (f) =>
-        `In operation: ${f.operating}${f.operatingMw ? `, ${f.operatingMw}` : ""} (as of ${f.day}).` +
+        `In operation: ${f.operating}${f.operatingMw ? `, ${f.operatingMw}` : ""}.` +
         (f.pipeline
           ? ` Under construction: ${f.construction}${f.constructionMw ? ` (${f.constructionMw})` : ""} · planned: ${f.planned}${f.plannedMw ? ` (${f.plannedMw})` : ""}.`
           : "") +
@@ -919,7 +924,7 @@ const en: Copy = {
       description: (plural, where, f) =>
         `${plural} ${where}: ${f.operating} in operation${f.operatingMw ? ` (${f.operatingMw})` : ""}` +
         (f.pipeline ? `, ${f.construction} under construction, ${f.planned} planned` : "") +
-        ` (as of ${f.day}). The list, locations and sources on GridAtlas; open data, updated weekly.`,
+        `. The list, locations and sources on GridAtlas; open data, updated weekly.`,
       unnamed: (listed, operating) =>
         `The list has the plants the sources name: ${listed} of ${operating} in operation. All of them are on the map.`,
       operatingHeading: "In operation",

@@ -239,7 +239,12 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
               html: list(
                 [...hubs].map(
                   ([key, hits]) =>
-                    `<a href="${PATHS[lang].hub(code.toLowerCase(), key)}">${e(copy.hub.plural[key])}</a> (${e(i18n.number(hits.length))})`,
+                    `<a href="${PATHS[lang].hub(code.toLowerCase(), key)}">${e(copy.hub.plural[key])}</a> (${e(
+                      // a plant topic: the operating count its page opens with, not every record (Faza V-2)
+                      isOneOf(TECHNOLOGIES, key)
+                        ? copy.hub.inOperation(i18n.number(technologyTotal(site, code, key).operatingPlants))
+                        : i18n.number(hits.length),
+                    )})`,
                 ),
               ),
             },
@@ -451,7 +456,7 @@ function technologyTotal(site: SiteData, code: CountryCode, technology: Technolo
   );
 }
 
-function plantFigures(total: TechnologyTotal, i18n: I18n, day: string): PlantFigures {
+function plantFigures(total: TechnologyTotal, i18n: I18n): PlantFigures {
   const mw = (value: number): string | null => (value > 0 ? i18n.power(value) : null);
   return {
     operating: i18n.number(total.operatingPlants),
@@ -460,7 +465,6 @@ function plantFigures(total: TechnologyTotal, i18n: I18n, day: string): PlantFig
     constructionMw: mw(total.constructionMw),
     planned: i18n.number(total.plannedPlants),
     plannedMw: mw(total.plannedMw),
-    day,
     pipeline: total.constructionPlants + total.plannedPlants > 0,
   };
 }
@@ -642,7 +646,7 @@ export function hubPage(
   if (isOneOf(TECHNOLOGIES, key)) {
     // a plant topic: the figures from the statistics, as on the country page; the lists split by status (V-2)
     const total = technologyTotal(site, code, key);
-    const figures = plantFigures(total, i18n, i18n.date(site.current.createdAt));
+    const figures = plantFigures(total, i18n);
     const plants = hits.filter((hit): hit is PlantHit => hit.kind === "plant");
     const lists = plantLists(site, plants);
     const description = copy.hub.plants.description(plural, where, figures);

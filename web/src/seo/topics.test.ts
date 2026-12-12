@@ -130,7 +130,7 @@ describe("topic pages", () => {
     expect(hydro.title).toBe("Hidroelektrane u Hrvatskoj: popis, snaga i karta");
     expect(hydro.heading).toBe("Hidroelektrane u Hrvatskoj");
     // the statistics' figures, as on the country page: 276 + 40 runs, 2.5 is only planned (Faza V-2)
-    expect(hydro.lead).toContain("U pogonu: 2, 316 MW (stanje 19. rujna 2026.).");
+    expect(hydro.lead).toContain("U pogonu: 2, 316 MW.");
     expect(hydro.lead).toContain("U izgradnji: 0 · planirano: 1 (2,5 MW).");
     expect(hydro.description).toContain("u pogonu 2 (316 MW), u izgradnji 0, planirano 1");
     expect(page("/en/country/si/solar-power-plants/").title).toBe(
@@ -227,7 +227,8 @@ describe("topic pages", () => {
   it("are linked from the country page with their counts", () => {
     const hr = page("/zemlja/hr/");
     const hubs = hr.sections.find((section) => section.heading === "Po vrstama objekata");
-    expect(hubs?.html).toContain('<a href="/zemlja/hr/hidroelektrane/">Hidroelektrane</a> (3)');
+    // a plant topic: the operating count its page opens with, not the planned MHE Potok too (Faza V-2)
+    expect(hubs?.html).toContain('<a href="/zemlja/hr/hidroelektrane/">Hidroelektrane</a> (2 u pogonu)');
     expect(hubs?.html).toContain('<a href="/zemlja/hr/trafostanice/">Trafostanice</a> (2)');
     expect(page("/zemlja/it/").sections.some((s) => s.heading === "Po vrstama objekata")).toBe(false);
   });
@@ -271,6 +272,14 @@ describe("topic pages", () => {
     expect(page("/zemlja/hr/hidroelektrane/").lead).toMatch(/U pogonu: 2, 316\s?MW/u);
   });
 
+  it("keep a plant topic page unchanged when only the build day moves (lastmod, Faza V-2)", () => {
+    const later: SiteData = { ...site, current: { ...current, createdAt: "2026-09-26T07:44:28+00:00" } };
+    expect(pageHash(page("/zemlja/hr/hidroelektrane/", later))).toBe(
+      pageHash(page("/zemlja/hr/hidroelektrane/")),
+    );
+    expect(pageHash(page("/najvece-elektrane/", later))).toBe(pageHash(page("/najvece-elektrane/")));
+  });
+
   it("say how many of the plants that run have no name, and so are not on the list", () => {
     const unnamed: SiteData = {
       ...site,
@@ -298,7 +307,7 @@ describe("topic pages", () => {
       records: new Map([["gem:L8:planned", withStatus("planned")]]),
     };
     const hub = page("/zemlja/al/reverzibilne-hidroelektrane/", planned);
-    expect(hub.lead).toContain("U pogonu: 0 (stanje");
+    expect(hub.lead).toContain("U pogonu: 0.");
     expect(hub.lead).toContain("planirano: 1 (1,2 GW)");
     expect(hub.figures).not.toContain("Najveća u pogonu");
     expect(hub.sections.map((section) => section.heading)).toEqual(["U izgradnji i planirano", "Karta"]);

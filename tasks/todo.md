@@ -5869,6 +5869,14 @@ ono što je odabrao.
 - [x] f) Parovi pogon ↔ proširenje iz `expansionOf` (svih 33, ne samo Krško): obje stranice se međusobno vežu
       (živo: Jedrska elektrarna Krško ↔ Nuklearna elektrana Krško (planirano proširenje)).
       **Izvan V-2:** `alternateName` iz Wikidate; zapis nosi samo Q-oznaku, ne imena.
+- Pregled prije PR-a (2026-12-12): datum builda izbačen iz leada i opisa tematske stranice. Ulazi u `pageHash`,
+  pa bi se `lastmod` svih tematskih stranica elektrana pomicao svaki tjedan (i išao na IndexNow). Datum podataka
+  već stoji u podnožju („verzija podataka”), a test čuva hash kad se mijenja samo dan builda. Poveznica s
+  stranice zemlje na temu sada kaže „(31 u pogonu)”, kao i tematska stranica, a ne „(41)”.
+  Jednokratno: `lastmod` se pomiče stranicama s novim tekstom (sve teme elektrana, ~540 objekata koji ne
+  rade, oni s poveznicom na proširenje).
+- Zabilježeno, nije V-2: slika karte na temi i zemlji crta planirane elektrane kao obične točke (HR vjetar:
+  Lički Medvjed 425 MW kao velika točka). Zasebna oznaka za projekte ide uz V-3 ili kasnije.
 - Lokalno: `report.test.ts` povremeno pada na 5 s timeoutu pod punim opterećenjem (7 na čistom `main`, 3–6 s
   V-2). Isto stanje kao prije, ne dira V-2; u CI-ju prolazi.
 - [ ] Zasebna odluka, nije V-2: EMODnet ↔ GEM dvostruki offshore zapisi (pipeline, L-105: prvo izmjeriti parove).
