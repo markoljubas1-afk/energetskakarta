@@ -6030,11 +6030,60 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   pipelineu); do tada ga znaju samo proširenja.
 - [x] V-4 zatvoren bez koda (2026-12-12, odluka vlasnika): SEO kod je u paketu ~10 KB, premještanje `PATHS` ne
   donosi uštedu; drugi jezik na zahtjev (~7 % `main`) se ne radi, dobitak je premali za asinkronu promjenu jezika.
-- [ ] Bljesak teksta bez skripti pri učitavanju (2026-12-12, prijava vlasnika, PR „fix/no-script-flash”):
+- [x] Bljesak teksta bez skripti pri učitavanju (2026-12-12, prijava vlasnika, PR #110, spojen 2026-12-12):
   `.no-script` skriven pod `@media (scripting: enabled)` u `tokens.css` (L-114). Provjereno na produkcijskom
   buildu s zadržanim `main-*.js`: sa skriptama skriven, bez skripti vidljiv (e2e „without JavaScript” ga čita).
-- [ ] CI pouzdanost (2026-12-12, PR „fix/deploy-guard-first-parent”): provjera deploya nakon podataka traži commit
+- [x] CI pouzdanost (2026-12-12, PR #108, spojen): provjera deploya nakon podataka traži commit
   s `--first-parent` (od 9. 12. odbijeno 17 runova, L-112) + test koji naredbu izvodi na povijesti s merge
   commitom; dva sunčana e2e testa (kuća s baterijom, strana i nagib krova) `test.slow()`: 13–55 s prema granici
   od 45 s na svim granama, vrijeme odlazi na snimke zaslona uz softverski WebGL. #101 (MapLibre 6.21) nije uzrok:
   lokalno main i #101 jednako (bez crtanja u mirovanju, snimka ~1 s).
+
+### N-1 — Otpornost mreže na shematskoj mreži (PLAN 2026-12-13, vlasnik: „da, kreni s N-1 na shematskoj mreži”)
+
+**Cilj.** Odjeljak na Edukaciji (HR i EN) koji objašnjava pravilo N-1: zašto mreža ne padne kad ispadne jedan vod,
+kad nastaje pravi problem i što od toga karta pokazuje, a što radi operator sustava. Sve na **izmišljenoj,
+shematskoj mreži**, bez stvarne geografije i bez rangiranja stvarnih vodova i trafostanica (odluka (a) iz odjeljka
+„4. Edukacija”).
+
+**Odluke vlasnika uz ovaj plan (2026-12-13):** (a) shematska mreža, ne stvarna; (b) nema izmišljenih indeksa ni
+postotaka, samo ono što se na grafu izbroji; (c) bez GNN-a; (d) stvarna OSM topologija se ne koristi.
+
+**Pristup.**
+1. `web/src/seo/gridN1.ts`: mala shematska mreža kao podatak (~8 čvorova: 2 elektrane, 4 trafostanice, 2 grada;
+   ~10 vodova, imena „Elektrana A”, „Grad 1”…), i čiste funkcije nad grafom: povezanost, koji čvorovi ostaju
+   odsječeni, broj neovisnih putova (edge-disjoint, mali max-flow) od elektrana do svakog grada.
+2. Četiri scenarija, svaki izračunat iz istog grafa, ne nacrtan rukom: **N** (sve radi), **N-1 vod** (ispadne jedan
+   vod, svi gradovi i dalje spojeni, putova manje), **N-1 trafostanica** (ispadne čvor), **iznad N-1** (dva voda
+   istodobno, npr. led ili olujni vjetar: jedan grad ostaje odsječen). Test dokazuje da je mreža stvarno N-1 sigurna
+   (svaki pojedinačni ispad voda ostavlja sve gradove spojene) i da scenarij „iznad N-1” stvarno odsiječe grad.
+3. SVG se crta pri izgradnji (bez JavaScripta, CSP ostaje `'self'`), četiri male sheme jedna uz drugu, ispali vod
+   iscrtkan, odsječeni dio prigušen; ispod svake jedna rečenica s izbrojenim (npr. „Grad 2: 2 neovisna puta → 1”).
+   Boje iz tokena (Dizajn sustav), tekst u SVG-u i u `<figcaption>` (pristupačnost, tražilice).
+4. Šest kartica (`list(…, "facts")`): Što znači N-1? Zašto mreža ne padne kad ispadne jedan vod? Kad nastaje pravi
+   problem? Uloga trafostanica i transformatora. Baterije i fleksibilnost uz N-1. Što pokazuje GridAtlas, a što radi
+   operator. Definicija pravila iz Uredbe Komisije (EU) 2017/1485 (SO GL), čl. 3; izvor naveden kao kod plina, točan
+   tekst provjeriti u izvorniku prije commita (L-098).
+5. Napomena uz sheme, doslovno: topološki model izmišljene mreže; nije proračun tokova snage, nije SCADA i ne govori
+   koliko bi kućanstava ostalo bez struje.
+6. Poveznica na kartu: „Prijenosna mreža na karti” (`l=lines,substations`, 220 kV i više), bez ikakve tvrdnje o
+   ranjivosti stvarnih elemenata.
+
+**Alternative.** (i) Interaktivna shema (klik na vod ga isključi): druga skripta na statičnim stranicama; odgođeno
+dok se ne vidi statična inačica na previewu, zasebna odluka. (ii) Zasebna podstranica `/edukacija/otpornost-mreze/`:
+bolje za SEO, ali nova adresa, sitemap i testovi; za sada odjeljak na postojećoj stranici (YAGNI). (iii) Stvarna mreža
+iz OSM-a: odbačeno (sigurnost, CER/NIS2; rupe u topologiji, L-105).
+
+**Datoteke.** `web/src/seo/gridN1.ts` (+ test), `web/src/seo/learnPages.ts` (+ test), po potrebi `seo/style.ts` za
+mrežu shema. Pojmovnik se ne dira (broj u `e2e/story.spec.ts`), osim ako vlasnik želi pojam „N-1”.
+
+**Rizici.** Duljina stranice (Edukacija je već duga; odjeljak ide iza „Put struje”, sheme se na mobitelu slažu 2×2);
+SVG mora proći CSP i `prerender` hash stila (L-060); e2e koji broji dijelove Edukacije (L-081) — pretražiti `e2e/`
+prije slanja.
+
+**Provjera.** vitest (graf: N-1 sigurnost, scenariji, isti brojevi u oba jezika), `npm run check` cijeli nakon `npm ci`
+(L-115), e2e na CI-ju, preview na računalu i mobitelu (svijetla i tamna tema), snimka zaslona (L-011).
+
+- [ ] N1-1 graf, scenariji i testovi
+- [ ] N1-2 SVG sheme i tekst (HR, EN), izvor SO GL
+- [ ] N1-3 preview i odobrenje vlasnika
