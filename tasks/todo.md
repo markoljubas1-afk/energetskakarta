@@ -6038,3 +6038,14 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   commitom; dva sunčana e2e testa (kuća s baterijom, strana i nagib krova) `test.slow()`: 13–55 s prema granici
   od 45 s na svim granama, vrijeme odlazi na snimke zaslona uz softverski WebGL. #101 (MapLibre 6.21) nije uzrok:
   lokalno main i #101 jednako (bez crtanja u mirovanju, snimka ~1 s).
+
+### D-5 napravljeno (2026-12-13, vlasnik: „pripremi D-5”) — PR, čeka spajanje
+- [x] `osm-scheduled.yml` i `osm-build.yml`: korak preuzimanja u `download` ima `timeout-minutes: 100` (posao 120), pa
+  spor download završi kao neuspio korak (`ok=false` → `download-again`), a ne kao otkazan posao. Kad korak ne uspije,
+  preuzeto se sprema pod `osm-raw-partial-<run>`; `download-again` vraća baš taj cache (inače najnoviji `osm-raw-`) i
+  preskače gotove zemlje po md5 (`download_region` zapisuje stanje atomski nakon svake zemlje). Protokol nepromijenjen.
+- [x] `test_workflow_rules.py`: rok koraka ≥ 10 min kraći od posla, dva spremanja s uvjetima, vraćanje djelomičnog
+  cachea u drugom pokušaju; mutacijom provjereno (bez roka test pada). Pipeline: ruff, format, `mypy src tests scripts`,
+  pytest s `PYTHONUTF8=1` (samo dva poznata `test_tiles`).
+- [ ] Nakon spajanja pročitati prvi run koji ide preko drugog pokušaja (L-099).
+- Cijena: neuspio prvi pokušaj sprema još ~4,4 GB cachea (granica repozitorija 10 GB, stariji se brišu po LRU).
