@@ -86,7 +86,14 @@ describe("welcome card", () => {
     const onClose = vi.fn();
     renderWithI18n(
       <Welcome
-        entries={{ plants, live: null, capacity: vi.fn(), changes: null, cities: vi.fn(), openStoryPicker: vi.fn() }}
+        entries={{
+          plants,
+          live: null,
+          capacity: vi.fn(),
+          changes: null,
+          cities: vi.fn(),
+          openStoryPicker: vi.fn(),
+        }}
         onClose={onClose}
       />,
     );
@@ -100,7 +107,14 @@ describe("welcome card", () => {
     const capacity = vi.fn();
     renderWithI18n(
       <Welcome
-        entries={{ plants: vi.fn(), live: null, capacity, changes: null, cities: vi.fn(), openStoryPicker: vi.fn() }}
+        entries={{
+          plants: vi.fn(),
+          live: null,
+          capacity,
+          changes: null,
+          cities: vi.fn(),
+          openStoryPicker: vi.fn(),
+        }}
         onClose={vi.fn()}
       />,
     );
@@ -116,7 +130,14 @@ describe("the door to guided stories", () => {
     const onClose = vi.fn();
     renderWithI18n(
       <Welcome
-        entries={{ plants: vi.fn(), live: null, capacity: vi.fn(), changes: null, cities: vi.fn(), openStoryPicker }}
+        entries={{
+          plants: vi.fn(),
+          live: null,
+          capacity: vi.fn(),
+          changes: null,
+          cities: vi.fn(),
+          openStoryPicker,
+        }}
         onClose={onClose}
       />,
     );

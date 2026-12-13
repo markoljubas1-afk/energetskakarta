@@ -1063,7 +1063,15 @@ function Explorer({
           }
         : null,
     }),
-    [setState, setSheetOpen, setLegendSheet, setStoryPickerOpen, current.diff, livePublished, timelinePublished],
+    [
+      setState,
+      setSheetOpen,
+      setLegendSheet,
+      setStoryPickerOpen,
+      current.diff,
+      livePublished,
+      timelinePublished,
+    ],
   );
 
   // The grid next to a plant: asked for once a plant is first selected; a failure only means nothing is lit.
