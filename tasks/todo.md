@@ -6096,4 +6096,7 @@ prije slanja.
   - Odjeljak ide odmah iza „Put struje”; vodi na kartu `l=lines,substations&kv=380+,220-379`.
   - Provjereno lokalno (fixture podaci): računalo i 375 px, bez vodoravnog pomicanja; tamna tema nije gledana.
   - Sukob s PR #112 (oba dodaju polja u `LearnCopy` i odjeljak u `learnPages.ts`): rješiti pri rebaseu.
+- [x] Pojam „Pravilo N-1” / „The N-1 rule” u pojmovniku (vlasnik 2026-12-13: „da, dodaj N-1 u pojmovnik”), iza
+  „Operator prijenosnog sustava”; definicija po SO GL čl. 3 t. 14. `e2e/story.spec.ts`: 21 → 22 sklopivih unosa
+  (stari komentar „fourteen … five” bio je zastario: 15 pojmova i 7 pitanja).
 - [ ] N1-3 preview i odobrenje vlasnika

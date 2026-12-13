@@ -393,6 +393,10 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
         "Tvrtka koja vodi prijenosnu mrežu i iz sekunde u sekundu usklađuje proizvodnju s potrošnjom.",
       ],
       [
+        "Pravilo N-1",
+        "Mreža mora izdržati jedan ispad s popisa koji operator provjerava, primjerice ispad voda, transformatora ili elektrane: elementi koji ostanu u pogonu prihvate novu situaciju, a da se ne prekorače granične vrijednosti, kao što je dopušteno opterećenje vodova (Uredba (EU) 2017/1485, čl. 3). Sheme su u odjeljku „Što ako ispadne vod?”.",
+      ],
+      [
         "Frekvencija (50 Hz)",
         "Znak ravnoteže sustava: kad se troši više nego što se proizvodi, frekvencija pada, i obrnuto. Kontinentalna Europa radi kao jedan sinkroni sustav na 50 herca.",
       ],
@@ -724,6 +728,10 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       [
         "Transmission system operator",
         "The company that runs the transmission grid and matches generation to demand from second to second.",
+      ],
+      [
+        "The N-1 rule",
+        "The grid must withstand one contingency from the list the operator checks, such as the loss of a line, a transformer or a power plant: the elements that remain in operation accommodate the new situation without violating operational security limits, such as how much a line may carry (Regulation (EU) 2017/1485, art. 3). The pictures are in the section “What if a line fails?”.",
       ],
       [
         "Frequency (50 Hz)",
