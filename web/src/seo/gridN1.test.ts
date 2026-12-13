@@ -8,6 +8,8 @@ import {
   type Grid,
   independentPaths,
   n1Failures,
+  n1Figures,
+  type FiguresCopy,
   NO_OUTAGE,
   SCENARIOS,
   singleOutages,
@@ -82,10 +84,10 @@ describe("independent paths", () => {
     // Two plants, one bridge line to a city: two plants, but one line can cut the city off.
     const bridge: Grid = {
       nodes: [
-        { id: "P", kind: "plant" },
-        { id: "Q", kind: "plant" },
-        { id: "S", kind: "substation" },
-        { id: "C", kind: "city" },
+        { id: "P", kind: "plant", label: "P", x: 0, y: 0 },
+        { id: "Q", kind: "plant", label: "Q", x: 0, y: 0 },
+        { id: "S", kind: "substation", label: "", x: 0, y: 0 },
+        { id: "C", kind: "city", label: "C", x: 0, y: 0 },
       ],
       lines: [
         { id: "P-S", from: "P", to: "S" },
@@ -104,5 +106,48 @@ describe("independent paths", () => {
     expect(independentPaths(GRID, { lines: [], nodes: ["C1"] }, "C1")).toBe(0);
     expect(independentPaths(GRID, { lines: [], nodes: ["A", "B"] }, "C1")).toBe(0);
     expect(cutOff(GRID, { lines: [], nodes: ["A", "B"] })).toEqual(["S1", "S2", "S3", "S4", "C1", "C2"]);
+  });
+});
+
+describe("the pictures", () => {
+  const copy: FiguresCopy = {
+    scenarios: {
+      n: { title: "N.", text: "n" },
+      line: { title: "Line.", text: "l" },
+      substation: { title: "Substation.", text: "s" },
+      beyond: { title: "Beyond.", text: "b" },
+    },
+    city: "City {n}",
+    paths: ["path", "paths", "paths"],
+    noPath: "none",
+  };
+  const figures = [...n1Figures(copy, "en").matchAll(/<figure class="n1-(\w+)">([\s\S]*?)<\/figure>/g)];
+  const figure = (key: string): string => figures.find((f) => f[1] === key)?.[2] ?? "";
+
+  it("draws the four scenarios, each with every line and every node", () => {
+    expect(figures.map((f) => f[1])).toEqual(["n", "line", "substation", "beyond"]);
+    for (const [, , html = ""] of figures) {
+      expect(html.match(/<line /g)).toHaveLength(GRID.lines.length);
+      expect(html.match(/<g class="nd /g)).toHaveLength(GRID.nodes.length);
+      // the page's style rules: no style attribute, nothing the Markdown copy would read as a paragraph
+      expect(html).not.toContain("style=");
+      expect(html.replace(/<figcaption>[\s\S]*<\/figcaption>/, "")).not.toMatch(/<p/);
+    }
+  });
+
+  it("dashes what is out and fades what lost power, as the graph says", () => {
+    expect(figure("n")).not.toMatch(/ out| off/);
+    expect(figure("line").match(/class="ln out"/g)).toHaveLength(1);
+    // the substation takes its four lines with it
+    expect(figure("substation").match(/class="ln out"/g)).toHaveLength(4);
+    expect(figure("substation").match(/class="nd substation out"/g)).toHaveLength(1);
+    expect(figure("beyond").match(/class="ln out"/g)).toHaveLength(2);
+    expect(figure("beyond")).toContain('class="nd city off"');
+    expect(figure("beyond").match(/ off"/g)).toHaveLength(1);
+  });
+
+  it("writes the counts under each picture", () => {
+    expect(figure("n")).toContain("<p><b>N.</b> n City 1: 2 paths; City 2: 2 paths.</p>");
+    expect(figure("beyond")).toContain("City 1: 2 paths; City 2: none.");
   });
 });

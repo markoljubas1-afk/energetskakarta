@@ -6,6 +6,8 @@
  * places are still connected to a working power plant, and how many independent paths (paths that share no
  * line) lead to each city. That is topology only: no power flow, no capacity, no number of households.
  */
+import { type Lang } from "../state/url";
+import { counted, escapeHtml as e, type Forms } from "./markup";
 
 /** A power plant feeds the network, a substation joins lines, a city is where the power is used. */
 export type NodeKind = "plant" | "substation" | "city";
@@ -13,6 +15,11 @@ export type NodeKind = "plant" | "substation" | "city";
 export interface GridNode {
   id: string;
   kind: NodeKind;
+  /** what the drawing writes in the node: a letter for a plant, a number for a city, nothing for a substation */
+  label: string;
+  /** where the drawing puts it, in the units of its view box (240 wide, y from 16 to 134) */
+  x: number;
+  y: number;
 }
 
 export interface GridLine {
@@ -40,14 +47,14 @@ export const NO_OUTAGE: Outage = { lines: [], nodes: [] };
  */
 export const GRID: Grid = {
   nodes: [
-    { id: "A", kind: "plant" },
-    { id: "B", kind: "plant" },
-    { id: "S1", kind: "substation" },
-    { id: "S2", kind: "substation" },
-    { id: "S3", kind: "substation" },
-    { id: "S4", kind: "substation" },
-    { id: "C1", kind: "city" },
-    { id: "C2", kind: "city" },
+    { id: "A", kind: "plant", label: "A", x: 22, y: 75 },
+    { id: "B", kind: "plant", label: "B", x: 218, y: 75 },
+    { id: "S1", kind: "substation", label: "", x: 70, y: 30 },
+    { id: "S2", kind: "substation", label: "", x: 70, y: 120 },
+    { id: "S3", kind: "substation", label: "", x: 170, y: 120 },
+    { id: "S4", kind: "substation", label: "", x: 170, y: 30 },
+    { id: "C1", kind: "city", label: "1", x: 105, y: 75 },
+    { id: "C2", kind: "city", label: "2", x: 135, y: 75 },
   ],
   lines: [
     { id: "A-S1", from: "A", to: "S1" },
@@ -199,3 +206,83 @@ export const SCENARIOS: readonly Scenario[] = [
   { key: "substation", outage: { lines: [], nodes: ["S3"] } },
   { key: "beyond", outage: { lines: ["C2-S3", "C2-S4"], nodes: [] } },
 ];
+
+// ---------------------------------------------------------------- drawing
+
+/** The words of one picture: its title and what happened in it; the counts under it come from the graph. */
+export interface ScenarioCopy {
+  title: string;
+  text: string;
+}
+
+export interface FiguresCopy {
+  scenarios: Record<ScenarioKey, ScenarioCopy>;
+  /** "Grad {n}": `{n}` is the city's label */
+  city: string;
+  /** the noun after the count of paths: "1 put", "2 puta", "5 putova" */
+  paths: Forms;
+  /** what a city with no path left has */
+  noPath: string;
+}
+
+const HALF = 9;
+
+/** One line of a picture: in service, out (dashed), or in service but with no power at either end (faded). */
+function drawLine(
+  line: GridLine,
+  nodes: Map<string, GridNode>,
+  outage: Outage,
+  reached: Set<string>,
+): string {
+  const from = nodes.get(line.from);
+  const to = nodes.get(line.to);
+  if (from === undefined || to === undefined) throw new Error(`gridN1: line ${line.id} has an unknown end`);
+  const out =
+    outage.lines.includes(line.id) || outage.nodes.includes(line.from) || outage.nodes.includes(line.to);
+  const state = out ? " out" : reached.has(line.from) && reached.has(line.to) ? "" : " off";
+  return `<line class="ln${state}" x1="${String(from.x)}" y1="${String(from.y)}" x2="${String(to.x)}" y2="${String(to.y)}"/>`;
+}
+
+/** One node: a square for a plant, a small circle for a substation, a diamond for a city. */
+function drawNode(node: GridNode, outage: Outage, reached: Set<string>): string {
+  const state = outage.nodes.includes(node.id) ? " out" : reached.has(node.id) ? "" : " off";
+  const [x, y] = [String(node.x), String(node.y)];
+  const shape =
+    node.kind === "substation"
+      ? `<circle cx="${x}" cy="${y}" r="6"/>`
+      : `<rect x="${String(node.x - HALF)}" y="${String(node.y - HALF)}" width="${String(2 * HALF)}" height="${String(2 * HALF)}"${node.kind === "city" ? ` transform="rotate(45 ${x} ${y})"` : ""}/>`;
+  const label = node.label === "" ? "" : `<text x="${x}" y="${y}">${e(node.label)}</text>`;
+  return `<g class="nd ${node.kind}${state}">${shape}${label}</g>`;
+}
+
+/** The counts under a picture: "Grad 1: 2 puta; Grad 2: 1 put." */
+function countsLine(grid: Grid, outage: Outage, copy: FiguresCopy, lang: Lang): string {
+  const labels = new Map(grid.nodes.map((n) => [n.id, n.label]));
+  return `${cityPaths(grid, outage)
+    .map(
+      ({ city, paths }) =>
+        `${copy.city.replace("{n}", labels.get(city) ?? city)}: ${paths === 0 ? copy.noPath : counted(lang, paths, copy.paths)}`,
+    )
+    .join("; ")}.`;
+}
+
+/**
+ * The four pictures of the section, side by side (two by two on a phone). Each SVG is hidden from assistive
+ * technology: its caption says the same in words, and only its paragraph reaches the page's Markdown copy.
+ * Only line, rect, circle, text and g, and no `style` attribute (see charts.ts).
+ */
+export function n1Figures(copy: FiguresCopy, lang: Lang, grid: Grid = GRID): string {
+  const nodes = new Map(grid.nodes.map((n) => [n.id, n]));
+  const figures = SCENARIOS.map(({ key, outage }) => {
+    const reached = energised(grid, outage);
+    const { title, text } = copy.scenarios[key];
+    const svg =
+      `<svg viewBox="0 16 240 118" aria-hidden="true" focusable="false">` +
+      grid.lines.map((l) => drawLine(l, nodes, outage, reached)).join("") +
+      grid.nodes.map((n) => drawNode(n, outage, reached)).join("") +
+      `</svg>`;
+    const caption = `<p><b>${e(title)}</b> ${e(text)} ${e(countsLine(grid, outage, copy, lang))}</p>`;
+    return `<figure class="n1-${key}">${svg}<figcaption>${caption}</figcaption></figure>`;
+  });
+  return `<div class="n1">${figures.join("")}</div>`;
+}

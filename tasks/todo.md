@@ -6085,5 +6085,15 @@ prije slanja.
 (L-115), e2e na CI-ju, preview na računalu i mobitelu (svijetla i tamna tema), snimka zaslona (L-011).
 
 - [x] N1-1 graf, scenariji i testovi (`web/src/seo/gridN1.ts`: 8 čvorova, 12 vodova; test: N-1 sigurna za svaki pojedinačni ispad voda, elektrane i trafostanice; Grad 2: 2 → 1 → 1 → 0 puta; mutacija bez C2-S3 obara 3 testa; 2026-12-13)
-- [ ] N1-2 SVG sheme i tekst (HR, EN), izvor SO GL
+- [x] N1-2 SVG sheme i tekst (HR, EN), izvor SO GL (2026-12-13). Odstupanja od plana, namjerno:
+  - SO GL pročitan u izvorniku (EUR-Lex HR i EN): čl. 3 t. 14 (kriterij N-1), t. 39 (iznimni ispad: više ispada
+    sa zajedničkim uzrokom), t. 54 (običan ispad: jedna grana ili jedno injektiranje); čl. 18(1)(c) rezerve;
+    čl. 33(2)(b) vremenski uvjeti; čl. 72(1) analize godinu/tjedan/dan unaprijed i tijekom dana.
+  - Zato treća shema nije označena „N-1”: ispad cijele trafostanice je po definiciji iznimni ispad; tekst to kaže
+    i dodaje da ga ova mreža ipak izdrži. Kriterij traži i granice opterećenja; napomena kaže da sheme to ne računaju.
+  - Na mobitelu sheme idu jedna ispod druge (jedan stupac, 290 px), ne 2×2: u 2×2 bi bile premalene.
+  - „2 neovisna puta”, ne „2 puta” (čitalo bi se kao „dvaput”). Kartice su pitanja, da se u Markdownu ne stapaju.
+  - Odjeljak ide odmah iza „Put struje”; vodi na kartu `l=lines,substations&kv=380+,220-379`.
+  - Provjereno lokalno (fixture podaci): računalo i 375 px, bez vodoravnog pomicanja; tamna tema nije gledana.
+  - Sukob s PR #112 (oba dodaju polja u `LearnCopy` i odjeljak u `learnPages.ts`): rješiti pri rebaseu.
 - [ ] N1-3 preview i odobrenje vlasnika

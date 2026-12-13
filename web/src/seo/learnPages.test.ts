@@ -71,11 +71,13 @@ describe("the learning corner", () => {
       ]);
       expect(solar.map((link) => link.includes("sun="))).toEqual([false, true]);
       // the section on negative prices opens the hourly prices; it comes before the "try it" list
-      // links out of the site are the documents the gas section's figures are from, and nothing else
+      // links out of the site are the Regulation behind the N-1 section and the documents the gas section's
+      // figures are from, and nothing else
       const external = links.filter((link) => link.startsWith("https://"));
-      expect(external).toEqual(
-        [...LEARN_COPY[lang].gasSources, ...LEARN_COPY[lang].gasPathSources].map(([, url]) => url),
-      );
+      expect(external).toEqual([
+        LEARN_COPY[lang].n1Source[1],
+        ...[...LEARN_COPY[lang].gasSources, ...LEARN_COPY[lang].gasPathSources].map(([, url]) => url),
+      ]);
       // the path of gas opens the map on a place: the wells of Podravina, then the northern Adriatic
       const places = links.filter((link) => link.includes("extraction") && link.includes("v="));
       expect(
@@ -99,6 +101,7 @@ describe("the learning corner", () => {
           !link.includes("solar") &&
           !link.includes("gas") &&
           !(link.includes("extraction") && link.includes("v=")) &&
+          !link.includes("kv=") &&
           !link.startsWith("https://"),
       );
       expect(parseState(new URL(price ?? "", "https://karta.test").search, lang).live).toBe(true);
@@ -206,5 +209,45 @@ describe("the learning corner", () => {
     expect(html).toMatch(
       /<a href="\/\?l=lines%2Csolar&amp;v=[^"]+&amp;sun=[^"]+">Kuća s panelima: kamo ide struja<\/a>/,
     );
+  });
+
+  it("explains N-1 on the made-up network, after the journey, the same in both languages", () => {
+    for (const lang of LANGS) {
+      const copy = LEARN_COPY[lang];
+      const page = learnPage(bareSite(), lang);
+      const headings = page.sections.map((section) => section.heading);
+      expect(headings.indexOf(copy.n1Heading)).toBe(headings.indexOf(copy.journeyHeading) + 1);
+      const html = page.sections.find((section) => section.heading === copy.n1Heading)?.html ?? "";
+      expect(html.match(/<figure /g)).toHaveLength(4);
+      expect(html.match(/<li><b>/g)).toHaveLength(6);
+      // the Regulation, in the page's language, read in the original (art. 3, 18, 33, 72)
+      expect(copy.n1Source[1]).toBe(
+        `https://eur-lex.europa.eu/legal-content/${lang.toUpperCase()}/TXT/?uri=CELEX:32017R1485`,
+      );
+      // the one map link: lines and substations of 220 kV and up, nothing else switched on
+      const [link = ""] = [...html.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1] ?? "");
+      const state = parseState(new URL(link.replaceAll("&amp;", "&"), "https://karta.test").search, lang);
+      expect([...state.layers].sort()).toEqual(["lines", "substations"]);
+      expect([...state.voltages].sort()).toEqual(["220-379", "380+"]);
+    }
+    expect(LEARN_COPY.en.n1Cards).toHaveLength(LEARN_COPY.hr.n1Cards.length);
+  });
+
+  it("counts the paths under each picture from the graph, in words of the page's language", () => {
+    const captions = (lang: "hr" | "en"): string[] => {
+      const copy = LEARN_COPY[lang];
+      const html = learnPage(bareSite(), lang).sections.find((s) => s.heading === copy.n1Heading)?.html ?? "";
+      return [...html.matchAll(/<figcaption><p>([\s\S]*?)<\/p><\/figcaption>/g)].map((m) =>
+        (m[1] ?? "").replace(/<[^>]+>/g, ""),
+      );
+    };
+    const hr = captions("hr");
+    expect(hr[0]).toContain("Grad 1: 2 neovisna puta; Grad 2: 2 neovisna puta.");
+    expect(hr[1]).toContain("Grad 1: 2 neovisna puta; Grad 2: 1 neovisni put.");
+    expect(hr[2]).toContain("Grad 1: 2 neovisna puta; Grad 2: 1 neovisni put.");
+    expect(hr[3]).toContain("Grad 1: 2 neovisna puta; Grad 2: nema puta, bez struje.");
+    const en = captions("en");
+    expect(en[1]).toContain("City 1: 2 independent paths; City 2: 1 independent path.");
+    expect(en[3]).toContain("City 1: 2 independent paths; City 2: no path, no power.");
   });
 });
