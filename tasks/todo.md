@@ -6038,3 +6038,11 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   commitom; dva sunčana e2e testa (kuća s baterijom, strana i nagib krova) `test.slow()`: 13–55 s prema granici
   od 45 s na svim granama, vrijeme odlazi na snimke zaslona uz softverski WebGL. #101 (MapLibre 6.21) nije uzrok:
   lokalno main i #101 jednako (bez crtanja u mirovanju, snimka ~1 s).
+
+### Izbornik vođenih priča (2026-12-13)
+- [x] Kartica dobrodošlice otvara izbornik svih pet priča (ikona, broj koraka, procjena trajanja, sažetak, oznaka
+  za animiranu priču; priča s rutom onemogućena kad build nema `routes`). `StoryPicker.tsx` + test, commit
+  a19f529, Prettier dad6c57 (L-115). Objavljeno na gridatlas.eu (web run 49143384770).
+- [ ] Dorade (grana i PR): Escape zatvara izbornik; izbornik i panel detalja ne smiju stajati u istom mjestu
+  istodobno (L-031); oznaka „animirano” bez velikih slova (Dizajn sustav, L-057).
+- Izvan opsega: fotografije po priči, deep linkovi `/prica/<ključ>`, „ostale priče” na kraju priče, nove priče.
