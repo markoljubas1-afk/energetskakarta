@@ -6084,6 +6084,6 @@ prije slanja.
 **Provjera.** vitest (graf: N-1 sigurnost, scenariji, isti brojevi u oba jezika), `npm run check` cijeli nakon `npm ci`
 (L-115), e2e na CI-ju, preview na računalu i mobitelu (svijetla i tamna tema), snimka zaslona (L-011).
 
-- [ ] N1-1 graf, scenariji i testovi
+- [x] N1-1 graf, scenariji i testovi (`web/src/seo/gridN1.ts`: 8 čvorova, 12 vodova; test: N-1 sigurna za svaki pojedinačni ispad voda, elektrane i trafostanice; Grad 2: 2 → 1 → 1 → 0 puta; mutacija bez C2-S3 obara 3 testa; 2026-12-13)
 - [ ] N1-2 SVG sheme i tekst (HR, EN), izvor SO GL
 - [ ] N1-3 preview i odobrenje vlasnika
