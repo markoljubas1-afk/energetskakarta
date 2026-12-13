@@ -6043,7 +6043,7 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
 - [x] Kartica dobrodošlice otvara izbornik svih pet priča (ikona, broj koraka, procjena trajanja, sažetak, oznaka
   za animiranu priču; priča s rutom onemogućena kad build nema `routes`). `StoryPicker.tsx` + test, commit
   a19f529, Prettier dad6c57 (L-115). Objavljeno na gridatlas.eu (web run 49143384770).
-- [ ] Dorade (grana i PR): Escape zatvara izbornik; izbornik i panel detalja ne smiju stajati u istom mjestu
+- [x] Dorade (PR #111, 2026-12-13): Escape zatvara izbornik; izbornik i panel detalja ne smiju stajati u istom mjestu
   istodobno (L-031); oznaka „animirano” bez velikih slova (Dizajn sustav, L-057).
 - Izvan opsega: fotografije po priči, deep linkovi `/prica/<ključ>`, „ostale priče” na kraju priče, nove priče.
 
