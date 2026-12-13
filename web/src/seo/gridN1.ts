@@ -174,8 +174,10 @@ export function cityPaths(grid: Grid, outage: Outage): { city: string; paths: nu
 }
 
 /**
- * The single outages that the N-1 rule asks the network to survive: each line, each plant and each substation on
- * its own. (A city going out is the city itself, not something the network could ride through.)
+ * Each element out on its own: every line and every plant (ordinary contingencies, a single branch or injection:
+ * SO GL art. 3(54), what N-1 is about) and every substation (all its lines at once, a common cause: an exceptional
+ * contingency under art. 3(39), which this network survives too). A city going out is the city itself, not
+ * something the network could ride through.
  */
 export function singleOutages(grid: Grid): Outage[] {
   return [

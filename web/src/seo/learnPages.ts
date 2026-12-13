@@ -129,7 +129,7 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
     ],
     n1Heading: "Što ako ispadne vod? Pravilo N-1",
     n1Intro:
-      "Vodovi ispadaju: udar groma, kvar na opremi, planirani radovi. Operator prijenosne mreže zato je vodi tako da jedan ispad ne prekine opskrbu, a to se pravilo zove N-1. Na izmišljenoj mreži ispod vidi se kako radi i gdje mu je granica.",
+      "Vodovi ispadaju: udar groma, kvar na opremi, planirani radovi. Operator prijenosne mreže zato je vodi tako da jedan ispad ne preoptereti ostatak mreže ni ne prekine opskrbu, a to se pravilo zove N-1. Na izmišljenoj mreži ispod vidi se kako radi i gdje mu je granica.",
     n1Figures: {
       scenarios: {
         n: { title: "Sve radi.", text: "Nijedan vod nije u kvaru." },
@@ -151,7 +151,7 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       noPath: "nema puta, bez struje",
     },
     n1Key:
-      "Kvadrat je elektrana, krug trafostanica, romb grad. Iscrtkano je ono što je u kvaru, a blijedo ono što je ostalo bez struje. Broj uz grad kaže koliko do njega vodi putova bez ijednog zajedničkog voda, odnosno koliko vodova mora ispasti da grad ostane bez struje.",
+      "Kvadrat je elektrana, krug trafostanica, romb s brojem grad. Iscrtkano je ono što je u kvaru, a blijedo ono što je ostalo bez struje. Ispod svake sheme piše koliko do kojeg grada vodi neovisnih putova, bez ijednog zajedničkog voda: toliko vodova mora ispasti da grad ostane bez struje.",
     n1Cards: [
       [
         "Što znači N-1?",
@@ -459,7 +459,7 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
     ],
     n1Heading: "What if a line fails? The N-1 rule",
     n1Intro:
-      "Lines fail: a lightning strike, a fault in the equipment, planned works. The transmission system operator therefore runs the grid so that one outage does not cut the supply, and that rule is called N-1. The made-up network below shows how it works and where it stops.",
+      "Lines fail: a lightning strike, a fault in the equipment, planned works. The transmission system operator therefore runs the grid so that one outage neither overloads the rest of it nor cuts the supply, and that rule is called N-1. The made-up network below shows how it works and where it stops.",
     n1Figures: {
       scenarios: {
         n: { title: "Everything works.", text: "No line is out." },
@@ -481,7 +481,7 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       noPath: "no path, no power",
     },
     n1Key:
-      "A square is a power plant, a circle a substation, a diamond a city. Dashed is what has failed, faded is what has lost power. The number by a city says how many paths lead to it without sharing a single line: how many lines have to fail before the city loses power.",
+      "A square is a power plant, a circle a substation, a diamond with a number a city. Dashed is what has failed, faded is what has lost power. Under each picture it says how many independent paths, sharing not a single line, lead to each city: that many lines have to fail before the city loses power.",
     n1Cards: [
       [
         "What does N-1 mean?",

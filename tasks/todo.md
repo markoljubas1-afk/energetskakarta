@@ -6084,7 +6084,7 @@ prije slanja.
 **Provjera.** vitest (graf: N-1 sigurnost, scenariji, isti brojevi u oba jezika), `npm run check` cijeli nakon `npm ci`
 (L-115), e2e na CI-ju, preview na računalu i mobitelu (svijetla i tamna tema), snimka zaslona (L-011).
 
-- [x] N1-1 graf, scenariji i testovi (`web/src/seo/gridN1.ts`: 8 čvorova, 12 vodova; test: N-1 sigurna za svaki pojedinačni ispad voda, elektrane i trafostanice; Grad 2: 2 → 1 → 1 → 0 puta; mutacija bez C2-S3 obara 3 testa; 2026-12-13)
+- [x] N1-1 graf, scenariji i testovi (`web/src/seo/gridN1.ts`: 8 čvorova, 12 vodova; test: N-1 sigurna za svaki pojedinačni ispad voda i elektrane, a izdrži i ispad bilo koje trafostanice (po SO GL iznimni ispad, vidi N1-2); Grad 2: 2 → 1 → 1 → 0 puta; mutacija bez C2-S3 obara 3 testa; 2026-12-13)
 - [x] N1-2 SVG sheme i tekst (HR, EN), izvor SO GL (2026-12-13). Odstupanja od plana, namjerno:
   - SO GL pročitan u izvorniku (EUR-Lex HR i EN): čl. 3 t. 14 (kriterij N-1), t. 39 (iznimni ispad: više ispada
     sa zajedničkim uzrokom), t. 54 (običan ispad: jedna grana ili jedno injektiranje); čl. 18(1)(c) rezerve;

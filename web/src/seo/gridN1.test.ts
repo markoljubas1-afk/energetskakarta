@@ -33,7 +33,7 @@ describe("the made-up grid", () => {
     expect(new Set(GRID.lines.map((l) => l.id)).size).toBe(GRID.lines.length);
   });
 
-  it("survives every single outage of a line, a plant or a substation: it is N-1 secure", () => {
+  it("is N-1 secure for every line and plant, and survives losing any one substation too", () => {
     expect(singleOutages(GRID)).toHaveLength(GRID.lines.length + 6);
     expect(n1Failures(GRID)).toEqual([]);
   });
