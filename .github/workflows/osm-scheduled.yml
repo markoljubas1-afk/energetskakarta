@@ -83,7 +83,7 @@ jobs:
           key: osm-raw-${{ github.run_id }}
       - name: Keep what was downloaded for the second try
         # every finished country has its MD5 recorded, so `download-again` skips it and fetches only the rest
-        if: steps.fetch.outcome == 'failure'
+        if: steps.fetch.outcome != 'success'
         uses: actions/cache/save@v6
         with:
           path: *raw

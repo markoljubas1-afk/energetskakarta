@@ -6042,7 +6042,7 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
 ### D-5 napravljeno (2026-12-13, vlasnik: „pripremi D-5”) — PR, čeka spajanje
 - [x] `osm-scheduled.yml` i `osm-build.yml`: korak preuzimanja u `download` ima `timeout-minutes: 100` (posao 120), pa
   spor download završi kao neuspio korak (`ok=false` → `download-again`), a ne kao otkazan posao. Kad korak ne uspije,
-  preuzeto se sprema pod `osm-raw-partial-<run>`; `download-again` vraća baš taj cache (inače najnoviji `osm-raw-`) i
+  preuzeto se sprema pod `osm-raw-partial-<run>` (uvjet `outcome != 'success'`, ne ovisi o tome označi li GitHub istek kao failure ili cancelled); `download-again` vraća baš taj cache (inače najnoviji `osm-raw-`) i
   preskače gotove zemlje po md5 (`download_region` zapisuje stanje atomski nakon svake zemlje). Protokol nepromijenjen.
 - [x] `test_workflow_rules.py`: rok koraka ≥ 10 min kraći od posla, dva spremanja s uvjetima, vraćanje djelomičnog
   cachea u drugom pokušaju; mutacijom provjereno (bez roka test pada). Pipeline: ruff, format, `mypy src tests scripts`,

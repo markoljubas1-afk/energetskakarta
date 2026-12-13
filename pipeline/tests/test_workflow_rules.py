@@ -127,7 +127,7 @@ def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner
     first_saves = [s for s in first["steps"] if str(s.get("uses", "")).startswith("actions/cache/save@")]
     assert [(s["with"]["key"], s["if"]) for s in first_saves] == [
         ("osm-raw-${{ github.run_id }}", "steps.fetch.outcome == 'success'"),
-        ("osm-raw-partial-${{ github.run_id }}", "steps.fetch.outcome == 'failure'"),
+        ("osm-raw-partial-${{ github.run_id }}", "steps.fetch.outcome != 'success'"),
     ]
     # ...and the second try starts from what the first one finished (the MD5 check skips those countries)
     again_restore = [s for s in again["steps"] if str(s.get("uses", "")).startswith("actions/cache/restore@")]
