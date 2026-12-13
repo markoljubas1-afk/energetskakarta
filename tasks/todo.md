@@ -6038,3 +6038,12 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   commitom; dva sunčana e2e testa (kuća s baterijom, strana i nagib krova) `test.slow()`: 13–55 s prema granici
   od 45 s na svim granama, vrijeme odlazi na snimke zaslona uz softverski WebGL. #101 (MapLibre 6.21) nije uzrok:
   lokalno main i #101 jednako (bez crtanja u mirovanju, snimka ~1 s).
+
+### Edukacija: reverzibilna hidroelektrana (2026-12-13, vlasnik: „napiši tekst o reverzibilnoj”)
+- [x] Odjeljak „Reverzibilna hidroelektrana: baterija od vode” na `/edukacija/` i `/en/learn/`, iza puta plina: pet
+  rečenica (dva bazena, pumpanje, turbina, gubici, RHE Velebit), izvori HEP Proizvodnja (276 / 240 MW, 430 GWh,
+  1984., Razovac i Štikada) i EIA (79 % povrata, 2019.); dva gumba na kartu (`t=pumped_storage`: Velebit na z10 i
+  cijela regija). Test drži iste brojke u oba jezika (mutacijom provjereno da pada).
+- Napomena: karta za Velebit pokazuje 240 MW (snaga iz OSM/GEM zapisa), tekst navodi HEP-ovih 276 MW u
+  proizvodnji i 240 MW u pumpanju.
+- Izvan opsega: video (Higgsfield konektor ovdje samo čita), pojam u pojmovniku (mijenja broj u `story.spec.ts`).

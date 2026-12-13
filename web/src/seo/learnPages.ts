@@ -54,6 +54,17 @@ interface LearnCopy {
   /** the two cards under it: the wells of Podravina and the northern Adriatic, on the map */
   gasPathWells: [string, string];
   gasPathSea: [string, string];
+  /**
+   * Pumped storage as a water battery (2026-12-13): how it stores and gives back electricity, and the one
+   * plant of the kind in Croatia. The plant's figures are HEP's own page, the share given back is the
+   * EIA's measurement for 2019; both are in `pumpedSources`, and a test holds the languages to the same figures.
+   */
+  pumpedHeading: string;
+  pumped: string[];
+  pumpedSources: [string, string][];
+  /** the two cards under it: RHE Velebit on the map, and every pumped-storage plant of the region */
+  pumpedVelebit: [string, string];
+  pumpedRegion: [string, string];
   /** what a story card does */
   storyStart: string;
   timingHeading: string;
@@ -200,6 +211,29 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       "polja oko Molva na karti: svaka točka je jedna bušotina iz OpenStreetMapa",
     ],
     gasPathSea: ["Sjeverni Jadran", "platforma i podmorski cjevovodi prema Puli i Italiji"],
+    pumpedHeading: "Reverzibilna hidroelektrana: baterija od vode",
+    pumped: [
+      "Dva jezera i jedna cijev. Reverzibilna hidroelektrana ima dva bazena na različitim visinama, spojena tlačnim cjevovodom, i strojarnicu sa strojevima koji rade u oba smjera: kao pumpa s motorom ili kao turbina s generatorom. Što je visinska razlika veća i gornji bazen veći, to se više energije može spremiti.",
+      "Kad struje ima previše, voda ide gore. Kad sunce i vjetar daju više nego što se troši, ili noću kad je potrošnja mala, elektrana uzima struju iz mreže i pumpa vodu iz donjeg u gornji bazen. Energija ostaje spremljena kao voda na visini.",
+      "Kad struje treba, voda ide dolje. Kad mreži zatreba snaga, voda se pušta natrag kroz turbinu, a generator je pretvara u struju. Tako se viškovi iz jednih sati vraćaju u satima kad su najpotrebniji.",
+      "Nije besplatno, ali se isplati. Pri pumpanju i ponovnoj proizvodnji dio energije se izgubi: reverzibilne elektrane u SAD-u su 2019. u prosjeku vratile 79 % struje koju su potrošile za pumpanje. Zauzvrat mreža dobiva veliki spremnik koji upija viškove i vraća ih kad zatreba.",
+      "U Hrvatskoj: RHE Velebit. Na Zrmanji, oko 10 km uzvodno od Obrovca, od 1984. radi RHE Velebit. Donje jezero Razovac je na Zrmanji, a gornji bazen Štikada s druge strane Velebita. Dva stroja daju 276 MW kad proizvode, a uzimaju 240 MW kad pumpaju; prosječno proizvede 430 GWh godišnje. HEP je sam opisuje kao veliku „bateriju” za pohranu struje.",
+    ],
+    pumpedSources: [
+      [
+        "HEP Proizvodnja: RHE Velebit (snaga, jezera, godišnja proizvodnja)",
+        "https://www.hep.hr/proizvodnja/hidroelektrane-1528/pp-he-jug/rhe-velebit/1546",
+      ],
+      [
+        "EIA: povrat struje iz baterija i reverzibilnih elektrana, podaci za 2019.",
+        "https://www.eia.gov/todayinenergy/detail.php?id=46756",
+      ],
+    ],
+    pumpedVelebit: ["RHE Velebit na karti", "elektrana kod Obrovca i dalekovodi kojima je spojena na mrežu"],
+    pumpedRegion: [
+      "Sve reverzibilne elektrane u regiji",
+      "na karti istaknute samo reverzibilne hidroelektrane",
+    ],
     storyStart: "Pokreni priču",
     now: {
       title: "Upravo sada u Hrvatskoj",
@@ -468,6 +502,32 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       "the fields around Molve on the map: each dot is one well from OpenStreetMap",
     ],
     gasPathSea: ["Northern Adriatic", "a platform and the subsea pipelines towards Pula and Italy"],
+    pumpedHeading: "Pumped-storage hydropower: a battery made of water",
+    pumped: [
+      "Two lakes and one pipe. A pumped-storage plant has two reservoirs at different heights, joined by a penstock, and a powerhouse whose machines work both ways: as a pump with a motor, or as a turbine with a generator. The greater the difference in height and the larger the upper reservoir, the more energy can be stored.",
+      "When there is too much electricity, the water goes up. When sun and wind give more than is used, or at night when use is low, the plant takes electricity from the grid and pumps water from the lower reservoir to the upper one. The energy stays stored as water up high.",
+      "When electricity is needed, the water comes down. When the grid needs power, the water is let back through the turbine and the generator turns it into electricity. So the surplus of some hours comes back in the hours when it is needed most.",
+      "It is not free, but it pays. Some energy is lost in pumping and generating again: in 2019, pumped-storage plants in the United States gave back on average 79% of the electricity they used for pumping. In return the grid gets a large store that soaks up surpluses and gives them back when needed.",
+      'In Croatia: RHE Velebit. On the Zrmanja, about 10 km upstream of Obrovac, RHE Velebit has run since 1984. The lower lake, Razovac, is on the Zrmanja, and the upper reservoir, Štikada, on the other side of the Velebit mountain. Its two machines give 276 MW when generating and take 240 MW when pumping; on average it generates 430 GWh a year. HEP itself calls it a large "battery" for storing electricity.',
+    ],
+    pumpedSources: [
+      [
+        "HEP Proizvodnja: RHE Velebit (power, lakes, annual generation)",
+        "https://www.hep.hr/proizvodnja/hidroelektrane-1528/pp-he-jug/rhe-velebit/1546",
+      ],
+      [
+        "EIA: how much batteries and pumped storage give back, data for 2019",
+        "https://www.eia.gov/todayinenergy/detail.php?id=46756",
+      ],
+    ],
+    pumpedVelebit: [
+      "RHE Velebit on the map",
+      "the plant near Obrovac and the lines that join it to the grid",
+    ],
+    pumpedRegion: [
+      "Every pumped-storage plant in the region",
+      "only the pumped-storage plants lit on the map",
+    ],
     storyStart: "Start the story",
     now: {
       title: "Right now in Croatia",
@@ -649,6 +709,9 @@ const GAS_PICTURE_PARAMS = { pic: "gas" };
 /** Where the path of gas starts: the wells around Molve, and the platform off Istria with its pipelines. */
 const WELLS_PARAMS = { l: "extraction", v: "46.09,17.06,11" };
 const SEA_PARAMS = { l: "extraction,pipelines", v: "44.75,13.3,9" };
+// RHE Velebit (HEP: on the Zrmanja above Obrovac), and the whole region with only pumped storage shown
+const VELEBIT_PARAMS = { l: "lines,plants", t: "pumped_storage", v: "44.208,15.754,10" };
+const PUMPED_PARAMS = { l: "lines,plants", t: "pumped_storage" };
 
 /** The words of a sentence with each `{slot}` turned into an element the script writes a figure into. */
 const slots = (text: string): string => e(text).replace(/\{(\w+)\}/g, '<b data-v="$1"></b>');
@@ -778,6 +841,25 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
             href: mapLink(lang, SEA_PARAMS),
             title: copy.gasPathSea[0],
             text: copy.gasPathSea[1],
+            icon: MAP_ICON,
+          },
+        ])}`,
+      },
+      {
+        heading: copy.pumpedHeading,
+        html: `${list(copy.pumped.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.pumpedSources
+          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
+          .join("; ")}.</p>${doors([
+          {
+            href: mapLink(lang, VELEBIT_PARAMS),
+            title: copy.pumpedVelebit[0],
+            text: copy.pumpedVelebit[1],
+            icon: MAP_ICON,
+          },
+          {
+            href: mapLink(lang, PUMPED_PARAMS),
+            title: copy.pumpedRegion[0],
+            text: copy.pumpedRegion[1],
             icon: MAP_ICON,
           },
         ])}`,
