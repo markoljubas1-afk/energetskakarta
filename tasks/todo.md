@@ -4937,7 +4937,9 @@ Stanje: spojeni #71, #72, #73; #7 i #8 zatvoreni; CI na `main` prolazi. Prvo ovo
   50-2 manje fontova; Bing Webmaster Tools; LCP i fps na stvarnom mobitelu.
 
 **4. Edukacija — pristiglo 2026-12-05 (prijedlozi iz drugog razgovora, zalijepljeni; još bez plana)**
-- [ ] **Reverzibilna hidroelektrana kao „vodena baterija”** (odjeljak na Edukaciji + kratki video):
+- [x] **Reverzibilna hidroelektrana kao „vodena baterija”** (odjeljak na Edukaciji + kratki video): tekst i
+  poveznice na kartu napravljeni 2026-12-13, PR #112 (vidi „Edukacija: reverzibilna hidroelektrana” na kraju);
+  **video ostaje otvoren** (Higgsfield konektor ovdje samo čita).
   - Tekst u četiri koraka: (1) dva bazena na različitim visinama, tlačni cjevovod, strojarnica; visinska razlika
     i količina vode određuju koliko se energije pohrani. (2) Pumpni rad: višak struje (noć, jako sunce i vjetar)
     tjera vodu u gornji bazen. (3) Turbinski rad: kad mreži treba snaga, voda se spušta kroz turbinu i generator.

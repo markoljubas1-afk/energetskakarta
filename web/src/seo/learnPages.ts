@@ -231,8 +231,8 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
     ],
     pumpedVelebit: ["RHE Velebit na karti", "elektrana kod Obrovca i dalekovodi kojima je spojena na mrežu"],
     pumpedRegion: [
-      "Sve reverzibilne elektrane u regiji",
-      "na karti istaknute samo reverzibilne hidroelektrane",
+      "Reverzibilne elektrane u regiji",
+      "na karti su samo reverzibilne hidroelektrane: veće se vide odmah, manje kad približite kartu",
     ],
     storyStart: "Pokreni priču",
     now: {
@@ -525,8 +525,8 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       "the plant near Obrovac and the lines that join it to the grid",
     ],
     pumpedRegion: [
-      "Every pumped-storage plant in the region",
-      "only the pumped-storage plants lit on the map",
+      "Pumped-storage plants in the region",
+      "only pumped storage on the map: the larger plants show at once, the smaller ones as you zoom in",
     ],
     storyStart: "Start the story",
     now: {
