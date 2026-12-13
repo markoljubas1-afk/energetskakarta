@@ -59,6 +59,7 @@ import { loadImages, photoOf } from "../data/images";
 import { NOTHING_IN_VIEW, nothingShown } from "../map/inView";
 import type { Spotlight } from "../map/spotlight";
 import { StoryCard } from "../panels/StoryCard";
+import { StoryPicker } from "../panels/StoryPicker";
 import { GreenLight } from "../panels/GreenLight";
 import { GasCrossingBar } from "../panels/GasCrossingBar";
 import { GasFlowBar } from "../panels/GasFlowBar";
@@ -944,6 +945,7 @@ function Explorer({
   const story = asked && (asked.route === undefined || current.routes !== undefined) ? asked : null;
   const [storyStep, setStoryStep] = useState(0);
   const [storyPlaying, setStoryPlaying] = useState(state.story);
+  const [storyPickerOpen, setStoryPickerOpen] = useState(false);
   if (storyPlaying !== state.story) {
     setStoryPlaying(state.story);
     setStoryStep(0);
@@ -1052,8 +1054,8 @@ function Explorer({
       cities: () => {
         setState((s) => ({ ...s, layers: new Set([...s.layers, "cities"]), panel: "overview" }));
       },
-      story: () => {
-        setState((s) => ({ ...s, story: "put-struje" }));
+      openStoryPicker: () => {
+        setStoryPickerOpen(true);
       },
       timeMachine: timelinePublished
         ? () => {
@@ -1061,7 +1063,7 @@ function Explorer({
           }
         : null,
     }),
-    [setState, setSheetOpen, setLegendSheet, current.diff, livePublished, timelinePublished],
+    [setState, setSheetOpen, setLegendSheet, setStoryPickerOpen, current.diff, livePublished, timelinePublished],
   );
 
   // The grid next to a plant: asked for once a plant is first selected; a failure only means nothing is lit.
@@ -1358,9 +1360,23 @@ function Explorer({
             </div>
           )}
 
-          {welcomeShown && !story && (
+          {welcomeShown && !story && !storyPickerOpen && (
             <aside className={`${styles.details} ${styles.welcome}`}>
               <Welcome entries={welcomeEntries} onClose={dismissWelcome} support={config.support} />
+            </aside>
+          )}
+
+          {storyPickerOpen && (
+            <aside className={`${styles.details} ${styles.welcome}`}>
+              <StoryPicker
+                onSelect={(key) => {
+                  setStoryPickerOpen(false);
+                  dismissWelcome();
+                  setState((s) => ({ ...s, story: key }));
+                }}
+                onClose={() => setStoryPickerOpen(false)}
+                hasRoutes={current.routes !== undefined}
+              />
             </aside>
           )}
 

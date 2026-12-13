@@ -13,7 +13,7 @@ function Harness({ selected, embed = false }: { selected: string | null; embed?:
     capacity: vi.fn(),
     changes: null,
     cities: vi.fn(),
-    story: vi.fn(),
+    openStoryPicker: vi.fn(),
   };
   return shown ? <Welcome entries={entries} onClose={dismiss} /> : <p>gone</p>;
 }
@@ -54,7 +54,7 @@ describe("welcome card", () => {
           capacity: vi.fn(),
           changes: vi.fn(),
           cities: vi.fn(),
-          story: vi.fn(),
+          openStoryPicker: vi.fn(),
         }}
         onClose={onClose}
       />,
@@ -72,7 +72,7 @@ describe("welcome card", () => {
       capacity: vi.fn(),
       changes: null,
       cities: vi.fn(),
-      story: vi.fn(),
+      openStoryPicker: vi.fn(),
     };
     const { unmount } = renderWithI18n(<Welcome entries={entries} onClose={vi.fn()} />);
     expect(screen.queryByRole("link", { name: "Podržite ga" })).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe("welcome card", () => {
     const onClose = vi.fn();
     renderWithI18n(
       <Welcome
-        entries={{ plants, live: null, capacity: vi.fn(), changes: null, cities: vi.fn(), story: vi.fn() }}
+        entries={{ plants, live: null, capacity: vi.fn(), changes: null, cities: vi.fn(), openStoryPicker: vi.fn() }}
         onClose={onClose}
       />,
     );
@@ -100,7 +100,7 @@ describe("welcome card", () => {
     const capacity = vi.fn();
     renderWithI18n(
       <Welcome
-        entries={{ plants: vi.fn(), live: null, capacity, changes: null, cities: vi.fn(), story: vi.fn() }}
+        entries={{ plants: vi.fn(), live: null, capacity, changes: null, cities: vi.fn(), openStoryPicker: vi.fn() }}
         onClose={vi.fn()}
       />,
     );
@@ -110,19 +110,20 @@ describe("welcome card", () => {
   });
 });
 
-describe("the door to the first story", () => {
-  it("starts the story and puts the card away", async () => {
-    const story = vi.fn();
+describe("the door to guided stories", () => {
+  it("opens the story picker without closing the welcome card", async () => {
+    const openStoryPicker = vi.fn();
     const onClose = vi.fn();
     renderWithI18n(
       <Welcome
-        entries={{ plants: vi.fn(), live: null, capacity: vi.fn(), changes: null, cities: vi.fn(), story }}
+        entries={{ plants: vi.fn(), live: null, capacity: vi.fn(), changes: null, cities: vi.fn(), openStoryPicker }}
         onClose={onClose}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /Vođena priča: put struje/ }));
-    expect(story).toHaveBeenCalledOnce();
-    expect(onClose).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("button", { name: /Vođene priče/ }));
+    expect(openStoryPicker).toHaveBeenCalledOnce();
+    // the picker opens instead of closing the welcome card
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("offers the time machine only when the build has a timeline", async () => {
@@ -134,7 +135,7 @@ describe("the door to the first story", () => {
       capacity: vi.fn(),
       changes: null,
       cities: vi.fn(),
-      story: vi.fn(),
+      openStoryPicker: vi.fn(),
     };
     const { unmount } = renderWithI18n(<Welcome entries={entries} onClose={onClose} />);
     expect(screen.queryByRole("button", { name: /Vremeplov/ })).not.toBeInTheDocument();

@@ -53,8 +53,8 @@ export interface WelcomeEntries {
   /** null when this build has no change report */
   changes: (() => void) | null;
   cities: () => void;
-  /** starts the first guided story (stories/stories.ts) */
-  story: () => void;
+  /** opens the story picker to choose from all guided stories */
+  openStoryPicker: () => void;
   /** opens the time machine some decades back; absent or null when this build has no timeline */
   timeMachine?: (() => void) | null;
 }
@@ -88,7 +88,7 @@ export function Welcome({ entries, onClose, support = false }: Props) {
       </button>
       <ul className={styles.entries}>
         <li>
-          <button type="button" onClick={take(entries.story)}>
+          <button type="button" onClick={entries.openStoryPicker}>
             <Route size={18} strokeWidth={1.75} aria-hidden="true" />
             <span>
               <strong>{t("welcomeStory")}</strong>
