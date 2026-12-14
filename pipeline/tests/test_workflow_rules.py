@@ -114,12 +114,27 @@ def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner
         assert diagnostic[0] < download[0]
         assert "|| echo" in job["steps"][diagnostic[0]]["run"]  # the diagnostic never fails the job
         saves = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/cache/save@")]
-        assert len(saves) == 1 and saves[0]["with"]["key"] == "osm-raw-${{ github.run_id }}"
+        assert saves[0]["with"]["key"] == "osm-raw-${{ github.run_id }}"
+        assert saves[0]["if"] == "steps.fetch.outcome == 'success'"
     # the first try may fail without failing the run; the second may not
     fetch = first["steps"][steps_running(first, "energymap osm download")[0]]
     assert fetch["continue-on-error"] is True
     assert first["outputs"]["ok"] == f"${{{{ steps.{fetch['id']}.outcome == 'success' }}}}"
     assert "continue-on-error" not in again["steps"][steps_running(again, "energymap osm download")[0]]
+    # D-5 (2026-12-13): a slow download must end as a failed step, not a cancelled job. A cancelled job skips
+    # `download-again`; so the step has its own limit, with room left in the job to keep what it fetched.
+    assert fetch["timeout-minutes"] <= first["timeout-minutes"] - 10
+    first_saves = [s for s in first["steps"] if str(s.get("uses", "")).startswith("actions/cache/save@")]
+    assert [(s["with"]["key"], s["if"]) for s in first_saves] == [
+        ("osm-raw-${{ github.run_id }}", "steps.fetch.outcome == 'success'"),
+        ("osm-raw-partial-${{ github.run_id }}", "steps.fetch.outcome != 'success'"),
+    ]
+    # ...and the second try starts from what the first one finished (the MD5 check skips those countries)
+    again_restore = [s for s in again["steps"] if str(s.get("uses", "")).startswith("actions/cache/restore@")]
+    assert len(again_restore) == 1
+    assert again_restore[0]["with"]["key"] == "osm-raw-partial-${{ github.run_id }}"
+    assert again_restore[0]["with"]["restore-keys"] == "osm-raw-"
+    assert len([s for s in again["steps"] if str(s.get("uses", "")).startswith("actions/cache/save@")]) == 1
     assert again["needs"] == "download"
     assert "needs.download.outputs.ok != 'true'" in again["if"]
     assert set(update["needs"]) == {"download", "download-again"}

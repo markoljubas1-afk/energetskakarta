@@ -71,12 +71,16 @@ describe("the learning corner", () => {
       ]);
       expect(solar.map((link) => link.includes("sun="))).toEqual([false, true]);
       // the section on negative prices opens the hourly prices; it comes before the "try it" list
-      // links out of the site are the Regulation behind the N-1 section and the documents the gas section's
-      // figures are from, and nothing else
+      // links out of the site are the Regulation behind the N-1 section and the documents the gas and pumped
+      // storage sections' figures are from, and nothing else
       const external = links.filter((link) => link.startsWith("https://"));
       expect(external).toEqual([
         LEARN_COPY[lang].n1Source[1],
-        ...[...LEARN_COPY[lang].gasSources, ...LEARN_COPY[lang].gasPathSources].map(([, url]) => url),
+        ...[
+          ...LEARN_COPY[lang].gasSources,
+          ...LEARN_COPY[lang].gasPathSources,
+          ...LEARN_COPY[lang].pumpedSources,
+        ].map(([, url]) => url),
       ]);
       // the path of gas opens the map on a place: the wells of Podravina, then the northern Adriatic
       const places = links.filter((link) => link.includes("extraction") && link.includes("v="));
@@ -102,6 +106,7 @@ describe("the learning corner", () => {
           !link.includes("gas") &&
           !(link.includes("extraction") && link.includes("v=")) &&
           !link.includes("kv=") &&
+          !link.includes("pumped_storage") &&
           !link.startsWith("https://"),
       );
       expect(parseState(new URL(price ?? "", "https://karta.test").search, lang).live).toBe(true);
@@ -157,6 +162,45 @@ describe("the learning corner", () => {
     expect(section?.html).toContain("jedina kompresorska stanica u sustavu, u Velikoj Ludini");
     expect(section?.html).toContain('rel="noopener">Plinacro: kompresorska stanica</a>');
     expect(section?.html).toContain(">Bušotine u Podravini</a>");
+  });
+
+  it("tells pumped storage in five sentences, the same figures in both languages, and opens it on the map", () => {
+    const figures = (text: string): string[] =>
+      (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((figure) => figure.replace(/[.,]/g, ""));
+    expect(LEARN_COPY.hr.pumped).toHaveLength(5);
+    expect(LEARN_COPY.en.pumped).toHaveLength(5);
+    for (const [index, sentence] of LEARN_COPY.hr.pumped.entries()) {
+      expect(figures(LEARN_COPY.en.pumped[index] ?? ""), sentence).toEqual(figures(sentence));
+    }
+    // HEP's own figures for the plant (generating 276, pumping 240 MW, 430 GWh, 1984) and the EIA's 79 %
+    // 1984 + 276 + 240 + 430 in the plant's sentence, 2019 + 79 in the losses
+    expect(figures(LEARN_COPY.hr.pumped[4] ?? "")).toEqual(["10", "1984", "276", "240", "430"]);
+    expect(figures(LEARN_COPY.hr.pumped[3] ?? "")).toEqual(["2019", "79"]);
+    expect(LEARN_COPY.en.pumpedSources.map(([, url]) => url)).toEqual(
+      LEARN_COPY.hr.pumpedSources.map(([, url]) => url),
+    );
+    for (const lang of LANGS) {
+      const section = learnPage(bareSite(), lang).sections.find(
+        (each) => each.heading === LEARN_COPY[lang].pumpedHeading,
+      );
+      const links = [...(section?.html ?? "").matchAll(/href="([^"]+)"/g)]
+        .map((match) => match[1] ?? "")
+        .filter((link) => !link.startsWith("https://"));
+      const states = links.map((link) =>
+        parseState(new URL(link.replaceAll("&amp;", "&"), "https://karta.test").search, lang),
+      );
+      // both cards show only pumped storage over the grid; the first one on Velebit, close enough to see it
+      expect(states.map((state) => [...state.technologies])).toEqual([
+        ["pumped_storage"],
+        ["pumped_storage"],
+      ]);
+      expect(states.map((state) => [...state.layers].sort())).toEqual([
+        ["lines", "plants"],
+        ["lines", "plants"],
+      ]);
+      expect(states[0]?.view?.zoom).toBe(10);
+      expect(states[1]?.view).toBeNull();
+    }
   });
 
   it("carries its glossary as structured data", () => {
