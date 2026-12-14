@@ -71,15 +71,18 @@ describe("the learning corner", () => {
       ]);
       expect(solar.map((link) => link.includes("sun="))).toEqual([false, true]);
       // the section on negative prices opens the hourly prices; it comes before the "try it" list
-      // links out of the site are the documents the battery and gas sections' figures are from, and nothing else
+      // links out of the site are the Regulation behind the N-1 section and the documents the battery, gas and
+      // pumped storage sections' figures are from, and nothing else
       const external = links.filter((link) => link.startsWith("https://"));
-      expect(external).toEqual(
-        [
+      expect(external).toEqual([
+        LEARN_COPY[lang].n1Source[1],
+        ...[
           ...LEARN_COPY[lang].batterySources,
           ...LEARN_COPY[lang].gasSources,
           ...LEARN_COPY[lang].gasPathSources,
+          ...LEARN_COPY[lang].pumpedSources,
         ].map(([, url]) => url),
-      );
+      ]);
       // the path of gas opens the map on a place: the wells of Podravina, then the northern Adriatic
       const places = links.filter((link) => link.includes("extraction") && link.includes("v="));
       expect(
@@ -104,6 +107,8 @@ describe("the learning corner", () => {
           !link.includes("gas") &&
           !(link.includes("extraction") && link.includes("v=")) &&
           !link.includes("battery") &&
+          !link.includes("kv=") &&
+          !link.includes("pumped_storage") &&
           !link.startsWith("https://"),
       );
       expect(parseState(new URL(price ?? "", "https://karta.test").search, lang).live).toBe(true);
@@ -159,6 +164,45 @@ describe("the learning corner", () => {
     expect(section?.html).toContain("jedina kompresorska stanica u sustavu, u Velikoj Ludini");
     expect(section?.html).toContain('rel="noopener">Plinacro: kompresorska stanica</a>');
     expect(section?.html).toContain(">Bušotine u Podravini</a>");
+  });
+
+  it("tells pumped storage in five sentences, the same figures in both languages, and opens it on the map", () => {
+    const figures = (text: string): string[] =>
+      (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((figure) => figure.replace(/[.,]/g, ""));
+    expect(LEARN_COPY.hr.pumped).toHaveLength(5);
+    expect(LEARN_COPY.en.pumped).toHaveLength(5);
+    for (const [index, sentence] of LEARN_COPY.hr.pumped.entries()) {
+      expect(figures(LEARN_COPY.en.pumped[index] ?? ""), sentence).toEqual(figures(sentence));
+    }
+    // HEP's own figures for the plant (generating 276, pumping 240 MW, 430 GWh, 1984) and the EIA's 79 %
+    // 1984 + 276 + 240 + 430 in the plant's sentence, 2019 + 79 in the losses
+    expect(figures(LEARN_COPY.hr.pumped[4] ?? "")).toEqual(["10", "1984", "276", "240", "430"]);
+    expect(figures(LEARN_COPY.hr.pumped[3] ?? "")).toEqual(["2019", "79"]);
+    expect(LEARN_COPY.en.pumpedSources.map(([, url]) => url)).toEqual(
+      LEARN_COPY.hr.pumpedSources.map(([, url]) => url),
+    );
+    for (const lang of LANGS) {
+      const section = learnPage(bareSite(), lang).sections.find(
+        (each) => each.heading === LEARN_COPY[lang].pumpedHeading,
+      );
+      const links = [...(section?.html ?? "").matchAll(/href="([^"]+)"/g)]
+        .map((match) => match[1] ?? "")
+        .filter((link) => !link.startsWith("https://"));
+      const states = links.map((link) =>
+        parseState(new URL(link.replaceAll("&amp;", "&"), "https://karta.test").search, lang),
+      );
+      // both cards show only pumped storage over the grid; the first one on Velebit, close enough to see it
+      expect(states.map((state) => [...state.technologies])).toEqual([
+        ["pumped_storage"],
+        ["pumped_storage"],
+      ]);
+      expect(states.map((state) => [...state.layers].sort())).toEqual([
+        ["lines", "plants"],
+        ["lines", "plants"],
+      ]);
+      expect(states[0]?.view?.zoom).toBe(10);
+      expect(states[1]?.view).toBeNull();
+    }
   });
 
   it("carries its glossary as structured data", () => {
@@ -237,5 +281,45 @@ describe("the learning corner", () => {
       expect([...state.layers].sort()).toEqual(["lines", "plants"]);
       expect(state.view).toBeNull();
     }
+  });
+
+  it("explains N-1 on the made-up network, after the journey, the same in both languages", () => {
+    for (const lang of LANGS) {
+      const copy = LEARN_COPY[lang];
+      const page = learnPage(bareSite(), lang);
+      const headings = page.sections.map((section) => section.heading);
+      expect(headings.indexOf(copy.n1Heading)).toBe(headings.indexOf(copy.journeyHeading) + 1);
+      const html = page.sections.find((section) => section.heading === copy.n1Heading)?.html ?? "";
+      expect(html.match(/<figure /g)).toHaveLength(4);
+      expect(html.match(/<li><b>/g)).toHaveLength(6);
+      // the Regulation, in the page's language, read in the original (art. 3, 18, 33, 72)
+      expect(copy.n1Source[1]).toBe(
+        `https://eur-lex.europa.eu/legal-content/${lang.toUpperCase()}/TXT/?uri=CELEX:32017R1485`,
+      );
+      // the one map link: lines and substations of 220 kV and up, nothing else switched on
+      const [link = ""] = [...html.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1] ?? "");
+      const state = parseState(new URL(link.replaceAll("&amp;", "&"), "https://karta.test").search, lang);
+      expect([...state.layers].sort()).toEqual(["lines", "substations"]);
+      expect([...state.voltages].sort()).toEqual(["220-379", "380+"]);
+    }
+    expect(LEARN_COPY.en.n1Cards).toHaveLength(LEARN_COPY.hr.n1Cards.length);
+  });
+
+  it("counts the paths under each picture from the graph, in words of the page's language", () => {
+    const captions = (lang: "hr" | "en"): string[] => {
+      const copy = LEARN_COPY[lang];
+      const html = learnPage(bareSite(), lang).sections.find((s) => s.heading === copy.n1Heading)?.html ?? "";
+      return [...html.matchAll(/<figcaption><p>([\s\S]*?)<\/p><\/figcaption>/g)].map((m) =>
+        (m[1] ?? "").replace(/<[^>]+>/g, ""),
+      );
+    };
+    const hr = captions("hr");
+    expect(hr[0]).toContain("Grad 1: 2 neovisna puta; Grad 2: 2 neovisna puta.");
+    expect(hr[1]).toContain("Grad 1: 2 neovisna puta; Grad 2: 1 neovisni put.");
+    expect(hr[2]).toContain("Grad 1: 2 neovisna puta; Grad 2: 1 neovisni put.");
+    expect(hr[3]).toContain("Grad 1: 2 neovisna puta; Grad 2: nema puta, bez struje.");
+    const en = captions("en");
+    expect(en[1]).toContain("City 1: 2 independent paths; City 2: 1 independent path.");
+    expect(en[3]).toContain("City 1: 2 independent paths; City 2: no path, no power.");
   });
 });
