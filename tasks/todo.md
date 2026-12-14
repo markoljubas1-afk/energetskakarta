@@ -6038,3 +6038,24 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   commitom; dva sunčana e2e testa (kuća s baterijom, strana i nagib krova) `test.slow()`: 13–55 s prema granici
   od 45 s na svim granama, vrijeme odlazi na snimke zaslona uz softverski WebGL. #101 (MapLibre 6.21) nije uzrok:
   lokalno main i #101 jednako (bez crtanja u mirovanju, snimka ~1 s).
+
+### Izbornik vođenih priča (2026-12-13)
+- [x] Kartica dobrodošlice otvara izbornik svih pet priča (ikona, broj koraka, procjena trajanja, sažetak, oznaka
+  za animiranu priču; priča s rutom onemogućena kad build nema `routes`). `StoryPicker.tsx` + test, commit
+  a19f529, Prettier dad6c57 (L-115). Objavljeno na gridatlas.eu (web run 49143384770).
+- [x] Dorade (PR #111, 2026-12-13): Escape zatvara izbornik; izbornik i panel detalja ne smiju stajati u istom mjestu
+  istodobno (L-031); oznaka „animirano” bez velikih slova (Dizajn sustav, L-057).
+- Izvan opsega: fotografije po priči, deep linkovi `/prica/<ključ>`, „ostale priče” na kraju priče, nove priče.
+
+### D-5 Preuzimanje s Geofabrika koje ne stane u 120 min (nalaz 2026-12-13, plan, čeka vlasnika)
+- Nalaz (ručni run 49143262390): veza radi (IPv4 HTTP 200, IPv6 nema puta, kao L-082), ali brzina je ~0,7 MB/s.
+  Za 4 h od 17:54 do 19:53 stiglo je 9 od 10 izvadaka (Italija 2,26 GB za 53 min); posao je prekinut na granici od
+  120 min, 36 s nakon Albanije, prije Kosova. Prvi ručni run (49133824402) otkazao sam ja nakon ~1,5 h (L-116).
+- Dvije rupe: (1) timeout posla otkazuje posao, pa `download-again` (uvjet bez `always()`) i `update` budu
+  preskočeni: drugi pokušaj radi samo kad korak padne, ne kad zastane; (2) cache se sprema samo nakon uspjeha,
+  pa se sve preuzeto izgubi, a drugi pokušaj kreće ispočetka (svi md5 se mijenjaju svaki dan).
+- Prijedlog: korak Download dobiva vlastiti `timeout-minutes` (npr. 100) uz postojeći `continue-on-error`
+  (→ `ok=false` → `download-again`); preuzeti izvadci spremaju se i nakon neuspjeha (`if: always()`, zaseban ključ),
+  pa `download-again` preskače gotove datoteke po md5 i nastavlja. Ne mijenja se protokol (L-113).
+- Provjera: `test_workflow_rules.py` dobiva pravilo za oba uvjeta; cijeli `pytest` s `PYTHONUTF8=1` (L-095);
+  nakon spajanja pročitati sljedeći zakazani run (L-099).

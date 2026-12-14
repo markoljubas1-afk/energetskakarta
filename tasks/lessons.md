@@ -802,3 +802,23 @@
   skriptama; CSP ne dopušta inline skriptu ni stil, pa uobičajeni razred `js` na `<html>` nije bio moguć.
 - Rule going forward: sadržaj samo za preglednike bez skripti skriva se s `@media (scripting: enabled)` u
   vanjskom CSS-u; svaka promjena `index.html` provjerava se i s usporenim glavnim paketom, ne samo kad se učita.
+
+### L-115 — Izbornik priča pao na Prettieru: L-083 i L-097 ponovljeni (2026-12-13)
+- Što se dogodilo: commit a19f529 (izbornik priča) poslan je izravno na `main`; CI `web` pao je na
+  `prettier --check` (`App.tsx`, `Welcome.test.tsx`), ispravak dad6c57. Lokalno je `tsc` pokrenut nad zastarjelim
+  `node_modules` (stotine grešaka „lucide-react”), a stvarne greške tražene su `grep -v` filtrom.
+- Uzrok: prije slanja nisam pokrenuo `npm ci` (L-097) ni `prettier --check` na izmijenjenim datotekama (L-083);
+  filtrirani izlaz alata nije dokaz da prolazi.
+- Pravilo ubuduće: prije slanja `npm ci`, pa `npm run check` cijeli (bez filtriranja izlaza); izmjena sučelja ide
+  na granu i PR, ne izravno na `main`.
+
+### L-116 — Spori download otkazan po pogrešnoj procjeni trajanja (2026-12-13)
+- Što se dogodilo: ručni `osm-scheduled` (49133824402) otkazan je nakon ~1,5 h uz tvrdnju da je „normalno 8–10
+  min”; komentar u `osm-scheduled.yml` (D-4) kaže da pri 1,3 MB/s download traje oko sat vremena, a granica je
+  120 min. Uz to sam vlasniku rekao da je sljedeći zakazani run 16. 12. (14. 12. je ponedjeljak, MEMORY je bio
+  točan) i da „dijagnostika Geofabrika prolazi”, a taj korak namjerno nikad ne pada.
+- Uzrok: procjena iz sjećanja umjesto iz radnog toka i lekcija (isti obrazac kao L-087, L-113); datum nisam
+  provjerio s `date`.
+- Pravilo ubuduće: prije tvrdnje o trajanju ili ispravnosti posla pročitati njegov workflow (timeout, komentari)
+  i `grep` lekcije po imenu izvora; dan u tjednu provjeriti naredbom; korak koji ne može pasti nije dokaz da
+  veza radi, dokaz je njegov ispis.
