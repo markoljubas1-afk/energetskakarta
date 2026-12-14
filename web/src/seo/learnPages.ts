@@ -1040,19 +1040,6 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
         )}`,
       },
       {
-        heading: copy.batteryHeading,
-        html: `${list(copy.battery.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.batterySources
-          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
-          .join("; ")}.</p>${doors([
-          {
-            href: mapLink(lang, BATTERY_PARAMS),
-            title: copy.batteryMap[0],
-            text: copy.batteryMap[1],
-            icon: BATTERY_ICON,
-          },
-        ])}`,
-      },
-      {
         heading: copy.timingHeading,
         html: `${copy.timing.map((p) => `<p>${e(p)}</p>`).join("")}${liveNow(copy.now, site.dataBaseUrl, lang)}`,
       },
@@ -1121,6 +1108,19 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
             title: copy.pumpedRegion[0],
             text: copy.pumpedRegion[1],
             icon: MAP_ICON,
+          },
+        ])}`,
+      },
+      {
+        heading: copy.batteryHeading,
+        html: `${list(copy.battery.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.batterySources
+          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
+          .join("; ")}.</p>${doors([
+          {
+            href: mapLink(lang, BATTERY_PARAMS),
+            title: copy.batteryMap[0],
+            text: copy.batteryMap[1],
+            icon: BATTERY_ICON,
           },
         ])}`,
       },
