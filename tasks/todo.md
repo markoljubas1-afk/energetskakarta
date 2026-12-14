@@ -6294,3 +6294,52 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - [x] Odjeljak premješten iza reverzibilne hidroelektrane (2026-12-14, vlasnik: „da, premjesti baterije i provjeri
   tamnu temu”), kako plan B-1 (točka 4) kaže nakon spajanja #112: prvo voda kao baterija, pa baterije. Test drži
   mjesto i redoslijed vanjskih izvora.
+
+### Priča „Kad ispadne vod” (DIZAJN 2026-12-14, vlasnik: „da, nova priča Kad ispadne vod”; čeka odobrenje teksta)
+- Namjera: N-1 s edukacijske stranice ispričati na stvarnoj karti: kako je stvarna mreža građena da izdrži jedan
+  ispad, i stvaran događaj u regiji koji pokazuje granicu pravila (21. 6. 2024.). Za čitatelja koji je pročitao
+  sheme N-1 ili dolazi ravno na kartu.
+- Ciljevi: šesta vođena priča u izborniku i na `/edukacija/`; N-1 odjeljak dobiva gumb na priču i izvor ENTSO-E.
+  Ne-ciljevi: simulacija ispada na karti (nemamo tokove snage), isticanje pojedinih vodova po id-u (priče pokazuju
+  mjesta, ne objekte). Anti-cilj: senzacionalizam ili okrivljavanje operatora; samo ono što izvještaj kaže.
+- Pristupi: (1) nova priča (izabrano); (2) korak u postojećoj priči: N-1 postaje usputna rečenica; (3) samo gumbi
+  s edukacije na mjesta: nije priča.
+- Izvori: ENTSO-E, završni izvještaj ICS Investigation Expert Panela o incidentu 21. 6. 2024. (24./25. 2. 2025.,
+  entsoe.eu i PDF entso-e_incident_report_240621_250225_02.pdf); slijed (12:09, 12:22, 12:24, obnova < 3 h)
+  prema sažetku izvještaja (Balkan Green Energy News); Dalmacija: Dnevnik.hr, HRT, N1 (21. 6. 2024.). Prije
+  objave pročitati izvještaj u izvorniku (PDF prevelik za alat: preuzeti u scratchpad i izvući tekst; pypdf nije
+  dopušten, probati `pdftotext` ili čitanje stranica) i potvrditi svaku brojku i ime voda.
+- Podaci karte (izdanje 20261209): trafostanice „400kV Podgorica 2” (19.200, 42.457) i „Ribarevine S/S”
+  (19.740, 42.990) postoje; kod Korçë su trafostanice OST-a; Kardia je u Grčkoj, izvan karte (vod se vidi do
+  granice ili ne: provjeriti na karti).
+- Koraci (nacrt HR; EN isti smisao; ključ `kad-ispadne-vod`):
+  1. Regija, vodovi + trafostanice, istaknuto 400 kV. „Mreža je pletivo, ne lanac.” — Istaknuti su vodovi od
+     400 kilovolta. Spojeni su u petlje, pa do većine velikih trafostanica vodi više od jednog puta: kad jedan vod
+     ispadne, struja sama krene ostalima. To je pravilo N-1.
+  2. Okolica Zagreba, vodovi + trafostanice. „Više putova do grada.” — Oko Zagreba se vodovi skupljaju u
+     trafostanice povezane s više strana. Operator unaprijed provjerava da ispad bilo kojeg od njih ne preoptereti
+     ostale ni ne ostavi grad bez struje (Uredba 2017/1485, čl. 72, kao u odjeljku N-1).
+  3. Crna Gora (Podgorica – Ribarevine), istaknuto 400 kV. „21. lipnja 2024., 12:09” — Na sjeveru Crne Gore ispada
+     vod od 400 kV Ribarevine – Podgorica: raslinje ispod njega izazvalo je kratki spoj. Drugi vodovi preuzimaju
+     teret i nijedan nije preopterećen: mreža drži, kako N-1 i predviđa.
+  4. Albanija uz grčku granicu (Korçë), istaknuto 400 kV. „12:22: drugi vod” — Trinaest minuta kasnije, opet zbog
+     raslinja, ispada vod od 400 kV Zemblak – Kardia između Albanije i Grčke. Sada nedostaju dva voda, a napon na
+     jugoistoku naglo pada.
+  5. Jugoistok (ME, BA, AL, Dalmacija). „12:24: mrak” — Zaštita odspaja vod za vodom i taj se dio mreže odvaja od
+     ostatka Europe. Bez struje ostaju Crna Gora, BiH, gotovo cijela Albanija i gotovo cijela Dalmacija; mreža od
+     400 kV obnovljena je za manje od tri sata.
+  6. Regija. „N-1 štiti od jednog ispada, ne od dva” — Istraga ENTSO-E našla je tri uzroka: raslinje preblizu
+     vodovima, operatore koji nisu vidjeli susjedne mreže u stvarnom vremenu i premalo mjera za održanje napona.
+     Preporuke su redovito orezivanje, zajednički pogled na mrežu i zajednička pravila za napon.
+- Izmjene: `stories/keys.ts` (novi ključ), `stories/stories.ts` (priča), ikona u `StoryPicker.tsx` i
+  `learnPages.ts` (`STORY_ICONS`), testovi koji broje priče (`StoryPicker.test.tsx` „pet”, e2e ako broji),
+  `learnPages.ts` N-1 odjeljak: gumb „Pogledaj kao priču” (`?story=kad-ispadne-vod`) i izvor ENTSO-E uz EUR-Lex,
+  test vanjskih poveznica.
+- Prepušteno izvedbi: točni pogledi (središte, zoom) uz snimku zaslona svakog koraka; ikona (lucide, npr. `Unplug`);
+  procjena trajanja u izborniku računa se kao i za ostale.
+- Provjera: testovi priča (ključevi, oba jezika, broj koraka), lint, tsc, Prettier, cijeli vitest; e2e na CI-ju;
+  snimka svakog koraka na previewu i tekst čitan uz sliku (L-117); svaka brojka iz izvještaja u izvorniku.
+- [ ] S1 odobrenje teksta koraka (vlasnik)
+- [ ] S2 izvještaj ENTSO-E pročitan u izvorniku, brojke potvrđene
+- [ ] S3 priča, ikone, gumb, testovi; PR, CI
+- [ ] S4 preview, snimke koraka, odobrenje vlasnika
