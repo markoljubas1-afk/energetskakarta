@@ -14,6 +14,7 @@ import { STORIES, STORY_KEYS } from "../stories/stories";
 import { callout, doors, e, glossary, list, steps, type Door } from "./markup";
 import { homeDoor, icon } from "./pageDoors";
 import { home, mapLink, other, PATHS, publisher, type SiteData, type StaticPage } from "./site";
+import { n1Figures, type FiguresCopy } from "./gridN1";
 import { topPlantsSection } from "./topPlants";
 
 interface LearnCopy {
@@ -22,6 +23,23 @@ interface LearnCopy {
   lead: string[];
   journeyHeading: string;
   journey: string[];
+  /**
+   * The N-1 rule (plan N-1, 2026-12-13), on a made-up network drawn from `gridN1.ts`. Every sentence about the
+   * rule follows Commission Regulation (EU) 2017/1485 (SO GL), read in the original: art. 3 (14), (39) and (54)
+   * for the words, art. 18(1)(c) for reserves, art. 33(2)(b) for weather and art. 72(1) for the time frames.
+   */
+  n1Heading: string;
+  n1Intro: string;
+  n1Figures: FiguresCopy;
+  /** how to read the pictures: shapes, dashes, fading and the number by a city */
+  n1Key: string;
+  /** question and answer */
+  n1Cards: [string, string][];
+  /** what the pictures are not: no power flow, no SCADA, no households */
+  n1Note: string;
+  n1SourceLabel: string;
+  n1Source: [string, string];
+  n1Map: [string, string];
   unitsHeading: string;
   units: string[];
   solarHeading: string;
@@ -119,6 +137,68 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       "Prijenos. Uz elektranu se napon podiže na 110, 220 ili 400 kilovolta i struja kreće dalekovodima. Visoki napon služi tome da se na velikim udaljenostima izgubi što manje energije.",
       "Pretvorba. U trafostanicama se napon postupno spušta, a vodovi se spajaju u mrežu, tako da struja do istog mjesta može doći s više strana.",
       "Distribucija. Vodovi nižeg napona (35, 20 i 10 kilovolta, na kraju 0,4) dovode struju do naselja, tvrtki i kućanstava.",
+    ],
+    n1Heading: "Što ako ispadne vod? Pravilo N-1",
+    n1Intro:
+      "Vodovi ispadaju: udar groma, kvar na opremi, planirani radovi. Operator prijenosne mreže zato je vodi tako da jedan ispad ne preoptereti ostatak mreže ni ne prekine opskrbu, a to se pravilo zove N-1. Na izmišljenoj mreži ispod vidi se kako radi i gdje mu je granica.",
+    n1Figures: {
+      scenarios: {
+        n: { title: "Sve radi.", text: "Nijedan vod nije u kvaru." },
+        line: {
+          title: "N-1: ispadne jedan vod.",
+          text: "Prekine se jedan vod prema Gradu 2, a struja do grada ide drugim vodom.",
+        },
+        substation: {
+          title: "Ispadne cijela trafostanica.",
+          text: "S njom odjednom ispadnu i svi njezini vodovi: više ispada sa zajedničkim uzrokom, što Uredba zove iznimnim ispadom. Ova mreža i to izdrži.",
+        },
+        beyond: {
+          title: "Iznad N-1: dva voda odjednom.",
+          text: "Led ili olujni vjetar sruše oba voda prema Gradu 2. Elektrane rade, ali do grada više nema puta.",
+        },
+      },
+      city: "Grad {n}",
+      paths: ["neovisni put", "neovisna puta", "neovisnih putova"],
+      noPath: "nema puta, bez struje",
+    },
+    n1Key:
+      "Kvadrat je elektrana, krug trafostanica, romb s brojem grad. Iscrtkano je ono što je u kvaru, a blijedo ono što je ostalo bez struje. Ispod svake sheme piše koliko do kojeg grada vodi neovisnih putova, bez ijednog zajedničkog voda: toliko vodova mora ispasti da grad ostane bez struje.",
+    n1Cards: [
+      [
+        "Što znači N-1?",
+        "N je mreža u kojoj sve radi, a „minus jedan” je jedan element u kvaru: vod, transformator ili elektrana. Prema Uredbi, elementi koji nastave raditi moraju prihvatiti novu situaciju, a da se ne prekorače granične vrijednosti pogonskih veličina, primjerice dopušteno opterećenje vodova.",
+      ],
+      [
+        "Zašto mreža ne padne kad ispadne jedan vod?",
+        "Prijenosna mreža je upletena: do trafostanica vodi više vodova. Kad jedan ispadne, struja se sama, po zakonima fizike, raspodijeli po ostalima. Hoće li ih to preopteretiti, operator provjerava unaprijed: Uredba traži analize za godinu, tjedan i dan unaprijed te tijekom dana.",
+      ],
+      [
+        "Kad nastaje pravi problem?",
+        "Kad ispadne više toga odjednom. Uredba razlikuje običan ispad (jedna grana ili jedno injektiranje, primjerice jedan vod ili jedna elektrana) i iznimni ispad: više ispada istodobno, sa zajedničkim uzrokom. Kad vremenski uvjeti iznimni ispad učine znatno vjerojatnijim, operator ga mora uvrstiti u popis ispada koje provjerava.",
+      ],
+      [
+        "Što rade trafostanice i transformatori?",
+        "Trafostanica je čvor u kojem se vodovi spajaju, a transformatori u njoj mijenjaju napon, primjerice s 400 na 110 kV. Kad ispadne cijela trafostanica, s njom odjednom ispadnu svi njezini vodovi; zato je to teži slučaj od ispada jednog voda (treća shema).",
+      ],
+      [
+        "Gdje su tu baterije i fleksibilnost?",
+        "Kad ispadne elektrana, njezinu snagu netko mora odmah nadoknaditi. Uredba zato normalnim stanjem smatra samo ono u kojem su rezerve djelatne i jalove snage dovoljne da sustav izdrži ispade s popisa. Te rezerve daju elektrane, a mogu ih davati i baterije i reverzibilne hidroelektrane.",
+      ],
+      [
+        "Što pokazuje GridAtlas, a što radi operator?",
+        "Karta pokazuje gdje su vodovi i trafostanice, ali ne i koliko su opterećeni ni koji su ispadi na popisu. Proračune N-1 radi operator prijenosnog sustava, u Hrvatskoj HOPS, sa stvarnim tokovima snage. Ova stranica ih ne ponavlja i ne ocjenjuje stvarne vodove.",
+      ],
+    ],
+    n1Note:
+      "Sheme su topološki model izmišljene mreže: broje samo veze. Nisu proračun tokova snage, nisu SCADA i ne govore koliko bi kućanstava ostalo bez struje. Pravilo N-1 traži i da preostali vodovi ne budu preopterećeni; to sheme ne računaju.",
+    n1SourceLabel: "Izvor",
+    n1Source: [
+      "Uredba Komisije (EU) 2017/1485 (SO GL), čl. 3, 18, 33 i 72",
+      "https://eur-lex.europa.eu/legal-content/HR/TXT/?uri=CELEX:32017R1485",
+    ],
+    n1Map: [
+      "Prijenosna mreža na karti",
+      "Vodovi i trafostanice od 220 kV naviše, bez ikakve ocjene njihove otpornosti",
     ],
     unitsHeading: "Snaga i energija: MW nije MWh",
     units: [
@@ -347,6 +427,10 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
         "Tvrtka koja vodi prijenosnu mrežu i iz sekunde u sekundu usklađuje proizvodnju s potrošnjom.",
       ],
       [
+        "Pravilo N-1",
+        "Mreža mora izdržati jedan ispad s popisa koji operator provjerava, primjerice ispad voda, transformatora ili elektrane: elementi koji ostanu u pogonu prihvate novu situaciju, a da se ne prekorače granične vrijednosti, kao što je dopušteno opterećenje vodova (Uredba (EU) 2017/1485, čl. 3). Sheme su u odjeljku „Što ako ispadne vod?”.",
+      ],
+      [
         "Frekvencija (50 Hz)",
         "Znak ravnoteže sustava: kad se troši više nego što se proizvodi, frekvencija pada, i obrnuto. Kontinentalna Europa radi kao jedan sinkroni sustav na 50 herca.",
       ],
@@ -410,6 +494,68 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       "Transmission. At the plant the voltage is raised to 110, 220 or 400 kilovolts and the electricity sets off along transmission lines. High voltage keeps the losses small over long distances.",
       "Transformation. In substations the voltage is lowered step by step and the lines are joined into a network, so electricity can reach the same place from several sides.",
       "Distribution. Lower-voltage lines (35, 20 and 10 kilovolts, and finally 0.4) bring electricity to towns, businesses and homes.",
+    ],
+    n1Heading: "What if a line fails? The N-1 rule",
+    n1Intro:
+      "Lines fail: a lightning strike, a fault in the equipment, planned works. The transmission system operator therefore runs the grid so that one outage neither overloads the rest of it nor cuts the supply, and that rule is called N-1. The made-up network below shows how it works and where it stops.",
+    n1Figures: {
+      scenarios: {
+        n: { title: "Everything works.", text: "No line is out." },
+        line: {
+          title: "N-1: one line fails.",
+          text: "One line to City 2 breaks, and the electricity reaches the city along another line.",
+        },
+        substation: {
+          title: "A whole substation fails.",
+          text: "All its lines go with it at once: several outages with a common cause, which the Regulation calls an exceptional contingency. This network survives even that.",
+        },
+        beyond: {
+          title: "Beyond N-1: two lines at once.",
+          text: "Ice or a storm brings down both lines to City 2. The plants are running, but there is no way left to the city.",
+        },
+      },
+      city: "City {n}",
+      paths: ["independent path", "independent paths", "independent paths"],
+      noPath: "no path, no power",
+    },
+    n1Key:
+      "A square is a power plant, a circle a substation, a diamond with a number a city. Dashed is what has failed, faded is what has lost power. Under each picture it says how many independent paths, sharing not a single line, lead to each city: that many lines have to fail before the city loses power.",
+    n1Cards: [
+      [
+        "What does N-1 mean?",
+        "N is the network with everything working, and “minus one” is one element out: a line, a transformer or a power plant. Under the Regulation, the elements that remain in operation must be able to accommodate the new situation without violating operational security limits, such as how much a line may carry.",
+      ],
+      [
+        "Why does the grid not fail when one line does?",
+        "The transmission grid is meshed: several lines lead to a substation. When one fails, the electricity spreads over the others by itself, by the laws of physics. Whether that overloads them, the operator checks in advance: the Regulation asks for analyses a year, a week and a day ahead, and within the day.",
+      ],
+      [
+        "When does the real trouble start?",
+        "When several things fail at once. The Regulation tells an ordinary contingency (a single branch or injection, such as one line or one power plant) from an exceptional one: several outages at the same time with a common cause. When the weather makes an exceptional contingency significantly more likely, the operator must add it to the list of contingencies it checks.",
+      ],
+      [
+        "What do substations and transformers do?",
+        "A substation is a node where lines meet, and its transformers change the voltage, for example from 400 to 110 kV. When a whole substation fails, all its lines go at once; that is why it is a harder case than one line failing (the third picture).",
+      ],
+      [
+        "Where do batteries and flexibility come in?",
+        "When a power plant fails, someone has to make up its power at once. The Regulation therefore counts as the normal state only one in which active and reactive power reserves are enough to withstand the contingencies on the list. Power plants provide those reserves, and batteries and pumped-storage plants can provide them too.",
+      ],
+      [
+        "What does GridAtlas show, and what does the operator do?",
+        "The map shows where lines and substations are, but not how loaded they are or which contingencies are on the list. The N-1 calculations are done by the transmission system operator, in Croatia HOPS, with the real power flows. This page does not repeat them and does not rate real lines.",
+      ],
+    ],
+    n1Note:
+      "The pictures are a topological model of a made-up network: they count connections only. They are not a power flow calculation, not SCADA, and they do not say how many households would lose power. The N-1 rule also asks that the remaining lines are not overloaded; the pictures do not calculate that.",
+    n1SourceLabel: "Source",
+    n1Source: [
+      "Commission Regulation (EU) 2017/1485 (SO GL), art. 3, 18, 33 and 72",
+      "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017R1485",
+    ],
+    n1Map: [
+      "The transmission grid on the map",
+      "Lines and substations of 220 kV and up, with no rating of how resilient they are",
     ],
     unitsHeading: "Power and energy: a MW is not a MWh",
     units: [
@@ -644,6 +790,10 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
         "The company that runs the transmission grid and matches generation to demand from second to second.",
       ],
       [
+        "The N-1 rule",
+        "The grid must withstand one contingency from the list the operator checks, such as the loss of a line, a transformer or a power plant: the elements that remain in operation accommodate the new situation without violating operational security limits, such as how much a line may carry (Regulation (EU) 2017/1485, art. 3). The pictures are in the section “What if a line fails?”.",
+      ],
+      [
         "Frequency (50 Hz)",
         "The sign of the system's balance: when more is used than generated the frequency falls, and the other way round. Continental Europe runs as one synchronous system at 50 hertz.",
       ],
@@ -703,6 +853,8 @@ const SUN_ICON = icon(Sun, 22);
 const GAS_ICON = icon(Flame);
 const PICTURE_ICON = icon(Image);
 
+/** The transmission grid under the N-1 section: lines and substations of 220 kV and up, nothing else. */
+const GRID_PARAMS = { l: "lines,substations", kv: "380+,220-379" };
 /** The gas layer with the pipelines under it, and the dialog opened on the picture of the storage. */
 const GAS_MAP_PARAMS = { l: "lines,pipelines,gas" };
 const GAS_PICTURE_PARAMS = { pic: "gas" };
@@ -772,6 +924,15 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
       {
         heading: copy.journeyHeading,
         html: steps(copy.journey.map(e)),
+      },
+      {
+        heading: copy.n1Heading,
+        html: `<p>${e(copy.n1Intro)}</p>${n1Figures(copy.n1Figures, lang)}<p class="n1-key">${e(copy.n1Key)}</p>${list(
+          copy.n1Cards.map(([question, answer]) => `<b>${e(question)}</b> ${e(answer)}`),
+          "facts",
+        )}<p>${e(copy.n1Note)}</p><p>${e(copy.n1SourceLabel)}: <a href="${e(copy.n1Source[1])}" rel="noopener">${e(copy.n1Source[0])}</a>.</p>${doors(
+          [{ href: mapLink(lang, GRID_PARAMS), title: copy.n1Map[0], text: copy.n1Map[1], icon: MAP_ICON }],
+        )}`,
       },
       { heading: copy.unitsHeading, html: list(copy.units.map(e), "facts") },
       {

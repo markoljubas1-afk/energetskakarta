@@ -822,3 +822,12 @@
 - Pravilo ubuduće: prije tvrdnje o trajanju ili ispravnosti posla pročitati njegov workflow (timeout, komentari)
   i `grep` lekcije po imenu izvora; dan u tjednu provjeriti naredbom; korak koji ne može pasti nije dokaz da
   veza radi, dokaz je njegov ispis.
+
+### L-117 — Legenda shema N-1 opisivala broj kojeg na crtežu nema (2026-12-13)
+- What happened: legenda je govorila da „broj uz grad” kaže koliko do grada vodi neovisnih putova, a jedini broj
+  na crtežu bila je oznaka grada („1”, „2”) u rombu; čitatelj bi Grad 1 s dva puta pročitao kao „1 put”.
+  Uočeno u pregledu prije predaje, nije objavljeno.
+- Root cause: legenda je napisana prije crteža i nije ponovno pročitana uz snimku zaslona; testovi provjeravaju
+  brojeve u opisima, ne slaže li se tekst legende s onim što se vidi.
+- Rule going forward: svaki tekst koji opisuje crtež (legenda, opis, alt) čita se uz snimku zaslona tog crteža,
+  element po element; svaka tvrdnja „X na crtežu znači Y” mora pokazivati na nešto što se stvarno vidi.
