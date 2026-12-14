@@ -6345,7 +6345,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   raslinje), kaskada od 12:24; „grid was fully N-1 secure until the tripping of 400kV OHL Ribarevine – Podgorica 2”
   i „from 12:09:16 CEST, the grid was no longer N-1 secure”, što proračuni u stvarnom vremenu nisu pokazali
   (područja vidljivosti operatora, 12 min premalo za ručnu analizu); obnova: prva radnja 12:33, opterećenje svih
-  TSO-ova vraćeno oko 16 h. Ispravci odobrenog teksta (čekaju potvrdu vlasnika): korak 3 „mreža drži, ali više
+  TSO-ova vraćeno oko 16 h. Ispravci odobrenog teksta (vlasnik potvrdio 2026-12-14: „da, potvrđujem ispravke”): korak 3 „mreža drži, ali više
   nije spremna za sljedeći ispad”; korak 4 „12:21”, „dvanaest minuta”; korak 5 „vraćena do oko 16 sati” umjesto
   „400 kV za manje od tri sata” (to izvještaj ne kaže) i „velik dio Crne Gore, BiH i Albanije” (izvještaj: djelomičan
   raspad); korak 6 uzrok prema izvještaju (N-1 sigurna do 12:09, ne poslije, nije viđeno).
