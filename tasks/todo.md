@@ -4937,7 +4937,9 @@ Stanje: spojeni #71, #72, #73; #7 i #8 zatvoreni; CI na `main` prolazi. Prvo ovo
   50-2 manje fontova; Bing Webmaster Tools; LCP i fps na stvarnom mobitelu.
 
 **4. Edukacija — pristiglo 2026-12-05 (prijedlozi iz drugog razgovora, zalijepljeni; još bez plana)**
-- [ ] **Reverzibilna hidroelektrana kao „vodena baterija”** (odjeljak na Edukaciji + kratki video):
+- [x] **Reverzibilna hidroelektrana kao „vodena baterija”** (odjeljak na Edukaciji + kratki video): tekst i
+  poveznice na kartu napravljeni 2026-12-13, PR #112 (vidi „Edukacija: reverzibilna hidroelektrana” na kraju);
+  **video ostaje otvoren** (Higgsfield konektor ovdje samo čita).
   - Tekst u četiri koraka: (1) dva bazena na različitim visinama, tlačni cjevovod, strojarnica; visinska razlika
     i količina vode određuju koliko se energije pohrani. (2) Pumpni rad: višak struje (noć, jako sunce i vjetar)
     tjera vodu u gornji bazen. (3) Turbinski rad: kad mreži treba snaga, voda se spušta kroz turbinu i generator.
@@ -6059,3 +6061,12 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   pa `download-again` preskače gotove datoteke po md5 i nastavlja. Ne mijenja se protokol (L-113).
 - Provjera: `test_workflow_rules.py` dobiva pravilo za oba uvjeta; cijeli `pytest` s `PYTHONUTF8=1` (L-095);
   nakon spajanja pročitati sljedeći zakazani run (L-099).
+
+### Edukacija: reverzibilna hidroelektrana (2026-12-13, vlasnik: „napiši tekst o reverzibilnoj”)
+- [x] Odjeljak „Reverzibilna hidroelektrana: baterija od vode” na `/edukacija/` i `/en/learn/`, iza puta plina: pet
+  rečenica (dva bazena, pumpanje, turbina, gubici, RHE Velebit), izvori HEP Proizvodnja (276 / 240 MW, 430 GWh,
+  1984., Razovac i Štikada) i EIA (79 % povrata, 2019.); dva gumba na kartu (`t=pumped_storage`: Velebit na z10 i
+  cijela regija). Test drži iste brojke u oba jezika (mutacijom provjereno da pada).
+- Napomena: karta za Velebit pokazuje 240 MW (snaga iz OSM/GEM zapisa), tekst navodi HEP-ovih 276 MW u
+  proizvodnji i 240 MW u pumpanju.
+- Izvan opsega: video (Higgsfield konektor ovdje samo čita), pojam u pojmovniku (mijenja broj u `story.spec.ts`).
