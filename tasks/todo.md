@@ -6099,4 +6099,4 @@ prije slanja.
 - [x] Pojam „Pravilo N-1” / „The N-1 rule” u pojmovniku (vlasnik 2026-12-13: „da, dodaj N-1 u pojmovnik”), iza
   „Operator prijenosnog sustava”; definicija po SO GL čl. 3 t. 14. `e2e/story.spec.ts`: 21 → 22 sklopivih unosa
   (stari komentar „fourteen … five” bio je zastario: 15 pojmova i 7 pitanja).
-- [ ] N1-3 preview i odobrenje vlasnika
+- [x] N1-3 preview i odobrenje vlasnika (2026-12-14, vlasnik: „može, idemo dalje, dobro je”; spajanje PR #114 na vlasniku, nakon #112)
