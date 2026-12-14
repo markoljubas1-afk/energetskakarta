@@ -71,16 +71,16 @@ describe("the learning corner", () => {
       ]);
       expect(solar.map((link) => link.includes("sun="))).toEqual([false, true]);
       // the section on negative prices opens the hourly prices; it comes before the "try it" list
-      // links out of the site are the Regulation behind the N-1 section and the documents the battery, gas and
-      // pumped storage sections' figures are from, and nothing else
+      // links out of the site are the Regulation behind the N-1 section and the documents the gas, pumped storage
+      // and battery sections' figures are from, and nothing else
       const external = links.filter((link) => link.startsWith("https://"));
       expect(external).toEqual([
         LEARN_COPY[lang].n1Source[1],
         ...[
-          ...LEARN_COPY[lang].batterySources,
           ...LEARN_COPY[lang].gasSources,
           ...LEARN_COPY[lang].gasPathSources,
           ...LEARN_COPY[lang].pumpedSources,
+          ...LEARN_COPY[lang].batterySources,
         ].map(([, url]) => url),
       ]);
       // the path of gas opens the map on a place: the wells of Podravina, then the northern Adriatic
@@ -272,7 +272,8 @@ describe("the learning corner", () => {
       const copy = LEARN_COPY[lang];
       const page = learnPage(bareSite(), lang);
       const headings = page.sections.map((section) => section.heading);
-      expect(headings.indexOf(copy.batteryHeading)).toBe(headings.indexOf(copy.solarHeading) + 1);
+      // water as a battery first, then the batteries themselves
+      expect(headings.indexOf(copy.batteryHeading)).toBe(headings.indexOf(copy.pumpedHeading) + 1);
       const html = page.sections.find((section) => section.heading === copy.batteryHeading)?.html ?? "";
       // the one map card: batteries over the lines, nothing else, and no place picked
       const [link = ""] = [...html.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1] ?? "");

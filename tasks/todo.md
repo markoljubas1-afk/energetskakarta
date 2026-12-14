@@ -6110,7 +6110,13 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   pročitati prvi run s isteklim korakom (L-099).
 - [x] D6-1 izmjena radnih tokova i test: korak u oba radna toka, test (mutacijom provjereno: bez koraka i bez `rm` pada),
   ruff, format, mypy, `test_workflow_rules.py`; skripta nije pokrenuta lokalno (nema Linuxa ni WSL-a), dokaz je sljedeći run
-- [ ] D6-2 PR, CI, spajanje na vlasniku; pročitati sljedeći run
+- [x] D6-2 PR #116, CI zelen, spojio vlasnik („spoji #116”, 2026-12-14, f8d30e7).
+- Run nakon spajanja (ručni 49349644083, 17:35 UTC, vlasnik: „da, pokreni osm-scheduled sada”): oba runnera
+  (3.41.210.132, 3.42.157.129) bez puta do Geofabrika ni preko IPv4 ni IPv6 („Network is unreachable”, L-082);
+  prvi pokušaj odustao nakon 8 min, korak zaustavljanja prošao naprazno, djelomični cache spremljen (stari
+  izvadci), drugi pokušaj pao isto. Istek usred preuzimanja još nije viđen s D-6: dokaz čeka sljedeći spori run.
+  Danas je ranije runner 51.57.160.195 dolazio do Geofabrika (~0,5 MB/s). Izdanje 20261209 ostaje na karti.
+- [ ] Otvoreno: `download-again` nema rok koraka ni treći pokušaj; pri ~0,5 MB/s cijelih 4,4 GB ne stane u 120 min.
 
 ### N-1 — Otpornost mreže na shematskoj mreži (PLAN 2026-12-13, vlasnik: „da, kreni s N-1 na shematskoj mreži”)
 
@@ -6167,7 +6173,11 @@ prije slanja.
   - Na mobitelu sheme idu jedna ispod druge (jedan stupac, 290 px), ne 2×2: u 2×2 bi bile premalene.
   - „2 neovisna puta”, ne „2 puta” (čitalo bi se kao „dvaput”). Kartice su pitanja, da se u Markdownu ne stapaju.
   - Odjeljak ide odmah iza „Put struje”; vodi na kartu `l=lines,substations&kv=380+,220-379`.
-  - Provjereno lokalno (fixture podaci): računalo i 375 px, bez vodoravnog pomicanja; tamna tema nije gledana.
+  - Provjereno lokalno (fixture podaci): računalo i 375 px, bez vodoravnog pomicanja.
+  - Tamna tema (2026-12-14, na gridatlas.eu s tamnim varijablama postavljenim kroz CSSOM, snimka zaslona): sve
+    četiri sheme čitljive; kontrast natpisa 8,1:1 (elektrana) i 6,1:1 (grad), crta 5,2:1, iscrtkanog voda 4,3:1,
+    trafostanice 9,0:1 prema pozadini. Sitnica: na ugašenom Gradu 2 (prozirnost 0,3) broj „2” se gotovo ne vidi;
+    namjerno je blijed, a opis ispod sheme to kaže riječima. Nije mijenjano.
   - Sukob s PR #112 (oba dodaju polja u `LearnCopy` i odjeljak u `learnPages.ts`): rješiti pri rebaseu.
 - [x] Pojam „Pravilo N-1” / „The N-1 rule” u pojmovniku (vlasnik 2026-12-13: „da, dodaj N-1 u pojmovnik”), iza
   „Operator prijenosnog sustava”; definicija po SO GL čl. 3 t. 14. `e2e/story.spec.ts`: 21 → 22 sklopivih unosa
@@ -6225,3 +6235,6 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
     izdanjem. Ispravak izvora (OSM) nije dio ovog zadatka.
 - [x] B-2 tekst (HR, EN), kartica karte, testovi (2026-12-14): odjeljak iza „Sunčana energija” (#112 još nije spojen; nakon njega može ići iza reverzibilne); 6 rečenica, 4 izvora, kartica `l=lines,plants&t=battery`; test istih brojki u oba jezika, mutacija (EN 82 → 83) obara test; snimka zaslona pročitana uz tekst (L-117).
 - [x] B-3 preview i odobrenje vlasnika (2026-12-14: odobreno spajanjem, vlasnik: „napravi spajanja”; PR #115 spojen)
+- [x] Odjeljak premješten iza reverzibilne hidroelektrane (2026-12-14, vlasnik: „da, premjesti baterije i provjeri
+  tamnu temu”), kako plan B-1 (točka 4) kaže nakon spajanja #112: prvo voda kao baterija, pa baterije. Test drži
+  mjesto i redoslijed vanjskih izvora.
