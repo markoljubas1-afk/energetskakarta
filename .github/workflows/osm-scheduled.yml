@@ -69,6 +69,10 @@ jobs:
       - name: Download
         id: fetch
         continue-on-error: true
+        # A step that runs out of time fails (and the run goes on to `download-again`); a job that runs out is
+        # cancelled, and nothing after it runs. At ~0.7 MB/s on 2026-12-13 the job limit came 36 s before
+        # Kosovo, and the second try never started (D-5).
+        timeout-minutes: 100
         run: energymap osm download --data-dir data
       - &save
         name: Keep the extracts for the build
@@ -77,6 +81,13 @@ jobs:
         with:
           path: *raw
           key: osm-raw-${{ github.run_id }}
+      - name: Keep what was downloaded for the second try
+        # every finished country has its MD5 recorded, so `download-again` skips it and fetches only the rest
+        if: steps.fetch.outcome != 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: *raw
+          key: osm-raw-partial-${{ github.run_id }}
 
   download-again:
     needs: download
@@ -93,7 +104,12 @@ jobs:
       - *python
       - *install
       - *diagnostic
-      - *restore-previous
+      - name: Restore what the first try downloaded
+        uses: actions/cache/restore@v6
+        with:
+          path: *raw
+          key: osm-raw-partial-${{ github.run_id }}
+          restore-keys: osm-raw-
       - name: Download
         id: fetch
         run: energymap osm download --data-dir data
