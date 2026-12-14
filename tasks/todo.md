@@ -6038,3 +6038,38 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   commitom; dva sunčana e2e testa (kuća s baterijom, strana i nagib krova) `test.slow()`: 13–55 s prema granici
   od 45 s na svim granama, vrijeme odlazi na snimke zaslona uz softverski WebGL. #101 (MapLibre 6.21) nije uzrok:
   lokalno main i #101 jednako (bez crtanja u mirovanju, snimka ~1 s).
+
+### Edukacija: baterijski spremnici (PLAN 2026-12-14, vlasnik izabrao temu: „Baterijski spremnici”)
+
+**Cilj.** Odjeljak na Edukaciji (HR i EN) „Baterijski spremnici u šest rečenica”: što je baterija uz mrežu, čemu
+služi (rezerve snage, pomicanje viškova sunca), koliko energije vrati, koliko dugo može davati snagu i po čemu se
+razlikuje od reverzibilne hidroelektrane. Nastavak na odjeljke o reverzibilnoj (PR #112) i N-1 (PR #114).
+
+**Pristup.**
+1. Šest rečenica kao kartice (`list(…, "facts")`), svaka tvrdnja s izvorom koji je pročitan u izvorniku (L-098).
+   Već provjereno (2026-12-14): EIA, Today in Energy 46756: u SAD-u 2019. baterije su vratile prosječno 82 %
+   uložene energije, reverzibilne 79 %; prosječno trajanje baterija 46 min (2015.) → 1,5 h (2019.); reverzibilne
+   rade s otprilike dvostruko većim faktorom iskorištenja. Ostalo tek treba pronaći i pročitati:
+   - uloga u rezervama: SO GL (EU 2017/1485), definicija FCR-a i tko je smije davati (tehnološki neutralno);
+   - stvarni baterijski spremnik u Hrvatskoj ili regiji iz izvora operatora/vlasnika (snaga MW, energija MWh,
+     godina); ako se ne nađe pouzdan izvor, rečenica o primjeru se ne piše.
+2. Razlika snage (MW) i energije (MWh) kod baterije, vezana na postojeći odjeljak „Snaga i energija”.
+3. Kartica koja otvara kartu s tehnologijom „Baterije” (`l=lines,plants`, `t=battery`), s poštenim tekstom o tome
+   koliko ih je na karti (prije pisanja izbrojiti u aktualnom izdanju; tekst bez broja ako se mijenja s izdanjem).
+4. Mjesto: iza odjeljka o reverzibilnoj hidroelektrani (nakon spajanja #112), inače iza „Sunčana energija”.
+
+**Alternative.** (i) Dio odjeljka o reverzibilnoj: kraće, ali miješa dvije teme. (ii) Shema ili graf punjenja i
+pražnjenja kroz dan: bez stvarnih podataka bila bi izmišljena krivulja (CLAUDE.md), odbačeno dok nema izvora po
+satima. (iii) Video: nije potreban, tekst i karta su dovoljni.
+
+**Datoteke.** `web/src/seo/learnPages.ts` (+ test). Pojmovnik se ne dira, osim ako vlasnik želi pojam.
+
+**Rizici.** Sukob s #112 i #114 u `learnPages.ts` i `tasks/todo.md` (rade se nakon njih ili se rebaseaju); izvor
+za regionalni primjer možda ne postoji ili je samo novinski; brojke iz SAD-a moraju biti označene kao američke.
+
+**Provjera.** vitest (iste brojke u oba jezika, poveznica na kartu s `battery`, vanjske poveznice samo na izvore),
+cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zaslona (L-011).
+
+- [ ] B-1 izvori (SO GL FCR, regionalni primjer) pročitani i zapisani
+- [ ] B-2 tekst (HR, EN), kartica karte, testovi
+- [ ] B-3 preview i odobrenje vlasnika
