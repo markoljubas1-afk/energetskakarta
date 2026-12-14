@@ -424,11 +424,15 @@ function Explorer({
   // What a guided story changes is remembered while no story plays, and given back when it ends.
   const [beforeStory, setBeforeStory] = useState<Before>(() => remember(state));
   if (state.story === null && !sameBefore(beforeStory, state)) setBeforeStory(remember(state));
+  // The story picker shares the details slot: selecting something on the map puts it away (L-031).
+  const [storyPickerOpen, setStoryPickerOpen] = useState(false);
+  if (storyPickerOpen && state.selected !== null) setStoryPickerOpen(false);
   // Escape peels one layer at a time: the details first, then the settings sheet.
   const escape = useMemo<Partial<Record<Shortcut, () => void>>>(
     () => ({
       escape: () => {
         if (state.selected) setState((s) => ({ ...s, selected: null }));
+        else if (storyPickerOpen) setStoryPickerOpen(false);
         else if (legendSheet) setLegendSheet(false);
         else if (sheetOpen) setSheetOpen(false);
         else if (state.story) setState((s) => leave(s, beforeStory));
@@ -438,11 +442,13 @@ function Explorer({
       state.selected,
       state.story,
       beforeStory,
+      storyPickerOpen,
       sheetOpen,
       legendSheet,
       setState,
       setSheetOpen,
       setLegendSheet,
+      setStoryPickerOpen,
     ],
   );
   useShortcuts(escape);
@@ -945,7 +951,6 @@ function Explorer({
   const story = asked && (asked.route === undefined || current.routes !== undefined) ? asked : null;
   const [storyStep, setStoryStep] = useState(0);
   const [storyPlaying, setStoryPlaying] = useState(state.story);
-  const [storyPickerOpen, setStoryPickerOpen] = useState(false);
   if (storyPlaying !== state.story) {
     setStoryPlaying(state.story);
     setStoryStep(0);
@@ -1374,7 +1379,7 @@ function Explorer({
             </aside>
           )}
 
-          {storyPickerOpen && (
+          {storyPickerOpen && !state.selected && (
             <aside className={`${styles.details} ${styles.welcome}`}>
               <StoryPicker
                 onSelect={(key) => {
