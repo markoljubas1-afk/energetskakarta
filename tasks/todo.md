@@ -6339,7 +6339,18 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   procjena trajanja u izborniku računa se kao i za ostale.
 - Provjera: testovi priča (ključevi, oba jezika, broj koraka), lint, tsc, Prettier, cijeli vitest; e2e na CI-ju;
   snimka svakog koraka na previewu i tekst čitan uz sliku (L-117); svaka brojka iz izvještaja u izvorniku.
-- [ ] S1 odobrenje teksta koraka (vlasnik)
-- [ ] S2 izvještaj ENTSO-E pročitan u izvorniku, brojke potvrđene
-- [ ] S3 priča, ikone, gumb, testovi; PR, CI
+- [x] S1 odobrenje teksta koraka (vlasnik, 2026-12-14: „da, odobravam tekst, kreni”)
+- [x] S2 izvještaj ENTSO-E pročitan u izvorniku (PDF 16 MB, `pdftotext`): vremena su CEST; prvi ispad
+  12:09:16 (Ribarevine – Podgorica 2, 400 kV, raslinje), drugi 12:21:30 / 12:21:33 (Zemblak – Kardia, 400 kV,
+  raslinje), kaskada od 12:24; „grid was fully N-1 secure until the tripping of 400kV OHL Ribarevine – Podgorica 2”
+  i „from 12:09:16 CEST, the grid was no longer N-1 secure”, što proračuni u stvarnom vremenu nisu pokazali
+  (područja vidljivosti operatora, 12 min premalo za ručnu analizu); obnova: prva radnja 12:33, opterećenje svih
+  TSO-ova vraćeno oko 16 h. Ispravci odobrenog teksta (čekaju potvrdu vlasnika): korak 3 „mreža drži, ali više
+  nije spremna za sljedeći ispad”; korak 4 „12:21”, „dvanaest minuta”; korak 5 „vraćena do oko 16 sati” umjesto
+  „400 kV za manje od tri sata” (to izvještaj ne kaže) i „velik dio Crne Gore, BiH i Albanije” (izvještaj: djelomičan
+  raspad); korak 6 uzrok prema izvještaju (N-1 sigurna do 12:09, ne poslije, nije viđeno).
+- [x] S3 priča (`kad-ispadne-vod`, 6 koraka), ikona `Unplug` u izborniku i na stranici, N-1 odjeljak: gumb na
+  priču i izvor ENTSO-E uz EUR-Lex; testovi (vremena, mjesta koraka 3 i 4, istaknuto 400 kV, gumb, izvor, šest
+  priča u izborniku); mutacije (12:22, pogrešno mjesto) padaju; tsc, eslint, Prettier, vitest za `src/stories`,
+  `src/seo`, `src/panels/StoryPicker`, `src/state`. PR i CI slijede.
 - [ ] S4 preview, snimke koraka, odobrenje vlasnika

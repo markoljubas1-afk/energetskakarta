@@ -12,6 +12,7 @@ import {
   Map as MapIcon,
   Route,
   Sun,
+  Unplug,
   Zap,
 } from "lucide-react";
 
@@ -49,6 +50,10 @@ interface LearnCopy {
   n1Note: string;
   n1SourceLabel: string;
   n1Source: [string, string];
+  /** the real incident the story "Kad ispadne vod" tells: its report */
+  n1Incident: [string, string];
+  /** the door to that story */
+  n1Story: [string, string];
   n1Map: [string, string];
   unitsHeading: string;
   units: string[];
@@ -211,10 +216,18 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
     ],
     n1Note:
       "Sheme su topološki model izmišljene mreže: broje samo veze. Nisu proračun tokova snage, nisu SCADA i ne govore koliko bi kućanstava ostalo bez struje. Pravilo N-1 traži i da preostali vodovi ne budu preopterećeni; to sheme ne računaju.",
-    n1SourceLabel: "Izvor",
+    n1SourceLabel: "Izvori",
     n1Source: [
       "Uredba Komisije (EU) 2017/1485 (SO GL), čl. 3, 18, 33 i 72",
       "https://eur-lex.europa.eu/legal-content/HR/TXT/?uri=CELEX:32017R1485",
+    ],
+    n1Incident: [
+      "ENTSO-E, završni izvještaj o incidentu u jugoistočnoj Europi 21. 6. 2024. (2025.)",
+      "https://www.entsoe.eu/news/2025/02/25/entso-e-publishes-the-final-report-on-the-grid-incident-in-south-east-europe/",
+    ],
+    n1Story: [
+      "Pogledaj kao priču: Kad ispadne vod",
+      "N-1 na stvarnoj mreži i 21. lipnja 2024., kad su ispala dva voda",
     ],
     n1Map: [
       "Prijenosna mreža na karti",
@@ -599,10 +612,18 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
     ],
     n1Note:
       "The pictures are a topological model of a made-up network: they count connections only. They are not a power flow calculation, not SCADA, and they do not say how many households would lose power. The N-1 rule also asks that the remaining lines are not overloaded; the pictures do not calculate that.",
-    n1SourceLabel: "Source",
+    n1SourceLabel: "Sources",
     n1Source: [
       "Commission Regulation (EU) 2017/1485 (SO GL), art. 3, 18, 33 and 72",
       "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017R1485",
+    ],
+    n1Incident: [
+      "ENTSO-E, final report on the grid incident in South-East Europe on 21 June 2024 (2025)",
+      "https://www.entsoe.eu/news/2025/02/25/entso-e-publishes-the-final-report-on-the-grid-incident-in-south-east-europe/",
+    ],
+    n1Story: [
+      "Watch it as a story: When a line fails",
+      "N-1 on the real grid, and 21 June 2024, when two lines failed",
     ],
     n1Map: [
       "The transmission grid on the map",
@@ -929,6 +950,7 @@ const STORY_ICONS: Record<StoryKey, string> = {
   sunce: icon(Sun),
   "odakle-struja": icon(Factory),
   granice: icon(ArrowLeftRight),
+  "kad-ispadne-vod": icon(Unplug),
 };
 const MAP_ICON = icon(MapIcon);
 const SUN_ICON = icon(Sun, 22);
@@ -1016,9 +1038,18 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
         html: `<p>${e(copy.n1Intro)}</p>${n1Figures(copy.n1Figures, lang)}<p class="n1-key">${e(copy.n1Key)}</p>${list(
           copy.n1Cards.map(([question, answer]) => `<b>${e(question)}</b> ${e(answer)}`),
           "facts",
-        )}<p>${e(copy.n1Note)}</p><p>${e(copy.n1SourceLabel)}: <a href="${e(copy.n1Source[1])}" rel="noopener">${e(copy.n1Source[0])}</a>.</p>${doors(
-          [{ href: mapLink(lang, GRID_PARAMS), title: copy.n1Map[0], text: copy.n1Map[1], icon: MAP_ICON }],
-        )}`,
+        )}<p>${e(copy.n1Note)}</p><p>${e(copy.n1SourceLabel)}: ${[copy.n1Source, copy.n1Incident]
+          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
+          .join("; ")}.</p>${doors([
+          {
+            href: mapLink(lang, { story: "kad-ispadne-vod" }),
+            title: copy.n1Story[0],
+            text: copy.n1Story[1],
+            icon: STORY_ICONS["kad-ispadne-vod"],
+            action: copy.storyStart,
+          },
+          { href: mapLink(lang, GRID_PARAMS), title: copy.n1Map[0], text: copy.n1Map[1], icon: MAP_ICON },
+        ])}`,
       },
       { heading: copy.unitsHeading, html: list(copy.units.map(e), "facts") },
       {

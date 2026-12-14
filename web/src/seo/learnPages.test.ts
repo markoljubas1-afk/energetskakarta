@@ -60,7 +60,7 @@ describe("the learning corner", () => {
       expect(playable).not.toContain("kilovatsat");
       expect(
         stories.map((link) => parseState(new URL(link, "https://karta.test").search, lang).story),
-      ).toEqual(playable);
+      ).toEqual([...playable, "kad-ispadne-vod"]); // the stories' list, then the N-1 section's own door
       // the solar section's own links open the solar layer: the calculator, and the house on a place
       const solar = links.filter((link) => link.includes("solar"));
       expect(
@@ -71,11 +71,12 @@ describe("the learning corner", () => {
       ]);
       expect(solar.map((link) => link.includes("sun="))).toEqual([false, true]);
       // the section on negative prices opens the hourly prices; it comes before the "try it" list
-      // links out of the site are the Regulation behind the N-1 section and the documents the gas, pumped storage
+      // links out of the site are the Regulation and the ENTSO-E report behind the N-1 section, the documents the gas, pumped storage
       // and battery sections' figures are from, and nothing else
       const external = links.filter((link) => link.startsWith("https://"));
       expect(external).toEqual([
         LEARN_COPY[lang].n1Source[1],
+        LEARN_COPY[lang].n1Incident[1],
         ...[
           ...LEARN_COPY[lang].gasSources,
           ...LEARN_COPY[lang].gasPathSources,
@@ -297,8 +298,14 @@ describe("the learning corner", () => {
       expect(copy.n1Source[1]).toBe(
         `https://eur-lex.europa.eu/legal-content/${lang.toUpperCase()}/TXT/?uri=CELEX:32017R1485`,
       );
-      // the one map link: lines and substations of 220 kV and up, nothing else switched on
-      const [link = ""] = [...html.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1] ?? "");
+      // the incident of 21 June 2024, from ENTSO-E's final report
+      expect(copy.n1Incident[1]).toMatch(/^https:\/\/www\.entsoe\.eu\//);
+      // two doors: the story told on the real grid, then the grid on the map
+      const [story = "", link = ""] = [...html.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1] ?? "");
+      expect(
+        parseState(new URL(story.replaceAll("&amp;", "&"), "https://karta.test").search, lang).story,
+      ).toBe("kad-ispadne-vod");
+      // the map link: lines and substations of 220 kV and up, nothing else switched on
       const state = parseState(new URL(link.replaceAll("&amp;", "&"), "https://karta.test").search, lang);
       expect([...state.layers].sort()).toEqual(["lines", "substations"]);
       expect([...state.voltages].sort()).toEqual(["220-379", "380+"]);

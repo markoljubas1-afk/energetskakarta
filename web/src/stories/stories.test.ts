@@ -105,4 +105,34 @@ describe("guided stories", () => {
     }
     expect(STORIES.kilovatsat.route).toBe("dalmacija-zagreb");
   });
+
+  it("tells N-1 on the real grid, then the outages of 21 June 2024 in the order the ENTSO-E report gives", () => {
+    const story = STORIES["kad-ispadne-vod"];
+    expect(story.steps).toHaveLength(6);
+    // the 400 kV mesh first, lit
+    expect(story.steps[0]?.spotlight).toEqual({ kind: "voltage", value: "380+" });
+    // the incident's times (CEST, as in the report): first trip, second trip, collapse
+    for (const lang of LANGS) {
+      expect(story.steps.slice(2, 5).map((step) => /\d\d:\d\d/.exec(step.title[lang])?.[0])).toEqual([
+        "12:09",
+        "12:21",
+        "12:24",
+      ]);
+    }
+    // the first trip in Montenegro (Podgorica 2 at 19.20, 42.46; Ribarevine at 19.74, 42.99), the second
+    // by the Albanian-Greek border near Korçë; both on screen, the lines lit
+    const [, , first, second] = story.steps;
+    expect(first?.view.lng).toBeGreaterThan(19.2);
+    expect(first?.view.lng).toBeLessThan(19.74);
+    expect(first?.view.lat).toBeGreaterThan(42.46);
+    expect(first?.view.lat).toBeLessThan(42.99);
+    expect(second?.view.lng).toBeGreaterThan(20.6);
+    expect(second?.view.lng).toBeLessThan(21.4);
+    expect(second?.view.lat).toBeGreaterThan(40.3);
+    expect(second?.view.lat).toBeLessThan(40.9);
+    for (const step of [first, second]) {
+      expect(step?.layers).toContain("lines");
+      expect(step?.spotlight).toEqual({ kind: "voltage", value: "380+" });
+    }
+  });
 });
