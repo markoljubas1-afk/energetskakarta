@@ -6120,7 +6120,9 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
 - [ ] D-6 pola potvrđeno (zakazani run 49363828562, GitHub ga pokrenuo tek u 18:44 UTC): korak istekao u 20:25 usred
   Italije, korak zaustavljanja ugasio program, `osm-raw-partial-49363828562` spremljen za 19 s bez greške; drugi
   pokušaj vraća baš taj cache. Druga polovica dokaza („source unchanged, skipping download” za šest gotovih
-  zemalja u `download-again`) čeka kraj tog posla. Brzina ~0,38 MB/s (HR 0,43, SI 0,36, HU 0,33, RS 0,35 uz jedan ponovni pokušaj,
+  zemalja u `download-again`) nije viđena: drugi pokušaj dobio je runner 3.41.210.120 bez puta do Geofabrika
+  (L-082) i pao u 20:34 prije prve zemlje. Danas su sva tri runnera iz 3.41.x/3.42.x bila odbijena, a 51.57.160.195
+  i 20.119.95.45 su prošli; izdanje 20261209 ostaje na karti. Brzina ~0,38 MB/s (HR 0,43, SI 0,36, HU 0,33, RS 0,35 uz jedan ponovni pokušaj,
   BA 0,65, ME 0,57); šest zemalja za 56 min, Italija nije stigla ni za 44 min.
 
 ### D-7 Preuzimanje koje stane i pri ~0,3 MB/s (PLAN 2026-12-14, vlasnik: „da, napiši plan za Italiju u zasebnom poslu”; vlasnik izabrao A: „da, podigni vremenska ograničenja”)
