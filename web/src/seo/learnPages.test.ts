@@ -71,12 +71,13 @@ describe("the learning corner", () => {
       ]);
       expect(solar.map((link) => link.includes("sun="))).toEqual([false, true]);
       // the section on negative prices opens the hourly prices; it comes before the "try it" list
-      // links out of the site are the Regulation behind the N-1 section and the documents the gas and pumped
-      // storage sections' figures are from, and nothing else
+      // links out of the site are the Regulation behind the N-1 section and the documents the battery, gas and
+      // pumped storage sections' figures are from, and nothing else
       const external = links.filter((link) => link.startsWith("https://"));
       expect(external).toEqual([
         LEARN_COPY[lang].n1Source[1],
         ...[
+          ...LEARN_COPY[lang].batterySources,
           ...LEARN_COPY[lang].gasSources,
           ...LEARN_COPY[lang].gasPathSources,
           ...LEARN_COPY[lang].pumpedSources,
@@ -105,6 +106,7 @@ describe("the learning corner", () => {
           !link.includes("solar") &&
           !link.includes("gas") &&
           !(link.includes("extraction") && link.includes("v=")) &&
+          !link.includes("battery") &&
           !link.includes("kv=") &&
           !link.includes("pumped_storage") &&
           !link.startsWith("https://"),
@@ -253,6 +255,32 @@ describe("the learning corner", () => {
     expect(html).toMatch(
       /<a href="\/\?l=lines%2Csolar&amp;v=[^"]+&amp;sun=[^"]+">Kuća s panelima: kamo ide struja<\/a>/,
     );
+  });
+
+  it("tells battery storage in six sentences with the same figures in both languages", () => {
+    const figures = (text: string): string[] => text.match(/\d+(?:[.,]\d+)?/g) ?? [];
+    const { hr, en } = LEARN_COPY;
+    expect(hr.battery).toHaveLength(6);
+    expect(en.battery).toHaveLength(hr.battery.length);
+    for (const [index, sentence] of hr.battery.entries()) {
+      // the same figures, in the same order (a decimal comma in Croatian, a point in English)
+      expect(figures(en.battery[index] ?? "").map((f) => f.replace(".", ","))).toEqual(figures(sentence));
+    }
+    expect(figures(hr.battery[3] ?? "")).toEqual(["2019", "82", "79"]);
+    expect(figures(hr.battery[5] ?? "")).toEqual(["4", "2026", "60", "120", "110", "50"]);
+    for (const lang of LANGS) {
+      const copy = LEARN_COPY[lang];
+      const page = learnPage(bareSite(), lang);
+      const headings = page.sections.map((section) => section.heading);
+      expect(headings.indexOf(copy.batteryHeading)).toBe(headings.indexOf(copy.solarHeading) + 1);
+      const html = page.sections.find((section) => section.heading === copy.batteryHeading)?.html ?? "";
+      // the one map card: batteries over the lines, nothing else, and no place picked
+      const [link = ""] = [...html.matchAll(/href="(\/[^"]*)"/g)].map((match) => match[1] ?? "");
+      const state = parseState(new URL(link.replaceAll("&amp;", "&"), "https://karta.test").search, lang);
+      expect([...state.technologies]).toEqual(["battery"]);
+      expect([...state.layers].sort()).toEqual(["lines", "plants"]);
+      expect(state.view).toBeNull();
+    }
   });
 
   it("explains N-1 on the made-up network, after the journey, the same in both languages", () => {

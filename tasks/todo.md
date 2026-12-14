@@ -6143,3 +6143,55 @@ prije slanja.
   „Operator prijenosnog sustava”; definicija po SO GL čl. 3 t. 14. `e2e/story.spec.ts`: 21 → 22 sklopivih unosa
   (stari komentar „fourteen … five” bio je zastario: 15 pojmova i 7 pitanja).
 - [x] N1-3 preview i odobrenje vlasnika (2026-12-14, vlasnik: „može, idemo dalje, dobro je”; spajanje PR #114 na vlasniku, nakon #112)
+
+### Edukacija: baterijski spremnici (PLAN 2026-12-14, vlasnik izabrao temu: „Baterijski spremnici”)
+
+**Cilj.** Odjeljak na Edukaciji (HR i EN) „Baterijski spremnici u šest rečenica”: što je baterija uz mrežu, čemu
+služi (rezerve snage, pomicanje viškova sunca), koliko energije vrati, koliko dugo može davati snagu i po čemu se
+razlikuje od reverzibilne hidroelektrane. Nastavak na odjeljke o reverzibilnoj (PR #112) i N-1 (PR #114).
+
+**Pristup.**
+1. Šest rečenica kao kartice (`list(…, "facts")`), svaka tvrdnja s izvorom koji je pročitan u izvorniku (L-098).
+   Već provjereno (2026-12-14): EIA, Today in Energy 46756: u SAD-u 2019. baterije su vratile prosječno 82 %
+   uložene energije, reverzibilne 79 %; prosječno trajanje baterija 46 min (2015.) → 1,5 h (2019.); reverzibilne
+   rade s otprilike dvostruko većim faktorom iskorištenja. Ostalo tek treba pronaći i pročitati:
+   - uloga u rezervama: SO GL (EU 2017/1485), definicija FCR-a i tko je smije davati (tehnološki neutralno);
+   - stvarni baterijski spremnik u Hrvatskoj ili regiji iz izvora operatora/vlasnika (snaga MW, energija MWh,
+     godina); ako se ne nađe pouzdan izvor, rečenica o primjeru se ne piše.
+2. Razlika snage (MW) i energije (MWh) kod baterije, vezana na postojeći odjeljak „Snaga i energija”.
+3. Kartica koja otvara kartu s tehnologijom „Baterije” (`l=lines,plants`, `t=battery`), s poštenim tekstom o tome
+   koliko ih je na karti (prije pisanja izbrojiti u aktualnom izdanju; tekst bez broja ako se mijenja s izdanjem).
+4. Mjesto: iza odjeljka o reverzibilnoj hidroelektrani (nakon spajanja #112), inače iza „Sunčana energija”.
+
+**Alternative.** (i) Dio odjeljka o reverzibilnoj: kraće, ali miješa dvije teme. (ii) Shema ili graf punjenja i
+pražnjenja kroz dan: bez stvarnih podataka bila bi izmišljena krivulja (CLAUDE.md), odbačeno dok nema izvora po
+satima. (iii) Video: nije potreban, tekst i karta su dovoljni.
+
+**Datoteke.** `web/src/seo/learnPages.ts` (+ test). Pojmovnik se ne dira, osim ako vlasnik želi pojam.
+
+**Rizici.** Sukob s #112 i #114 u `learnPages.ts` i `tasks/todo.md` (rade se nakon njih ili se rebaseaju); izvor
+za regionalni primjer možda ne postoji ili je samo novinski; brojke iz SAD-a moraju biti označene kao američke.
+
+**Provjera.** vitest (iste brojke u oba jezika, poveznica na kartu s `battery`, vanjske poveznice samo na izvore),
+cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zaslona (L-011).
+
+- [x] B-1 izvori (SO GL FCR, regionalni primjer) pročitani i zapisani (2026-12-14):
+  - **SO GL (EU 2017/1485)**, EUR-Lex, pročitano u izvorniku: čl. 3 t. 6 FCR = rezerve djelatne snage za
+    zadržavanje frekvencije nakon neravnoteže; čl. 154(7)(c) u kontinentalnoj Europi pun FCR najkasnije za
+    30 sekundi (pri odstupanju ≥ 200 mHz); čl. 156(9) jedinice s ograničenim spremnikom energije moraju pun FCR
+    moći davati barem 15 minuta, a operator smije odrediti razdoblje od 15 do 30 minuta. Da je baterija takva
+    jedinica, zaključak je naš (Uredba ne spominje baterije), pa tekst kaže „poput baterija”.
+  - **EIA, Today in Energy 46756** (već provjereno): SAD 2019., baterije 82 %, reverzibilne 79 %; prosječno
+    trajanje baterija 46 min (2015.) → 1,5 h (2019.).
+  - **Šibenik**: FZOEU (javno tijelo), 9. 10. 2025., https://www.fzoeu.hr/en/contract-signed-for-a-60m-eur-investment-for-60-mw-battery-energy-storage-in-sibenik/10352:
+    60 MW i 120 MWh, kod tvornice IMPOL-TLM u Šibeniku, IE-Energy; usluge uravnoteženja, HOPS-u „alat za
+    uravnoteženje mreže”. ESS News, 9. 11. 2026., https://www.ess-news.com/2026/11/09/croatias-first-large-scale-standalone-60-mw-bess-goes-live/:
+    svečano otvoren 4. 11. 2026., 110 kV, prva faza 10 MW / 20 MWh u radu od siječnja 2026., aFRR (sekundarna
+    rezerva) za HOPS po ugovoru od rujna 2026. Napomena: iznosi potpore u izvorima se ne slažu (19,8 / 16,5 mil. €),
+    pa se ne navode. 120 MWh / 60 MW = dva sata punom snagom (veza na „Snaga i energija”).
+  - **Karta (izdanje 20261209T064145Z)**: u cijeloj regiji samo 25 baterija (IT 11, AT 7, HU 6, HR 1); jedina
+    hrvatska je OSM `way/1476831252` u Zagrebu, bez snage. **Šibenske baterije nema na karti.** Tekst kartice to
+    mora reći pošteno (baterije su na karti tek djelomično, iz OSM-a i GEM-a); broj se ne piše jer se mijenja s
+    izdanjem. Ispravak izvora (OSM) nije dio ovog zadatka.
+- [x] B-2 tekst (HR, EN), kartica karte, testovi (2026-12-14): odjeljak iza „Sunčana energija” (#112 još nije spojen; nakon njega može ići iza reverzibilne); 6 rečenica, 4 izvora, kartica `l=lines,plants&t=battery`; test istih brojki u oba jezika, mutacija (EN 82 → 83) obara test; snimka zaslona pročitana uz tekst (L-117).
+- [ ] B-3 preview i odobrenje vlasnika
