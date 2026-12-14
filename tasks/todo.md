@@ -6399,3 +6399,41 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   kretanje mirno; testovi stila (prazan izvor, slojevi iznad vodova, prsten samo oko trenutne, valjan stil u obje
   teme). tsc, eslint, Prettier, vitest (`src/stories`, `map`, `seo`, `panels`, `state`, `app`: 809 prošlo).
 - [ ] M4 preview: snimke 3–5 (svijetla, tamna, mobitel), odobrenje vlasnika
+
+## Gumb „Vođene priče” na karti — PLAN 2026-12-15 (vlasnik: „vođene priče da budu stalno istaknute dok ne stisne X na njih? Kako to staviti na mobitelu kad je mal ekran?”; „da, napiši plan za gumb Vođene priče”; čeka potvrdu)
+- Zašto: priče se sad otvaraju samo iz kartice dobrodošlice (nestaje nakon prvog korištenja karte; na mobitelu je
+  uopće nema, `display: none` ispod 720 px) i s `/edukacija/`. Na samoj karti ništa ne kaže da postoje.
+- Cilj: mali gumb na karti „Vođene priče · 6” (broj priča koje ovo izdanje može pustiti) s ×; klik otvara izbornik
+  priča (`StoryPicker`, isti kao iz dobrodošlice); × ga skriva zauvijek u tom pregledniku.
+  Ne-ciljevi: novi izbornik ili popis priča u gumbu; nagovaranje (nema pulsiranja ni skočnog prozora).
+  Anti-cilj: gumb koji prekriva kartu, legendu ili trake na mobitelu.
+- Pristupi: (A) gumb na karti s × (izabrano, vlasnik); (B) stalna stavka „Priče” u gornjem izborniku: na mobitelu
+  završi u izborniku; (C) točkica na „Edukaciji”: ne vodi ravno na priče.
+- Položaj:
+  - računalo i tablet (> 720 px): prvi u stupcu `.dock` (dolje lijevo, desno od bočne ploče, iznad trake s
+    datumom), pa se slaže s trakama uživo/plina umjesto da ih prekriva; pilula: ikona `Route`, „Vođene priče · 6”, ×.
+  - mobitel (≤ 720 px): `.dock` je ondje ispod karte, pa gumb lebdi nad kartom dolje desno, iznad atribucije
+    (`bottom: calc(var(--map-chrome) + 8px)`, kao legenda u ugrađenom prikazu); okrugla ikona s natpisom „Priče”,
+    visina 40 px; × zasebna mala tipka uz nju, dodirna površina 44 px. Isti komponent, mjesto bira
+    `useMediaQuery("(max-width: 720px)")` (već se koristi u App.tsx).
+- Kad se ne prikazuje: priča traje ili je izbornik priča otvoren; odabran objekt (detalji); otvoren list legende
+  na mobitelu; na mobitelu dok su trake (`.dock`) otvorene; uvodni let; ugrađeni prikaz; kartica dobrodošlice je
+  na ekranu (ondje je već ulaz u priče); stranica nije karta; nijedna priča ne može se pustiti.
+  Pravilo kao čista funkcija `storyChipShown(stanje): boolean` s testom za svaki uvjet.
+- Pamćenje: `localStorage` ključ `gridatlas-stories-chip` = `closed`, čita se i piše u `try` kao `Welcome.tsx`
+  (bez spremišta: gumb se vrati sljedeći put). Priča odgledana do kraja ne skriva gumb.
+- Tekstovi (i18n hr/en): `storiesChip` „Vođene priče” / „Guided stories”, `storiesChipShort` „Priče” / „Stories”,
+  `storiesChipClose` „Sakrij vođene priče” / „Hide guided stories” (aria-label ×). Broj: `{n}` uz natpis.
+- Izmjene: `panels/StoriesChip.tsx` + `.module.css` + test, `app/App.tsx` (mjesto, uvjeti, otvaranje izbornika),
+  `app/App.module.css` (položaj na mobitelu), `i18n/hr.ts`, `i18n/en.ts`, `e2e/story.spec.ts`.
+- Rizici: tamna tema i kontrast; na mobitelu gumb uz atribuciju i gumbe za zum (zum je gore desno, nema sudara);
+  zbijanje `.dock` stupca kad su otvorene dvije trake (na računalu gumb ostaje mali, jedan redak).
+- Provjera: jedinični testovi (`storyChipShown` za svaki uvjet; klik otvara izbornik; × skriva i zapisuje ključ;
+  zapisan ključ: nema gumba; broj priča bez ruta kad izdanje nema rute); e2e na računalu i mobitelu: gumb
+  vidljiv nakon zatvaranja dobrodošlice, otvara izbornik, × ga skriva i ostaje skriven nakon ponovnog učitavanja;
+  tsc, eslint, Prettier, vitest; snimke na previewu (svijetla, tamna, mobitel 390 px).
+- Zaseban PR nakon #120 (oba diraju `App.tsx`).
+- [ ] C1 plan odobren
+- [ ] C2 `storyChipShown`, komponent, tekstovi, testovi
+- [ ] C3 mjesta u App.tsx i CSS, e2e
+- [ ] C4 preview, snimke, odobrenje vlasnika
