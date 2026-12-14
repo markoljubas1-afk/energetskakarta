@@ -11,6 +11,7 @@ import type { CountryCode, LayerKey } from "../domain";
 import type { Spotlight } from "../map/spotlight";
 import type { AppState, Lang, View } from "../state/url";
 import { STORY_KEYS, type StoryKey } from "./keys";
+import type { StoryMark } from "./marks";
 
 export { STORY_KEYS, type StoryKey };
 
@@ -32,6 +33,8 @@ export interface StoryStep {
   traveller?: "start" | "travel" | "end";
   /** the map tilted and turned for this step (degrees); absent: flat, north up */
   tilt?: { pitch: number; bearing: number };
+  /** places where something happened, with a short label (stories/marks.ts); absent: none */
+  marks?: readonly StoryMark[];
   title: Text;
   text: Text;
 }
@@ -53,8 +56,21 @@ const KRSKO: View = { lng: 15.515, lat: 45.938, zoom: 9.5 };
 const RIBAREVINE_PODGORICA: View = { lng: 19.47, lat: 42.72, zoom: 8.4 };
 /** Zemblak, by Korçë, where the 400 kV line leaves Albania for Kardia in Greece */
 const ZEMBLAK: View = { lng: 20.95, lat: 40.6, zoom: 8.6 };
-/** the area that went dark on 21 June 2024: Montenegro, Bosnia and Herzegovina, Albania and Dalmatia */
-const SOUTH_EAST: View = { lng: 18.4, lat: 42.6, zoom: 6.3 };
+/**
+ * the area that went dark on 21 June 2024: Montenegro, Bosnia and Herzegovina, Albania and Dalmatia, with both
+ * fault marks (the second, by Zemblak, is the furthest south-east) on screen
+ */
+const SOUTH_EAST: View = { lng: 18.5, lat: 42.3, zoom: 6.2 };
+
+/*
+ * Where the two lines failed on 21 June 2024 (ENTSO-E final report, 2025, sections 6.2 and 6.3), placed on the
+ * lines' routes in the 20261209 build. Podgorica 2 – Ribarevine: "span 174–175", with no position given, so the
+ * mark stands halfway along the line: the line, not the span. Zemblak – Kardia: between pylons 257 and 258 "on
+ * Albanian territory", at 19.2 % of the line from Zemblak; on our route that share falls just past the Greek
+ * border, so the mark stands on the route about 3 km inside Albania.
+ */
+const FIRST_FAULT = { lng: 19.408, lat: 42.75, label: { hr: "Ispad 12:09", en: "Tripped 12:09" } } as const;
+const SECOND_FAULT = { lng: 21.0, lat: 40.602, label: { hr: "Ispad 12:21", en: "Tripped 12:21" } } as const;
 
 export const STORIES: Record<StoryKey, Story> = {
   "put-struje": {
@@ -406,6 +422,7 @@ export const STORIES: Record<StoryKey, Story> = {
         view: RIBAREVINE_PODGORICA,
         layers: ["lines", "substations"],
         spotlight: { kind: "voltage", value: "380+" },
+        marks: [FIRST_FAULT],
         title: { hr: "21. lipnja 2024., 12:09", en: "21 June 2024, 12:09" },
         text: {
           hr: "Na sjeveru Crne Gore ispada vod od 400 kV Ribarevine – Podgorica: raslinje ispod njega izazvalo je kratki spoj. Struja teče drugim vodovima i mreža drži, ali više nije spremna za sljedeći ispad, a proračuni operatora to ne pokazuju.",
@@ -416,6 +433,7 @@ export const STORIES: Record<StoryKey, Story> = {
         view: ZEMBLAK,
         layers: ["lines", "substations"],
         spotlight: { kind: "voltage", value: "380+" },
+        marks: [{ ...FIRST_FAULT, past: true }, SECOND_FAULT],
         title: { hr: "12:21: drugi vod", en: "12:21: a second line" },
         text: {
           hr: "Dvanaest minuta kasnije, opet zbog raslinja, ispada vod od 400 kV Zemblak – Kardia između Albanije i Grčke. Sada nedostaju dva voda, a napon na jugoistoku naglo pada.",
@@ -425,6 +443,10 @@ export const STORIES: Record<StoryKey, Story> = {
       {
         view: SOUTH_EAST,
         layers: ["lines"],
+        marks: [
+          { ...FIRST_FAULT, past: true },
+          { ...SECOND_FAULT, past: true },
+        ],
         title: { hr: "12:24: mrak", en: "12:24: darkness" },
         text: {
           hr: "Zaštita odspaja vod za vodom i taj se dio mreže odvaja od ostatka Europe. Bez struje ostaju velik dio Crne Gore, BiH i Albanije te gotovo cijela Dalmacija; opskrba svih kupaca vraćena je do oko 16 sati.",

@@ -47,6 +47,7 @@ import {
   INTERACTIVE_LAYERS,
   LAYER_PREFIX,
   LINE_GLOW_LAYER,
+  MARK_PULSE_LAYER,
   optedIn,
   SELECTABLE,
   SELECTED_RING_STROKE,
@@ -54,6 +55,7 @@ import {
   type TileUrls,
 } from "./layers";
 import { GAS_BORDER_SOURCE, TRAVEL_SOURCE, UNION_LINES_LAYER, UNION_SITES_LAYER } from "./sources";
+import { markPulse, type MarkProperties } from "../stories/marks";
 import type { Traveller } from "../stories/travel";
 import type { Band } from "../data/greenShare";
 import type { Around } from "../data/nearby";
@@ -173,6 +175,8 @@ interface Props {
   gasBorder?: FeatureCollection<GeoPoint, CrossingProperties> | null;
   /** one crossing lit, the others receding: pointed at here or in the gas bar */
   gasLit?: string | null;
+  /** the marks of the guided story's step (stories/marks.ts), or null when it has none */
+  storyMarks?: FeatureCollection<GeoPoint, MarkProperties> | null;
   /** a storage facility was clicked: the gas layer's bar opens it */
   onGasStorage?: (id: string) => void;
   /** an LNG terminal was clicked: its bar opens it */
@@ -238,6 +242,7 @@ export function MapView(props: Props) {
   const gasStorage = props.gasStorage ?? null;
   const lngTerminals = props.lngTerminals ?? null;
   const gasFlow = props.gasFlow ?? null;
+  const storyMarks = props.storyMarks ?? null;
   const gasBorder = props.gasBorder ?? null;
   const gasLit = props.gasLit ?? null;
   const { onGasStorage, onLng, onGasCrossing, onGasHover } = props;
@@ -868,6 +873,7 @@ export function MapView(props: Props) {
           gasFlow,
           // always empty here: the arrows depend on the zoom, so they are set on the map itself (below)
           gasBorder: null,
+          storyMarks,
           solar,
         },
         optIn,
@@ -902,6 +908,7 @@ export function MapView(props: Props) {
     gasStorage,
     lngTerminals,
     gasFlow,
+    storyMarks,
     solar,
     reducedMotion,
     stage,
@@ -1173,6 +1180,38 @@ export function MapView(props: Props) {
       if (mapRef.current === map) setWidth(SELECTED_RING_STROKE);
     };
   }, [state.selected, reducedMotion]);
+
+  // The mark of a story step's own moment calls for attention: its ring swells from the dot and fades, again
+  // and again while the step is open. An earlier mark has no ring; a reader who asked for less motion sees
+  // the ring at rest. The ring is set on every frame, so a restyle in between (a step switching layers on)
+  // costs at most one frame at rest.
+  const marksPulse = !reducedMotion && (storyMarks?.features.some((mark) => !mark.properties.past) ?? false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const container = map.getContainer();
+    if (!marksPulse) {
+      if (storyMarks) container.dataset.markPulse = reducedMotion ? "reduced" : "none";
+      else delete container.dataset.markPulse;
+      return;
+    }
+    container.dataset.markPulse = "running";
+    let frame = 0;
+    let startedAt: number | null = null;
+    const tick = (now: number): void => {
+      startedAt ??= now;
+      const ring = markPulse(now - startedAt);
+      if (map.getLayer(MARK_PULSE_LAYER)) {
+        map.setPaintProperty(MARK_PULSE_LAYER, "circle-radius", ring.radius);
+        map.setPaintProperty(MARK_PULSE_LAYER, "circle-stroke-opacity", ring.opacity);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [marksPulse, storyMarks, reducedMotion]);
 
   // Numbers for flows and prices as HTML markers: they need no map fonts (the fallback basemap has none).
   // The same figures are available as a table in the live bar, so markers are hidden from screen readers.

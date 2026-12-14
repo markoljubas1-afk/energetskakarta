@@ -39,6 +39,8 @@ export const UNION_SITES_LAYER = `${LAYER_PREFIX}union-sites`;
 export const CAPACITY_SOURCE = "energymap-capacity";
 /** the point of light of a guided story and its trail (stories/travel.ts); filled by MapApi.showTraveller */
 export const TRAVEL_SOURCE = "energymap-travel";
+/** the marks of a guided story's step (stories/marks.ts): places where something happened; empty otherwise */
+export const MARKS_SOURCE = "energymap-story-marks";
 /** the solar potential picture (data/solar.ts); declared only while the layer is on and published */
 export const SOLAR_SOURCE = "energymap-solar";
 export const CAPACITY_LAYER = `${LAYER_PREFIX}capacity`;
@@ -169,6 +171,8 @@ export interface Overlays {
   lng?: FeatureCollection | null;
   gasFlow?: FeatureCollection | null;
   gasBorder?: FeatureCollection | null;
+  /** the marks of the guided story's step, while one has them */
+  storyMarks?: FeatureCollection | null;
   /** the solar potential picture and its corners, while that layer is on */
   solar?: SolarImage | null;
 }
@@ -186,6 +190,7 @@ export function dataSources(
     lng = null,
     gasFlow = null,
     gasBorder = null,
+    storyMarks = null,
     solar = null,
   }: Overlays = {},
   optIn: OptIn = NOTHING_OPTED_IN,
@@ -239,6 +244,8 @@ export function dataSources(
     // always declared and empty; the map fills it directly while a story's light travels, because a new
     // style sixty times a second would be the wrong tool for moving one point
     [TRAVEL_SOURCE]: { type: "geojson", data: EMPTY },
+    // in the style itself: marks change with the step, never sixty times a second, so the diff carries them
+    [MARKS_SOURCE]: { type: "geojson", data: storyMarks ?? EMPTY },
     [GRID_SOURCE]: {
       type: "vector",
       url: `pmtiles://${urls.grid}`,

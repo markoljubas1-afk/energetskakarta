@@ -25,6 +25,11 @@ export interface Palette {
   plantGlow: number;
   /** the point of light of a guided story and its trail */
   traveller: string;
+  /**
+   * a guided story's mark of a fault (stories/marks.ts): a red stronger than the 400 kV lines it sits on, in a
+   * white casing that parts it from them
+   */
+  fault: string;
   charger: string;
   /** how green the electricity is right now (data/greenShare.ts): charging stations take their country's band */
   green: Record<Band, string>;
@@ -136,6 +141,7 @@ const light: Palette = {
   datacenterGlow: 0.3,
   plantGlow: 0,
   traveller: "#D97A00",
+  fault: "#D0021B",
   charger: "#8E6480",
   green: { high: "#2E8B57", mid: "#C98A12", low: "#C4534A" },
   substance: {
@@ -236,6 +242,7 @@ const dark: Palette = {
   datacenterGlow: 0.5,
   plantGlow: 0.38,
   traveller: "#FFD166",
+  fault: "#FF3B3B",
   charger: "#C9A0BC",
   green: { high: "#3FA86B", mid: "#E0A526", low: "#D9655B" },
   substance: {

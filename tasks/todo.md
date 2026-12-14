@@ -6354,3 +6354,48 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   priča u izborniku); mutacije (12:22, pogrešno mjesto) padaju; tsc, eslint, Prettier, vitest za `src/stories`,
   `src/seo`, `src/panels/StoryPicker`, `src/state`. PR i CI slijede.
 - [ ] S4 preview, snimke koraka, odobrenje vlasnika
+
+#### Oznake ispada u priči — PLAN 2026-12-14 (vlasnik: „Kako malo drugačije označiti vodove koji su u kvaru …”; izabrao A: „može a”)
+- Namjera: u koracima 3–5 čitatelj odmah vidi gdje je i kada vod ispao; sad je vod u kvaru samo jedan od
+  istaknutih vodova od 400 kV.
+- Pristupi: (A) oznaka na mjestu kvara: crveni prsten koji pulsira i kratak natpis (izabrano); (B) shematska
+  isprekidana crta između trafostanica: ravna crta uz pravu trasu zbunjuje; (C) pravi vod iz podataka po id-u:
+  krhko (id se mijenja s buildom, vodovi nemaju imena, grčki dio Zemblak – Kardia nije u podacima) i protiv
+  pravila „mjesta, ne objekti”.
+- Model: `StoryStep.marks?: readonly StoryMark[]`, `StoryMark = { lng, lat, label: Text, past?: true }`. Oznaka je
+  mjesto (koordinata), ne objekt: ostaje točna i kad se podaci promijene.
+- Mjesta (izvještaj ENTSO-E, pogl. 6.2 i 6.3): Zemblak – Kardia: raspon stupova 257–258 na albanskom tlu, kvar „at
+  19.2% of the line” od Zemblaka: točka na trasi voda iz izdanja 20261209 na ~19 % od Zemblaka. Ribarevine –
+  Podgorica 2: raspon 174–175, bez koordinata u izvještaju: točka na sredini trase voda iz izdanja. Natpis ne tvrdi
+  točan stup („Ispad 12:09” / „Tripped 12:09”); komentar u kodu navodi izvor i da je mjesto Ribarevine približno.
+  Koordinate se jednom izvuku iz `lines.ndjson.gz` (400 kV vod između tih trafostanica) i upišu kao konstante.
+- Koraci: 3: [12:09]; 4: [12:09 `past`, 12:21]; 5: [12:09 `past`, 12:21 `past`]; 1, 2, 6 bez oznaka. `past`: prigušen
+  prsten bez pulsiranja, natpis ostaje (ispadi se zbrajaju).
+- Crtanje: novi prazan GeoJSON izvor `story-marks` i slojevi iznad vodova (prsten, jezgra, natpis; boja iz `palette`,
+  crvena čitljiva u svijetloj i tamnoj temi); `MapApi.showMarks(features | null)`; čista funkcija
+  `marksToFeatures(marks, lang)`; pulsiranje kroz `requestAnimationFrame` (čista funkcija vremena kao
+  `selectionPulse.ts`, ponavlja se dok je korak otvoren); uz `prefers-reduced-motion` mirno. Izlaz iz priče ili
+  korak bez oznaka: izvor prazan.
+- Izmjene: `stories/stories.ts` (tip, oznake koraka 3–5), `stories/marks.ts` (+test), `map/layers.ts`,
+  `map/sources.ts`, `map/palette.ts`, `map/MapView.tsx` (`showMarks`, pulsiranje), `app/App.tsx` (prosljeđuje oznake
+  koraka i jezik), `stories/stories.test.ts`, `map/style.test.ts`.
+- Rizici: natpis prekriva naziv trafostanice (pomak natpisa, provjera na snimci); korak 5 (zoom 6.3) mora imati obje
+  oznake u kadru (provjera na previewu, inače pomak pogleda); mobitel: panel priče ne smije prekriti oznaku.
+- Provjera: testovi (oznake samo u koracima 3–5; vremena u natpisima jednaka vremenima u naslovima; oznaka 3 unutar
+  okvira Podgorica 2 – Ribarevine, oznaka 4 u Albaniji blizu Zemblaka; `past` u koracima 4–5; `marksToFeatures` za oba
+  jezika i prazan popis; slojevi postoje i izvor je prazan bez priče); mutacije; tsc, eslint, Prettier, vitest; snimke
+  koraka 3–5 u svijetloj i tamnoj temi i na mobitelu na previewu PR-a #120 (isti PR).
+- [x] M1 plan odobren (vlasnik, 2026-12-15: „da, kreni s oznakama ispada”)
+- [x] M2 koordinate iz izdanja 20261209: Podgorica 2 – Ribarevine je `osm:way/1256006069` (84,6 km), oznaka na
+  polovici trase (19.408, 42.750); Zemblak – Kardia je `osm:way/666594586` (94,6 km, AL+GR): 19,2 % trase pada
+  ~0,5 km u Grčkoj (Natural Earth), a izvještaj kaže albansko tlo, pa je oznaka na trasi ~3 km unutar Albanije
+  (21.000, 40.602). Odstupanje od plana: pogled koraka 5 pomaknut na (18.5, 42.3, zoom 6.2), da oznaka kod
+  Zemblaka ne stoji na rubu; prošla oznaka 12:09 u koraku 4 je izvan kadra (namjerno, kadar je kod Zemblaka).
+  Testovi: broj oznaka po koraku, vremena u natpisima, `past`, mjesta, trenutne oznake u kadru 600×500 px;
+  mutacije (oznaka u Grčkoj, prva oznaka bez `past` u koraku 4) padaju.
+- [x] M3 izvor `energymap-story-marks` u stilu (diff ga nosi), slojevi prsten / točka / natpis (natpis samo uz
+  fontove podloge), boja `fault` (svijetla #D0021B, tamna #FF3B3B) u bijelom obrubu da se odvoji od crvenih vodova
+  400 kV; pulsiranje `markPulse` (1,6 s) kroz `requestAnimationFrame`, `data-mark-pulse` na karti, uz smanjeno
+  kretanje mirno; testovi stila (prazan izvor, slojevi iznad vodova, prsten samo oko trenutne, valjan stil u obje
+  teme). tsc, eslint, Prettier, vitest (`src/stories`, `map`, `seo`, `panels`, `state`, `app`: 809 prošlo).
+- [ ] M4 preview: snimke 3–5 (svijetla, tamna, mobitel), odobrenje vlasnika
