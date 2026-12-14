@@ -95,6 +95,10 @@ def steps_running(job: dict[Any, Any], command: str) -> list[int]:
     return [i for i, step in enumerate(job["steps"]) if command in str(step.get("run", ""))]
 
 
+# the download itself; the step that stops it names the program too, but not its arguments
+DOWNLOAD = "energymap osm download --data-dir"
+
+
 @pytest.mark.parametrize(("name", "build_job"), [("osm-scheduled.yml", "update"), ("osm-build.yml", "build")])
 def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner(
     name: str, build_job: str
@@ -108,7 +112,7 @@ def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner
     for job in (first, again):
         # 4.4 GB took an hour at the 1.3 MB/s one runner got; a 60-minute limit stopped it in Italy (D-4)
         assert job["timeout-minutes"] >= 120
-        download = steps_running(job, "energymap osm download")
+        download = steps_running(job, DOWNLOAD)
         diagnostic = steps_running(job, "getent ahosts download.geofabrik.de")
         assert len(download) == 1 and len(diagnostic) == 1
         assert diagnostic[0] < download[0]
@@ -117,10 +121,10 @@ def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner
         assert saves[0]["with"]["key"] == "osm-raw-${{ github.run_id }}"
         assert saves[0]["if"] == "steps.fetch.outcome == 'success'"
     # the first try may fail without failing the run; the second may not
-    fetch = first["steps"][steps_running(first, "energymap osm download")[0]]
+    fetch = first["steps"][steps_running(first, DOWNLOAD)[0]]
     assert fetch["continue-on-error"] is True
     assert first["outputs"]["ok"] == f"${{{{ steps.{fetch['id']}.outcome == 'success' }}}}"
-    assert "continue-on-error" not in again["steps"][steps_running(again, "energymap osm download")[0]]
+    assert "continue-on-error" not in again["steps"][steps_running(again, DOWNLOAD)[0]]
     # D-5 (2026-12-13): a slow download must end as a failed step, not a cancelled job. A cancelled job skips
     # `download-again`; so the step has its own limit, with room left in the job to keep what it fetched.
     assert fetch["timeout-minutes"] <= first["timeout-minutes"] - 10
@@ -129,6 +133,22 @@ def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner
         ("osm-raw-${{ github.run_id }}", "steps.fetch.outcome == 'success'"),
         ("osm-raw-partial-${{ github.run_id }}", "steps.fetch.outcome != 'success'"),
     ]
+    # D-6 (2026-12-14): the time limit fails the step but leaves its program running; it was still writing
+    # Italy when the partial save read the folder, tar gave up, and nothing was kept. So the download is
+    # stopped, and its half file removed, after the download and before that save; the stop never fails.
+    steps = first["steps"]
+    stops = steps_running(first, "pkill")
+    keys = [str(s.get("with", {}).get("key", "")) for s in steps]
+    partial = next(i for i, key in enumerate(keys) if key.startswith("osm-raw-partial-"))
+    assert len(stops) == 1
+    assert steps_running(first, DOWNLOAD)[0] < stops[0] < partial
+    stop = steps[stops[0]]
+    assert stop["if"] == "steps.fetch.outcome != 'success'"
+    assert "continue-on-error" not in stop
+    lines = [line.strip() for line in stop["run"].splitlines() if line.strip()]
+    assert lines[0] == "pkill -TERM -f 'energymap osm download' || true"
+    assert "pkill -KILL -f 'energymap osm download' || true" in lines
+    assert lines[-1] == "rm -f data/raw/*.part"
     # ...and the second try starts from what the first one finished (the MD5 check skips those countries)
     again_restore = [s for s in again["steps"] if str(s.get("uses", "")).startswith("actions/cache/restore@")]
     assert len(again_restore) == 1
@@ -141,7 +161,7 @@ def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner
     condition = " ".join(str(update["if"]).split())
     assert "always()" in condition
     assert "(needs.download.outputs.ok == 'true' || needs.download-again.result == 'success')" in condition
-    assert steps_running(update, "energymap osm download") == []
+    assert steps_running(update, DOWNLOAD) == []
     restore = next(s for s in update["steps"] if str(s.get("uses", "")).startswith("actions/cache/restore@"))
     assert restore["with"]["key"] == "osm-raw-${{ github.run_id }}"
     assert restore["with"]["fail-on-cache-miss"] is True

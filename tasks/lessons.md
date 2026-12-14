@@ -831,3 +831,13 @@
   brojeve u opisima, ne slaže li se tekst legende s onim što se vidi.
 - Rule going forward: svaki tekst koji opisuje crtež (legenda, opis, alt) čita se uz snimku zaslona tog crteža,
   element po element; svaka tvrdnja „X na crtežu znači Y” mora pokazivati na nešto što se stvarno vidi.
+
+### L-118 — D-5 provjeren samo na YAML-u: istek koraka ne zaustavlja program (2026-12-14)
+- What happened: prvi run s D-5 (49299441327) prekinuo je korak preuzimanja na 100 min i pokrenuo drugi pokušaj, ali
+  spremanje djelomičnog cachea palo je („file changed as we read it” na `italy.osm.pbf.part`): GitHub korak označi
+  neuspjelim, a program `energymap` radi dalje do kraja posla („Terminate orphan process”). Drugi pokušaj zato kreće
+  ispočetka.
+- Root cause: test i pregled provjeravali su uvjete i redoslijed koraka u YAML-u, a ne što se na runneru događa s
+  procesom kad korak istekne; pretpostavka „istek = proces gotov” nije provjerena ni u dokumentaciji ni u ispisu.
+- Rule going forward: kad se oslanjam na ponašanje platforme (istek, otkazivanje, cache), napišem pretpostavku u
+  plan i provjerim je u izvoru ili u ispisu stvarnog runa; YAML test drži samo oblik, dokaz je ispis (L-099).

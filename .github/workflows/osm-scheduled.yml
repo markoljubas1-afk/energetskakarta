@@ -81,6 +81,17 @@ jobs:
         with:
           path: *raw
           key: osm-raw-${{ github.run_id }}
+      - name: Stop the download the time limit left running
+        # A step that runs out of time is marked failed, but its program keeps running until the job ends. On
+        # 2026-12-14 it was still writing Italy while the save below read it, and tar gave up ("file changed as
+        # we read it"), so nothing was kept (D-6). Python ends on TERM without its `finally`, so the half file
+        # stays behind; it has no recorded MD5 and is fetched again anyway.
+        if: steps.fetch.outcome != 'success'
+        run: |
+          pkill -TERM -f 'energymap osm download' || true
+          for _ in $(seq 30); do pgrep -f 'energymap osm download' > /dev/null || break; sleep 1; done
+          pkill -KILL -f 'energymap osm download' || true
+          rm -f data/raw/*.part
       - name: Keep what was downloaded for the second try
         # every finished country has its MD5 recorded, so `download-again` skips it and fetches only the rest
         if: steps.fetch.outcome != 'success'
