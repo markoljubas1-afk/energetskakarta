@@ -6088,5 +6088,5 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
     hrvatska je OSM `way/1476831252` u Zagrebu, bez snage. **Šibenske baterije nema na karti.** Tekst kartice to
     mora reći pošteno (baterije su na karti tek djelomično, iz OSM-a i GEM-a); broj se ne piše jer se mijenja s
     izdanjem. Ispravak izvora (OSM) nije dio ovog zadatka.
-- [ ] B-2 tekst (HR, EN), kartica karte, testovi
+- [x] B-2 tekst (HR, EN), kartica karte, testovi (2026-12-14): odjeljak iza „Sunčana energija” (#112 još nije spojen; nakon njega može ići iza reverzibilne); 6 rečenica, 4 izvora, kartica `l=lines,plants&t=battery`; test istih brojki u oba jezika, mutacija (EN 82 → 83) obara test; snimka zaslona pročitana uz tekst (L-117).
 - [ ] B-3 preview i odobrenje vlasnika

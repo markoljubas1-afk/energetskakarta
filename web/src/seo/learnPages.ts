@@ -3,7 +3,17 @@
  * and links that open the map on what each paragraph describes. Written for someone who has never looked
  * at a grid map; nothing here depends on a data release except the date in the footer.
  */
-import { ArrowLeftRight, Factory, Flame, Image, Map as MapIcon, Route, Sun, Zap } from "lucide-react";
+import {
+  ArrowLeftRight,
+  BatteryCharging,
+  Factory,
+  Flame,
+  Image,
+  Map as MapIcon,
+  Route,
+  Sun,
+  Zap,
+} from "lucide-react";
 
 import type { Technology } from "../domain";
 import { createI18n } from "../i18n";
@@ -43,6 +53,16 @@ interface LearnCopy {
   gasPicture: [string, string];
   /** the picture of solar electricity per inhabitant, under the solar sentences (Faza 46) */
   solarPicture: [string, string];
+  /**
+   * Battery storage (plan B, 2026-12-14): six sentences, each figure from a document in `batterySources`, read in
+   * the original: EIA (US fleet, 2019), Regulation (EU) 2017/1485 art. 154(7)(c) and 156(9), the Environmental
+   * Protection and Energy Efficiency Fund and ESS News for the battery in Šibenik.
+   */
+  batteryHeading: string;
+  battery: string[];
+  batterySources: [string, string][];
+  /** the card that opens the map on batteries, honest about how few of them the map knows */
+  batteryMap: [string, string];
   /**
    * The path of gas from the well to the stove (Faza 45-2): six stations, each a sentence or two whose
    * figures and names are from the documents in `gasPathSources` (HERA's report for 2024, and the pages of
@@ -163,6 +183,37 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
     solarPicture: [
       "Slika za dijeljenje: sunčana struja po stanovniku",
       "koliko kilovatsati sunčane struje dolazi na jednog stanovnika, po zemljama regije (izračun iz podataka Eurostata)",
+    ],
+    batteryHeading: "Baterijski spremnici u šest rečenica",
+    battery: [
+      "Baterijski spremnik uz mrežu je skup velikih baterija s pretvaračima: puni se kad struje ima viška, a vraća je mreži kad zatreba.",
+      "Kao i kod elektrane, važne su dvije brojke: snaga (MW) kaže koliko brzo baterija može davati ili uzimati struju, a energija (MWh) koliko dugo. Baterija od 10 MW i 20 MWh punom snagom radi dva sata.",
+      "Najbrža rezerva snage, koja zaustavlja pad ili rast frekvencije, mora se u kontinentalnoj Europi u punom iznosu aktivirati najkasnije za 30 sekundi. Smiju je davati i baterije: za jedinice s ograničenim spremnikom energije, poput baterija, Uredba traži da je mogu davati barem 15 minuta, a operator smije odrediti i do 30.",
+      "Iz baterije se ne vrati sve što se u nju uloži: u SAD-u su 2019. baterijski spremnici vratili prosječno 82 % energije, a reverzibilne hidroelektrane 79 %.",
+      "Baterije uz mrežu zasad rade kratko: u SAD-u je 2019. prosječna baterija punom snagom mogla raditi 1,5 sat, dvostruko dulje nego 2015. (46 minuta).",
+      "U Šibeniku je 4. studenoga 2026. otvoren baterijski spremnik od 60 MW i 120 MWh, dakle dva sata punom snagom, priključen na prijenosnu mrežu od 110 kV. HOPS-u daje sekundarnu rezervu, kojom se frekvencija vraća na 50 Hz.",
+    ],
+    batterySources: [
+      [
+        "EIA: baterije i reverzibilne elektrane u SAD-u",
+        "https://www.eia.gov/todayinenergy/detail.php?id=46756",
+      ],
+      [
+        "Uredba (EU) 2017/1485, čl. 154 i 156",
+        "https://eur-lex.europa.eu/legal-content/HR/TXT/?uri=CELEX:32017R1485",
+      ],
+      [
+        "FZOEU: spremnik u Šibeniku",
+        "https://www.fzoeu.hr/en/contract-signed-for-a-60m-eur-investment-for-60-mw-battery-energy-storage-in-sibenik/10352",
+      ],
+      [
+        "ESS News: otvaranje u Šibeniku",
+        "https://www.ess-news.com/2026/11/09/croatias-first-large-scale-standalone-60-mw-bess-goes-live/",
+      ],
+    ],
+    batteryMap: [
+      "Baterije na karti",
+      "samo baterije: na karti ih je zasad malo, jer nove, poput šibenske, u otvorenim podacima još mogu nedostajati; manje se vide kad približite kartu",
     ],
     gasPathHeading: "Put plina: od bušotine do štednjaka",
     gasPath: [
@@ -432,6 +483,37 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       "Picture to share: solar electricity per inhabitant",
       "how many kilowatt-hours of solar electricity there are per inhabitant, by country of the region (calculated from Eurostat data)",
     ],
+    batteryHeading: "Battery storage in six sentences",
+    battery: [
+      "A grid battery is a set of large batteries with converters: it charges when there is electricity to spare and gives it back to the grid when it is needed.",
+      "As with a power plant, two figures matter: power (MW) says how fast a battery can give or take electricity, energy (MWh) for how long. A battery of 10 MW and 20 MWh runs for two hours at full power.",
+      "The fastest power reserve, which stops the frequency from falling or rising, must in continental Europe be fully activated within 30 seconds. Batteries may provide it too: for units with a limited energy reservoir, such as batteries, the Regulation asks that they can keep it up for at least 15 minutes, and the operator may set up to 30.",
+      "Not everything put into a battery comes back: in the US in 2019, battery storage returned 82% of the energy on average, and pumped-storage plants 79%.",
+      "Grid batteries still run for a short time: in the US in 2019, the average battery could run for 1.5 hours at full power, twice as long as in 2015 (46 minutes).",
+      "On 4 November 2026 a battery of 60 MW and 120 MWh opened in Šibenik, two hours at full power, connected to the 110 kV transmission grid. It provides HOPS with the secondary reserve, which brings the frequency back to 50 Hz.",
+    ],
+    batterySources: [
+      [
+        "EIA: batteries and pumped storage in the US",
+        "https://www.eia.gov/todayinenergy/detail.php?id=46756",
+      ],
+      [
+        "Regulation (EU) 2017/1485, art. 154 and 156",
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017R1485",
+      ],
+      [
+        "Environmental Protection and Energy Efficiency Fund: the battery in Šibenik",
+        "https://www.fzoeu.hr/en/contract-signed-for-a-60m-eur-investment-for-60-mw-battery-energy-storage-in-sibenik/10352",
+      ],
+      [
+        "ESS News: the opening in Šibenik",
+        "https://www.ess-news.com/2026/11/09/croatias-first-large-scale-standalone-60-mw-bess-goes-live/",
+      ],
+    ],
+    batteryMap: [
+      "Batteries on the map",
+      "batteries only: the map knows few of them so far, as new ones, like the one in Šibenik, may still be missing from the open data; the smaller ones show as you zoom in",
+    ],
     gasPathHeading: "The path of gas: from the well to the stove",
     gasPath: [
       "Where it is produced. Croatia's gas comes from fields in Podravina (INA's fields Molve, Kalinovac and Ferdinandovac) and from platforms in the northern Adriatic (the fields Sjeverni Jadran, Marica and Izabela). In 2024 the country's own fields gave about 6.2 TWh, 16% of everything that entered the transmission system.",
@@ -642,6 +724,10 @@ const MAP_ICON = icon(MapIcon);
 const SUN_ICON = icon(Sun, 22);
 const GAS_ICON = icon(Flame);
 const PICTURE_ICON = icon(Image);
+const BATTERY_ICON = icon(BatteryCharging);
+
+/** Batteries over the transmission lines, and no other technology. */
+const BATTERY_PARAMS = { l: "lines,plants", t: "battery" };
 
 /** The gas layer with the pipelines under it, and the dialog opened on the picture of the storage. */
 const GAS_MAP_PARAMS = { l: "lines,pipelines,gas" };
@@ -728,6 +814,19 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
               : []),
           ],
         )}`,
+      },
+      {
+        heading: copy.batteryHeading,
+        html: `${list(copy.battery.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.batterySources
+          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
+          .join("; ")}.</p>${doors([
+          {
+            href: mapLink(lang, BATTERY_PARAMS),
+            title: copy.batteryMap[0],
+            text: copy.batteryMap[1],
+            icon: BATTERY_ICON,
+          },
+        ])}`,
       },
       {
         heading: copy.timingHeading,
