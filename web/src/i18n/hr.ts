@@ -502,7 +502,7 @@ export const hr = {
     "Dani su sve duži, pa sunčane elektrane rade sve više sati. Sloj uživo pokazuje današnju proizvodnju.",
   occasion_orthodoxEaster_title: "Sretan Uskrs!",
   occasion_orthodoxEaster_text: "Čestitka svima koji Uskrs slave po julijanskom kalendaru.",
-  occasion_christmas_title: "Sretan Božić i blagdane!",
+  occasion_christmas_title: "Čestit i blagoslovljen Božić!",
   occasion_christmas_text: "Hvala što pratite GridAtlas. Podaci na karti osvježavaju se i tijekom blagdana.",
   occasion_newYear_title: "Sretna nova godina!",
   occasion_newYear_text:
