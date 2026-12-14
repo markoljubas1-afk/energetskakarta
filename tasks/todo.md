@@ -6070,6 +6070,23 @@ za regionalni primjer možda ne postoji ili je samo novinski; brojke iz SAD-a mo
 **Provjera.** vitest (iste brojke u oba jezika, poveznica na kartu s `battery`, vanjske poveznice samo na izvore),
 cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zaslona (L-011).
 
-- [ ] B-1 izvori (SO GL FCR, regionalni primjer) pročitani i zapisani
+- [x] B-1 izvori (SO GL FCR, regionalni primjer) pročitani i zapisani (2026-12-14):
+  - **SO GL (EU 2017/1485)**, EUR-Lex, pročitano u izvorniku: čl. 3 t. 6 FCR = rezerve djelatne snage za
+    zadržavanje frekvencije nakon neravnoteže; čl. 154(7)(c) u kontinentalnoj Europi pun FCR najkasnije za
+    30 sekundi (pri odstupanju ≥ 200 mHz); čl. 156(9) jedinice s ograničenim spremnikom energije moraju pun FCR
+    moći davati barem 15 minuta, a operator smije odrediti razdoblje od 15 do 30 minuta. Da je baterija takva
+    jedinica, zaključak je naš (Uredba ne spominje baterije), pa tekst kaže „poput baterija”.
+  - **EIA, Today in Energy 46756** (već provjereno): SAD 2019., baterije 82 %, reverzibilne 79 %; prosječno
+    trajanje baterija 46 min (2015.) → 1,5 h (2019.).
+  - **Šibenik**: FZOEU (javno tijelo), 9. 10. 2025., https://www.fzoeu.hr/en/contract-signed-for-a-60m-eur-investment-for-60-mw-battery-energy-storage-in-sibenik/10352:
+    60 MW i 120 MWh, kod tvornice IMPOL-TLM u Šibeniku, IE-Energy; usluge uravnoteženja, HOPS-u „alat za
+    uravnoteženje mreže”. ESS News, 9. 11. 2026., https://www.ess-news.com/2026/11/09/croatias-first-large-scale-standalone-60-mw-bess-goes-live/:
+    svečano otvoren 4. 11. 2026., 110 kV, prva faza 10 MW / 20 MWh u radu od siječnja 2026., aFRR (sekundarna
+    rezerva) za HOPS po ugovoru od rujna 2026. Napomena: iznosi potpore u izvorima se ne slažu (19,8 / 16,5 mil. €),
+    pa se ne navode. 120 MWh / 60 MW = dva sata punom snagom (veza na „Snaga i energija”).
+  - **Karta (izdanje 20261209T064145Z)**: u cijeloj regiji samo 25 baterija (IT 11, AT 7, HU 6, HR 1); jedina
+    hrvatska je OSM `way/1476831252` u Zagrebu, bez snage. **Šibenske baterije nema na karti.** Tekst kartice to
+    mora reći pošteno (baterije su na karti tek djelomično, iz OSM-a i GEM-a); broj se ne piše jer se mijenja s
+    izdanjem. Ispravak izvora (OSM) nije dio ovog zadatka.
 - [ ] B-2 tekst (HR, EN), kartica karte, testovi
 - [ ] B-3 preview i odobrenje vlasnika
