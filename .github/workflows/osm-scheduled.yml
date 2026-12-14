@@ -24,9 +24,10 @@ jobs:
     # succeeded; until then scheduled runs are skipped instead of failing every time. Manual runs always run.
     if: github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true'
     runs-on: ubuntu-24.04
-    # 4.4 GB from Geofabrik took 12 minutes on one runner; at the 1.3 MB/s another got on 2026-12-07 it takes
-    # an hour, and a 60-minute limit stopped `download-again` halfway through Italy (D-4)
-    timeout-minutes: 120
+    # 4.4 GB from Geofabrik took 12 minutes on one runner, an hour at 1.3 MB/s (2026-12-07, D-4) and would take
+    # over three hours at the 0.33-0.5 MB/s of 2026-12-14, when 120 minutes stopped both tries in Italy (D-7).
+    # GitHub lets a hosted job run up to 6 hours: at 300 minutes for the step the download fits at ~0.25 MB/s.
+    timeout-minutes: 330
     outputs:
       # the run goes on to `download-again` instead of failing here
       ok: ${{ steps.fetch.outcome == 'success' }}
@@ -72,7 +73,7 @@ jobs:
         # A step that runs out of time fails (and the run goes on to `download-again`); a job that runs out is
         # cancelled, and nothing after it runs. At ~0.7 MB/s on 2026-12-13 the job limit came 36 s before
         # Kosovo, and the second try never started (D-5).
-        timeout-minutes: 100
+        timeout-minutes: 300
         run: energymap osm download --data-dir data
       - &save
         name: Keep the extracts for the build
@@ -106,7 +107,9 @@ jobs:
       (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') &&
       needs.download.outputs.ok != 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    # the same room as the first try: it runs when Geofabrik refused the first runner (L-082) or the
+    # first try ran out of time, and starts from the countries the first one finished (D-5, D-6)
+    timeout-minutes: 330
     defaults:
       run:
         working-directory: pipeline

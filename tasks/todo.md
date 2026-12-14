@@ -6117,6 +6117,62 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   izvadci), drugi pokušaj pao isto. Istek usred preuzimanja još nije viđen s D-6: dokaz čeka sljedeći spori run.
   Danas je ranije runner 51.57.160.195 dolazio do Geofabrika (~0,5 MB/s). Izdanje 20261209 ostaje na karti.
 - [ ] Otvoreno: `download-again` nema rok koraka ni treći pokušaj; pri ~0,5 MB/s cijelih 4,4 GB ne stane u 120 min.
+- [ ] D-6 pola potvrđeno (zakazani run 49363828562, GitHub ga pokrenuo tek u 18:44 UTC): korak istekao u 20:25 usred
+  Italije, korak zaustavljanja ugasio program, `osm-raw-partial-49363828562` spremljen za 19 s bez greške; drugi
+  pokušaj vraća baš taj cache. Druga polovica dokaza („source unchanged, skipping download” za šest gotovih
+  zemalja u `download-again`) nije viđena: drugi pokušaj dobio je runner 3.41.210.120 bez puta do Geofabrika
+  (L-082) i pao u 20:34 prije prve zemlje. Danas su sva tri runnera iz 3.41.x/3.42.x bila odbijena, a 51.57.160.195
+  i 20.119.95.45 su prošli; izdanje 20261209 ostaje na karti. Brzina ~0,38 MB/s (HR 0,43, SI 0,36, HU 0,33, RS 0,35 uz jedan ponovni pokušaj,
+  BA 0,65, ME 0,57); šest zemalja za 56 min, Italija nije stigla ni za 44 min.
+
+### D-7 Preuzimanje koje stane i pri ~0,3 MB/s (PLAN 2026-12-14, vlasnik: „da, napiši plan za Italiju u zasebnom poslu”; vlasnik izabrao A: „da, podigni vremenska ograničenja”)
+- Cilj: tjedno osvježenje uspije i pri današnjim brzinama (0,33–0,5 MB/s), a karta ostaje potpuna (svih deset
+  zemalja svježih). Vlasnikov prvi prijedlog „izbaciti Italiju” odbačen: gradnja s 9 zemalja briše Italiju iz
+  izdanja (pad broja zapisa zaustavlja gradnju, a `allow_drop` bi objavio kartu bez Italije).
+- Brojke: ukupno ~4,4 GB; Italija jedna datoteka od 2,26 GB, ostalih devet ~2,1 GB. Nedovršena Italija se ne
+  nastavlja (D-6 briše `.part`), nego kreće od nule. Trajanje Italije: 0,5 MB/s ~75 min, 0,38 ~99 min,
+  0,33 ~114 min. Svih deset u jednom komadu: 0,5 ~147 min, 0,38 ~193 min, 0,25 ~293 min.
+- **A. Podići rokove (preporuka: najjednostavnije).** GitHub dopušta posao na hosted runneru do 6 h (360 min);
+  mi smo `download` ograničili na 120 min (D-4) i korak na 100 (D-5). Novo: posao `download` 330 min, korak 300
+  (i posao `download-again` 330; korak u njemu bez vlastitog roka, jer nakon njega nema čemu predati preuzeto). Svih 4,4 GB stane i pri ~0,25 MB/s u jednom
+  pokušaju; drugi pokušaj ostaje za odbijeni runner (L-082). Prelazak ponoći UTC unutar koraka ne smeta: MD5 svake
+  zemlje dohvaća se tik prije njenog preuzimanja.
+  - Cijena: run može trajati do ~11 h (dva duga pokušaja) i toliko drži `concurrency` `osm-publish` (ručni
+    `osm-build` čeka); minute Actionsa (javni repozitorij: besplatno). Izmjena: nekoliko redaka YAML-a i test.
+  - Rizik: ako je Geofabrik ispod ~0,22 MB/s, ni 300 min nije dosta (tada isto pomaže samo B ili čekanje).
+- **B. Italija u zasebnom, paralelnom poslu (vlasnikova ideja, ubrzanje).** Matrica `part: [italy, rest]` u
+  `download` i `download-again`; svaka noga svoj cache sa SAMO svojim datotekama (`italy` →
+  `pipeline/data/raw/italy.*`; `rest` → `pipeline/data/raw/*`, `!pipeline/data/raw/italy.*`,
+  `pipeline/data/reference`), ključevi `osm-raw-<part>-<run>` / `osm-raw-partial-<part>-<run>`; `download-again`
+  radi uvijek, a noga preskače preuzimanje kad `lookup-only` vraćanje njenog gotovog ključa da `cache-hit == 'true'`
+  (ne `cache-matched-key`); `update`/`build` vraća oba cachea i gradi svih deset.
+  - Mehanika koju treba riješiti: u `osm-build` s `countries` bez IT noga `italy` nema datoteka, pa nema ni cachea
+    i `fail-on-cache-miss` bi oborio gradnju (vraćati samo tražene noge ili zapisati oznaku); svako spremanje i
+    vraćanje iste noge mora imati identičan popis putanja (o njemu ovisi verzija cachea) – pravilo u testu.
+  - Ne rješava sve: Italija sama pri 0,33 MB/s traje ~114 min, preko roka koraka od 100; prag za prvi pokušaj je
+    ~0,38 MB/s. Uz to pretpostavlja da je sporost po runneru: ako je Geofabrik zagušen kod sebe, dvije veze mogu
+    dobiti svaka pola. Procjene ~90 min po nozi nisu očekivani ishod dok ih prvi run ne pokaže.
+  - Rizici: dva runnera, veća šansa da jednog Geofabrik odbije (L-082); promjena putanja mijenja verziju cachea.
+- **A + B:** podići rokove sada, B kasnije samo ako trajanje ili zauzimanje `osm-publish` bude smetalo.
+- Ostale odbačene: (c) graditi sa zadnjim dobrim izvatkom Italije kad ne stigne – veća izmjena u gradnji, a u
+  cacheu je Italija od 30. 11., starija od objavljene (9. 12.); (d) nastavak prekinute datoteke (HTTP Range) –
+  izmjena protokola preuzimanja, L-113 traži izričito odobrenje; (e) svaka zemlja u svom poslu – deset prilika za
+  odbijeni runner bez dobitka, jer je Italija sama najduža.
+- Ostaje isto: protokol preuzimanja (L-113), MD5 provjera, gradnja, provjera broja zapisa, objava.
+- Datoteke (A): `.github/workflows/osm-scheduled.yml`, `.github/workflows/osm-build.yml`,
+  `pipeline/tests/test_workflow_rules.py` (rok posla ≤ 360, korak ≥ 10 min kraći od posla, oba pokušaja).
+  (B dodatno: matrica, putanje i ključevi po nozi, pravila u testu.)
+- Provjera: testovi pravila uz mutacije; ruff, format, mypy, pytest (`PYTHONUTF8=1`, L-095); granica od 6 h
+  provjerena 2026-12-14 (docs.github.com/en/actions/reference/limits: „Each job in a workflow can run for up to
+  6 hours of execution time”); nakon spajanja pročitati prvi run (L-099, L-118: dokaz je
+  ispis, ne YAML).
+- [x] D7-1 vlasnik bira A, B ili A + B: A (2026-12-14)
+- [x] D7-2 izmjena i testovi: `download` 330 / korak 300, `download-again` 330 u `osm-scheduled.yml` i
+  `osm-build.yml`; test: posao 330–360, korak ≥ 300 i ≥ 10 min kraći od posla; mutacije (posao 120, korak 200)
+  padaju; ruff, format, mypy, `test_workflow_rules.py`. U istoj grupi `osm-publish` su i `emodnet-update`
+  (3. u mjesecu, 02:00 UTC) i ručni `gem-upload`: dugi run ih može zadržati.
+- [ ] D7-2b PR, CI, spajanje na vlasniku
+- [ ] D7-3 prvi stvarni run i čitanje ispisa
 
 ### N-1 — Otpornost mreže na shematskoj mreži (PLAN 2026-12-13, vlasnik: „da, kreni s N-1 na shematskoj mreži”)
 
