@@ -6079,8 +6079,38 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
 - [x] `test_workflow_rules.py`: rok koraka ≥ 10 min kraći od posla, dva spremanja s uvjetima, vraćanje djelomičnog
   cachea u drugom pokušaju; mutacijom provjereno (bez roka test pada). Pipeline: ruff, format, `mypy src tests scripts`,
   pytest s `PYTHONUTF8=1` (samo dva poznata `test_tiles`).
-- [ ] Nakon spajanja pročitati prvi run koji ide preko drugog pokušaja (L-099).
+- [x] Nakon spajanja pročitati prvi run koji ide preko drugog pokušaja (L-099): spojeno 2026-12-14 (PR #113), ručni
+  run 49299441327. Korak je istekao na 100 min i `download-again` je krenuo, ali spremanje djelomičnog cachea je
+  palo (vidi D-6).
 - Cijena: neuspio prvi pokušaj sprema još ~4,4 GB cachea (granica repozitorija 10 GB, stariji se brišu po LRU).
+
+### D-6 Djelomični cache nije spremljen: proces preuzimanja živ nakon isteka koraka (PLAN 2026-12-14, vlasnik: „da, napiši plan D-6 i pripremi PR”)
+- Nalaz (run 49299441327, prvi s D-5): brzina ~0,5 MB/s (HR 0,63, SI 0,53, HU 0,51, RS 0,60, BA 0,33, ME 0,57 MB/s;
+  1,29 GB za 42 min). Korak Download istekao je u 15:20:53 dok je Italija (2,26 GB) stizala; spremanje
+  `osm-raw-partial-<run>` palo je s `tar: pipeline/data/raw/italy.osm.pbf.part: file changed as we read it`.
+  Uzrok: istek koraka ne zaustavlja program, `energymap` je ugašen tek u čišćenju posla („Terminate orphan
+  process”), pa je i dalje pisao `.part` dok ga je tar čitao. `download-again` zato vraća stari cache od 9. 12.
+  i preuzima sve iznova (MD5 se mijenja svaki dan).
+- Pristup: novi korak „Stop the download the time limit left running” između preuzimanja i djelomičnog spremanja
+  (uvjet `steps.fetch.outcome != 'success'`): `pkill -TERM -f 'energymap osm download'`, čeka do 30 s (`pgrep`),
+  pa `pkill -KILL`; zatim `rm -f data/raw/*.part`; korak nikad ne pada. Brisanje je nužno: Python na SIGTERM
+  završava bez `finally` u `download_region`, pa `.part` ostaje. Putanja cachea (sidro `&raw`) ostaje ista, pa se
+  verzija cachea ne mijenja i stari `osm-raw-` se i dalje vraćaju.
+- Odbačeno: izuzeće `!pipeline/data/raw/*.part` u putanji cachea (u razgovoru predloženo vlasniku). Alat cachea
+  tar-u daje mapu `pipeline/data/raw`, tar sam ulazi u nju, pa izuzeće vjerojatno ne djeluje; uz to mijenja verziju
+  cachea. Ručna petlja u Pythonu s vlastitim rokom: veća izmjena za isti učinak.
+- Otvoreni rizik (nije dio D-6): drugom pokušaju pri ~0,5 MB/s ostaje ~3,1 GB (IT, AT, AL, XK), oko 100 min, a
+  posao `download-again` ima 120 min bez roka koraka; ako ga prekorači, posao se otkaže i ništa se ne sprema.
+  Protokol nepromijenjen (L-113).
+- Datoteke: `.github/workflows/osm-scheduled.yml`, `.github/workflows/osm-build.yml`,
+  `pipeline/tests/test_workflow_rules.py`, `tasks/lessons.md` (L-118).
+- Provjera: test drži korak zaustavljanja (uvjet, ne pada, briše `*.part`) između preuzimanja i djelomičnog
+  spremanja u oba radna toka; mutacijom provjeriti da pada. Pravi dokaz je ispis sljedećeg runa: spremljen
+  `osm-raw-partial-<run>` i „source unchanged, skipping download” za gotove zemlje u `download-again`; ruff, format, mypy, pytest s `PYTHONUTF8=1` (L-095); nakon spajanja
+  pročitati prvi run s isteklim korakom (L-099).
+- [x] D6-1 izmjena radnih tokova i test: korak u oba radna toka, test (mutacijom provjereno: bez koraka i bez `rm` pada),
+  ruff, format, mypy, `test_workflow_rules.py`; skripta nije pokrenuta lokalno (nema Linuxa ni WSL-a), dokaz je sljedeći run
+- [ ] D6-2 PR, CI, spajanje na vlasniku; pročitati sljedeći run
 
 ### N-1 — Otpornost mreže na shematskoj mreži (PLAN 2026-12-13, vlasnik: „da, kreni s N-1 na shematskoj mreži”)
 
@@ -6194,4 +6224,4 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
     mora reći pošteno (baterije su na karti tek djelomično, iz OSM-a i GEM-a); broj se ne piše jer se mijenja s
     izdanjem. Ispravak izvora (OSM) nije dio ovog zadatka.
 - [x] B-2 tekst (HR, EN), kartica karte, testovi (2026-12-14): odjeljak iza „Sunčana energija” (#112 još nije spojen; nakon njega može ići iza reverzibilne); 6 rečenica, 4 izvora, kartica `l=lines,plants&t=battery`; test istih brojki u oba jezika, mutacija (EN 82 → 83) obara test; snimka zaslona pročitana uz tekst (L-117).
-- [ ] B-3 preview i odobrenje vlasnika
+- [x] B-3 preview i odobrenje vlasnika (2026-12-14: odobreno spajanjem, vlasnik: „napravi spajanja”; PR #115 spojen)
