@@ -6123,7 +6123,7 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   zemalja u `download-again`) čeka kraj tog posla. Brzina ~0,38 MB/s (HR 0,43, SI 0,36, HU 0,33, RS 0,35 uz jedan ponovni pokušaj,
   BA 0,65, ME 0,57); šest zemalja za 56 min, Italija nije stigla ni za 44 min.
 
-### D-7 Preuzimanje koje stane i pri ~0,3 MB/s (PLAN 2026-12-14, vlasnik: „da, napiši plan za Italiju u zasebnom poslu”; čeka izbor A ili B)
+### D-7 Preuzimanje koje stane i pri ~0,3 MB/s (PLAN 2026-12-14, vlasnik: „da, napiši plan za Italiju u zasebnom poslu”; vlasnik izabrao A: „da, podigni vremenska ograničenja”)
 - Cilj: tjedno osvježenje uspije i pri današnjim brzinama (0,33–0,5 MB/s), a karta ostaje potpuna (svih deset
   zemalja svježih). Vlasnikov prvi prijedlog „izbaciti Italiju” odbačen: gradnja s 9 zemalja briše Italiju iz
   izdanja (pad broja zapisa zaustavlja gradnju, a `allow_drop` bi objavio kartu bez Italije).
@@ -6132,7 +6132,7 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   0,33 ~114 min. Svih deset u jednom komadu: 0,5 ~147 min, 0,38 ~193 min, 0,25 ~293 min.
 - **A. Podići rokove (preporuka: najjednostavnije).** GitHub dopušta posao na hosted runneru do 6 h (360 min);
   mi smo `download` ograničili na 120 min (D-4) i korak na 100 (D-5). Novo: posao `download` 330 min, korak 300
-  (i `download-again` 330 / korak 300 sa zaustavljanjem kao D-6). Svih 4,4 GB stane i pri ~0,25 MB/s u jednom
+  (i posao `download-again` 330; korak u njemu bez vlastitog roka, jer nakon njega nema čemu predati preuzeto). Svih 4,4 GB stane i pri ~0,25 MB/s u jednom
   pokušaju; drugi pokušaj ostaje za odbijeni runner (L-082). Prelazak ponoći UTC unutar koraka ne smeta: MD5 svake
   zemlje dohvaća se tik prije njenog preuzimanja.
   - Cijena: run može trajati do ~11 h (dva duga pokušaja) i toliko drži `concurrency` `osm-publish` (ručni
@@ -6164,8 +6164,12 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   provjerena 2026-12-14 (docs.github.com/en/actions/reference/limits: „Each job in a workflow can run for up to
   6 hours of execution time”); nakon spajanja pročitati prvi run (L-099, L-118: dokaz je
   ispis, ne YAML).
-- [ ] D7-1 vlasnik bira A, B ili A + B
-- [ ] D7-2 izmjena, testovi, PR, CI
+- [x] D7-1 vlasnik bira A, B ili A + B: A (2026-12-14)
+- [x] D7-2 izmjena i testovi: `download` 330 / korak 300, `download-again` 330 u `osm-scheduled.yml` i
+  `osm-build.yml`; test: posao 330–360, korak ≥ 300 i ≥ 10 min kraći od posla; mutacije (posao 120, korak 200)
+  padaju; ruff, format, mypy, `test_workflow_rules.py`. U istoj grupi `osm-publish` su i `emodnet-update`
+  (3. u mjesecu, 02:00 UTC) i ručni `gem-upload`: dugi run ih može zadržati.
+- [ ] D7-2b PR, CI, spajanje na vlasniku
 - [ ] D7-3 prvi stvarni run i čitanje ispisa
 
 ### N-1 — Otpornost mreže na shematskoj mreži (PLAN 2026-12-13, vlasnik: „da, kreni s N-1 na shematskoj mreži”)

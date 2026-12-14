@@ -110,8 +110,9 @@ def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner
     jobs = load(WORKFLOWS / name)["jobs"]
     first, again, update = jobs["download"], jobs["download-again"], jobs[build_job]
     for job in (first, again):
-        # 4.4 GB took an hour at the 1.3 MB/s one runner got; a 60-minute limit stopped it in Italy (D-4)
-        assert job["timeout-minutes"] >= 120
+        # 4.4 GB took an hour at 1.3 MB/s (D-4) and over three hours at the 0.33-0.5 MB/s of 2026-12-14, when
+        # 120 minutes stopped both tries in Italy (D-7); a hosted job may run 6 hours, and no longer
+        assert 330 <= job["timeout-minutes"] <= 360
         download = steps_running(job, DOWNLOAD)
         diagnostic = steps_running(job, "getent ahosts download.geofabrik.de")
         assert len(download) == 1 and len(diagnostic) == 1
@@ -128,6 +129,8 @@ def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner
     # D-5 (2026-12-13): a slow download must end as a failed step, not a cancelled job. A cancelled job skips
     # `download-again`; so the step has its own limit, with room left in the job to keep what it fetched.
     assert fetch["timeout-minutes"] <= first["timeout-minutes"] - 10
+    # ...and the step alone fits the 4.4 GB at ~0.25 MB/s (D-7)
+    assert fetch["timeout-minutes"] >= 300
     first_saves = [s for s in first["steps"] if str(s.get("uses", "")).startswith("actions/cache/save@")]
     assert [(s["with"]["key"], s["if"]) for s in first_saves] == [
         ("osm-raw-${{ github.run_id }}", "steps.fetch.outcome == 'success'"),
