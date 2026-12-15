@@ -6474,7 +6474,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   390 px svijetla i tamna (gumb dolje desno iznad mjerila i atribucije, 42 px), izbornik na mobitelu kao donji
   list; odabir priče zatvara izbornik i otvara karticu priče. Vlasnik 2026-12-15: „da, odobravam izgled gumba”.
 
-## Obje oznake ispada na ekranu i na mobitelu (PLAN 2026-12-15, vlasnik: „da, napiši plan za 5. korak na mobitelu”; odobreno: „da, kreni s okvirom kamere za oznake”)
+## Obje oznake ispada na ekranu i na mobitelu (PLAN 2026-12-15, vlasnik: „da, napiši plan za 5. korak na mobitelu”; odobreno: „da, kreni s okvirom kamere za oznake”) — GOTOVO 2026-12-15 (#126)
 - Što je primijećeno (snimke na produkciji 2026-12-15, mobitel 390 px): u 5. koraku priče „Kad ispadne vod”
   („12:24: mrak”) vidi se samo oznaka 12:09; 12:21 kod Zembláka je izvan ekrana. Na računalu se vide obje.
 - Uzrok: korak ima stalan pogled (`SOUTH_EAST`: 18.5, 42.3, zoom 6.2) i `travelTo` ne gleda ni širinu karte ni
@@ -6532,7 +6532,13 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   4,91, 360 px 4,69, obje oznake iznad kartice; 3. i 4. korak isti zoom, oznaka iznad kartice; računalo
   1440 px 5. korak 6,2. Natpisi se lokalno ne crtaju (nema fontova osnovne karte), provjera na produkciji.
   tsc, eslint, Prettier, vitest (`map`, `stories`, `app`, `panels`: 527 prošlo).
-- [ ] P4 snimke na produkciji nakon objave i odobrenje vlasnika
+- [x] P4 snimke na produkciji nakon objave i odobrenje vlasnika. Spojeno #126 (d9dafd7); prva objava pala na
+  instalaciji tippecanoea (`apt`: 403 od packages.microsoft.com), ponovljeni posao prošao. Snimke (Playwright,
+  2026-12-15), karta `ready` u svakom koraku: mobitel 390 px svijetla i engleski tamna, 5. korak zoom 4,91, obje
+  oznake i oba natpisa iznad kartice; 360 px tamna, zoom 4,69, isto; 3. korak na mobitelu oznaka i natpis
+  iznad kartice, „Podgorica” vidljiva; računalo 1440 px 5. korak zoom 6,2, obje oznake. Primijećeno: pri
+  zoomu ~4,9 natpis države „MONTENEGRO” s osnovne karte prolazi kroz prsten 12:09 (prsten nije simbol, pa mu
+  se natpisi ne sklanjaju); vlasnik nije tražio promjenu. Vlasnik 2026-12-15: „da, odobravam oznake”.
 - Nađeno usput, nije u ovom poslu: `flyTo` za odabir (pretraga, klik) također koristi MapLibreov `offset`;
   kad let jako mijenja zoom, pomak iznad lista na mobitelu nije točan (L-121). Zaseban zadatak ako se vlasnik
   složi.
