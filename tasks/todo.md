@@ -6518,14 +6518,14 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   računalo 1440 px (zoom 5. koraka neizmijenjen).
 - [x] P1 plan odobren (vlasnik 2026-12-15: „da, kreni s okvirom kamere za oznake”)
 - [x] P2 `map/frame.ts` (ne `stories/frame.ts`: čista geometrija karte, bez znanja o pričama): `fitZoom`,
-  `MARK_MARGIN` (88 px sa strane, 20 iznad, 44 ispod), `MAX_ZOOM_OUT` 2 i `centerFor`; `stories/marks.ts`
+  `MARK_MARGIN` (88 px sa strane, 20 iznad, 44 ispod), `MAX_ZOOM_OUT` 2 (i `centerFor`, uklonjen u ispravku ispod); `stories/marks.ts`
   `marksInView`; `map/cover.ts` `freeArea` (`coverOffset` sad iz nje, ponašanje isto). Testovi: računalo
   ostaje na 6,2, mobitel ide van točno koliko treba, rub za natpis ispod, nema oznaka / oznaka u sredini,
-  premalo mjesta daje granicu, `centerFor` pri ciljnom zoomu; u `stories.test.ts` svaki korak s oznakama na
+  premalo mjesta daje granicu; u `stories.test.ts` svaki korak s oznakama na
   360 × 340 px stane bez udaranja u granicu.
 - [x] P3 `travelTo(lng, lat, zoom, tilt, keep)`: s oznakama mjeri kartu i ploče u sljedećem okviru, računa
-  zoom i središte i leti bez MapLibreovog `offset` (odstupanje od plana: `offset` se mjeri pri početnom
-  zoomu, pa se pri letu iz 8,6 u 4,9 pomak skoro izgubio, L-121). Okvir koji čeka otkazuje se kad dođe
+  zoom i leti s pomakom iz `freeArea` (u #126 središte se računalo zasebno, `centerFor`, zbog krivog zaključka
+  da se MapLibreov `offset` mjeri pri početnom zoomu; ispravljeno, L-121). Okvir koji čeka otkazuje se kad dođe
   sljedeći korak ili zatvaranje priče. Bez oznaka let je isti kao prije. Na računalu 5. korak ostaje na
   zoomu 6,2, a središte se pomakne ~13 px u slobodni dio između ploča (to je dio pristupa A).
   Lokalne snimke (dev poslužitelj, testni podaci, produkcijske granice regije): mobitel 390 px 5. korak zoom
@@ -6539,8 +6539,10 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   iznad kartice, „Podgorica” vidljiva; računalo 1440 px 5. korak zoom 6,2, obje oznake. Primijećeno: pri
   zoomu ~4,9 natpis države „MONTENEGRO” s osnovne karte prolazi kroz prsten 12:09 (prsten nije simbol, pa mu
   se natpisi ne sklanjaju); vlasnik nije tražio promjenu. Vlasnik 2026-12-15: „da, odobravam oznake”.
-- Nađeno usput, nije u ovom poslu: `flyTo` za odabir (pretraga, klik) također koristi MapLibreov `offset`;
-  kad let jako mijenja zoom, pomak iznad lista na mobitelu nije točan (L-121). Zaseban zadatak ako se vlasnik
-  složi.
+- Ispravak 2026-12-15 (vlasnik: „da, otvori PR s ispravkom lekcije i brisanjem centerFor”): javljeno da i let
+  za odabir (pretraga, klik) krivo pada iznad lista na mobitelu; netočno, MapLibre `offset` primjenjuje pri
+  ciljnom zoomu (izvor MapLibrea 6.21 i lokalni pokus s produkcijskim granicama: isto središte kao `centerFor`).
+  Lokalno odstupanje bilo je od `maxBounds` testnih podataka. `centerFor` uklonjen, `travelTo` leti s
+  `offset`; L-121 prepisana.
 - Usput: naslov odjeljka „Oznake ispada u priči” još je pisao „PLAN 2026-12-14”; sad „GOTOVO 2026-12-15
   (#120, #124)”.

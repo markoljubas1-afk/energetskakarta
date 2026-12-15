@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { centerFor, fitZoom, MARK_MARGIN, MAX_ZOOM_OUT } from "./frame";
+import { fitZoom, MARK_MARGIN, MAX_ZOOM_OUT } from "./frame";
 
 const margin = MARK_MARGIN;
 /** the collapse in "When a line fails": the view and both faults */
@@ -59,29 +59,5 @@ describe("fitZoom", () => {
     const zoom = fitZoom(southEast, 6.2, faults, { width: 100, height: 40 }, margin);
     expect(zoom).toBe(6.2 - MAX_ZOOM_OUT);
     expect(Number.isFinite(zoom)).toBe(true);
-  });
-});
-
-describe("centerFor", () => {
-  it("is the place itself with no offset", () => {
-    const center = centerFor(southEast, 4.9, [0, 0]);
-    expect(center.lng).toBeCloseTo(southEast.lng, 9);
-    expect(center.lat).toBeCloseTo(southEast.lat, 9);
-  });
-
-  it("puts the place that many px from the middle at the zoom the flight ends at", () => {
-    // a phone: the place 110 px above the middle, in the part of the map above the story's card
-    const zoom = 4.9;
-    const center = centerFor(southEast, zoom, [0, -110]);
-    const { x, y } = offsetPx(center, southEast, zoom);
-    expect(x).toBeCloseTo(0, 6);
-    expect(y).toBeCloseTo(-110, 6);
-    // the place above the middle: the middle is south of it
-    expect(center.lat).toBeLessThan(southEast.lat);
-  });
-
-  it("moves left and right as well", () => {
-    const { x } = offsetPx(centerFor(southEast, 6.2, [-12, 0]), southEast, 6.2);
-    expect(x).toBeCloseTo(-12, 6);
   });
 });
