@@ -942,6 +942,14 @@ describe("story marks", () => {
         expect(at).toBeGreaterThan(lastLine);
         expect(at).toBeLessThan(firstTravel);
       }
+      // the label is always drawn, on one line, and keeps its room: the basemap's names below it give way
+      const label = withLabels[ids.indexOf("energymap-story-mark-label")];
+      const layout = label && "layout" in label ? label.layout : undefined;
+      expect(layout).toMatchObject({
+        "text-allow-overlap": true,
+        "text-ignore-placement": false,
+        "text-max-width": 30,
+      });
       const ring = withLabels[ids.indexOf(MARK_RING_LAYER)];
       expect(ring && "filter" in ring ? ring.filter : null).toEqual(["get", "past"]);
       const bare = dataLayers({ ...options, labels: null }).map((layer) => layer.id);

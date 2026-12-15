@@ -6412,7 +6412,13 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - [x] M3c natpis prve oznake „Ispad 12:09 (približno)” / „Tripped 12:09 (approx.)” (vlasnik 2026-12-15: „da,
   dodaj približno”): izvještaj daje raspon stupova, ne mjesto; druga oznaka (12:21) ostaje bez, njezino mjesto
   izvještaj daje. Test u `stories.test.ts` i e2e natpis prstena.
-- [ ] M4 preview: snimke 3–5 (svijetla, tamna, mobitel), odobrenje vlasnika
+- [x] M4a snimke na produkciji (Playwright, 2026-12-15): oznake na mjestu u koracima 3–5, karta `ready` u svakom,
+  natpisi se crtaju (prava podloga). Nađeno: „Ispad 12:09 (približno)” lomio se u dva retka i ležao preko
+  „MONTENEGRO” / „Podgorica”. Popravak (vlasnik: „da, popravi natpise oznaka ispada”): `text-max-width` 30
+  (jedan redak) i `text-ignore-placement: false` (natpis i dalje uvijek nacrtan, a nazivi podloge, koji se
+  postavljaju poslije jer su ispod, sklanjaju se). Provjereno podmetanjem izmjene na produkciji: jedan redak,
+  „MONTENEGRO” se skloni; test u `style.test.ts`.
+- [ ] M4 odobrenje vlasnika
 
 ## Gumb „Vođene priče” na karti — GOTOVO 2026-12-15 (#122) (vlasnik: „vođene priče da budu stalno istaknute dok ne stisne X na njih? Kako to staviti na mobitelu kad je mal ekran?”; „da, napiši plan za gumb Vođene priče”; čeka potvrdu)
 - Zašto: priče se sad otvaraju samo iz kartice dobrodošlice (nestaje nakon prvog korištenja karte; na mobitelu je
