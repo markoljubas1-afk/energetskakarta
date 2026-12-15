@@ -6414,7 +6414,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   izvještaj daje. Test u `stories.test.ts` i e2e natpis prstena.
 - [ ] M4 preview: snimke 3–5 (svijetla, tamna, mobitel), odobrenje vlasnika
 
-## Gumb „Vođene priče” na karti — PLAN 2026-12-15 (vlasnik: „vođene priče da budu stalno istaknute dok ne stisne X na njih? Kako to staviti na mobitelu kad je mal ekran?”; „da, napiši plan za gumb Vođene priče”; čeka potvrdu)
+## Gumb „Vođene priče” na karti — GOTOVO 2026-12-15 (#122) (vlasnik: „vođene priče da budu stalno istaknute dok ne stisne X na njih? Kako to staviti na mobitelu kad je mal ekran?”; „da, napiši plan za gumb Vođene priče”; čeka potvrdu)
 - Zašto: priče se sad otvaraju samo iz kartice dobrodošlice (nestaje nakon prvog korištenja karte; na mobitelu je
   uopće nema, `display: none` ispod 720 px) i s `/edukacija/`. Na samoj karti ništa ne kaže da postoje.
 - Cilj: mali gumb na karti „Vođene priče · 6” (broj priča koje ovo izdanje može pustiti) s ×; klik otvara izbornik
@@ -6463,4 +6463,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   atribucije, otvara izbornik, nema ga dok priča traje, vraća se, × ga skriva i nakon ponovnog učitavanja.
   Lokalno: tsc, eslint, Prettier, vitest (`app`, `panels`, `i18n`, `stories`: 341 prošlo); e2e lokalno nije
   pouzdan (poslužitelj za testove nije se stigao pokrenuti u 180 s), pa ga provjerava CI.
-- [ ] C4 preview, snimke, odobrenje vlasnika
+- [x] C4 snimke na produkciji nakon objave (#122, 5448398), Playwright jer se Chrome zamrzavao pri sužavanju prozora:
+  računalo 1440 px svijetla i tamna (gumb dolje lijevo iznad trake s datumom, ne dira legendu ni ploču), mobitel
+  390 px svijetla i tamna (gumb dolje desno iznad mjerila i atribucije, 42 px), izbornik na mobitelu kao donji
+  list; odabir priče zatvara izbornik i otvara karticu priče. Vlasnik 2026-12-15: „da, odobravam izgled gumba”.
