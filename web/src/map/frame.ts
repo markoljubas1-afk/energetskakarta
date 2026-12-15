@@ -34,28 +34,6 @@ function project(lng: number, lat: number): [number, number] {
   return [x, y];
 }
 
-/** The inverse of project: the place at that point of the world at zoom 0. */
-function unproject(x: number, y: number): { lng: number; lat: number } {
-  const lng = (x / WORLD_PX) * 360 - 180;
-  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / WORLD_PX))) * 180) / Math.PI;
-  return { lng, lat };
-}
-
-/**
- * Where the map's middle must be, at that zoom, for `place` to stand `offset` px from it (right and down
- * positive). MapLibre's own `offset` in a flight is measured at the zoom the flight starts from, so a flight
- * that goes far out loses most of it; this one is measured at the zoom the flight ends at.
- */
-export function centerFor(
-  place: { lng: number; lat: number },
-  zoom: number,
-  offset: readonly [number, number],
-): { lng: number; lat: number } {
-  const [x, y] = project(place.lng, place.lat);
-  const scale = 2 ** zoom;
-  return unproject(x - offset[0] / scale, y - offset[1] / scale);
-}
-
 /**
  * The zoom at which every place, with its margin, lies in a free part of the map `width` by `height` px
  * centred on `center`: the step's `zoom` when they already fit, otherwise the largest zoom at which they do,

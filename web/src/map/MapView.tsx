@@ -61,7 +61,7 @@ import type { Around } from "../data/nearby";
 import type { SolarImage } from "../data/solar";
 import type { StyleState } from "./filters";
 import { firstViewBounds } from "./firstView";
-import { centerFor, fitZoom, MARK_MARGIN } from "./frame";
+import { fitZoom, MARK_MARGIN } from "./frame";
 import { BREATH_EVERY_MS, BREATH_FADE_MS, BREATH_STEP_MS, breathes, breathPeak } from "./glowBreath";
 import type { Spotlight } from "./spotlight";
 import { provideSigns } from "./plantIcons";
@@ -728,20 +728,21 @@ export function MapView(props: Props) {
       travelTo: (lng, lat, zoom, tilt, keep) => {
         // not `essential`: MapLibre then jumps instead of flying under prefers-reduced-motion. Every move
         // names its pitch and bearing, so a step after a tilted one is flat again without being told.
-        const travel = (toLng: number, toLat: number, target: number): void => {
+        const travel = (target: number, offset?: [number, number]): void => {
           map.flyTo({
-            center: [toLng, toLat],
+            center: [lng, lat],
             zoom: target,
             pitch: tilt?.pitch ?? 0,
             bearing: tilt?.bearing ?? 0,
             speed: 0.9,
             curve: 1.3,
+            ...(offset ? { offset } : {}),
           });
         };
         // a step left before its frame came (a quick "Next", or closing the story) does not fly after it
         cancelAnimationFrame(pendingTravel);
         if (keep === undefined || keep.length === 0) {
-          travel(lng, lat, zoom);
+          travel(zoom);
           return;
         }
         // The step's card is drawn in the next frame: measured then, like the panels in flyTo, the places
@@ -753,9 +754,8 @@ export function MapView(props: Props) {
               element.getBoundingClientRect(),
             ),
           );
-          const target = fitZoom({ lng, lat }, zoom, keep, free, MARK_MARGIN);
-          const center = centerFor({ lng, lat }, target, free.offset);
-          travel(center.lng, center.lat, target);
+          // MapLibre places the target `offset` px from the middle at the zoom the flight ends at
+          travel(fitZoom({ lng, lat }, zoom, keep, free, MARK_MARGIN), free.offset);
         });
       },
       level: () => {

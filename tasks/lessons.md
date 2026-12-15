@@ -863,14 +863,16 @@
 - Rule going forward: u istoj mapi nikad dva imena koja se razlikuju samo velikim slovom; pravilo uz
   komponent dobiva svoje ime (`storiesChipRule.ts`).
 
-### L-121 — MapLibreov `offset` u letu mjeri se pri početnom zoomu (2026-12-15)
-- What happened: okvir kamere za oznake priče računao je pravi zoom (4,9) i pomak iznad kartice na mobitelu
-  (−111 px), ali karta je stala gotovo u sredini: `flyTo({ offset })` iz zooma 8,6 u 4,9 pomaknuo je cilj za
-  ~9 px umjesto 111. Lokalno je to dodatno skrivao `maxBounds` iz testnih podataka (mala regija), koji je kartu
-  pri malom zoomu gurao natrag.
-- Root cause: MapLibre pretvara `offset` u pomak na karti pri zoomu na kojem let počinje; kad let jako mijenja
-  zoom, pomak se skalira s njim. Testni `current.json` ima samo kut Hrvatske, pa granice pomicanja nisu kao na
-  produkciji.
-- Rule going forward: kad let mijenja zoom, središte se računa samo pri ciljnom zoomu (`centerFor` u
-  `map/frame.ts`), bez `offset`. Lokalne snimke koje ovise o granicama karte rade s produkcijskim
-  `regionBounds` (presretanje `current.json`), inače pokazuju granice testnih podataka, a ne kod.
+### L-121 — Lokalne snimke pokazale su granice testnih podataka, a ne grešku u kodu (2026-12-15)
+- What happened: pri okviru kamere za oznake priče lokalna snimka 5. koraka na mobitelu stala je gotovo u
+  sredini umjesto iznad kartice. Zaključio sam da MapLibreov `offset` u `flyTo` mjeri pomak pri početnom zoomu,
+  dodao `centerFor` (#126) i vlasniku javio da isto pogađa let iz pretrage. Netočno: MapLibre (6.21,
+  `cameraAtAnimationEnd` + `setLocationAtPoint`) primjenjuje `offset` pri ciljnom zoomu; lokalni pokus s
+  `offset` i produkcijskim granicama dao je isto središte kao `centerFor` (40,3571 pri zoomu 4,91). `centerFor`
+  je uklonjen.
+- Root cause: testni `current.json` ima regiju samo za kut Hrvatske, pa `maxBounds` (regija ± 8°) nije dao karti
+  pri zoomu ~4,9 otići dovoljno na jug i vratio ju je. Prvo mjerenje bilo je s tim granicama; promijenio sam
+  kod i pravilo izveo iz izračuna umjesto da prvo ponovim pokus s istim uvjetima i pogledam izvor MapLibrea.
+- Rule going forward: lokalne snimke koje ovise o položaju karte rade s produkcijskim `regionBounds`
+  (presretanje `current.json`). Prije nego što ponašanje biblioteke proglasim uzrokom, pročitam njezin izvor u
+  `node_modules` ili ga provjerim pokusom koji mijenja samo tu jednu stvar.
