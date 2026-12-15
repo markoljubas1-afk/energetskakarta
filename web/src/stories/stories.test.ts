@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { LAYER_KEYS, SCOPE_COUNTRIES, TECHNOLOGIES, VOLTAGE_CLASSES } from "../domain";
 import { HOME_BOUNDS } from "../map/firstView";
+import { fitZoom, MARK_MARGIN, MAX_ZOOM_OUT } from "../map/frame";
 import { defaultState, LANGS, parseState, serializeState } from "../state/url";
+import { marksInView } from "./marks";
 import { applyStep, isStoryKey, leave, remember, sameBefore, STORIES, STORY_KEYS } from "./stories";
 
 describe("guided stories", () => {
@@ -175,6 +177,14 @@ describe("guided stories", () => {
         const north = Math.cos((step.view.lat * Math.PI) / 180);
         expect(Math.abs(mark.lat - step.view.lat)).toBeLessThan(250 * degreesPerPx * north);
       }
+    }
+    // on a narrow phone (360 px, the story's card leaving about 340 px of map above it) the map goes out
+    // for them (map/frame.ts), and not so far that it stops at its limit and leaves one outside
+    for (const step of steps) {
+      const keep = marksInView(step.marks ?? []);
+      if (keep.length === 0) continue;
+      const zoom = fitZoom(step.view, step.view.zoom, keep, { width: 360, height: 340 }, MARK_MARGIN);
+      expect(zoom).toBeGreaterThan(step.view.zoom - MAX_ZOOM_OUT);
     }
   });
 });

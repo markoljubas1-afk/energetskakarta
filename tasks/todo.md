@@ -6355,7 +6355,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   `src/seo`, `src/panels/StoryPicker`, `src/state`. PR i CI slijede.
 - [ ] S4 preview, snimke koraka, odobrenje vlasnika
 
-#### Oznake ispada u priči — PLAN 2026-12-14 (vlasnik: „Kako malo drugačije označiti vodove koji su u kvaru …”; izabrao A: „može a”)
+#### Oznake ispada u priči — GOTOVO 2026-12-15 (#120, #124; plan 2026-12-14) (vlasnik: „Kako malo drugačije označiti vodove koji su u kvaru …”; izabrao A: „može a”)
 - Namjera: u koracima 3–5 čitatelj odmah vidi gdje je i kada vod ispao; sad je vod u kvaru samo jedan od
   istaknutih vodova od 400 kV.
 - Pristupi: (A) oznaka na mjestu kvara: crveni prsten koji pulsira i kratak natpis (izabrano); (B) shematska
@@ -6473,3 +6473,68 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   računalo 1440 px svijetla i tamna (gumb dolje lijevo iznad trake s datumom, ne dira legendu ni ploču), mobitel
   390 px svijetla i tamna (gumb dolje desno iznad mjerila i atribucije, 42 px), izbornik na mobitelu kao donji
   list; odabir priče zatvara izbornik i otvara karticu priče. Vlasnik 2026-12-15: „da, odobravam izgled gumba”.
+
+## Obje oznake ispada na ekranu i na mobitelu (PLAN 2026-12-15, vlasnik: „da, napiši plan za 5. korak na mobitelu”; odobreno: „da, kreni s okvirom kamere za oznake”)
+- Što je primijećeno (snimke na produkciji 2026-12-15, mobitel 390 px): u 5. koraku priče „Kad ispadne vod”
+  („12:24: mrak”) vidi se samo oznaka 12:09; 12:21 kod Zembláka je izvan ekrana. Na računalu se vide obje.
+- Uzrok: korak ima stalan pogled (`SOUTH_EAST`: 18.5, 42.3, zoom 6.2) i `travelTo` ne gleda ni širinu karte ni
+  ploče preko nje. 12:21 je ~260 px istočno od sredine pri zoomu 6.2, a mobitel ima ~195 px do ruba; kartica
+  priče (donji list, `data-map-cover`) uz to skriva donji dio karte. Test u `stories.test.ts` provjerava
+  oznake u karti od 600 × 500 px, pa mobitel ne pokriva.
+- Namjera: u svakom koraku s oznakama čitatelj vidi oznake koje korak opisuje, na bilo kojem ekranu, u dijelu
+  karte koji ploče ne skrivaju. Na računalu, gdje već stanu, ništa se ne mijenja.
+- Pristupi:
+  - (A, predlažem) kamera koja uokviri oznake: kad korak ima oznake, `travelTo` ostaje na sredini koraka, ali
+    smanji zoom koliko treba da sve oznake koje se moraju vidjeti stanu u slobodni dio karte s rubom za natpis,
+    i pomakne cilj u sredinu slobodnog dijela kao što to već radi `flyTo` (`coverOffset`). Zoom se nikad ne
+    povećava iznad zoma koraka. Radi za sve sadašnje i buduće korake s oznakama, bez brojeva po ekranu.
+  - (B) drugi pogled za uske ekrane (npr. `mobileView` u koraku): jednostavno, ali brojevi pisani rukom za jednu
+    širinu; 360 px ili vodoravan mobitel opet bi mogli rezati, a svaki novi korak traži dva pogleda.
+  - (C) samo spustiti zoom koraka 5 (npr. 5.6) za sve: računalo bi dobilo nepotrebno udaljenu kartu, a kartica
+    na mobitelu i dalje skriva dno.
+- Koje se oznake moraju vidjeti: one koje nisu `past`; ako su sve `past` (5. korak), sve. To je isto pravilo
+  koje sad provjerava test od 600 × 500 px (u 4. koraku 12:09 smije biti izvan ekrana).
+- Datoteke:
+  - novo `web/src/stories/frame.ts`: čista funkcija
+    `fitZoom(view: View, marks: readonly StoryMark[], free: { halfWidth: number; halfHeight: number }): number`
+    — Web Mercator (svijet 512 px pri zoomu 0), rub za prsten i natpis (vodoravno pola najdužeg natpisa,
+    procjena ~90 px; okomito ~40 px jer je natpis ispod oznake), vraća `min(view.zoom, potreban zoom)`;
+    i `marksToShow(marks)` (pravilo iznad). Test `frame.test.ts`: 5. korak na 390 × ~420 px slobodnog dijela
+    daje zoom < 6.2 i obje oznake unutar; isti korak na 1440 px ostaje 6.2; korak bez oznaka ne mijenja zoom;
+    slobodni dio manji od ruba ne daje NaN ni negativan zoom (donja granica, npr. zoom koraka − 2).
+  - `web/src/map/MapView.tsx`: `travelTo` prima i oznake koraka (neobavezno); u `requestAnimationFrame` izmjeri
+    kartu i `[data-map-cover]` (kao `flyTo`), izračuna slobodni dio iz `coverOffset` i zoom iz `fitZoom`, leti
+    s `offset`. Bez oznaka ponaša se točno kao sad (povratak na pogled prije priče, ostale priče).
+  - `web/src/map/cover.ts`: uz pomak vraća i veličinu slobodnog dijela (nova funkcija `freeArea`, `coverOffset`
+    ostaje kakav je da `flyTo` ne dira).
+  - `web/src/app/App.tsx`: poziv `travelTo(..., step.marks)`.
+  - `web/src/stories/stories.test.ts`: uz provjeru 600 × 500 dodati provjeru na mobitelu (390 px, slobodna visina
+    kakvu ostavlja kartica) preko `fitZoom`.
+- Rizici: kartica priče na mobitelu mijenja visinu s tekstom koraka; mjeri se u sljedećem okviru, kad je nova
+  kartica već iscrtana (isto kao `flyTo`). Natpis širi od procjene mogao bi se malo odrezati na rubu; procjena
+  se uzima za najduži natpis („Ispad 12:09 (približno)”). Pod smanjenim pokretima MapLibre skače, kao i sad.
+- Provjera: tsc, eslint, Prettier, vitest (`stories`, `map`); e2e postojeći testovi priče moraju proći bez
+  izmjena; snimke na previewu/produkciji Playwrightom: mobitel 390 px i 360 px, koraci 3–5, obje teme, i
+  računalo 1440 px (zoom 5. koraka neizmijenjen).
+- [x] P1 plan odobren (vlasnik 2026-12-15: „da, kreni s okvirom kamere za oznake”)
+- [x] P2 `map/frame.ts` (ne `stories/frame.ts`: čista geometrija karte, bez znanja o pričama): `fitZoom`,
+  `MARK_MARGIN` (88 px sa strane, 20 iznad, 44 ispod), `MAX_ZOOM_OUT` 2 i `centerFor`; `stories/marks.ts`
+  `marksInView`; `map/cover.ts` `freeArea` (`coverOffset` sad iz nje, ponašanje isto). Testovi: računalo
+  ostaje na 6,2, mobitel ide van točno koliko treba, rub za natpis ispod, nema oznaka / oznaka u sredini,
+  premalo mjesta daje granicu, `centerFor` pri ciljnom zoomu; u `stories.test.ts` svaki korak s oznakama na
+  360 × 340 px stane bez udaranja u granicu.
+- [x] P3 `travelTo(lng, lat, zoom, tilt, keep)`: s oznakama mjeri kartu i ploče u sljedećem okviru, računa
+  zoom i središte i leti bez MapLibreovog `offset` (odstupanje od plana: `offset` se mjeri pri početnom
+  zoomu, pa se pri letu iz 8,6 u 4,9 pomak skoro izgubio, L-121). Okvir koji čeka otkazuje se kad dođe
+  sljedeći korak ili zatvaranje priče. Bez oznaka let je isti kao prije. Na računalu 5. korak ostaje na
+  zoomu 6,2, a središte se pomakne ~13 px u slobodni dio između ploča (to je dio pristupa A).
+  Lokalne snimke (dev poslužitelj, testni podaci, produkcijske granice regije): mobitel 390 px 5. korak zoom
+  4,91, 360 px 4,69, obje oznake iznad kartice; 3. i 4. korak isti zoom, oznaka iznad kartice; računalo
+  1440 px 5. korak 6,2. Natpisi se lokalno ne crtaju (nema fontova osnovne karte), provjera na produkciji.
+  tsc, eslint, Prettier, vitest (`map`, `stories`, `app`, `panels`: 527 prošlo).
+- [ ] P4 snimke na produkciji nakon objave i odobrenje vlasnika
+- Nađeno usput, nije u ovom poslu: `flyTo` za odabir (pretraga, klik) također koristi MapLibreov `offset`;
+  kad let jako mijenja zoom, pomak iznad lista na mobitelu nije točan (L-121). Zaseban zadatak ako se vlasnik
+  složi.
+- Usput: naslov odjeljka „Oznake ispada u priči” još je pisao „PLAN 2026-12-14”; sad „GOTOVO 2026-12-15
+  (#120, #124)”.

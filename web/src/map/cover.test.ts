@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { coverOffset, type Box } from "./cover";
+import { coverOffset, freeArea, type Box } from "./cover";
 
 const map: Box = { left: 0, top: 60, right: 1280, bottom: 860 };
 
@@ -34,5 +34,29 @@ describe("coverOffset (Faza V-3)", () => {
   it("gives up when almost nothing of the map is left in view", () => {
     const phone: Box = { left: 0, top: 56, right: 390, bottom: 790 };
     expect(coverOffset(phone, [{ left: 0, top: 120, right: 390, bottom: 790 }])).toEqual([0, 0]);
+  });
+});
+
+describe("freeArea", () => {
+  it("is the whole map when nothing covers it", () => {
+    expect(freeArea(map, [])).toEqual({ offset: [0, 0], width: 1280, height: 800 });
+  });
+
+  it("is the part above a phone's sheet, with its size", () => {
+    const phone: Box = { left: 0, top: 56, right: 390, bottom: 790 };
+    expect(freeArea(phone, [{ left: 0, top: 420, right: 390, bottom: 790 }])).toEqual({
+      offset: [0, 238 - 423],
+      width: 390,
+      height: 364,
+    });
+  });
+
+  it("is the whole map when too little is left, so a fit never works on a sliver", () => {
+    const phone: Box = { left: 0, top: 56, right: 390, bottom: 790 };
+    expect(freeArea(phone, [{ left: 0, top: 120, right: 390, bottom: 790 }])).toEqual({
+      offset: [0, 0],
+      width: 390,
+      height: 734,
+    });
   });
 });

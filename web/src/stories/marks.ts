@@ -37,3 +37,13 @@ export function marksToFeatures(
     })),
   };
 }
+
+/**
+ * The marks a step is about, which the map keeps in view (map/frame.ts): the current ones; when all are of
+ * earlier steps (the collapse after both faults), all of them. An earlier mark may fall off the screen while
+ * the map shows the next one.
+ */
+export function marksInView(marks: readonly StoryMark[]): readonly StoryMark[] {
+  const current = marks.filter((mark) => mark.past !== true);
+  return current.length > 0 ? current : marks;
+}

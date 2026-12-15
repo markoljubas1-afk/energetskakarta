@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { marksToFeatures, type StoryMark } from "./marks";
+import { marksInView, marksToFeatures, type StoryMark } from "./marks";
 
 const first: StoryMark = {
   lng: 19.4,
@@ -26,5 +26,20 @@ describe("story marks", () => {
 
   it("give an empty collection for a step without marks", () => {
     expect(marksToFeatures([], "hr")).toEqual({ type: "FeatureCollection", features: [] });
+  });
+});
+
+describe("marksInView", () => {
+  it("keeps the current marks in view, not the earlier ones", () => {
+    expect(marksInView([first, second])).toEqual([second]);
+  });
+
+  it("keeps all in view when every mark is of an earlier step", () => {
+    const both = [first, { ...second, past: true as const }];
+    expect(marksInView(both)).toEqual(both);
+  });
+
+  it("has nothing to keep without marks", () => {
+    expect(marksInView([])).toEqual([]);
   });
 });
