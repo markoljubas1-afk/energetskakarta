@@ -145,7 +145,7 @@ test("the outage story marks where each line failed, and the map still settles w
   await next.click();
   await expect(card.getByRole("heading", { name: "21. lipnja 2024., 12:09" })).toBeVisible();
   await expect(rings).toHaveCount(1);
-  await expect(rings).toHaveAttribute("data-mark-ring", "Ispad 12:09");
+  await expect(rings).toHaveAttribute("data-mark-ring", "Ispad 12:09 (približno)");
   // the ring is CSS only: the style stays still, so the map goes idle and is ready (L-119)
   await expect(ready).toBeVisible({ timeout: 20_000 });
   const swell = await rings.locator("span").evaluate((ring) => getComputedStyle(ring).animationName);

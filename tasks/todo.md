@@ -6409,6 +6409,9 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   Earth. Otvoreno za vlasnika: oznaka 12:09 stoji na polovici voda (izvještaj ne daje mjesto) — dodati
   „približno” u natpis? Preview: natpisi se na previewu ne vide jer preview nema detaljnu podlogu (bez fontova);
   snimka na mobitelu nije uspjela (Chrome se zamrzavao i na produkciji pri promjeni veličine prozora).
+- [x] M3c natpis prve oznake „Ispad 12:09 (približno)” / „Tripped 12:09 (approx.)” (vlasnik 2026-12-15: „da,
+  dodaj približno”): izvještaj daje raspon stupova, ne mjesto; druga oznaka (12:21) ostaje bez, njezino mjesto
+  izvještaj daje. Test u `stories.test.ts` i e2e natpis prstena.
 - [ ] M4 preview: snimke 3–5 (svijetla, tamna, mobitel), odobrenje vlasnika
 
 ## Gumb „Vođene priče” na karti — PLAN 2026-12-15 (vlasnik: „vođene priče da budu stalno istaknute dok ne stisne X na njih? Kako to staviti na mobitelu kad je mal ekran?”; „da, napiši plan za gumb Vođene priče”; čeka potvrdu)

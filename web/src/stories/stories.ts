@@ -73,7 +73,12 @@ const SOUTH_EAST: View = { lng: 18.5, lat: 42.3, zoom: 6.2 };
  *   of the line from Zemblak; on this route that share falls about 0.5 km past the Greek border (Natural Earth
  *   borders), so the mark stands on the route about 3 km inside Albania.
  */
-const FIRST_FAULT = { lng: 19.408, lat: 42.75, label: { hr: "Ispad 12:09", en: "Tripped 12:09" } } as const;
+// the first label says its place is approximate (owner, 2026-12-15): the report gives the span, not where it lies
+const FIRST_FAULT = {
+  lng: 19.408,
+  lat: 42.75,
+  label: { hr: "Ispad 12:09 (približno)", en: "Tripped 12:09 (approx.)" },
+} as const;
 const SECOND_FAULT = { lng: 21.0, lat: 40.602, label: { hr: "Ispad 12:21", en: "Tripped 12:21" } } as const;
 
 export const STORIES: Record<StoryKey, Story> = {

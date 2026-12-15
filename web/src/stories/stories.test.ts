@@ -144,6 +144,9 @@ describe("guided stories", () => {
       const labels = steps[4]?.marks?.map((mark) => /\d\d:\d\d/.exec(mark.label[lang])?.[0]);
       expect(labels).toEqual(["12:09", "12:21"]);
       expect(steps[2]?.marks?.[0]?.label[lang]).toContain("12:09");
+      // the first fault's place is not in the report, so its label says the mark is approximate
+      expect(steps[2]?.marks?.[0]?.label[lang]).toMatch(lang === "hr" ? /\(približno\)$/ : /\(approx\.\)$/);
+      expect(steps[3]?.marks?.[1]?.label[lang]).not.toMatch(/približno|approx/);
     }
     // only the step's own fault pulses; the earlier one, and both at the collapse, stay quiet
     expect(steps.slice(2, 5).map((step) => step.marks?.map((mark) => mark.past === true))).toEqual([
