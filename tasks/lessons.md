@@ -854,3 +854,11 @@
   (ili kroz izvor koji se ne mijenja svaki kadar). Za svaku animaciju na karti e2e provjerava da karta dođe u
   `ready` dok animacija traje.
 
+
+### L-120 — Dvije datoteke koje se razlikuju samo velikim slovom (2026-12-15)
+- What happened: `panels/storiesChip.ts` (pravilo) i `panels/StoriesChip.tsx` (komponent) u istoj mapi; na
+  Windowsu je `import "./StoriesChip"` u testu dohvatio `.ts` datoteku i komponent je bio `undefined`.
+- Root cause: datotečni sustav na Windowsu (i macOS) ne razlikuje velika i mala slova; Vite razrješava `.ts`
+  prije `.tsx`. Na Linuxu u CI-ju bi radilo, pa bi greška ovisila o stroju.
+- Rule going forward: u istoj mapi nikad dva imena koja se razlikuju samo velikim slovom; pravilo uz
+  komponent dobiva svoje ime (`storiesChipRule.ts`).

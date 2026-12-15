@@ -59,6 +59,13 @@ import { loadImages, photoOf } from "../data/images";
 import { NOTHING_IN_VIEW, nothingShown } from "../map/inView";
 import type { Spotlight } from "../map/spotlight";
 import { StoryCard } from "../panels/StoryCard";
+import { StoriesChip } from "../panels/StoriesChip";
+import {
+  chipWasClosed,
+  playableStories,
+  rememberChipClosed,
+  storyChipShown,
+} from "../panels/storiesChipRule";
 import { StoryPicker } from "../panels/StoryPicker";
 import { GreenLight } from "../panels/GreenLight";
 import { GasCrossingBar } from "../panels/GasCrossingBar";
@@ -403,6 +410,8 @@ function Explorer({
   const online = useOnline();
   // up to 1000 px the open legend would sit under the bars (App.module.css, Faza 57-C1): it starts folded
   const narrowWindow = useMediaQuery("(max-width: 1000px)");
+  // phones: the map is a column of map, bars and settings bar (App.module.css), and the welcome card is hidden
+  const phone = useMediaQuery("(max-width: 720px)");
   const [basemap, setBasemap] = useState<Basemap["kind"] | null>(null);
   // the map's controls, for the share menu here and for search in the header (via onMapReady)
   const [mapApi, setMapApi] = useState<MapApi | null>(null);
@@ -1086,6 +1095,36 @@ function Explorer({
     ],
   );
 
+  // The "Guided stories" button on the map (owner, 2026-12-15): the stories are found without the welcome
+  // card, which a phone never shows. Its × hides it for good in this browser.
+  const [chipClosed, setChipClosed] = useState(chipWasClosed);
+  const storyCount = playableStories(current.routes !== undefined);
+  const chipShown = storyChipShown({
+    closed: chipClosed,
+    embed: state.embed,
+    intro: intro.phase !== "done",
+    storyOpen: state.story !== null || storyPickerOpen,
+    selected: state.selected !== null,
+    welcomeOnScreen: welcomeShown,
+    phone,
+    sheetOpen: sheetOpen || legendSheet,
+    barsOpen: openBars !== "" && !barsFolded,
+    playable: storyCount,
+  });
+  const storiesChip = chipShown && (
+    <StoriesChip
+      count={storyCount}
+      compact={phone}
+      onOpen={() => {
+        setStoryPickerOpen(true);
+      }}
+      onClose={() => {
+        rememberChipClosed();
+        setChipClosed(true);
+      }}
+    />
+  );
+
   // The grid next to a plant: asked for once a plant is first selected; a failure only means nothing is lit.
   const plantSelected = shownDetails?.kind === "plant";
   const [wantNearby, setWantNearby] = useState(false);
@@ -1387,8 +1426,9 @@ function Explorer({
             </aside>
           )}
 
+          {/* not the welcome card's slot: that one is hidden on a phone, and the picker opens there too */}
           {storyPickerOpen && !state.selected && (
-            <aside className={`${styles.details} ${styles.welcome}`}>
+            <aside className={styles.details}>
               <StoryPicker
                 onSelect={(key) => {
                   setStoryPickerOpen(false);
@@ -1451,12 +1491,17 @@ function Explorer({
             />
           </div>
 
+          {/* a phone: the button floats over the map's bottom edge, from a strip of no height above the bars */}
+          {phone && storiesChip && <div className={styles.chipAnchor}>{storiesChip}</div>}
+
           <div
             ref={dockRef}
             className={styles.dock}
             data-size={dockSize}
             {...(barsFolded ? { "data-folded": "" } : {})}
           >
+            {/* a computer: the first in the column along the bottom, so it stacks with the bars */}
+            {!phone && storiesChip}
             {openBars !== "" && !barsFolded && (
               <DockHandle size={dockSize} onSize={setDockSize} measure={measureDock} preview={previewDock} />
             )}

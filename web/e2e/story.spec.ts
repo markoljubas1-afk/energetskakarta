@@ -179,3 +179,54 @@ test("a reader who asked for less motion sees the fault's ring at rest", async (
   await expect(ring).toHaveCount(1);
   expect(await ring.evaluate((each) => getComputedStyle(each).animationName)).toBe("none");
 });
+
+test("a button on the map opens the stories, gives way to what covers it, and stays hidden once closed", async ({
+  page,
+  isMobile,
+}) => {
+  await open(page, "");
+  const chip = page.locator("[data-stories-chip]");
+  if (isMobile) {
+    // a phone shows no welcome card: the button is there at once, short, floating over the map's corner
+    await expect(chip.getByRole("button", { name: "Priče" })).toBeVisible();
+    const box = await chip.boundingBox();
+    const map = await page.locator(".maplibregl-canvas").boundingBox();
+    const credits = await page.locator(".maplibregl-ctrl-attrib").boundingBox();
+    expect(box && map && credits).toBeTruthy();
+    if (box && map && credits) {
+      expect(box.y).toBeGreaterThanOrEqual(map.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(credits.y);
+      expect(box.x + box.width).toBeLessThanOrEqual(map.x + map.width);
+      expect(box.height).toBeGreaterThanOrEqual(40);
+    }
+  } else {
+    // on a computer the welcome card already leads to the stories: the button waits until it is closed
+    await expect(page.locator("[data-welcome]")).toBeVisible();
+    await expect(chip).toHaveCount(0);
+    await page.getByRole("button", { name: "Zatvori dobrodošlicu" }).click();
+    await expect(chip.getByRole("button", { name: /^Vođene priče\s*·\s*\d$/ })).toBeVisible();
+  }
+
+  // it opens the same picker as the welcome card, and is away while the picker is open
+  await chip.getByRole("button", { name: isMobile ? "Priče" : /^Vođene priče/ }).click();
+  const picker = page.getByRole("dialog", { name: "Vođene priče" });
+  await expect(picker).toBeVisible();
+  await expect(chip).toHaveCount(0);
+  await picker.getByRole("button", { name: "Zatvori izbornik priča" }).click();
+  await expect(chip).toBeVisible();
+
+  // a story plays without it, and it comes back when the story ends
+  await chip.locator("button").first().click();
+  await picker.getByRole("button", { name: /Zašto su granice važne/ }).click();
+  await expect(page).toHaveURL(/story=granice/);
+  await expect(chip).toHaveCount(0);
+  await page.getByRole("button", { name: "Zatvori priču" }).click();
+  await expect(chip).toBeVisible();
+
+  // the × hides it for good in this browser
+  await chip.getByRole("button", { name: "Sakrij vođene priče" }).click();
+  await expect(chip).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
+  await expect(chip).toHaveCount(0);
+});

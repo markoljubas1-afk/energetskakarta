@@ -6447,7 +6447,20 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   vidljiv nakon zatvaranja dobrodošlice, otvara izbornik, × ga skriva i ostaje skriven nakon ponovnog učitavanja;
   tsc, eslint, Prettier, vitest; snimke na previewu (svijetla, tamna, mobitel 390 px).
 - Zaseban PR nakon #120 (oba diraju `App.tsx`).
-- [ ] C1 plan odobren
-- [ ] C2 `storyChipShown`, komponent, tekstovi, testovi
-- [ ] C3 mjesta u App.tsx i CSS, e2e
+- [x] C1 plan odobren (vlasnik 2026-12-15: „da, kreni s gumbom Vođene priče”)
+- [x] C2 `panels/storiesChipRule.ts` (`storyChipShown`, `playableStories`, pamćenje × u `localStorage`
+  `gridatlas-stories-chip`), `panels/StoriesChip.tsx` + CSS, tekstovi hr/en; testovi: svaki uvjet na oba ekrana,
+  broj priča bez ruta, spremište bez pristupa; klik otvara, × skriva, kratki natpis na mobitelu. Datoteka pravila
+  nije `storiesChip.ts`: Windows ne razlikuje velika i mala slova pa se `./StoriesChip` miješao s njom.
+- [x] C3 App.tsx: na računalu prvi u `.dock`; na mobitelu iz trake bez visine između karte i `.dock`
+  (`.chipAnchor`), pa lebdi nad donjim desnim kutom karte iznad atribucije gdje god karta završava (odstupanje
+  od plana: `bottom` od dna `.main` pao bi na trake ispod karte). Uvjeti: zatvoren, ugrađeno, uvod, priča ili
+  izbornik, odabir, nijedna priča; na računalu kartica dobrodošlice; na mobitelu list postavki ili legende i
+  otvorene (nesložene) trake. Usput nađeno: izbornik priča stajao je u `.welcome` koji je na mobitelu
+  `display: none`, pa se ondje ne bi otvorio; sad je u `.details` (na mobitelu donji list, na računalu se
+  pomiče). Usput ispravljeno: dobrodošlica je govorila „Pet kratkih obilazaka”, priča je šest. e2e
+  `story.spec.ts` (računalo i mobitel): gumb nakon dobrodošlice / odmah na mobitelu unutar karte iznad
+  atribucije, otvara izbornik, nema ga dok priča traje, vraća se, × ga skriva i nakon ponovnog učitavanja.
+  Lokalno: tsc, eslint, Prettier, vitest (`app`, `panels`, `i18n`, `stories`: 341 prošlo); e2e lokalno nije
+  pouzdan (poslužitelj za testove nije se stigao pokrenuti u 180 s), pa ga provjerava CI.
 - [ ] C4 preview, snimke, odobrenje vlasnika
