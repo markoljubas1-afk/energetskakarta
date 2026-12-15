@@ -6418,7 +6418,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   (jedan redak) i `text-ignore-placement: false` (natpis i dalje uvijek nacrtan, a nazivi podloge, koji se
   postavljaju poslije jer su ispod, sklanjaju se). Provjereno podmetanjem izmjene na produkciji: jedan redak,
   „MONTENEGRO” se skloni; test u `style.test.ts`.
-- [ ] M4 odobrenje vlasnika
+- [x] M4 odobrenje vlasnika (2026-12-15: „odobravam oznake”), popravak natpisa spojen u #124.
 
 ## Gumb „Vođene priče” na karti — GOTOVO 2026-12-15 (#122) (vlasnik: „vođene priče da budu stalno istaknute dok ne stisne X na njih? Kako to staviti na mobitelu kad je mal ekran?”; „da, napiši plan za gumb Vođene priče”; čeka potvrdu)
 - Zašto: priče se sad otvaraju samo iz kartice dobrodošlice (nestaje nakon prvog korištenja karte; na mobitelu je
