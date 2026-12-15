@@ -54,6 +54,7 @@ import {
   type TileUrls,
 } from "./layers";
 import { GAS_BORDER_SOURCE, TRAVEL_SOURCE, UNION_LINES_LAYER, UNION_SITES_LAYER } from "./sources";
+import type { MarkProperties } from "../stories/marks";
 import type { Traveller } from "../stories/travel";
 import type { Band } from "../data/greenShare";
 import type { Around } from "../data/nearby";
@@ -173,6 +174,8 @@ interface Props {
   gasBorder?: FeatureCollection<GeoPoint, CrossingProperties> | null;
   /** one crossing lit, the others receding: pointed at here or in the gas bar */
   gasLit?: string | null;
+  /** the marks of the guided story's step (stories/marks.ts), or null when it has none */
+  storyMarks?: FeatureCollection<GeoPoint, MarkProperties> | null;
   /** a storage facility was clicked: the gas layer's bar opens it */
   onGasStorage?: (id: string) => void;
   /** an LNG terminal was clicked: its bar opens it */
@@ -238,6 +241,7 @@ export function MapView(props: Props) {
   const gasStorage = props.gasStorage ?? null;
   const lngTerminals = props.lngTerminals ?? null;
   const gasFlow = props.gasFlow ?? null;
+  const storyMarks = props.storyMarks ?? null;
   const gasBorder = props.gasBorder ?? null;
   const gasLit = props.gasLit ?? null;
   const { onGasStorage, onLng, onGasCrossing, onGasHover } = props;
@@ -868,6 +872,7 @@ export function MapView(props: Props) {
           gasFlow,
           // always empty here: the arrows depend on the zoom, so they are set on the map itself (below)
           gasBorder: null,
+          storyMarks,
           solar,
         },
         optIn,
@@ -902,6 +907,7 @@ export function MapView(props: Props) {
     gasStorage,
     lngTerminals,
     gasFlow,
+    storyMarks,
     solar,
     reducedMotion,
     stage,
@@ -1173,6 +1179,33 @@ export function MapView(props: Props) {
       if (mapRef.current === map) setWidth(SELECTED_RING_STROKE);
     };
   }, [state.selected, reducedMotion]);
+
+  // The mark of a story step's own moment calls for attention: a ring swells from its dot and fades, again
+  // and again while the step is open. The ring is an HTML marker animated by CSS (MapView.module.css), not a
+  // paint property changed on every frame: that would keep the style dirty, and the map would never go idle
+  // (no settle, no in-view legend, no flow dashes) for as long as the step stays open (L-119). A reader who
+  // asked for less motion gets the ring at rest, by the same stylesheet. Earlier marks have no ring here: theirs
+  // is the quiet one drawn in the style.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !storyMarks) return;
+    const rings = storyMarks.features
+      .filter((mark) => !mark.properties.past)
+      .map((mark) => {
+        const element = document.createElement("div");
+        element.className = styles.markRing ?? "";
+        element.setAttribute("aria-hidden", "true");
+        element.dataset.markRing = mark.properties.label;
+        element.style.setProperty("--mark-ring", palette.fault);
+        // MapLibre places the marker by its own transform; the swell is on a child, so the two never collide
+        element.append(document.createElement("span"));
+        const [lng, lat] = mark.geometry.coordinates;
+        return new Marker({ element, anchor: "center" }).setLngLat([lng ?? 0, lat ?? 0]).addTo(map);
+      });
+    return () => {
+      rings.forEach((ring) => ring.remove());
+    };
+  }, [storyMarks, palette]);
 
   // Numbers for flows and prices as HTML markers: they need no map fonts (the fallback basemap has none).
   // The same figures are available as a table in the live bar, so markers are hidden from screen readers.

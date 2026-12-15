@@ -19,6 +19,7 @@ import {
   GEOTHERMAL_SPRINGS_LAYER,
   INTERACTIVE_LAYERS,
   LINE_GLOW_LAYER,
+  MARK_RING_LAYER,
   NOTHING_OPTED_IN,
   optedIn,
   PRICE_FILL_LAYER,
@@ -29,6 +30,8 @@ import {
 import { introLayers, introStyle } from "./introStyle";
 import { fromProperties } from "./selection";
 import { PALETTES } from "./palette";
+import { MARKS_SOURCE } from "./sources";
+import { marksToFeatures } from "../stories/marks";
 import { overlay } from "../data/live";
 import { SAMPLE_LIVE } from "../data/live.fixture";
 import { retiredFeatures } from "../data/timeline";
@@ -902,5 +905,54 @@ describe("the solar potential picture", () => {
     expect(dataSources(tiles, {})["energymap-solar"]).toBeUndefined();
     const layers = dataLayers({ state: parseState("?l=lines,solar", "hr"), ...options });
     expect(layers.some((layer) => layer.id === "energymap-solar")).toBe(false);
+  });
+});
+
+describe("story marks", () => {
+  const lines = parseState("?l=lines", "hr");
+  const marks = marksToFeatures(
+    [
+      { lng: 19.4, lat: 42.75, label: { hr: "Ispad 12:09", en: "Tripped 12:09" }, past: true },
+      { lng: 21, lat: 40.6, label: { hr: "Ispad 12:21", en: "Tripped 12:21" } },
+    ],
+    "hr",
+  );
+
+  it("keeps an empty source unless the step has marks, and carries them in the style when it does", () => {
+    expect(dataSources(tiles, {})[MARKS_SOURCE]).toEqual({
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+    });
+    expect(dataSources(tiles, { storyMarks: marks })[MARKS_SOURCE]).toEqual({ type: "geojson", data: marks });
+  });
+
+  it("draws the marks above every line layer and below the travelling light, a quiet ring only round earlier marks", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const options = { state: lines, palette: PALETTES[theme], maskOutside: false, optIn: NOTHING_OPTED_IN };
+      const withLabels = dataLayers({ ...options, labels: ["Noto Sans Regular"] });
+      const ids = withLabels.map((layer) => layer.id);
+      const lastLine = withLabels.findLastIndex(
+        (layer) => "source-layer" in layer && layer["source-layer"] === "lines",
+      );
+      const markLayers = [MARK_RING_LAYER, "energymap-story-mark", "energymap-story-mark-label"];
+      const markAt = markLayers.map((id) => ids.indexOf(id));
+      const firstTravel = ids.findIndex((id) => id.startsWith("energymap-travel"));
+      expect(lastLine).toBeGreaterThanOrEqual(0);
+      for (const at of markAt) {
+        expect(at).toBeGreaterThan(lastLine);
+        expect(at).toBeLessThan(firstTravel);
+      }
+      const ring = withLabels[ids.indexOf(MARK_RING_LAYER)];
+      expect(ring && "filter" in ring ? ring.filter : null).toEqual(["get", "past"]);
+      const bare = dataLayers({ ...options, labels: null }).map((layer) => layer.id);
+      expect(bare).toContain(MARK_RING_LAYER);
+      expect(bare).not.toContain("energymap-story-mark-label");
+      const composed = composeStyle(
+        { ...fallbackStyle(PALETTES[theme]), glyphs: "https://fonts.test/{fontstack}/{range}.pbf" },
+        dataSources(tiles, { storyMarks: marks }),
+        withLabels,
+      );
+      expect(validateStyleMin(composed)).toEqual([]);
+    }
   });
 });

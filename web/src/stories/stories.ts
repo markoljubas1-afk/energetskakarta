@@ -11,6 +11,7 @@ import type { CountryCode, LayerKey } from "../domain";
 import type { Spotlight } from "../map/spotlight";
 import type { AppState, Lang, View } from "../state/url";
 import { STORY_KEYS, type StoryKey } from "./keys";
+import type { StoryMark } from "./marks";
 
 export { STORY_KEYS, type StoryKey };
 
@@ -32,6 +33,8 @@ export interface StoryStep {
   traveller?: "start" | "travel" | "end";
   /** the map tilted and turned for this step (degrees); absent: flat, north up */
   tilt?: { pitch: number; bearing: number };
+  /** places where something happened, with a short label (stories/marks.ts); absent: none */
+  marks?: readonly StoryMark[];
   title: Text;
   text: Text;
 }
@@ -49,6 +52,34 @@ const REGION: View = { lng: 16.2, lat: 44.6, zoom: 5.2 };
 const CROATIA: View = { lng: 16.4, lat: 44.5, zoom: 6.5 };
 const ZAGREB_AREA: View = { lng: 16.0, lat: 45.8, zoom: 9.3 };
 const KRSKO: View = { lng: 15.515, lat: 45.938, zoom: 9.5 };
+/** between the 400 kV substations Podgorica 2 and Ribarevine (Montenegro), both on screen */
+const RIBAREVINE_PODGORICA: View = { lng: 19.47, lat: 42.72, zoom: 8.4 };
+/** Zemblak, by Korçë, where the 400 kV line leaves Albania for Kardia in Greece */
+const ZEMBLAK: View = { lng: 20.95, lat: 40.6, zoom: 8.6 };
+/**
+ * the area that went dark on 21 June 2024: Montenegro, Bosnia and Herzegovina, Albania and Dalmatia, with both
+ * fault marks (the second, by Zemblak, is the furthest south-east) on screen
+ */
+const SOUTH_EAST: View = { lng: 18.5, lat: 42.3, zoom: 6.2 };
+
+/*
+ * Where the two lines failed on 21 June 2024. Source: ENTSO-E, "Final report on the grid incident in South-East
+ * Europe on 21 June 2024" (2025), sections 6.2 and 6.3
+ * (https://www.entsoe.eu/news/2025/02/25/entso-e-publishes-the-final-report-on-the-grid-incident-in-south-east-europe/).
+ * Placed on the lines' routes in build 20261209 (OpenStreetMap, ODbL):
+ * - Podgorica 2 – Ribarevine, osm:way/1256006069 (84.6 km): the report names "span 174–175" but gives no
+ *   position, so the mark stands halfway along the line: it marks the line, not the span (approximate).
+ * - Zemblak – Kardia, osm:way/666594586 (94.6 km): between pylons 257 and 258 "on Albanian territory", at 19.2 %
+ *   of the line from Zemblak; on this route that share falls about 0.5 km past the Greek border (Natural Earth
+ *   borders), so the mark stands on the route about 3 km inside Albania.
+ */
+// the first label says its place is approximate (owner, 2026-12-15): the report gives the span, not where it lies
+const FIRST_FAULT = {
+  lng: 19.408,
+  lat: 42.75,
+  label: { hr: "Ispad 12:09 (približno)", en: "Tripped 12:09 (approx.)" },
+} as const;
+const SECOND_FAULT = { lng: 21.0, lat: 40.602, label: { hr: "Ispad 12:21", en: "Tripped 12:21" } } as const;
 
 export const STORIES: Record<StoryKey, Story> = {
   "put-struje": {
@@ -363,6 +394,81 @@ export const STORIES: Record<StoryKey, Story> = {
         text: {
           hr: "Kad jednoj zemlji stane velika elektrana ili presuši voda, ostale je pokriju u istom trenutku. Što je više prijelaza, to je sustav sigurniji, a cijene ujednačenije.",
           en: "When a large plant stops in one country, or the water runs low, the others cover for it at the same moment. The more crossings there are, the safer the system and the more even the prices.",
+        },
+      },
+    ],
+  },
+  "kad-ispadne-vod": {
+    key: "kad-ispadne-vod",
+    title: { hr: "Kad ispadne vod", en: "When a line fails" },
+    summary: {
+      hr: "Kako je mreža građena da izdrži jedan ispad, i što se dogodilo 21. lipnja 2024., kad su ispala dva.",
+      en: "How the grid is built to survive one outage, and what happened on 21 June 2024, when two came.",
+    },
+    // The incident as the ENTSO-E Expert Panel's final report gives it (24 February 2025; times in CEST):
+    // first trip 12:09:16, second 12:21:30, cascade from 12:24, load restored for all TSOs around 16h.
+    steps: [
+      {
+        view: REGION,
+        layers: ["lines", "substations"],
+        spotlight: { kind: "voltage", value: "380+" },
+        title: { hr: "Mreža je pletivo, ne lanac", en: "A mesh, not a chain" },
+        text: {
+          hr: "Istaknuti su vodovi od 400 kilovolta. Spojeni su u petlje, pa do većine velikih trafostanica vodi više od jednog puta: kad jedan vod ispadne, struja sama krene ostalima. To je pravilo N-1.",
+          en: "The 400-kilovolt lines are lit. They are joined in loops, so most large substations can be reached by more than one way: when one line fails, electricity takes the others by itself. That is the N-1 rule.",
+        },
+      },
+      {
+        view: ZAGREB_AREA,
+        layers: ["lines", "substations"],
+        title: { hr: "Više putova do grada", en: "More than one way into the city" },
+        text: {
+          hr: "Oko Zagreba se vodovi skupljaju u trafostanice povezane s više strana. Operator unaprijed provjerava da ispad bilo kojeg od njih ne preoptereti ostale ni ne ostavi grad bez struje.",
+          en: "Around Zagreb the lines gather in substations connected from more than one side. The operator checks in advance that the loss of any one of them neither overloads the rest nor leaves the city without power.",
+        },
+      },
+      {
+        view: RIBAREVINE_PODGORICA,
+        layers: ["lines", "substations"],
+        spotlight: { kind: "voltage", value: "380+" },
+        marks: [FIRST_FAULT],
+        title: { hr: "21. lipnja 2024., 12:09", en: "21 June 2024, 12:09" },
+        text: {
+          hr: "Na sjeveru Crne Gore ispada vod od 400 kV Ribarevine – Podgorica: raslinje ispod njega izazvalo je kratki spoj. Struja teče drugim vodovima i mreža drži, ali više nije spremna za sljedeći ispad, a proračuni operatora to ne pokazuju.",
+          en: "In the north of Montenegro the 400 kV line Ribarevine – Podgorica fails: vegetation beneath it caused a short circuit. Electricity flows along the other lines and the grid holds, but it is no longer ready for the next outage, and the operators' calculations do not show it.",
+        },
+      },
+      {
+        view: ZEMBLAK,
+        layers: ["lines", "substations"],
+        spotlight: { kind: "voltage", value: "380+" },
+        marks: [{ ...FIRST_FAULT, past: true }, SECOND_FAULT],
+        title: { hr: "12:21: drugi vod", en: "12:21: a second line" },
+        text: {
+          hr: "Dvanaest minuta kasnije, opet zbog raslinja, ispada vod od 400 kV Zemblak – Kardia između Albanije i Grčke. Sada nedostaju dva voda, a napon na jugoistoku naglo pada.",
+          en: "Twelve minutes later, again because of vegetation, the 400 kV line Zemblak – Kardia between Albania and Greece fails. Two lines are now missing, and the voltage in the south-east falls fast.",
+        },
+      },
+      {
+        view: SOUTH_EAST,
+        layers: ["lines"],
+        marks: [
+          { ...FIRST_FAULT, past: true },
+          { ...SECOND_FAULT, past: true },
+        ],
+        title: { hr: "12:24: mrak", en: "12:24: darkness" },
+        text: {
+          hr: "Zaštita odspaja vod za vodom i taj se dio mreže odvaja od ostatka Europe. Bez struje ostaju velik dio Crne Gore, BiH i Albanije te gotovo cijela Dalmacija; opskrba svih kupaca vraćena je do oko 16 sati.",
+          en: "Protection disconnects one line after another, and this part of the grid separates from the rest of Europe. Much of Montenegro, Bosnia and Herzegovina and Albania and nearly all of Dalmatia lose power; supply to all customers was back by about 4 pm.",
+        },
+      },
+      {
+        view: REGION,
+        layers: ["lines", "substations"],
+        title: { hr: "N-1 štiti od jednog ispada, ne od dva", en: "N-1 guards against one outage, not two" },
+        text: {
+          hr: "Istraga ENTSO-E kaže da je mreža do 12:09 bila N-1 sigurna, a poslije nije; to se nije vidjelo jer pogled operatora nije sezao dovoljno daleko u susjedne mreže, a dvanaest minuta premalo je za ručni proračun. Preporuke: orezivati raslinje i dijeliti pogled na mrežu.",
+          en: "The ENTSO-E investigation found the grid N-1 secure until 12:09 and not after; nobody saw it, because the operators' view did not reach far enough into neighbouring grids, and twelve minutes were too few for a manual calculation. Its advice: trim the vegetation and share the view of the grid.",
         },
       },
     ],

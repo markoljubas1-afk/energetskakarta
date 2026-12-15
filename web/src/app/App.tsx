@@ -76,6 +76,7 @@ import { HOUSEHOLDS_KEY, loadHouseholds } from "../data/households";
 import { loadSolarCapita, SOLAR_CAPITA_KEY } from "../data/solarCapita";
 import { loadUsual, USUAL_KEY } from "../data/usual";
 import { aroundOf, loadNearby } from "../data/nearby";
+import { marksToFeatures } from "../stories/marks";
 import { measure } from "../stories/travel";
 import { useTravel } from "../stories/useTravel";
 import { applyStep, leave, remember, sameBefore, STORIES, type Before } from "../stories/stories";
@@ -1019,6 +1020,12 @@ function Explorer({
   };
   // a step's own light, unless the reader is pointing at something in the legend right now
   const shownSpotlight = spotlight ?? step?.spotlight ?? null;
+  // a step's marks: where something happened, labelled in the reader's language
+  const stepMarks = step?.marks;
+  const storyMarks = useMemo(
+    () => (stepMarks ? marksToFeatures(stepMarks, state.lang) : null),
+    [stepMarks, state.lang],
+  );
 
   // The story's point of light (stories/useTravel.ts): its route comes from the data, its position goes
   // straight to the map.
@@ -1167,6 +1174,7 @@ function Explorer({
             tiles={tiles}
             regionBounds={regionBounds(current)}
             spotlight={shownSpotlight}
+            storyMarks={storyMarks}
             around={around}
             chargerBands={chargerBands}
             solar={solarPicture}

@@ -105,4 +105,76 @@ describe("guided stories", () => {
     }
     expect(STORIES.kilovatsat.route).toBe("dalmacija-zagreb");
   });
+
+  it("tells N-1 on the real grid, then the outages of 21 June 2024 in the order the ENTSO-E report gives", () => {
+    const story = STORIES["kad-ispadne-vod"];
+    expect(story.steps).toHaveLength(6);
+    // the 400 kV mesh first, lit
+    expect(story.steps[0]?.spotlight).toEqual({ kind: "voltage", value: "380+" });
+    // the incident's times (CEST, as in the report): first trip, second trip, collapse
+    for (const lang of LANGS) {
+      expect(story.steps.slice(2, 5).map((step) => /\d\d:\d\d/.exec(step.title[lang])?.[0])).toEqual([
+        "12:09",
+        "12:21",
+        "12:24",
+      ]);
+    }
+    // the first trip in Montenegro (Podgorica 2 at 19.20, 42.46; Ribarevine at 19.74, 42.99), the second
+    // by the Albanian-Greek border near Korçë; both on screen, the lines lit
+    const [, , first, second] = story.steps;
+    expect(first?.view.lng).toBeGreaterThan(19.2);
+    expect(first?.view.lng).toBeLessThan(19.74);
+    expect(first?.view.lat).toBeGreaterThan(42.46);
+    expect(first?.view.lat).toBeLessThan(42.99);
+    expect(second?.view.lng).toBeGreaterThan(20.6);
+    expect(second?.view.lng).toBeLessThan(21.4);
+    expect(second?.view.lat).toBeGreaterThan(40.3);
+    expect(second?.view.lat).toBeLessThan(40.9);
+    for (const step of [first, second]) {
+      expect(step?.layers).toContain("lines");
+      expect(step?.spotlight).toEqual({ kind: "voltage", value: "380+" });
+    }
+  });
+
+  it("marks where the lines failed, and keeps the first fault, quiet, while the second happens", () => {
+    const steps = STORIES["kad-ispadne-vod"].steps;
+    expect(steps.map((step) => step.marks?.length ?? 0)).toEqual([0, 0, 1, 2, 2, 0]);
+    // each mark's label carries the time of the step that brings it, in both languages
+    for (const lang of LANGS) {
+      const labels = steps[4]?.marks?.map((mark) => /\d\d:\d\d/.exec(mark.label[lang])?.[0]);
+      expect(labels).toEqual(["12:09", "12:21"]);
+      expect(steps[2]?.marks?.[0]?.label[lang]).toContain("12:09");
+      // the first fault's place is not in the report, so its label says the mark is approximate
+      expect(steps[2]?.marks?.[0]?.label[lang]).toMatch(lang === "hr" ? /\(približno\)$/ : /\(approx\.\)$/);
+      expect(steps[3]?.marks?.[1]?.label[lang]).not.toMatch(/približno|approx/);
+    }
+    // only the step's own fault pulses; the earlier one, and both at the collapse, stay quiet
+    expect(steps.slice(2, 5).map((step) => step.marks?.map((mark) => mark.past === true))).toEqual([
+      [false],
+      [true, false],
+      [true, true],
+    ]);
+    // the first on the line between Podgorica 2 (19.20, 42.46) and Ribarevine (19.74, 42.99); the second in
+    // Albania, east of Zemblak (20.88, 40.70) and short of the Greek border (about 21.03 on that line)
+    const [first, second] = steps[4]?.marks ?? [];
+    expect(first?.lng).toBeGreaterThan(19.2);
+    expect(first?.lng).toBeLessThan(19.74);
+    expect(first?.lat).toBeGreaterThan(42.46);
+    expect(first?.lat).toBeLessThan(42.99);
+    expect(second?.lng).toBeGreaterThan(20.88);
+    expect(second?.lng).toBeLessThan(21.02);
+    expect(second?.lat).toBeGreaterThan(40.58);
+    expect(second?.lat).toBeLessThan(40.7);
+    // the step's own fault, and both at the collapse, are on screen in a modest map, 600 by 500 px around the
+    // view's middle (a 512 px world at zoom 0; north-south degrees shrink with the cosine of the latitude); the
+    // earlier fault may be off screen while the map is by the second
+    for (const [index, step] of steps.entries()) {
+      const degreesPerPx = 360 / 512 / 2 ** step.view.zoom;
+      for (const mark of (step.marks ?? []).filter((m) => m.past !== true || index === 4)) {
+        expect(Math.abs(mark.lng - step.view.lng)).toBeLessThan(300 * degreesPerPx);
+        const north = Math.cos((step.view.lat * Math.PI) / 180);
+        expect(Math.abs(mark.lat - step.view.lat)).toBeLessThan(250 * degreesPerPx * north);
+      }
+    }
+  });
 });

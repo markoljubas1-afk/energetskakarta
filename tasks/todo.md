@@ -6294,3 +6294,160 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - [x] Odjeljak premješten iza reverzibilne hidroelektrane (2026-12-14, vlasnik: „da, premjesti baterije i provjeri
   tamnu temu”), kako plan B-1 (točka 4) kaže nakon spajanja #112: prvo voda kao baterija, pa baterije. Test drži
   mjesto i redoslijed vanjskih izvora.
+
+### Priča „Kad ispadne vod” (DIZAJN 2026-12-14, vlasnik: „da, nova priča Kad ispadne vod”; čeka odobrenje teksta)
+- Namjera: N-1 s edukacijske stranice ispričati na stvarnoj karti: kako je stvarna mreža građena da izdrži jedan
+  ispad, i stvaran događaj u regiji koji pokazuje granicu pravila (21. 6. 2024.). Za čitatelja koji je pročitao
+  sheme N-1 ili dolazi ravno na kartu.
+- Ciljevi: šesta vođena priča u izborniku i na `/edukacija/`; N-1 odjeljak dobiva gumb na priču i izvor ENTSO-E.
+  Ne-ciljevi: simulacija ispada na karti (nemamo tokove snage), isticanje pojedinih vodova po id-u (priče pokazuju
+  mjesta, ne objekte). Anti-cilj: senzacionalizam ili okrivljavanje operatora; samo ono što izvještaj kaže.
+- Pristupi: (1) nova priča (izabrano); (2) korak u postojećoj priči: N-1 postaje usputna rečenica; (3) samo gumbi
+  s edukacije na mjesta: nije priča.
+- Izvori: ENTSO-E, završni izvještaj ICS Investigation Expert Panela o incidentu 21. 6. 2024. (24./25. 2. 2025.,
+  entsoe.eu i PDF entso-e_incident_report_240621_250225_02.pdf); slijed (12:09, 12:22, 12:24, obnova < 3 h)
+  prema sažetku izvještaja (Balkan Green Energy News); Dalmacija: Dnevnik.hr, HRT, N1 (21. 6. 2024.). Prije
+  objave pročitati izvještaj u izvorniku (PDF prevelik za alat: preuzeti u scratchpad i izvući tekst; pypdf nije
+  dopušten, probati `pdftotext` ili čitanje stranica) i potvrditi svaku brojku i ime voda.
+- Podaci karte (izdanje 20261209): trafostanice „400kV Podgorica 2” (19.200, 42.457) i „Ribarevine S/S”
+  (19.740, 42.990) postoje; kod Korçë su trafostanice OST-a; Kardia je u Grčkoj, izvan karte (vod se vidi do
+  granice ili ne: provjeriti na karti).
+- Koraci (nacrt HR; EN isti smisao; ključ `kad-ispadne-vod`):
+  1. Regija, vodovi + trafostanice, istaknuto 400 kV. „Mreža je pletivo, ne lanac.” — Istaknuti su vodovi od
+     400 kilovolta. Spojeni su u petlje, pa do većine velikih trafostanica vodi više od jednog puta: kad jedan vod
+     ispadne, struja sama krene ostalima. To je pravilo N-1.
+  2. Okolica Zagreba, vodovi + trafostanice. „Više putova do grada.” — Oko Zagreba se vodovi skupljaju u
+     trafostanice povezane s više strana. Operator unaprijed provjerava da ispad bilo kojeg od njih ne preoptereti
+     ostale ni ne ostavi grad bez struje (Uredba 2017/1485, čl. 72, kao u odjeljku N-1).
+  3. Crna Gora (Podgorica – Ribarevine), istaknuto 400 kV. „21. lipnja 2024., 12:09” — Na sjeveru Crne Gore ispada
+     vod od 400 kV Ribarevine – Podgorica: raslinje ispod njega izazvalo je kratki spoj. Drugi vodovi preuzimaju
+     teret i nijedan nije preopterećen: mreža drži, kako N-1 i predviđa.
+  4. Albanija uz grčku granicu (Korçë), istaknuto 400 kV. „12:22: drugi vod” — Trinaest minuta kasnije, opet zbog
+     raslinja, ispada vod od 400 kV Zemblak – Kardia između Albanije i Grčke. Sada nedostaju dva voda, a napon na
+     jugoistoku naglo pada.
+  5. Jugoistok (ME, BA, AL, Dalmacija). „12:24: mrak” — Zaštita odspaja vod za vodom i taj se dio mreže odvaja od
+     ostatka Europe. Bez struje ostaju Crna Gora, BiH, gotovo cijela Albanija i gotovo cijela Dalmacija; mreža od
+     400 kV obnovljena je za manje od tri sata.
+  6. Regija. „N-1 štiti od jednog ispada, ne od dva” — Istraga ENTSO-E našla je tri uzroka: raslinje preblizu
+     vodovima, operatore koji nisu vidjeli susjedne mreže u stvarnom vremenu i premalo mjera za održanje napona.
+     Preporuke su redovito orezivanje, zajednički pogled na mrežu i zajednička pravila za napon.
+- Izmjene: `stories/keys.ts` (novi ključ), `stories/stories.ts` (priča), ikona u `StoryPicker.tsx` i
+  `learnPages.ts` (`STORY_ICONS`), testovi koji broje priče (`StoryPicker.test.tsx` „pet”, e2e ako broji),
+  `learnPages.ts` N-1 odjeljak: gumb „Pogledaj kao priču” (`?story=kad-ispadne-vod`) i izvor ENTSO-E uz EUR-Lex,
+  test vanjskih poveznica.
+- Prepušteno izvedbi: točni pogledi (središte, zoom) uz snimku zaslona svakog koraka; ikona (lucide, npr. `Unplug`);
+  procjena trajanja u izborniku računa se kao i za ostale.
+- Provjera: testovi priča (ključevi, oba jezika, broj koraka), lint, tsc, Prettier, cijeli vitest; e2e na CI-ju;
+  snimka svakog koraka na previewu i tekst čitan uz sliku (L-117); svaka brojka iz izvještaja u izvorniku.
+- [x] S1 odobrenje teksta koraka (vlasnik, 2026-12-14: „da, odobravam tekst, kreni”)
+- [x] S2 izvještaj ENTSO-E pročitan u izvorniku (PDF 16 MB, `pdftotext`): vremena su CEST; prvi ispad
+  12:09:16 (Ribarevine – Podgorica 2, 400 kV, raslinje), drugi 12:21:30 / 12:21:33 (Zemblak – Kardia, 400 kV,
+  raslinje), kaskada od 12:24; „grid was fully N-1 secure until the tripping of 400kV OHL Ribarevine – Podgorica 2”
+  i „from 12:09:16 CEST, the grid was no longer N-1 secure”, što proračuni u stvarnom vremenu nisu pokazali
+  (područja vidljivosti operatora, 12 min premalo za ručnu analizu); obnova: prva radnja 12:33, opterećenje svih
+  TSO-ova vraćeno oko 16 h. Ispravci odobrenog teksta (vlasnik potvrdio 2026-12-14: „da, potvrđujem ispravke”): korak 3 „mreža drži, ali više
+  nije spremna za sljedeći ispad”; korak 4 „12:21”, „dvanaest minuta”; korak 5 „vraćena do oko 16 sati” umjesto
+  „400 kV za manje od tri sata” (to izvještaj ne kaže) i „velik dio Crne Gore, BiH i Albanije” (izvještaj: djelomičan
+  raspad); korak 6 uzrok prema izvještaju (N-1 sigurna do 12:09, ne poslije, nije viđeno).
+- [x] S3 priča (`kad-ispadne-vod`, 6 koraka), ikona `Unplug` u izborniku i na stranici, N-1 odjeljak: gumb na
+  priču i izvor ENTSO-E uz EUR-Lex; testovi (vremena, mjesta koraka 3 i 4, istaknuto 400 kV, gumb, izvor, šest
+  priča u izborniku); mutacije (12:22, pogrešno mjesto) padaju; tsc, eslint, Prettier, vitest za `src/stories`,
+  `src/seo`, `src/panels/StoryPicker`, `src/state`. PR i CI slijede.
+- [ ] S4 preview, snimke koraka, odobrenje vlasnika
+
+#### Oznake ispada u priči — PLAN 2026-12-14 (vlasnik: „Kako malo drugačije označiti vodove koji su u kvaru …”; izabrao A: „može a”)
+- Namjera: u koracima 3–5 čitatelj odmah vidi gdje je i kada vod ispao; sad je vod u kvaru samo jedan od
+  istaknutih vodova od 400 kV.
+- Pristupi: (A) oznaka na mjestu kvara: crveni prsten koji pulsira i kratak natpis (izabrano); (B) shematska
+  isprekidana crta između trafostanica: ravna crta uz pravu trasu zbunjuje; (C) pravi vod iz podataka po id-u:
+  krhko (id se mijenja s buildom, vodovi nemaju imena, grčki dio Zemblak – Kardia nije u podacima) i protiv
+  pravila „mjesta, ne objekti”.
+- Model: `StoryStep.marks?: readonly StoryMark[]`, `StoryMark = { lng, lat, label: Text, past?: true }`. Oznaka je
+  mjesto (koordinata), ne objekt: ostaje točna i kad se podaci promijene.
+- Mjesta (izvještaj ENTSO-E, pogl. 6.2 i 6.3): Zemblak – Kardia: raspon stupova 257–258 na albanskom tlu, kvar „at
+  19.2% of the line” od Zemblaka: točka na trasi voda iz izdanja 20261209 na ~19 % od Zemblaka. Ribarevine –
+  Podgorica 2: raspon 174–175, bez koordinata u izvještaju: točka na sredini trase voda iz izdanja. Natpis ne tvrdi
+  točan stup („Ispad 12:09” / „Tripped 12:09”); komentar u kodu navodi izvor i da je mjesto Ribarevine približno.
+  Koordinate se jednom izvuku iz `lines.ndjson.gz` (400 kV vod između tih trafostanica) i upišu kao konstante.
+- Koraci: 3: [12:09]; 4: [12:09 `past`, 12:21]; 5: [12:09 `past`, 12:21 `past`]; 1, 2, 6 bez oznaka. `past`: prigušen
+  prsten bez pulsiranja, natpis ostaje (ispadi se zbrajaju).
+- Crtanje: novi prazan GeoJSON izvor `story-marks` i slojevi iznad vodova (prsten, jezgra, natpis; boja iz `palette`,
+  crvena čitljiva u svijetloj i tamnoj temi); `MapApi.showMarks(features | null)`; čista funkcija
+  `marksToFeatures(marks, lang)`; pulsiranje kroz `requestAnimationFrame` (čista funkcija vremena kao
+  `selectionPulse.ts`, ponavlja se dok je korak otvoren); uz `prefers-reduced-motion` mirno. Izlaz iz priče ili
+  korak bez oznaka: izvor prazan.
+- Izmjene: `stories/stories.ts` (tip, oznake koraka 3–5), `stories/marks.ts` (+test), `map/layers.ts`,
+  `map/sources.ts`, `map/palette.ts`, `map/MapView.tsx` (`showMarks`, pulsiranje), `app/App.tsx` (prosljeđuje oznake
+  koraka i jezik), `stories/stories.test.ts`, `map/style.test.ts`.
+- Rizici: natpis prekriva naziv trafostanice (pomak natpisa, provjera na snimci); korak 5 (zoom 6.3) mora imati obje
+  oznake u kadru (provjera na previewu, inače pomak pogleda); mobitel: panel priče ne smije prekriti oznaku.
+- Provjera: testovi (oznake samo u koracima 3–5; vremena u natpisima jednaka vremenima u naslovima; oznaka 3 unutar
+  okvira Podgorica 2 – Ribarevine, oznaka 4 u Albaniji blizu Zemblaka; `past` u koracima 4–5; `marksToFeatures` za oba
+  jezika i prazan popis; slojevi postoje i izvor je prazan bez priče); mutacije; tsc, eslint, Prettier, vitest; snimke
+  koraka 3–5 u svijetloj i tamnoj temi i na mobitelu na previewu PR-a #120 (isti PR).
+- [x] M1 plan odobren (vlasnik, 2026-12-15: „da, kreni s oznakama ispada”)
+- [x] M2 koordinate iz izdanja 20261209: Podgorica 2 – Ribarevine je `osm:way/1256006069` (84,6 km), oznaka na
+  polovici trase (19.408, 42.750); Zemblak – Kardia je `osm:way/666594586` (94,6 km, AL+GR): 19,2 % trase pada
+  ~0,5 km u Grčkoj (Natural Earth), a izvještaj kaže albansko tlo, pa je oznaka na trasi ~3 km unutar Albanije
+  (21.000, 40.602). Odstupanje od plana: pogled koraka 5 pomaknut na (18.5, 42.3, zoom 6.2), da oznaka kod
+  Zemblaka ne stoji na rubu; prošla oznaka 12:09 u koraku 4 je izvan kadra (namjerno, kadar je kod Zemblaka).
+  Testovi: broj oznaka po koraku, vremena u natpisima, `past`, mjesta, trenutne oznake u kadru 600×500 px;
+  mutacije (oznaka u Grčkoj, prva oznaka bez `past` u koraku 4) padaju.
+- [x] M3 izvor `energymap-story-marks` u stilu (diff ga nosi), slojevi prsten / točka / natpis (natpis samo uz
+  fontove podloge), boja `fault` (svijetla #D0021B, tamna #FF3B3B) u bijelom obrubu da se odvoji od crvenih vodova
+  400 kV; pulsiranje `markPulse` (1,6 s) kroz `requestAnimationFrame`, `data-mark-pulse` na karti, uz smanjeno
+  kretanje mirno; testovi stila (prazan izvor, slojevi iznad vodova, prsten samo oko trenutne, valjan stil u obje
+  teme). tsc, eslint, Prettier, vitest (`src/stories`, `map`, `seo`, `panels`, `state`, `app`: 809 prošlo).
+- [x] M3b pregled s dva agenta (vlasnik: „napravi provjeru s agentima kad završi”). Nađeno i popravljeno:
+  (1) pulsiranje kroz `setPaintProperty` u svakom kadru sprječavalo je `idle` karte dok je korak otvoren (L-119):
+  prsten je sad HTML marker s CSS animacijom (`.markRing`, `prefers-reduced-motion` mirno), stil se ne mijenja;
+  odstupanje od plana: nema `MapApi.showMarks` ni rAF petlje, oznake idu kroz izvor u stilu, pulsira samo HTML;
+  (2) prošle oznake na snimci koraka 5 jedva su se vidjele: sad imaju miran prsten u stilu (kako je plan i rekao),
+  točka 0,8; (3) test redoslijeda slojeva gleda zadnji sloj vodova i sva tri sloja oznaka ispod svjetla priče;
+  (4) e2e `story.spec.ts`: prsten 12:09 → 12:21 → nijedan → nazad → zatvaranje, karta `ready` dok prsten radi,
+  smanjeno kretanje bez animacije; (5) komentar u `stories.ts` navodi izvještaj s poveznicom, OSM vodove i Natural
+  Earth. Otvoreno za vlasnika: oznaka 12:09 stoji na polovici voda (izvještaj ne daje mjesto) — dodati
+  „približno” u natpis? Preview: natpisi se na previewu ne vide jer preview nema detaljnu podlogu (bez fontova);
+  snimka na mobitelu nije uspjela (Chrome se zamrzavao i na produkciji pri promjeni veličine prozora).
+- [x] M3c natpis prve oznake „Ispad 12:09 (približno)” / „Tripped 12:09 (approx.)” (vlasnik 2026-12-15: „da,
+  dodaj približno”): izvještaj daje raspon stupova, ne mjesto; druga oznaka (12:21) ostaje bez, njezino mjesto
+  izvještaj daje. Test u `stories.test.ts` i e2e natpis prstena.
+- [ ] M4 preview: snimke 3–5 (svijetla, tamna, mobitel), odobrenje vlasnika
+
+## Gumb „Vođene priče” na karti — PLAN 2026-12-15 (vlasnik: „vođene priče da budu stalno istaknute dok ne stisne X na njih? Kako to staviti na mobitelu kad je mal ekran?”; „da, napiši plan za gumb Vođene priče”; čeka potvrdu)
+- Zašto: priče se sad otvaraju samo iz kartice dobrodošlice (nestaje nakon prvog korištenja karte; na mobitelu je
+  uopće nema, `display: none` ispod 720 px) i s `/edukacija/`. Na samoj karti ništa ne kaže da postoje.
+- Cilj: mali gumb na karti „Vođene priče · 6” (broj priča koje ovo izdanje može pustiti) s ×; klik otvara izbornik
+  priča (`StoryPicker`, isti kao iz dobrodošlice); × ga skriva zauvijek u tom pregledniku.
+  Ne-ciljevi: novi izbornik ili popis priča u gumbu; nagovaranje (nema pulsiranja ni skočnog prozora).
+  Anti-cilj: gumb koji prekriva kartu, legendu ili trake na mobitelu.
+- Pristupi: (A) gumb na karti s × (izabrano, vlasnik); (B) stalna stavka „Priče” u gornjem izborniku: na mobitelu
+  završi u izborniku; (C) točkica na „Edukaciji”: ne vodi ravno na priče.
+- Položaj:
+  - računalo i tablet (> 720 px): prvi u stupcu `.dock` (dolje lijevo, desno od bočne ploče, iznad trake s
+    datumom), pa se slaže s trakama uživo/plina umjesto da ih prekriva; pilula: ikona `Route`, „Vođene priče · 6”, ×.
+  - mobitel (≤ 720 px): `.dock` je ondje ispod karte, pa gumb lebdi nad kartom dolje desno, iznad atribucije
+    (`bottom: calc(var(--map-chrome) + 8px)`, kao legenda u ugrađenom prikazu); okrugla ikona s natpisom „Priče”,
+    visina 40 px; × zasebna mala tipka uz nju, dodirna površina 44 px. Isti komponent, mjesto bira
+    `useMediaQuery("(max-width: 720px)")` (već se koristi u App.tsx).
+- Kad se ne prikazuje: priča traje ili je izbornik priča otvoren; odabran objekt (detalji); otvoren list legende
+  na mobitelu; na mobitelu dok su trake (`.dock`) otvorene; uvodni let; ugrađeni prikaz; kartica dobrodošlice je
+  na ekranu (ondje je već ulaz u priče); stranica nije karta; nijedna priča ne može se pustiti.
+  Pravilo kao čista funkcija `storyChipShown(stanje): boolean` s testom za svaki uvjet.
+- Pamćenje: `localStorage` ključ `gridatlas-stories-chip` = `closed`, čita se i piše u `try` kao `Welcome.tsx`
+  (bez spremišta: gumb se vrati sljedeći put). Priča odgledana do kraja ne skriva gumb.
+- Tekstovi (i18n hr/en): `storiesChip` „Vođene priče” / „Guided stories”, `storiesChipShort` „Priče” / „Stories”,
+  `storiesChipClose` „Sakrij vođene priče” / „Hide guided stories” (aria-label ×). Broj: `{n}` uz natpis.
+- Izmjene: `panels/StoriesChip.tsx` + `.module.css` + test, `app/App.tsx` (mjesto, uvjeti, otvaranje izbornika),
+  `app/App.module.css` (položaj na mobitelu), `i18n/hr.ts`, `i18n/en.ts`, `e2e/story.spec.ts`.
+- Rizici: tamna tema i kontrast; na mobitelu gumb uz atribuciju i gumbe za zum (zum je gore desno, nema sudara);
+  zbijanje `.dock` stupca kad su otvorene dvije trake (na računalu gumb ostaje mali, jedan redak).
+- Provjera: jedinični testovi (`storyChipShown` za svaki uvjet; klik otvara izbornik; × skriva i zapisuje ključ;
+  zapisan ključ: nema gumba; broj priča bez ruta kad izdanje nema rute); e2e na računalu i mobitelu: gumb
+  vidljiv nakon zatvaranja dobrodošlice, otvara izbornik, × ga skriva i ostaje skriven nakon ponovnog učitavanja;
+  tsc, eslint, Prettier, vitest; snimke na previewu (svijetla, tamna, mobitel 390 px).
+- Zaseban PR nakon #120 (oba diraju `App.tsx`).
+- [ ] C1 plan odobren
+- [ ] C2 `storyChipShown`, komponent, tekstovi, testovi
+- [ ] C3 mjesta u App.tsx i CSS, e2e
+- [ ] C4 preview, snimke, odobrenje vlasnika

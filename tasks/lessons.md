@@ -841,3 +841,16 @@
   procesom kad korak istekne; pretpostavka „istek = proces gotov” nije provjerena ni u dokumentaciji ni u ispisu.
 - Rule going forward: kad se oslanjam na ponašanje platforme (istek, otkazivanje, cache), napišem pretpostavku u
   plan i provjerim je u izvoru ili u ispisu stvarnog runa; YAML test drži samo oblik, dokaz je ispis (L-099).
+
+### L-119 — Pulsiranje kroz `setPaintProperty` u svakom kadru: karta nikad ne miruje (2026-12-15)
+- What happened: prva izvedba oznaka ispada u priči „Kad ispadne vod” mijenjala je radijus i prozirnost prstena
+  kroz `requestAnimationFrame` + `setPaintProperty` dok je korak otvoren. Neovisni pregled (agent) našao je da
+  MapLibre tada ne ispaljuje `idle`: stil je stalno „prljav” (uz prijelaz od 400 ms), pa za vrijeme koraka stanu
+  smirivanje karte, animacija tokova, legenda „u kadru” i `data-map-status` ostaje `loading`. Testovi su prošli jer
+  nijedan nije gledao kartu dok oznaka pulsira; i prijelaz stila izobličavao je prsten.
+- Root cause: preuzet obrazac odabirnog prstena (kratko, dvaput, nakon smirivanja) za beskonačnu animaciju, bez
+  provjere što stalna promjena stila radi s `idle`; jedinični testovi pokrivali su samo vremensku funkciju.
+- Rule going forward: animacija koja traje dok je nešto otvoreno ne dira stil karte; ide kroz HTML marker i CSS
+  (ili kroz izvor koji se ne mijenja svaki kadar). Za svaku animaciju na karti e2e provjerava da karta dođe u
+  `ready` dok animacija traje.
+

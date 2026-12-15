@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Route, Sparkles, Sun, X, Zap } from "lucide-react";
+import { ArrowLeftRight, Route, Sparkles, Sun, Unplug, X, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useI18n } from "../i18n";
@@ -11,6 +11,7 @@ const STORY_ICONS: Record<StoryKey, LucideIcon> = {
   sunce: Sun,
   "odakle-struja": Zap,
   granice: ArrowLeftRight,
+  "kad-ispadne-vod": Unplug,
 };
 
 /** Estimate reading time: ~30s per step, +15s for steps with animation. */

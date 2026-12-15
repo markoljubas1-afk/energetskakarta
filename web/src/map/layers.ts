@@ -92,6 +92,7 @@ import {
   LAYER_PREFIX,
   LINE_GLOW_LAYER,
   LIVE_SOURCE,
+  MARKS_SOURCE,
   PRICE_FILL_LAYER,
   SOLAR_SOURCE,
   TIMELINE_SOURCE,
@@ -212,6 +213,9 @@ function signOpacity(spotlight: Spotlight): ExpressionSpecification {
     ]),
   ] as unknown as ExpressionSpecification;
 }
+
+/** the quiet ring round a story mark of an earlier step (stories/marks.ts); the current one's is HTML */
+export const MARK_RING_LAYER = `${LAYER_PREFIX}story-mark-ring`;
 
 export function dataLayers({
   state,
@@ -1450,6 +1454,63 @@ export function dataLayers({
         },
       },
     );
+  }
+
+  // A guided story's marks (stories/marks.ts): where something happened, above the grid it happened on. A
+  // red dot in a white casing, so it parts from the red 400 kV lines. The mark of the step's own moment gets a
+  // swelling ring from MapView (an HTML marker, CSS-animated, so the style stays still); an earlier mark keeps a
+  // quiet ring here, so a step that gathers both faults still shows both clearly. Empty unless a step has marks.
+  const current: ExpressionSpecification = ["!", ["get", "past"]];
+  layers.push(
+    {
+      id: MARK_RING_LAYER,
+      type: "circle",
+      source: MARKS_SOURCE,
+      filter: ["get", "past"],
+      paint: {
+        "circle-radius": 12,
+        "circle-opacity": 0,
+        "circle-stroke-color": palette.fault,
+        "circle-stroke-width": 2,
+        "circle-stroke-opacity": 0.6,
+      },
+    },
+    {
+      id: `${LAYER_PREFIX}story-mark`,
+      type: "circle",
+      source: MARKS_SOURCE,
+      paint: {
+        "circle-radius": ["case", current, 7, 6],
+        "circle-color": palette.fault,
+        "circle-opacity": ["case", current, 1, 0.8],
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 2.5,
+        "circle-stroke-opacity": ["case", current, 1, 0.8],
+      },
+    },
+  );
+  if (labels) {
+    layers.push({
+      id: `${LAYER_PREFIX}story-mark-label`,
+      type: "symbol",
+      source: MARKS_SOURCE,
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": labels,
+        "text-size": 13,
+        "text-offset": [0, 1.3],
+        "text-anchor": "top",
+        // the point of the step: never hidden behind a place name
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+      },
+      paint: {
+        "text-color": ["case", current, palette.fault, palette.labelText],
+        "text-opacity": ["case", current, 1, 0.85],
+        "text-halo-color": palette.labelHalo,
+        "text-halo-width": 2,
+      },
+    });
   }
 
   // A guided story's point of light and the trail behind it (stories/travel.ts), above everything else.
