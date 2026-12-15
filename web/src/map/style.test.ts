@@ -19,7 +19,7 @@ import {
   GEOTHERMAL_SPRINGS_LAYER,
   INTERACTIVE_LAYERS,
   LINE_GLOW_LAYER,
-  MARK_PULSE_LAYER,
+  MARK_RING_LAYER,
   NOTHING_OPTED_IN,
   optedIn,
   PRICE_FILL_LAYER,
@@ -926,23 +926,26 @@ describe("story marks", () => {
     expect(dataSources(tiles, { storyMarks: marks })[MARKS_SOURCE]).toEqual({ type: "geojson", data: marks });
   });
 
-  it("draws the marks above the lines, a ring only round the current one, and labels only with glyphs", () => {
+  it("draws the marks above every line layer and below the travelling light, a quiet ring only round earlier marks", () => {
     for (const theme of ["light", "dark"] as const) {
       const options = { state: lines, palette: PALETTES[theme], maskOutside: false, optIn: NOTHING_OPTED_IN };
       const withLabels = dataLayers({ ...options, labels: ["Noto Sans Regular"] });
       const ids = withLabels.map((layer) => layer.id);
-      const marksAt = withLabels.findIndex((layer) => layer.id === MARK_PULSE_LAYER);
-      const linesAt = withLabels.findIndex(
+      const lastLine = withLabels.findLastIndex(
         (layer) => "source-layer" in layer && layer["source-layer"] === "lines",
       );
-      expect(linesAt).toBeGreaterThanOrEqual(0);
-      expect(marksAt).toBeGreaterThan(linesAt);
-      expect(ids).toContain("energymap-story-mark");
-      expect(ids).toContain("energymap-story-mark-label");
-      const ring = withLabels[marksAt];
-      expect(ring && "filter" in ring ? ring.filter : null).toEqual(["!", ["get", "past"]]);
+      const markLayers = [MARK_RING_LAYER, "energymap-story-mark", "energymap-story-mark-label"];
+      const markAt = markLayers.map((id) => ids.indexOf(id));
+      const firstTravel = ids.findIndex((id) => id.startsWith("energymap-travel"));
+      expect(lastLine).toBeGreaterThanOrEqual(0);
+      for (const at of markAt) {
+        expect(at).toBeGreaterThan(lastLine);
+        expect(at).toBeLessThan(firstTravel);
+      }
+      const ring = withLabels[ids.indexOf(MARK_RING_LAYER)];
+      expect(ring && "filter" in ring ? ring.filter : null).toEqual(["get", "past"]);
       const bare = dataLayers({ ...options, labels: null }).map((layer) => layer.id);
-      expect(bare).toContain(MARK_PULSE_LAYER);
+      expect(bare).toContain(MARK_RING_LAYER);
       expect(bare).not.toContain("energymap-story-mark-label");
       const composed = composeStyle(
         { ...fallbackStyle(PALETTES[theme]), glyphs: "https://fonts.test/{fontstack}/{range}.pbf" },

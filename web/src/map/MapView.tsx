@@ -47,7 +47,6 @@ import {
   INTERACTIVE_LAYERS,
   LAYER_PREFIX,
   LINE_GLOW_LAYER,
-  MARK_PULSE_LAYER,
   optedIn,
   SELECTABLE,
   SELECTED_RING_STROKE,
@@ -55,7 +54,7 @@ import {
   type TileUrls,
 } from "./layers";
 import { GAS_BORDER_SOURCE, TRAVEL_SOURCE, UNION_LINES_LAYER, UNION_SITES_LAYER } from "./sources";
-import { markPulse, type MarkProperties } from "../stories/marks";
+import type { MarkProperties } from "../stories/marks";
 import type { Traveller } from "../stories/travel";
 import type { Band } from "../data/greenShare";
 import type { Around } from "../data/nearby";
@@ -1181,37 +1180,32 @@ export function MapView(props: Props) {
     };
   }, [state.selected, reducedMotion]);
 
-  // The mark of a story step's own moment calls for attention: its ring swells from the dot and fades, again
-  // and again while the step is open. An earlier mark has no ring; a reader who asked for less motion sees
-  // the ring at rest. The ring is set on every frame, so a restyle in between (a step switching layers on)
-  // costs at most one frame at rest.
-  const marksPulse = !reducedMotion && (storyMarks?.features.some((mark) => !mark.properties.past) ?? false);
+  // The mark of a story step's own moment calls for attention: a ring swells from its dot and fades, again
+  // and again while the step is open. The ring is an HTML marker animated by CSS (MapView.module.css), not a
+  // paint property changed on every frame: that would keep the style dirty, and the map would never go idle
+  // (no settle, no in-view legend, no flow dashes) for as long as the step stays open (L-119). A reader who
+  // asked for less motion gets the ring at rest, by the same stylesheet. Earlier marks have no ring here: theirs
+  // is the quiet one drawn in the style.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    const container = map.getContainer();
-    if (!marksPulse) {
-      if (storyMarks) container.dataset.markPulse = reducedMotion ? "reduced" : "none";
-      else delete container.dataset.markPulse;
-      return;
-    }
-    container.dataset.markPulse = "running";
-    let frame = 0;
-    let startedAt: number | null = null;
-    const tick = (now: number): void => {
-      startedAt ??= now;
-      const ring = markPulse(now - startedAt);
-      if (map.getLayer(MARK_PULSE_LAYER)) {
-        map.setPaintProperty(MARK_PULSE_LAYER, "circle-radius", ring.radius);
-        map.setPaintProperty(MARK_PULSE_LAYER, "circle-stroke-opacity", ring.opacity);
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
+    if (!map || !storyMarks) return;
+    const rings = storyMarks.features
+      .filter((mark) => !mark.properties.past)
+      .map((mark) => {
+        const element = document.createElement("div");
+        element.className = styles.markRing ?? "";
+        element.setAttribute("aria-hidden", "true");
+        element.dataset.markRing = mark.properties.label;
+        element.style.setProperty("--mark-ring", palette.fault);
+        // MapLibre places the marker by its own transform; the swell is on a child, so the two never collide
+        element.append(document.createElement("span"));
+        const [lng, lat] = mark.geometry.coordinates;
+        return new Marker({ element, anchor: "center" }).setLngLat([lng ?? 0, lat ?? 0]).addTo(map);
+      });
     return () => {
-      cancelAnimationFrame(frame);
+      rings.forEach((ring) => ring.remove());
     };
-  }, [marksPulse, storyMarks, reducedMotion]);
+  }, [storyMarks, palette]);
 
   // Numbers for flows and prices as HTML markers: they need no map fonts (the fallback basemap has none).
   // The same figures are available as a table in the live bar, so markers are hidden from screen readers.

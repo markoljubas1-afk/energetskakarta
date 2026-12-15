@@ -130,3 +130,52 @@ test("without a route in the build the kilowatt-hour story is not played", async
   await open(page, "story=kilovatsat");
   await expect(page.getByRole("region", { name: "Put jednog kilovatsata" })).toHaveCount(0);
 });
+
+test("the outage story marks where each line failed, and the map still settles while the mark pulses", async ({
+  page,
+}) => {
+  await open(page, "story=kad-ispadne-vod");
+  const card = page.getByRole("region", { name: "Kad ispadne vod" });
+  const next = card.getByRole("button", { name: "Dalje" });
+  const rings = page.locator("[data-mark-ring]");
+  const ready = page.locator('[data-map-status="ready"]');
+  await expect(rings).toHaveCount(0);
+
+  await next.click();
+  await next.click();
+  await expect(card.getByRole("heading", { name: "21. lipnja 2024., 12:09" })).toBeVisible();
+  await expect(rings).toHaveCount(1);
+  await expect(rings).toHaveAttribute("data-mark-ring", "Ispad 12:09");
+  // the ring is CSS only: the style stays still, so the map goes idle and is ready (L-119)
+  await expect(ready).toBeVisible({ timeout: 20_000 });
+  const swell = await rings.locator("span").evaluate((ring) => getComputedStyle(ring).animationName);
+  expect(swell).not.toBe("none");
+
+  // the second fault pulses; the first stays, quiet, in the style (no ring of its own)
+  await next.click();
+  await expect(card.getByRole("heading", { name: "12:21: drugi vod" })).toBeVisible();
+  await expect(rings).toHaveCount(1);
+  await expect(rings).toHaveAttribute("data-mark-ring", "Ispad 12:21");
+  await expect(ready).toBeVisible({ timeout: 20_000 });
+
+  // at the collapse both are earlier faults: no ring swells
+  await next.click();
+  await expect(card.getByRole("heading", { name: "12:24: mrak" })).toBeVisible();
+  await expect(rings).toHaveCount(0);
+
+  await card.getByRole("button", { name: "Natrag" }).click();
+  await expect(rings).toHaveCount(1);
+  await card.getByRole("button", { name: "Zatvori priču" }).click();
+  await expect(rings).toHaveCount(0);
+});
+
+test("a reader who asked for less motion sees the fault's ring at rest", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "story=kad-ispadne-vod");
+  const card = page.getByRole("region", { name: "Kad ispadne vod" });
+  await card.getByRole("button", { name: "Dalje" }).click();
+  await card.getByRole("button", { name: "Dalje" }).click();
+  const ring = page.locator("[data-mark-ring] span");
+  await expect(ring).toHaveCount(1);
+  expect(await ring.evaluate((each) => getComputedStyle(each).animationName)).toBe("none");
+});

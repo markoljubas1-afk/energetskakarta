@@ -6398,6 +6398,17 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   400 kV; pulsiranje `markPulse` (1,6 s) kroz `requestAnimationFrame`, `data-mark-pulse` na karti, uz smanjeno
   kretanje mirno; testovi stila (prazan izvor, slojevi iznad vodova, prsten samo oko trenutne, valjan stil u obje
   teme). tsc, eslint, Prettier, vitest (`src/stories`, `map`, `seo`, `panels`, `state`, `app`: 809 prošlo).
+- [x] M3b pregled s dva agenta (vlasnik: „napravi provjeru s agentima kad završi”). Nađeno i popravljeno:
+  (1) pulsiranje kroz `setPaintProperty` u svakom kadru sprječavalo je `idle` karte dok je korak otvoren (L-119):
+  prsten je sad HTML marker s CSS animacijom (`.markRing`, `prefers-reduced-motion` mirno), stil se ne mijenja;
+  odstupanje od plana: nema `MapApi.showMarks` ni rAF petlje, oznake idu kroz izvor u stilu, pulsira samo HTML;
+  (2) prošle oznake na snimci koraka 5 jedva su se vidjele: sad imaju miran prsten u stilu (kako je plan i rekao),
+  točka 0,8; (3) test redoslijeda slojeva gleda zadnji sloj vodova i sva tri sloja oznaka ispod svjetla priče;
+  (4) e2e `story.spec.ts`: prsten 12:09 → 12:21 → nijedan → nazad → zatvaranje, karta `ready` dok prsten radi,
+  smanjeno kretanje bez animacije; (5) komentar u `stories.ts` navodi izvještaj s poveznicom, OSM vodove i Natural
+  Earth. Otvoreno za vlasnika: oznaka 12:09 stoji na polovici voda (izvještaj ne daje mjesto) — dodati
+  „približno” u natpis? Preview: natpisi se na previewu ne vide jer preview nema detaljnu podlogu (bez fontova);
+  snimka na mobitelu nije uspjela (Chrome se zamrzavao i na produkciji pri promjeni veličine prozora).
 - [ ] M4 preview: snimke 3–5 (svijetla, tamna, mobitel), odobrenje vlasnika
 
 ## Gumb „Vođene priče” na karti — PLAN 2026-12-15 (vlasnik: „vođene priče da budu stalno istaknute dok ne stisne X na njih? Kako to staviti na mobitelu kad je mal ekran?”; „da, napiši plan za gumb Vođene priče”; čeka potvrdu)

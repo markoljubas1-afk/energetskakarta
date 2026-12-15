@@ -18,7 +18,6 @@ import {
   substationFilter,
   type StyleState,
 } from "./filters";
-import { MARK_RING_AT_REST } from "../stories/marks";
 import { stepPattern } from "./flowAnimation";
 import { plantSignImage, SIGN_CSS } from "./plantIcons";
 import {
@@ -215,8 +214,8 @@ function signOpacity(spotlight: Spotlight): ExpressionSpecification {
   ] as unknown as ExpressionSpecification;
 }
 
-/** the ring around the mark of a story step's own moment, swollen and faded by MapView (stories/marks.ts) */
-export const MARK_PULSE_LAYER = `${LAYER_PREFIX}story-mark-pulse`;
+/** the quiet ring round a story mark of an earlier step (stories/marks.ts); the current one's is HTML */
+export const MARK_RING_LAYER = `${LAYER_PREFIX}story-mark-ring`;
 
 export function dataLayers({
   state,
@@ -1458,21 +1457,22 @@ export function dataLayers({
   }
 
   // A guided story's marks (stories/marks.ts): where something happened, above the grid it happened on. A
-  // red dot in a white casing, so it parts from the red 400 kV lines; the mark of the step's own moment has a
-  // ring that MapView swells and fades, an earlier mark stays quiet. Empty unless a step has marks.
+  // red dot in a white casing, so it parts from the red 400 kV lines. The mark of the step's own moment gets a
+  // swelling ring from MapView (an HTML marker, CSS-animated, so the style stays still); an earlier mark keeps a
+  // quiet ring here, so a step that gathers both faults still shows both clearly. Empty unless a step has marks.
   const current: ExpressionSpecification = ["!", ["get", "past"]];
   layers.push(
     {
-      id: MARK_PULSE_LAYER,
+      id: MARK_RING_LAYER,
       type: "circle",
       source: MARKS_SOURCE,
-      filter: current,
+      filter: ["get", "past"],
       paint: {
-        "circle-radius": MARK_RING_AT_REST.radius,
+        "circle-radius": 12,
         "circle-opacity": 0,
         "circle-stroke-color": palette.fault,
-        "circle-stroke-width": 2.5,
-        "circle-stroke-opacity": MARK_RING_AT_REST.opacity,
+        "circle-stroke-width": 2,
+        "circle-stroke-opacity": 0.6,
       },
     },
     {
@@ -1480,12 +1480,12 @@ export function dataLayers({
       type: "circle",
       source: MARKS_SOURCE,
       paint: {
-        "circle-radius": ["case", current, 7, 5.5],
+        "circle-radius": ["case", current, 7, 6],
         "circle-color": palette.fault,
-        "circle-opacity": ["case", current, 1, 0.55],
+        "circle-opacity": ["case", current, 1, 0.8],
         "circle-stroke-color": "#ffffff",
         "circle-stroke-width": 2.5,
-        "circle-stroke-opacity": ["case", current, 1, 0.55],
+        "circle-stroke-opacity": ["case", current, 1, 0.8],
       },
     },
   );
@@ -1506,7 +1506,7 @@ export function dataLayers({
       },
       paint: {
         "text-color": ["case", current, palette.fault, palette.labelText],
-        "text-opacity": ["case", current, 1, 0.75],
+        "text-opacity": ["case", current, 1, 0.85],
         "text-halo-color": palette.labelHalo,
         "text-halo-width": 2,
       },

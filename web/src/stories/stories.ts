@@ -63,11 +63,15 @@ const ZEMBLAK: View = { lng: 20.95, lat: 40.6, zoom: 8.6 };
 const SOUTH_EAST: View = { lng: 18.5, lat: 42.3, zoom: 6.2 };
 
 /*
- * Where the two lines failed on 21 June 2024 (ENTSO-E final report, 2025, sections 6.2 and 6.3), placed on the
- * lines' routes in the 20261209 build. Podgorica 2 – Ribarevine: "span 174–175", with no position given, so the
- * mark stands halfway along the line: the line, not the span. Zemblak – Kardia: between pylons 257 and 258 "on
- * Albanian territory", at 19.2 % of the line from Zemblak; on our route that share falls just past the Greek
- * border, so the mark stands on the route about 3 km inside Albania.
+ * Where the two lines failed on 21 June 2024. Source: ENTSO-E, "Final report on the grid incident in South-East
+ * Europe on 21 June 2024" (2025), sections 6.2 and 6.3
+ * (https://www.entsoe.eu/news/2025/02/25/entso-e-publishes-the-final-report-on-the-grid-incident-in-south-east-europe/).
+ * Placed on the lines' routes in build 20261209 (OpenStreetMap, ODbL):
+ * - Podgorica 2 – Ribarevine, osm:way/1256006069 (84.6 km): the report names "span 174–175" but gives no
+ *   position, so the mark stands halfway along the line: it marks the line, not the span (approximate).
+ * - Zemblak – Kardia, osm:way/666594586 (94.6 km): between pylons 257 and 258 "on Albanian territory", at 19.2 %
+ *   of the line from Zemblak; on this route that share falls about 0.5 km past the Greek border (Natural Earth
+ *   borders), so the mark stands on the route about 3 km inside Albania.
  */
 const FIRST_FAULT = { lng: 19.408, lat: 42.75, label: { hr: "Ispad 12:09", en: "Tripped 12:09" } } as const;
 const SECOND_FAULT = { lng: 21.0, lat: 40.602, label: { hr: "Ispad 12:21", en: "Tripped 12:21" } } as const;
