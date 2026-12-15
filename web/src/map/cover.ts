@@ -18,8 +18,15 @@ const SHEET_SHARE = 0.6;
 /** Less than this much map left in view either way: no offset, the target stays in the middle. */
 const MIN_VIEW_PX = 120;
 
-/** The [x, y] offset in pixels from the map's middle to the middle of the part of it no cover hides. */
-export function coverOffset(map: Box, covers: readonly Box[]): [number, number] {
+/** The part of the map no cover hides: its middle's offset from the map's middle, and its size, in pixels. */
+export interface FreeArea {
+  offset: [number, number];
+  width: number;
+  height: number;
+}
+
+/** The part of the map no cover hides; with too little left either way, the whole map (no offset). */
+export function freeArea(map: Box, covers: readonly Box[]): FreeArea {
   const { top } = map;
   let { left, right, bottom } = map;
   const width = map.right - map.left;
@@ -38,6 +45,16 @@ export function coverOffset(map: Box, covers: readonly Box[]): [number, number] 
     else if ((cover.left + cover.right) / 2 >= middle) right = Math.min(right, cover.left);
     else left = Math.max(left, cover.right);
   }
-  if (right - left < MIN_VIEW_PX || bottom - top < MIN_VIEW_PX) return [0, 0];
-  return [(left + right) / 2 - middle, (top + bottom) / 2 - (map.top + map.bottom) / 2];
+  if (right - left < MIN_VIEW_PX || bottom - top < MIN_VIEW_PX)
+    return { offset: [0, 0], width, height: map.bottom - map.top };
+  return {
+    offset: [(left + right) / 2 - middle, (top + bottom) / 2 - (map.top + map.bottom) / 2],
+    width: right - left,
+    height: bottom - top,
+  };
+}
+
+/** The [x, y] offset in pixels from the map's middle to the middle of the part of it no cover hides. */
+export function coverOffset(map: Box, covers: readonly Box[]): [number, number] {
+  return freeArea(map, covers).offset;
 }

@@ -6355,7 +6355,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   `src/seo`, `src/panels/StoryPicker`, `src/state`. PR i CI slijede.
 - [ ] S4 preview, snimke koraka, odobrenje vlasnika
 
-#### Oznake ispada u priči — PLAN 2026-12-14 (vlasnik: „Kako malo drugačije označiti vodove koji su u kvaru …”; izabrao A: „može a”)
+#### Oznake ispada u priči — GOTOVO 2026-12-15 (#120, #124; plan 2026-12-14) (vlasnik: „Kako malo drugačije označiti vodove koji su u kvaru …”; izabrao A: „može a”)
 - Namjera: u koracima 3–5 čitatelj odmah vidi gdje je i kada vod ispao; sad je vod u kvaru samo jedan od
   istaknutih vodova od 400 kV.
 - Pristupi: (A) oznaka na mjestu kvara: crveni prsten koji pulsira i kratak natpis (izabrano); (B) shematska
@@ -6474,7 +6474,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   390 px svijetla i tamna (gumb dolje desno iznad mjerila i atribucije, 42 px), izbornik na mobitelu kao donji
   list; odabir priče zatvara izbornik i otvara karticu priče. Vlasnik 2026-12-15: „da, odobravam izgled gumba”.
 
-## Obje oznake ispada na ekranu i na mobitelu (PLAN 2026-12-15, vlasnik: „da, napiši plan za 5. korak na mobitelu”; čeka odobrenje)
+## Obje oznake ispada na ekranu i na mobitelu (PLAN 2026-12-15, vlasnik: „da, napiši plan za 5. korak na mobitelu”; odobreno: „da, kreni s okvirom kamere za oznake”)
 - Što je primijećeno (snimke na produkciji 2026-12-15, mobitel 390 px): u 5. koraku priče „Kad ispadne vod”
   („12:24: mrak”) vidi se samo oznaka 12:09; 12:21 kod Zembláka je izvan ekrana. Na računalu se vide obje.
 - Uzrok: korak ima stalan pogled (`SOUTH_EAST`: 18.5, 42.3, zoom 6.2) i `travelTo` ne gleda ni širinu karte ni
@@ -6516,9 +6516,25 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - Provjera: tsc, eslint, Prettier, vitest (`stories`, `map`); e2e postojeći testovi priče moraju proći bez
   izmjena; snimke na previewu/produkciji Playwrightom: mobitel 390 px i 360 px, koraci 3–5, obje teme, i
   računalo 1440 px (zoom 5. koraka neizmijenjen).
-- [ ] P1 plan odobren
-- [ ] P2 `frame.ts` + testovi, `cover.ts` `freeArea`
-- [ ] P3 `travelTo` s oznakama, `App.tsx`
-- [ ] P4 snimke i odobrenje vlasnika
-- Usput: naslov odjeljka „Oznake ispada u priči” još piše „PLAN 2026-12-14”; u istom PR-u postaje
-  „GOTOVO 2026-12-15 (#120, #124)”.
+- [x] P1 plan odobren (vlasnik 2026-12-15: „da, kreni s okvirom kamere za oznake”)
+- [x] P2 `map/frame.ts` (ne `stories/frame.ts`: čista geometrija karte, bez znanja o pričama): `fitZoom`,
+  `MARK_MARGIN` (88 px sa strane, 20 iznad, 44 ispod), `MAX_ZOOM_OUT` 2 i `centerFor`; `stories/marks.ts`
+  `marksInView`; `map/cover.ts` `freeArea` (`coverOffset` sad iz nje, ponašanje isto). Testovi: računalo
+  ostaje na 6,2, mobitel ide van točno koliko treba, rub za natpis ispod, nema oznaka / oznaka u sredini,
+  premalo mjesta daje granicu, `centerFor` pri ciljnom zoomu; u `stories.test.ts` svaki korak s oznakama na
+  360 × 340 px stane bez udaranja u granicu.
+- [x] P3 `travelTo(lng, lat, zoom, tilt, keep)`: s oznakama mjeri kartu i ploče u sljedećem okviru, računa
+  zoom i središte i leti bez MapLibreovog `offset` (odstupanje od plana: `offset` se mjeri pri početnom
+  zoomu, pa se pri letu iz 8,6 u 4,9 pomak skoro izgubio, L-121). Okvir koji čeka otkazuje se kad dođe
+  sljedeći korak ili zatvaranje priče. Bez oznaka let je isti kao prije. Na računalu 5. korak ostaje na
+  zoomu 6,2, a središte se pomakne ~13 px u slobodni dio između ploča (to je dio pristupa A).
+  Lokalne snimke (dev poslužitelj, testni podaci, produkcijske granice regije): mobitel 390 px 5. korak zoom
+  4,91, 360 px 4,69, obje oznake iznad kartice; 3. i 4. korak isti zoom, oznaka iznad kartice; računalo
+  1440 px 5. korak 6,2. Natpisi se lokalno ne crtaju (nema fontova osnovne karte), provjera na produkciji.
+  tsc, eslint, Prettier, vitest (`map`, `stories`, `app`, `panels`: 527 prošlo).
+- [ ] P4 snimke na produkciji nakon objave i odobrenje vlasnika
+- Nađeno usput, nije u ovom poslu: `flyTo` za odabir (pretraga, klik) također koristi MapLibreov `offset`;
+  kad let jako mijenja zoom, pomak iznad lista na mobitelu nije točan (L-121). Zaseban zadatak ako se vlasnik
+  složi.
+- Usput: naslov odjeljka „Oznake ispada u priči” još je pisao „PLAN 2026-12-14”; sad „GOTOVO 2026-12-15
+  (#120, #124)”.

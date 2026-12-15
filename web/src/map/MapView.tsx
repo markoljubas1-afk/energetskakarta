@@ -25,7 +25,7 @@ import type { CrossingProperties } from "../data/gasFlows";
 import type { LiveOverlay } from "../data/live";
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { useI18n } from "../i18n";
-import { coverOffset } from "./cover";
+import { coverOffset, freeArea } from "./cover";
 import { DEFAULT_VIEW, type AppState } from "../state/url";
 import { composeStyle, loadBasemap, type Basemap } from "./basemap";
 import { foldCreditsWhenNarrow, showCredits } from "./credits";
@@ -61,6 +61,7 @@ import type { Around } from "../data/nearby";
 import type { SolarImage } from "../data/solar";
 import type { StyleState } from "./filters";
 import { firstViewBounds } from "./firstView";
+import { centerFor, fitZoom, MARK_MARGIN } from "./frame";
 import { BREATH_EVERY_MS, BREATH_FADE_MS, BREATH_STEP_MS, breathes, breathPeak } from "./glowBreath";
 import type { Spotlight } from "./spotlight";
 import { provideSigns } from "./plantIcons";
@@ -125,9 +126,16 @@ export interface MapApi {
   flyTo: (lng: number, lat: number, zoom: number) => void;
   /**
    * The same, for a move the reader did not ask for by name (a step of a guided story): unhurried, and
-   * a plain jump for readers who asked their system for less motion.
+   * a plain jump for readers who asked their system for less motion. With `keep`, those places (a step's
+   * marks) land in the part of the map no panel hides, the zoom going out as far as they need (map/frame.ts).
    */
-  travelTo: (lng: number, lat: number, zoom: number, tilt?: Tilt) => void;
+  travelTo: (
+    lng: number,
+    lat: number,
+    zoom: number,
+    tilt?: Tilt,
+    keep?: readonly { lng: number; lat: number }[],
+  ) => void;
   /** Back to a flat map facing north, if a story left it tilted or turned; otherwise nothing. */
   level: () => void;
   /** A guided story's point of light and the trail behind it; null takes both off the map. */
@@ -646,6 +654,8 @@ export function MapView(props: Props) {
       });
 
     mapRef.current = map;
+    /** the frame a story's step waits for before it flies (travelTo); 0: none */
+    let pendingTravel = 0;
     onReady({
       flyTo: (lng, lat, zoom) => {
         // The panel a pick opens is drawn in the next frame: the panels over the map are measured then, and the
@@ -715,16 +725,37 @@ export function MapView(props: Props) {
               },
         );
       },
-      travelTo: (lng, lat, zoom, tilt) => {
+      travelTo: (lng, lat, zoom, tilt, keep) => {
         // not `essential`: MapLibre then jumps instead of flying under prefers-reduced-motion. Every move
         // names its pitch and bearing, so a step after a tilted one is flat again without being told.
-        map.flyTo({
-          center: [lng, lat],
-          zoom,
-          pitch: tilt?.pitch ?? 0,
-          bearing: tilt?.bearing ?? 0,
-          speed: 0.9,
-          curve: 1.3,
+        const travel = (toLng: number, toLat: number, target: number): void => {
+          map.flyTo({
+            center: [toLng, toLat],
+            zoom: target,
+            pitch: tilt?.pitch ?? 0,
+            bearing: tilt?.bearing ?? 0,
+            speed: 0.9,
+            curve: 1.3,
+          });
+        };
+        // a step left before its frame came (a quick "Next", or closing the story) does not fly after it
+        cancelAnimationFrame(pendingTravel);
+        if (keep === undefined || keep.length === 0) {
+          travel(lng, lat, zoom);
+          return;
+        }
+        // The step's card is drawn in the next frame: measured then, like the panels in flyTo, the places
+        // land above or beside it. A phone's card is a sheet over the bottom of the map (Faza V-3).
+        pendingTravel = requestAnimationFrame(() => {
+          const free = freeArea(
+            map.getContainer().getBoundingClientRect(),
+            [...document.querySelectorAll("[data-map-cover]")].map((element) =>
+              element.getBoundingClientRect(),
+            ),
+          );
+          const target = fitZoom({ lng, lat }, zoom, keep, free, MARK_MARGIN);
+          const center = centerFor({ lng, lat }, target, free.offset);
+          travel(center.lng, center.lat, target);
         });
       },
       level: () => {
@@ -754,6 +785,7 @@ export function MapView(props: Props) {
       },
     });
     return () => {
+      cancelAnimationFrame(pendingTravel);
       stopSigns();
       chrome?.disconnect();
       shell?.style.removeProperty("--map-chrome");

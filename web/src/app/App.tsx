@@ -83,7 +83,7 @@ import { HOUSEHOLDS_KEY, loadHouseholds } from "../data/households";
 import { loadSolarCapita, SOLAR_CAPITA_KEY } from "../data/solarCapita";
 import { loadUsual, USUAL_KEY } from "../data/usual";
 import { aroundOf, loadNearby } from "../data/nearby";
-import { marksToFeatures } from "../stories/marks";
+import { marksInView, marksToFeatures } from "../stories/marks";
 import { measure } from "../stories/travel";
 import { useTravel } from "../stories/useTravel";
 import { applyStep, leave, remember, sameBefore, STORIES, type Before } from "../stories/stories";
@@ -971,7 +971,7 @@ function Explorer({
     // after the intro, which has the map to itself, and once the map can be moved
     if (!step || !mapApi || introPlaying) return;
     setState((s) => applyStep(s, step));
-    mapApi.travelTo(step.view.lng, step.view.lat, step.view.zoom, step.tilt);
+    mapApi.travelTo(step.view.lng, step.view.lat, step.view.zoom, step.tilt, marksInView(step.marks ?? []));
   }, [step, mapApi, introPlaying, setState]);
   // however the story ended (its button, the cross, Escape, a new link), the map is flat again
   useEffect(() => {
