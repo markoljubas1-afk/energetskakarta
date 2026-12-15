@@ -593,3 +593,29 @@
     display: none;
   }
 }
+
+/*
+ * The "Guided stories" button (owner, 2026-12-15). On a computer it is the first in the dock. On a phone the
+ * dock is a strip below the map, so the button hangs from a strip of no height between the map and the dock:
+ * it floats over the map's bottom-right corner, above the scale and the credits, wherever the map ends.
+ */
+.chipAnchor {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .chipAnchor {
+    display: block;
+    position: relative;
+    order: 1;
+    flex: none;
+    height: 0;
+    z-index: 2;
+  }
+
+  .chipAnchor > * {
+    position: absolute;
+    right: 10px;
+    bottom: calc(var(--map-chrome, 40px) + 8px);
+  }
+}
