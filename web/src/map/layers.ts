@@ -1500,9 +1500,12 @@ export function dataLayers({
         "text-size": 13,
         "text-offset": [0, 1.3],
         "text-anchor": "top",
-        // the point of the step: never hidden behind a place name
+        // one line: "Ispad 12:09 (približno)" broke in two at the default 10 ems
+        "text-max-width": 30,
+        // the point of the step: always drawn, and the basemap's place names (placed after ours, being below
+        // it) give way instead of being written across it
         "text-allow-overlap": true,
-        "text-ignore-placement": true,
+        "text-ignore-placement": false,
       },
       paint: {
         "text-color": ["case", current, palette.fault, palette.labelText],
