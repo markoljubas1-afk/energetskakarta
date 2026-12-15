@@ -6546,3 +6546,42 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   `offset`; L-121 prepisana.
 - Usput: naslov odjeljka „Oznake ispada u priči” još je pisao „PLAN 2026-12-14”; sad „GOTOVO 2026-12-15
   (#120, #124)”.
+
+## Prsten oznake tjera natpise osnovne karte (PLAN 2026-12-15, vlasnik: „napiši plan da prsten oznake tjera natpise osnovne karte”; čeka odobrenje)
+- Što je primijećeno (produkcija, #126/#128): u 5. koraku priče „Kad ispadne vod” na mobitelu (zoom ~4,9)
+  natpis države „MONTENEGRO” prolazi kroz prsten oznake 12:09. Naš natpis „Ispad 12:09 (približno)” natpise
+  osnovne karte već tjera (#124), ali točka i prsten su `circle` slojevi, a krugovi ne sudjeluju u
+  raspoređivanju natpisa, pa im se natpisi ne sklanjaju.
+- Namjera: oko mjesta oznake (točka i prsten, ~28 × 28 px) ne piše se nijedan natpis osnovne karte, u svakom
+  koraku i na svakom ekranu; izgled oznake ostaje isti.
+- Pristupi:
+  - (A, predlažem) prozirna ikona u sloju natpisa oznake: `story-mark-label` dobiva `icon-image` prozirne
+    slike 28 × 28 px s `icon-allow-overlap: true` i `icon-ignore-placement: false`, kao tekst. Ikona se ne
+    vidi, ali zauzima mjesto prstena pri raspoređivanju, pa se natpisi osnovne karte (raspoređuju se poslije
+    naših) sklanjaju i s prstena, ne samo s teksta. Ništa se ne crta drugačije.
+  - (B) prazan prvi redak u tekstu natpisa (`format` s razmakom veličine prstena iznad teksta): bez slike, ali
+    ovisi o mjerama znakova fonta i teže se čita što radi.
+  - (C) prsten crtati kao ikonu umjesto kruga: zauzimao bi mjesto sam, ali mijenja izgled i pulsiranje (prsten
+    koji raste je CSS iznad karte), pa je veći zahvat za isti učinak.
+- Kako slika dolazi u kartu: karta ima jedan „resolver” za slike koje stil traži, a nema (`provideSigns` u
+  `map/plantIcons.ts`, ikone elektrana; nova tema ili jezik počinje bez slika). Taj resolver dobiva i prozirnu
+  sliku oznake (`story-mark-space`, `new ImageData(28, 28)`), bez drugog resolvera koji bi pregazio prvi.
+- Datoteke:
+  - `web/src/map/layers.ts`: `MARK_SPACE_IMAGE` i veličina (28 px); u `story-mark-label` `icon-image`,
+    `icon-allow-overlap: true`, `icon-ignore-placement: false`, `icon-size: 1`. Sloj postoji samo kad
+    osnovna karta ima natpise (`labels`), kao i sad; bez natpisa nema se što sklanjati.
+  - `web/src/map/plantIcons.ts`: resolver poznaje i `MARK_SPACE_IMAGE` (prozirna slika); ime funkcije ostaje
+    ili postaje `provideImages` ako se tako čita jasnije (bez promjene ponašanja za ikone elektrana).
+  - `web/src/map/style.test.ts`: raspored sloja natpisa ima ikonu, `icon-allow-overlap` true,
+    `icon-ignore-placement` false; `plantIcons` test: resolver dodaje prozirnu sliku 28 × 28 i ne dira
+    poznate ikone elektrana; sliku koju karta već ima ne dodaje drugi put.
+- Rizici: natpisi gradova uz samu oznaku (npr. „Podgorica” u 3. koraku) mogu nestati kad su bliže od ~14 px
+  prstenu; to je i namjera, a „Podgorica” je u 3. koraku ~200 px daleko. Prozirna slika ne smije biti
+  „sdf” (nije potrebno bojanje). Pri promjeni teme stil se gradi iznova i slika se traži ponovno; resolver to
+  pokriva kao za ikone elektrana.
+- Provjera: tsc, eslint, Prettier, vitest (`map`); e2e priče bez izmjena; snimke na produkciji nakon objave:
+  mobitel 390 i 360 px, koraci 3–5, obje teme i engleski, računalo 1440 px; „MONTENEGRO” u 5. koraku ili
+  odmaknut ili skriven, ne preko prstena.
+- [ ] R1 plan odobren
+- [ ] R2 prozirna slika u resolveru, ikona u sloju natpisa, testovi
+- [ ] R3 snimke na produkciji i odobrenje vlasnika
