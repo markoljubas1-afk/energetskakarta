@@ -188,7 +188,7 @@ test("a button on the map opens the stories, gives way to what covers it, and st
   const chip = page.locator("[data-stories-chip]");
   if (isMobile) {
     // a phone shows no welcome card: the button is there at once, short, floating over the map's corner
-    await expect(chip.getByRole("button", { name: "Priče" })).toBeVisible();
+    await expect(chip.getByRole("button", { name: "Priče", exact: true })).toBeVisible();
     const box = await chip.boundingBox();
     const map = await page.locator(".maplibregl-canvas").boundingBox();
     const credits = await page.locator(".maplibregl-ctrl-attrib").boundingBox();
@@ -208,7 +208,7 @@ test("a button on the map opens the stories, gives way to what covers it, and st
   }
 
   // it opens the same picker as the welcome card, and is away while the picker is open
-  await chip.getByRole("button", { name: isMobile ? "Priče" : /^Vođene priče/ }).click();
+  await chip.getByRole("button", { name: isMobile ? /^Priče$/ : /^Vođene priče/ }).click();
   const picker = page.getByRole("dialog", { name: "Vođene priče" });
   await expect(picker).toBeVisible();
   await expect(chip).toHaveCount(0);
