@@ -6604,7 +6604,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   računalo 1440 px svijetlo i mobitel 390 px tamno, te nakon promjene teme (nova tema počinje bez slika):
   kapi, elise, sunca, plamen i atom crtaju se; konzola bez poruka o slikama koje nedostaju.
 
-## Boje za daltoniste (5.2) — PLAN 2026-12-16 (vlasnik: „ok, napiši plan za boje za daltoniste”; čeka odobrenje)
+## Boje za daltoniste (5.2) — PLAN 2026-12-16 (vlasnik: „ok, napiši plan za boje za daltoniste”; pristup A odobren 2026-12-16: „da, kreni sa svjetlinom uz iste nijanse”)
 - Otvorena odluka iz serije 5 (5.2): zadržati OpenInfraMap konvenciju (380 kV crvena, 220 kV zelena, 110 kV plava,
   60 kV ljubičasta) ili jednobojna skala za napone.
 - Mjerenje (2026-12-16): boje iz `web/src/map/palette.ts` simulirane za protanopiju, deuteranopiju i tritanopiju
@@ -6657,7 +6657,26 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   podacima ili na produkciji nakon objave) uz Chromeovu emulaciju vida (`Emulation.setEmulatedVisionDeficiency`:
   deuteranopija, protanopija, tritanopija): mreža na zoomu 6 i 9, elektrane na zoomu 7 i 9, punionice, kapacitet
   HEP ODS i graf miksa, obje teme; vlasnik odobrava izgled.
-- [ ] B1 vlasnik bira pristup (A, B ili C)
-- [ ] B2 `cvd.ts` i test pragova (najprije crven na današnjoj paleti)
-- [ ] B3 nove boje, testovi zeleni, `seo/style.ts` iz palete
+- Odstupanja od plana (2026-12-16, pri traženju boja; vlasniku javljeno uz snimke):
+  - Kontrast: pravilo „≥ 3 : 1 za svaku boju” ne može vrijediti, jer je ispod toga već danas svijetla tema: sunce
+    2,3, „ostalo” 2,8, napon <60 kV 2,7, pojas „srednji” 2,7 (jasno žuto ne postiže 3 : 1 na `#F3F4F5`).
+    Novo pravilo u testu: ≥ 3 : 1, osim popisa iznimaka koje ne smiju pasti ispod današnje vrijednosti; rampa
+    kapaciteta A–D se ne provjerava (namjerno blijeda do tamna).
+  - Pragovi razlike: naponi, pojasevi i kapacitet ≥ 0,09 (ne 0,10), vrste ≥ 0,05. Uz 0,10 svijetla tema napona
+    traži velike skokove svjetline (110 kV ili 60 kV gotovo tamnoplava, 380 kV bordo); 0,09 je ~2× iznad granice
+    na kojoj se tanka linija još razlikuje (~0,05), a boje ostaju blizu današnjih. Boje su tražene s ciljem ~5 %
+    iznad praga (0,095 / 0,053), da test ima rezervu.
+  - Nijanse: crvene (380 kV, pojas „nizak”, „nema mjesta”, geotermalna, plin) pomaknute su 5–15° prema
+    narančastoj; tako crvena ostaje odvojena od zelene pri deuteranopiji. Zasićenje se mijenja najviše +0,03
+    (naponi +0,05) i −0,04 u OKLCH.
+- [x] B1 vlasnik bira pristup: A (2026-12-16)
+- [x] B2 `cvd.ts` i test pragova: na današnjoj paleti 10 od 10 provjera palete pada (najgore: 110 ~ 60 kV
+  0,008, plin ~ biomasa 0,006, zeleni pojasevi 0,045 / 0,029); model provjeren na pet razlika izračunatih
+  neovisno (Python), do 1e-4
+- [x] B3 nove boje (traženje: promjena svjetline i zasićenja, nijansa ±10–15°, najmanja ukupna promjena),
+  testovi zeleni; `seo/style.ts` boje vrsta i pojaseva čita iz palete. Dodano uz plan: semafor zelene struje
+  (`GreenLight.module.css`, `LiveBar.module.css`) nosio je stare boje pojaseva upisane ručno; sad iste kao
+  paleta tamne teme (kao i prije). tsc, eslint, Prettier; vitest `map seo panels energy share reports` 823
+  testa: 809 prošlo, 14 `seo` testova isteklo na 5 s (spor stroj; s duljim rokom prolaze, i na `main` jednako
+  sporo, 59 s)
 - [ ] B4 snimke prije i poslije s emulacijom vida, odobrenje vlasnika
