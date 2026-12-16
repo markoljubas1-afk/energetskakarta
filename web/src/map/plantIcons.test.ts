@@ -1,7 +1,18 @@
-import { describe, expect, it } from "vitest";
+import type { Map as MapLibreMap } from "maplibre-gl";
+import { describe, expect, it, vi } from "vitest";
 
 import { TECHNOLOGIES } from "../domain";
-import { distanceField, plantSignImage, SIGN_PREFIX, SIGNS, signId } from "./plantIcons";
+import {
+  distanceField,
+  MARK_SPACE_IMAGE,
+  MARK_SPACE_PIXELS,
+  markSpaceImage,
+  plantSignImage,
+  provideImages,
+  SIGN_PREFIX,
+  SIGNS,
+  signId,
+} from "./plantIcons";
 
 describe("signs of plant types", () => {
   it("has a sign for every type, each with at least one part, named as the style asks", () => {
@@ -38,5 +49,51 @@ describe("the distance field", () => {
   it("writes the same value in every channel", () => {
     const index = 4 * (5 * size + 5);
     expect(new Set(field.slice(index, index + 4)).size).toBe(1);
+  });
+});
+
+describe("images the style asks for", () => {
+  type Resolver = ((id: string) => void) | null;
+  const fakeMap = (has: readonly string[] = []) => {
+    let resolver: Resolver = null;
+    const map = {
+      setMissingStyleImageResolver: vi.fn((next: Resolver) => {
+        resolver = next;
+      }),
+      hasImage: vi.fn((id: string) => has.includes(id)),
+      addImage: vi.fn(),
+    };
+    return { map, ask: (id: string) => resolver?.(id), resolver: () => resolver };
+  };
+
+  it("gives a mark's room as a clear 28 px image at pixel ratio 1, not a distance field", () => {
+    const { map, ask } = fakeMap();
+    provideImages(map as unknown as MapLibreMap);
+    ask(MARK_SPACE_IMAGE);
+    expect(map.addImage).toHaveBeenCalledTimes(1);
+    expect(map.addImage).toHaveBeenCalledWith(MARK_SPACE_IMAGE, markSpaceImage(), { pixelRatio: 1 });
+    const image = markSpaceImage();
+    expect([image.width, image.height]).toEqual([MARK_SPACE_PIXELS, MARK_SPACE_PIXELS]);
+    expect(MARK_SPACE_PIXELS).toBe(28);
+    expect(image.data.length).toBe(28 * 28 * 4);
+    expect(image.data.every((value) => value === 0)).toBe(true);
+  });
+
+  it("adds nothing the map already has, nor an image it does not know", () => {
+    const { map, ask } = fakeMap([MARK_SPACE_IMAGE, signId("hydro")]);
+    provideImages(map as unknown as MapLibreMap);
+    ask(MARK_SPACE_IMAGE);
+    ask(signId("hydro"));
+    ask("someone-elses-image");
+    expect(map.addImage).not.toHaveBeenCalled();
+  });
+
+  it("is one resolver for both, and gives it back when stopped", () => {
+    const { map, resolver } = fakeMap();
+    const stop = provideImages(map as unknown as MapLibreMap);
+    expect(map.setMissingStyleImageResolver).toHaveBeenCalledTimes(1);
+    expect(resolver()).not.toBeNull();
+    stop();
+    expect(resolver()).toBeNull();
   });
 });

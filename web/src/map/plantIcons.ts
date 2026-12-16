@@ -195,15 +195,39 @@ export function signImage(
 }
 
 /**
- * Draw a sign whenever a style asks for one the map lacks: a new style (theme, language) starts without
- * images. MapLibre waits for this resolver before it gives up on an image; the `styleimagemissing` event
- * comes too late for the tiles that asked first (they were drawn without signs). Returns the function that
- * removes it.
+ * A guided story's mark keeps its room among the basemap's names (layers.ts, `story-mark-label`): the dot and
+ * its ring are circles, and circles take no part in placing names, so the label layer carries this clear
+ * image over the mark. It draws nothing; it only holds the ring's room (radius 12, stroke 2) when the names
+ * are placed, and the basemap's names, placed after ours, give way to it.
  */
-export function provideSigns(map: MapLibreMap): () => void {
-  const known = new Set<string>(TECHNOLOGIES.map(signId));
+export const MARK_SPACE_IMAGE = "story-mark-space";
+/** Pixels across the clear image, at pixel ratio 1: the ring's outer edge, 2 × (12 + 2). */
+export const MARK_SPACE_PIXELS = 28;
+
+/** The clear image that holds a mark's room: every pixel transparent. */
+export function markSpaceImage(): { width: number; height: number; data: Uint8Array } {
+  return {
+    width: MARK_SPACE_PIXELS,
+    height: MARK_SPACE_PIXELS,
+    data: new Uint8Array(MARK_SPACE_PIXELS * MARK_SPACE_PIXELS * 4),
+  };
+}
+
+/**
+ * Draw an image whenever a style asks for one the map lacks: a new style (theme, language) starts without
+ * images. MapLibre waits for this resolver before it gives up on an image; the `styleimagemissing` event
+ * comes too late for the tiles that asked first (they were drawn without signs). A map has one resolver, so
+ * this one gives both the plants' signs and the marks' clear room. Returns the function that removes it.
+ */
+export function provideImages(map: MapLibreMap): () => void {
+  const signs = new Set<string>(TECHNOLOGIES.map(signId));
   map.setMissingStyleImageResolver((id) => {
-    if (!known.has(id) || map.hasImage(id)) return;
+    if (map.hasImage(id)) return;
+    if (id === MARK_SPACE_IMAGE) {
+      map.addImage(id, markSpaceImage(), { pixelRatio: 1 });
+      return;
+    }
+    if (!signs.has(id)) return;
     const image = signImage(id.slice(SIGN_PREFIX.length) as Technology);
     if (image) map.addImage(id, image, { pixelRatio: SIGN_PIXEL_RATIO, sdf: true });
   });
