@@ -2754,8 +2754,8 @@ Serija 3 napravljeno (2026-11-15):
 - [x] 5.1 kontrast tokena; aktivni čipovi; dodirne mete 44 px; 16 px polja (iOS); legenda na mobitelu i u
   ugradnji; raspored 721–1000 px; gusta traka uživo; imena gumba na mobitelu; MapLibre na hrvatskom;
   „Vi” umjesto „ti”; nazivlje; velika slova u grupama; prazna stanja; prečaci koji se mogu isključiti; h1
-- [ ] 5.2 boje slojeva za daltoniste (380 kV crvena / 220 kV zelena, plin~biomasa) — **odluka:** zadržati
-  OpenInfraMap konvenciju ili jednobojna skala za napone
+- [x] 5.2 boje slojeva za daltoniste (380 kV crvena / 220 kV zelena, plin~biomasa) — **odluka:** zadržati
+  OpenInfraMap konvenciju ili jednobojna skala za napone → zadržana konvencija, svjetlina i zasićenje (#133, 2026-12-16)
 - [x] 5.3 statične stranice: poravnanje, mrvice, citat, FAQ razmaci, API oznake, 404, oznaka navigacije
 
 ## Raspored ažuriranja
@@ -6604,7 +6604,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   računalo 1440 px svijetlo i mobitel 390 px tamno, te nakon promjene teme (nova tema počinje bez slika):
   kapi, elise, sunca, plamen i atom crtaju se; konzola bez poruka o slikama koje nedostaju.
 
-## Boje za daltoniste (5.2) — PLAN 2026-12-16 (vlasnik: „ok, napiši plan za boje za daltoniste”; pristup A odobren 2026-12-16: „da, kreni sa svjetlinom uz iste nijanse”)
+## Boje za daltoniste (5.2) — GOTOVO 2026-12-16 (#133); PLAN 2026-12-16 (vlasnik: „ok, napiši plan za boje za daltoniste”; pristup A odobren 2026-12-16: „da, kreni sa svjetlinom uz iste nijanse”)
 - Otvorena odluka iz serije 5 (5.2): zadržati OpenInfraMap konvenciju (380 kV crvena, 220 kV zelena, 110 kV plava,
   60 kV ljubičasta) ili jednobojna skala za napone.
 - Mjerenje (2026-12-16): boje iz `web/src/map/palette.ts` simulirane za protanopiju, deuteranopiju i tritanopiju
@@ -6679,10 +6679,9 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   paleta tamne teme (kao i prije). tsc, eslint, Prettier; vitest `map seo panels energy share reports` 823
   testa: 809 prošlo, 14 `seo` testova isteklo na 5 s (spor stroj; s duljim rokom prolaze, i na `main` jednako
   sporo, 59 s)
-- [ ] B4 snimke prije i poslije s emulacijom vida, odobrenje vlasnika. Snimljeno 2026-12-16 (PR #133, CI zelen):
+- [x] B4 snimke prije i poslije s emulacijom vida, odobrenje vlasnika (2026-12-16: „da, odobravam boje, spoji #133”). Snimljeno 2026-12-16 (PR #133, CI zelen):
   produkcija (prije) i preview `feat-colour-blind` (poslije), 1280 × 800, obje teme, obično oko i tri
   simulacije: mreža (zoom 6 i 9), elektrane (7), punionice, kapacitet, Proizvodnja kroz vrijeme. Preview nema
   MapTiler podlogu (ključ vezan uz domenu), pa je pozadina pojednostavljena. Kod deuteranopije 380 i 220 kV
   prije su bili ista maslinasta, sad 380 svjetliji i žućkast, 220 tamniji. Najveće promjene za obično oko:
-  tamna biomasa svjetlija, svijetla 110 kV svjetlija i življa plava, svijetla 220 kV tamnija zelena. Čeka
-  odobrenje vlasnika.
+  tamna biomasa svjetlija, svijetla 110 kV svjetlija i življa plava, svijetla 220 kV tamnija zelena.
