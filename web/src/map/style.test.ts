@@ -30,6 +30,7 @@ import {
 import { introLayers, introStyle } from "./introStyle";
 import { fromProperties } from "./selection";
 import { PALETTES } from "./palette";
+import { MARK_SPACE_IMAGE } from "./plantIcons";
 import { MARKS_SOURCE } from "./sources";
 import { marksToFeatures } from "../stories/marks";
 import { overlay } from "../data/live";
@@ -949,6 +950,10 @@ describe("story marks", () => {
         "text-allow-overlap": true,
         "text-ignore-placement": false,
         "text-max-width": 30,
+        // a clear image holds the ring's room too, so the basemap's names keep off the dot and its ring
+        "icon-image": MARK_SPACE_IMAGE,
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": false,
       });
       const ring = withLabels[ids.indexOf(MARK_RING_LAYER)];
       expect(ring && "filter" in ring ? ring.filter : null).toEqual(["get", "past"]);

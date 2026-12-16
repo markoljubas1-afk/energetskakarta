@@ -19,7 +19,7 @@ import {
   type StyleState,
 } from "./filters";
 import { stepPattern } from "./flowAnimation";
-import { plantSignImage, SIGN_CSS } from "./plantIcons";
+import { MARK_SPACE_IMAGE, plantSignImage, SIGN_CSS } from "./plantIcons";
 import {
   CITY_RADIUS_STOPS,
   DATACENTER_RADIUS_STOPS,
@@ -1506,6 +1506,11 @@ export function dataLayers({
         // it) give way instead of being written across it
         "text-allow-overlap": true,
         "text-ignore-placement": false,
+        // a clear image over the dot and its ring (plantIcons.ts), so the basemap's names keep off the ring
+        // too, not only off the label: circles take no part in placing names
+        "icon-image": MARK_SPACE_IMAGE,
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": false,
       },
       paint: {
         "text-color": ["case", current, palette.fault, palette.labelText],
