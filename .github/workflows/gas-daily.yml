@@ -44,7 +44,7 @@ jobs:
             echo "::error::Not configured: R2_* secrets are required (infra/README.md)"
             exit 1
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -80,7 +80,7 @@ jobs:
             echo "::error::Not configured: R2_* secrets are required (infra/README.md)"
             exit 1
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -118,7 +118,7 @@ jobs:
             echo "::error::Not configured: R2_* and AGSI_API_KEY secrets are required (infra/README.md)"
             exit 1
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -179,7 +179,7 @@ jobs:
             echo "::error::Not configured: R2_* and ALSI_API_KEY secrets are required (infra/README.md)"
             exit 1
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
