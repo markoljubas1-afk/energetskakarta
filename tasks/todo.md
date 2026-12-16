@@ -6591,4 +6591,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - [x] R3 snimke na produkciji i odobrenje vlasnika (2026-12-16, vlasnik: „da”): 5. korak na mobitelu 390 px
   (svijetla), 360 px (tamna) i na engleskom: prsten čist, „MONTENEGRO” se na zumu ~4,9 ne crta (karta ga ne
   može odmaknuti, pa ga izostavlja); ostale države ostaju. Računalo, koraci 3 i 5: bez novih preklapanja.
-  Ikone elektrana nisu snimljene (sloj u priči nije uključen); isti kod kao prije, e2e prošao.
+  Ikone elektrana nisu snimljene u priči (sloj u priči nije uključen); isti kod kao prije, e2e prošao.
+  Naknadno snimljene na produkciji (2026-12-16, vlasnik: „može, radi”): sloj Elektrane, Dalmacija i Krško,
+  računalo 1440 px svijetlo i mobitel 390 px tamno, te nakon promjene teme (nova tema počinje bez slika):
+  kapi, elise, sunca, plamen i atom crtaju se; konzola bez poruka o slikama koje nedostaju.
