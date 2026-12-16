@@ -6679,4 +6679,10 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   paleta tamne teme (kao i prije). tsc, eslint, Prettier; vitest `map seo panels energy share reports` 823
   testa: 809 prošlo, 14 `seo` testova isteklo na 5 s (spor stroj; s duljim rokom prolaze, i na `main` jednako
   sporo, 59 s)
-- [ ] B4 snimke prije i poslije s emulacijom vida, odobrenje vlasnika
+- [ ] B4 snimke prije i poslije s emulacijom vida, odobrenje vlasnika. Snimljeno 2026-12-16 (PR #133, CI zelen):
+  produkcija (prije) i preview `feat-colour-blind` (poslije), 1280 × 800, obje teme, obično oko i tri
+  simulacije: mreža (zoom 6 i 9), elektrane (7), punionice, kapacitet, Proizvodnja kroz vrijeme. Preview nema
+  MapTiler podlogu (ključ vezan uz domenu), pa je pozadina pojednostavljena. Kod deuteranopije 380 i 220 kV
+  prije su bili ista maslinasta, sad 380 svjetliji i žućkast, 220 tamniji. Najveće promjene za obično oko:
+  tamna biomasa svjetlija, svijetla 110 kV svjetlija i življa plava, svijetla 220 kV tamnija zelena. Čeka
+  odobrenje vlasnika.
