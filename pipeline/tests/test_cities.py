@@ -399,7 +399,7 @@ def test_register_and_search_rows(release: Path) -> None:
         is None
     )
     rows = search_index([], [], [], cities)["rows"]
-    assert ["com:1005", "Città Esempio", "cities", "IT", 12.3, 45.4, "2012|1.56e+06"] in rows
+    assert ["com:1005", "Città Esempio", "cities", "IT", 12.3, 45.4, "2012|1.56e+06", None] in rows
 
 
 def test_tile_feature_carries_sectors_as_json_and_a_zoom_by_population(release: Path) -> None:

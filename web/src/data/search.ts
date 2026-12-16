@@ -14,7 +14,7 @@ import {
 } from "../domain";
 import { fetchJson } from "./current";
 
-const Row = z.tuple([
+const BASE_ROW = [
   z.string(),
   z.string(),
   z.enum(["plants", "substations", "datacenters", "cities", "extraction"]),
@@ -22,21 +22,34 @@ const Row = z.tuple([
   z.number(),
   z.number(),
   z.string(),
-]);
+] as const;
+const BASE_FIELDS = [
+  z.literal("id"),
+  z.literal("name"),
+  z.literal("layer"),
+  z.literal("country"),
+  z.literal("lon"),
+  z.literal("lat"),
+  z.literal("detail"),
+] as const;
 
-export const SearchIndexSchema = z.object({
-  version: z.literal(1),
-  fields: z.tuple([
-    z.literal("id"),
-    z.literal("name"),
-    z.literal("layer"),
-    z.literal("country"),
-    z.literal("lon"),
-    z.literal("lat"),
-    z.literal("detail"),
-  ]),
-  rows: z.array(Row),
-});
+/**
+ * Version 2 adds an eighth column, `nameHr`: a plant's name on the Croatian pages when it differs from its own
+ * (pipeline names.py), null otherwise. Both versions are read, so the page keeps working whichever build is
+ * live; the column is not used yet.
+ */
+export const SearchIndexSchema = z.union([
+  z.object({
+    version: z.literal(1),
+    fields: z.tuple([...BASE_FIELDS]),
+    rows: z.array(z.tuple([...BASE_ROW])),
+  }),
+  z.object({
+    version: z.literal(2),
+    fields: z.tuple([...BASE_FIELDS, z.literal("nameHr")]),
+    rows: z.array(z.tuple([...BASE_ROW, z.string().nullable()])),
+  }),
+]);
 export type SearchIndex = z.infer<typeof SearchIndexSchema>;
 
 export type SearchHit =

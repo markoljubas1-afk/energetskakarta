@@ -10,6 +10,8 @@ from typing import Annotated, Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
+from energymap.names import croatian_name
+
 CountryCode = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")]
 #: links to the same object elsewhere, from OSM's wikidata/wikipedia tags (static pages: schema.org sameAs)
 WikidataId = Annotated[str, StringConstraints(pattern=r"^Q[1-9][0-9]*$")]
@@ -212,12 +214,19 @@ class PowerPlant(_Asset):
     #: like a duplicate of the plant it extends.
     expansion_of: str | None = None
 
+    @property
+    def name_hr(self) -> str | None:
+        """The name on the Croatian pages and labels when it differs from `name` (names.py), else None."""
+        return croatian_name(self.name, self.technology)
+
     def to_feature(self) -> dict[str, Any]:
+        props = self._properties()
+        props["nameHr"] = self.name_hr
         return {
             "type": "Feature",
             "id": self.id,
             "geometry": {"type": "Point", "coordinates": list(self.location)},
-            "properties": self._properties(),
+            "properties": props,
         }
 
 

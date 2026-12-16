@@ -100,7 +100,8 @@ def test_build_writes_search_and_stats(make_build: BuildFactory) -> None:
     build = make_build(datetime(2026, 9, 16, 12, tzinfo=UTC))
 
     search = json.loads((build / "search.json").read_text())
-    assert search["fields"] == ["id", "name", "layer", "country", "lon", "lat", "detail"]
+    assert search["version"] == 2
+    assert search["fields"] == ["id", "name", "layer", "country", "lon", "lat", "detail", "nameHr"]
     rows = {row[0]: row for row in search["rows"]}
     # named objects only; data centres are searchable, distribution assets deliberately are not
     assert set(rows) == {

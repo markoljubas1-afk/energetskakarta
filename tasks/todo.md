@@ -6686,7 +6686,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   prije su bili ista maslinasta, sad 380 svjetliji i žućkast, 220 tamniji. Najveće promjene za obično oko:
   tamna biomasa svjetlija, svijetla 110 kV svjetlija i življa plava, svijetla 220 kV tamnija zelena.
 
-## Hrvatska imena elektrana iz GEM-a i na samoj karti — PLAN 2026-12-16 (vlasnik: „napiši plan za hrvatska imena elektrana iz GEM-a”; čeka odobrenje)
+## Hrvatska imena elektrana iz GEM-a i na samoj karti — PLAN 2026-12-16 (vlasnik: „napiši plan za hrvatska imena elektrana iz GEM-a”; odobreno 2026-12-16: „da, kreni s pipelineom i oblikom Sunčana elektrana”)
 - Što već postoji (#31, 2026-11-26, odjeljak „Imena elektrana na hrvatskom”): `web/src/i18n/plantName.ts` na
   hrvatskoj stranici pretvara GEM-ovo englesko ime („Apelovac solar farm”) u „Sunčana elektrana Apelovac”, u
   oblačiću, naslovu detalja, tražilici i na stranicama objekata. Otvoreni API zadržava izvorno ime.
@@ -6756,7 +6756,17 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - Provjera: ruff, format, mypy, pytest (`PYTHONUTF8=1`, L-095); tsc, eslint, Prettier, vitest; e2e; snimke na
   produkciji nakon PR 2: natpisi na karti u Dalmaciji i Slavoniji (HR i EN), tražilica „Istria”/„Istarska”,
   detalji i stranica jedne GEM elektrane na oba jezika.
-- [ ] H1 vlasnik bira pristup (A, B ili C) i oblik za skupne projekte
-- [ ] H2 PR 1 (pipeline), probni prolaz nad današnjim imenima
+- [x] H1 vlasnik bira pristup (A, B ili C) i oblik za skupne projekte: A, „Sunčana elektrana <područje>” (2026-12-16)
+- [x] H2 PR 1 (pipeline), probni prolaz nad današnjim imenima (2026-12-16, izvršeno; čeka spajanje)
+  - Odstupanje od plana: „web se ne mijenja” nije moglo stati. Webov `SearchIndexSchema` (zod) traži točno
+    verziju 1 i 7 polja, pa bi indeks verzije 2 srušio tražilicu i statičke stranice. PR 1 zato i u webu
+    čita obje verzije (verzija 1 sa 7 polja ili verzija 2 s 8, `nameHr` string ili null); osmo polje se još
+    ne koristi. Isto čita `seo/prerender.ts`.
+  - Odstupanje: dodani rimski brojevi od L naviše (GEM: „Baranya solar project L … LXII”) i albanski okruzi
+    koje GEM navodi same (Fier, Durrës → Drač, Kukës, kao „Okrug …”).
+  - Probni prolaz nad `search.json` builda 20261214T231022Z: prevedeno 3392 imena (IT 1774, HU 801,
+    AT 286, BA 136, HR 125, RS 95, AL 61, SI 61, ME 34, XK 19). Engleskih riječi ostaje u 78 imena,
+    većinom imena tvrtki i proizvoda („Andromeda Wind S.R.L.”, „Equinox Power”, „Vrg Wind 1–7”) te mjesto uz
+    okrug („Buje Istria County”, „Dërmenas Fier County”), što se po pravilima ne pogađa.
 - [ ] H3 build s `name_hr` objavljen
 - [ ] H4 PR 2 (web), snimke, odobrenje vlasnika

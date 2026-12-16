@@ -266,6 +266,8 @@ def _plant(props: Mapping[str, Any]) -> dict[str, Any]:
         "sources": sources,
         "gemUrl": gem_url,
         "name": props["name"],
+        # the name on the Croatian map when it differs (names.py); absent from builds made before
+        "nameHr": props.get("nameHr"),
         "status": props["status"],
         "technology": props["technology"],
         "capacityMw": props["capacityMw"],
