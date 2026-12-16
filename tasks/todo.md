@@ -6116,14 +6116,19 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   prvi pokušaj odustao nakon 8 min, korak zaustavljanja prošao naprazno, djelomični cache spremljen (stari
   izvadci), drugi pokušaj pao isto. Istek usred preuzimanja još nije viđen s D-6: dokaz čeka sljedeći spori run.
   Danas je ranije runner 51.57.160.195 dolazio do Geofabrika (~0,5 MB/s). Izdanje 20261209 ostaje na karti.
-- [ ] Otvoreno: `download-again` nema rok koraka ni treći pokušaj; pri ~0,5 MB/s cijelih 4,4 GB ne stane u 120 min.
-- [ ] D-6 pola potvrđeno (zakazani run 49363828562, GitHub ga pokrenuo tek u 18:44 UTC): korak istekao u 20:25 usred
+- [x] Otvoreno → riješeno u D-7 (#119): `download-again` sad ima 330 min. Bilo: `download-again` nema rok koraka ni treći pokušaj; pri ~0,5 MB/s cijelih 4,4 GB ne stane u 120 min.
+- [x] D-6 potvrđeno (dopisano 2026-12-16, vidi ručni run 49397606407 ispod). Prva polovica: zakazani run 49363828562, GitHub ga pokrenuo tek u 18:44 UTC): korak istekao u 20:25 usred
   Italije, korak zaustavljanja ugasio program, `osm-raw-partial-49363828562` spremljen za 19 s bez greške; drugi
   pokušaj vraća baš taj cache. Druga polovica dokaza („source unchanged, skipping download” za šest gotovih
   zemalja u `download-again`) nije viđena: drugi pokušaj dobio je runner 3.41.210.120 bez puta do Geofabrika
   (L-082) i pao u 20:34 prije prve zemlje. Danas su sva tri runnera iz 3.41.x/3.42.x bila odbijena, a 51.57.160.195
   i 20.119.95.45 su prošli; izdanje 20261209 ostaje na karti. Brzina ~0,38 MB/s (HR 0,43, SI 0,36, HU 0,33, RS 0,35 uz jedan ponovni pokušaj,
   BA 0,65, ME 0,57); šest zemalja za 56 min, Italija nije stigla ni za 44 min.
+- Druga polovica (ručni run 49397606407, 2026-12-14 21:30 UTC, nakon #119): prvi pokušaj (`download`) vratio je
+  `osm-raw-partial-49363828562` i za HR, SI, HU, RS, BA i ME ispisao „source unchanged, skipping download”;
+  preuzete su samo IT (2,26 GB za ~57 min, ~0,66 MB/s), AT, AL i XK. `download` je gotov u 22:57, za ~87 min,
+  pa `download-again` nije trebao (preskočen), a rok od 300/330 min iz D-7 nije bio na kušnji. `update` je
+  objavio build 20261214T231022Z (23:13 UTC); karta na gridatlas.eu: „Karta od 15. 12. 2026.”
 
 ### D-7 Preuzimanje koje stane i pri ~0,3 MB/s (PLAN 2026-12-14, vlasnik: „da, napiši plan za Italiju u zasebnom poslu”; vlasnik izabrao A: „da, podigni vremenska ograničenja”)
 - Cilj: tjedno osvježenje uspije i pri današnjim brzinama (0,33–0,5 MB/s), a karta ostaje potpuna (svih deset
@@ -6171,8 +6176,10 @@ pretrage (Krško), broj zemalja u opisu, poveznicu AL; e2e `seo.spec.ts`; nakon 
   `osm-build.yml`; test: posao 330–360, korak ≥ 300 i ≥ 10 min kraći od posla; mutacije (posao 120, korak 200)
   padaju; ruff, format, mypy, `test_workflow_rules.py`. U istoj grupi `osm-publish` su i `emodnet-update`
   (3. u mjesecu, 02:00 UTC) i ručni `gem-upload`: dugi run ih može zadržati.
-- [ ] D7-2b PR, CI, spajanje na vlasniku
-- [ ] D7-3 prvi stvarni run i čitanje ispisa
+- [x] D7-2b PR #119, spojen 2026-12-14 (d45a3d2)
+- [x] D7-3 prvi stvarni run i čitanje ispisa (dopisano 2026-12-16): ručni run 49397606407 uspio, build
+  20261214T231022Z objavljen; preuzimanje je stalo u ~87 min, pa duži rok nije bio potreban. Pravi ispit roka
+  ostaje prvi spori run (zakazani: ponedjeljkom 03:00 UTC, sljedeći 2026-12-21).
 
 ### N-1 — Otpornost mreže na shematskoj mreži (PLAN 2026-12-13, vlasnik: „da, kreni s N-1 na shematskoj mreži”)
 
@@ -6353,7 +6360,8 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   priču i izvor ENTSO-E uz EUR-Lex; testovi (vremena, mjesta koraka 3 i 4, istaknuto 400 kV, gumb, izvor, šest
   priča u izborniku); mutacije (12:22, pogrešno mjesto) padaju; tsc, eslint, Prettier, vitest za `src/stories`,
   `src/seo`, `src/panels/StoryPicker`, `src/state`. PR i CI slijede.
-- [ ] S4 preview, snimke koraka, odobrenje vlasnika
+- [x] S4 snimke koraka i odobrenje vlasnika (zaključeno 2026-12-16): priča je objavljena; snimke koraka 3–5 na
+  produkciji, mobitel i računalo, odobrene uz oznake ispada (#120, #124), okvir kamere (#126, #128) i prsten (#129).
 
 #### Oznake ispada u priči — GOTOVO 2026-12-15 (#120, #124; plan 2026-12-14) (vlasnik: „Kako malo drugačije označiti vodove koji su u kvaru …”; izabrao A: „može a”)
 - Namjera: u koracima 3–5 čitatelj odmah vidi gdje je i kada vod ispao; sad je vod u kvaru samo jedan od
