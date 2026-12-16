@@ -6603,3 +6603,61 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   Naknadno snimljene na produkciji (2026-12-16, vlasnik: „može, radi”): sloj Elektrane, Dalmacija i Krško,
   računalo 1440 px svijetlo i mobitel 390 px tamno, te nakon promjene teme (nova tema počinje bez slika):
   kapi, elise, sunca, plamen i atom crtaju se; konzola bez poruka o slikama koje nedostaju.
+
+## Boje za daltoniste (5.2) — PLAN 2026-12-16 (vlasnik: „ok, napiši plan za boje za daltoniste”; čeka odobrenje)
+- Otvorena odluka iz serije 5 (5.2): zadržati OpenInfraMap konvenciju (380 kV crvena, 220 kV zelena, 110 kV plava,
+  60 kV ljubičasta) ili jednobojna skala za napone.
+- Mjerenje (2026-12-16): boje iz `web/src/map/palette.ts` simulirane za protanopiju, deuteranopiju i tritanopiju
+  (Machado i sur. 2009, puna jačina), razlika u OKLab prostoru (0 = ista boja; ispod ~0,05 se na tankoj liniji
+  ne razlikuje). Najgori parovi:
+  - naponi: 110 ~ 60 kV pri protanopiji 0,008 (svijetla) / 0,023 (tamna), pri deuteranopiji 0,038 / 0,023;
+    380 ~ 220 kV pri deuteranopiji 0,051 / 0,050; 220 ~ 110 kV pri tritanopiji 0,041 / 0,048; „nepoznat” siv
+    blizu 220 kV i <60 kV (~0,07). Pomaže to što je 380 kV već deblja linija od 220 kV, a niži naponi tanji.
+  - udio zelene struje na punionicama (visok / srednji / nizak = zelena / jantarna / crvena): visok ~ nizak
+    pri deuteranopiji 0,045 / 0,029, dakle baš zelena i crvena.
+  - slobodni kapacitet HEP ODS: „nema mjesta” (crvena) ~ D pri protanopiji 0,070 (svijetla), ~ A 0,046 (tamna).
+  - vrste elektrana (13 boja): plin ~ biomasa pri deuteranopiji 0,006 / 0,014; hidro ~ nuklearna 0,017 / 0,020;
+    lignit ~ geotermalna 0,014 / 0,009; vjetar ~ baterije 0,05 / 0,014 i već bez simulacije u tamnoj temi
+    0,014. Od zooma 8 vrstu nosi i znak u krugu (kap, elisa, sunce…), ispod toga samo boja; boje vrsta
+    koriste i grafovi (Proizvodnja kroz vrijeme, miks), gdje znaka nema.
+- Namjera: ista karta za sve, bez posebnog načina rada: tko ne razlikuje crvenu i zelenu (oko 8 % muškaraca)
+  razlikuje razrede napona, pojaseve zelene struje i vrste elektrana; tko vidi normalno ne primijeti veliku
+  promjenu (iste nijanse, druga svjetlina).
+- Pristupi:
+  - (A, predlažem) zadržati konvenciju nijansi i razdvojiti boje svjetlinom i zasićenjem, tako da par preživi
+    svaku od tri simulacije: npr. 380 kV tamnija crvena, 220 kV svjetlija žućkasto-zelena, 60 kV svjetlija
+    ružičasto-ljubičasta umjesto plavkaste; pojas „visok” plavkasto-zelen i tamniji, „nizak” svjetliji crveni;
+    za vrste elektrana prilagoditi najgore parove. Jedna paleta po temi, kao sad; mijenjaju se samo vrijednosti.
+  - (B) poseban prekidač „boje za daltoniste” s trećom paletom (npr. Okabe-Ito): savršenija razdvojenost za one
+    koji ga uključe, ali ga ljudi rijetko traže, dvostruko održavanje svake boje, a stanje treba spremati,
+    pokazati u legendi i provući kroz sve što čita paletu (13 datoteka).
+  - (C) jednobojna skala napona (npr. od svijetle do tamne plave): radi za sve vrste daltonizma, ali napušta
+    konvenciju koju korisnici OpenInfraMap/OSM karata znaju, a vodovi se slabije odvajaju od rijeka i mora.
+- Cilj koji test drži (obje teme; normalan vid i tri simulacije):
+  - naponi (6 razreda), pojasevi zelene struje (3) i kapacitet („nema mjesta” prema A–D): svaki par ≥ 0,10;
+  - vrste elektrana: svaki par ≥ 0,05 (ostatak nose znakovi); ako se to ne može postići bez gubitka
+    prepoznatljivosti (hidro plava, sunce žuto, vjetar tirkizna…), vraćam se s najboljim postignutim brojem
+    prije nego što išta spojim;
+  - kontrast prema kopnu podloge ≥ 3 : 1 (WCAG 1.4.11, grafički elementi) za linije napona i krugove elektrana,
+    da posvjetljivanje ne izbriše vod na svijetloj karti.
+- Izmjene:
+  - `web/src/map/palette.ts`: nove vrijednosti `voltage`, `technology`, `green`, `capacity` (obje teme);
+  - `web/src/map/cvd.ts` (novo, čisto): simulacija (Machado 2009, linearni RGB), OKLab, razlika i WCAG kontrast;
+  - `web/src/map/palette.test.ts` (novo): pragovi iznad za svaki par, u obje teme i četiri pogleda, te kontrast;
+    jedan test same simulacije na poznatim vrijednostima (crvena i zelena pri deuteranopiji se približe);
+  - `web/src/seo/style.ts`: boje vrsta na statičnim stranicama ručno su prepisane iz palete; čitati ih iz
+    `PALETTES.light.technology` (ili test jednakosti), da se ne raziđu.
+- Izvan opsega (zapisano): boje godina u grafu `EnergyView` (`YEAR_COLORS`), toplinski tok, cijene i faze
+  geotermalnih lokacija (jednobojne ili toplo-hladne rampe); poseban prekidač (B); crtkanje (crtkano već znači
+  „u izgradnji ili planirano”).
+- Rizici: promjena izgleda koju korisnici primijete (zato iste nijanse); posvijetljena boja može se slabije
+  vidjeti na svijetloj podlozi (test kontrasta); grafovi i legenda mijenjaju se zajedno s kartom (ista paleta),
+  što je i namjera; simulacija je model, ne stvarni korisnik.
+- Provjera: tsc, eslint, Prettier, vitest; e2e bez izmjena; snimke prije i poslije (lokalno s produkcijskim
+  podacima ili na produkciji nakon objave) uz Chromeovu emulaciju vida (`Emulation.setEmulatedVisionDeficiency`:
+  deuteranopija, protanopija, tritanopija): mreža na zoomu 6 i 9, elektrane na zoomu 7 i 9, punionice, kapacitet
+  HEP ODS i graf miksa, obje teme; vlasnik odobrava izgled.
+- [ ] B1 vlasnik bira pristup (A, B ili C)
+- [ ] B2 `cvd.ts` i test pragova (najprije crven na današnjoj paleti)
+- [ ] B3 nove boje, testovi zeleni, `seo/style.ts` iz palete
+- [ ] B4 snimke prije i poslije s emulacijom vida, odobrenje vlasnika
