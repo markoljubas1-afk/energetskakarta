@@ -6780,3 +6780,8 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   - tražilica nalazi elektranu po oba imena („Istria” i „Istarska”), poredak po boljem od dva pogotka;
   - API JSON elektrane (`/api/…`) nosi `nameHr`; zasebne stranice s popisom polja nema, pa nema ni što
     dopuniti.
+  - Preview #135 (CI zelen): tražilica „istarska” daje „Sunčana elektrana Istarska županija I…”, „istria” na
+    engleskom „Istria County solar project I…”; detalji na hrvatskom s hrvatskim naslovom (iz pločica);
+    stranice „Hidroelektrana Dubrovnik” i „Sunčana elektrana Korlat” s `alternateName` izvornim, engleske
+    s izvornim; API nosi `nameHr`. Natpisi na samoj karti ne mogu se snimiti na previewu (MapTiler ključ
+    vezan za domenu, pojednostavljena podloga nema fontove), pa se snimaju na produkciji nakon spajanja.
