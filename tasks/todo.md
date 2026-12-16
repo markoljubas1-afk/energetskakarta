@@ -6685,3 +6685,88 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
   MapTiler podlogu (ključ vezan uz domenu), pa je pozadina pojednostavljena. Kod deuteranopije 380 i 220 kV
   prije su bili ista maslinasta, sad 380 svjetliji i žućkast, 220 tamniji. Najveće promjene za obično oko:
   tamna biomasa svjetlija, svijetla 110 kV svjetlija i življa plava, svijetla 220 kV tamnija zelena.
+
+## Hrvatska imena elektrana iz GEM-a i na samoj karti — PLAN 2026-12-16 (vlasnik: „napiši plan za hrvatska imena elektrana iz GEM-a”; odobreno 2026-12-16: „da, kreni s pipelineom i oblikom Sunčana elektrana”)
+- Što već postoji (#31, 2026-11-26, odjeljak „Imena elektrana na hrvatskom”): `web/src/i18n/plantName.ts` na
+  hrvatskoj stranici pretvara GEM-ovo englesko ime („Apelovac solar farm”) u „Sunčana elektrana Apelovac”, u
+  oblačiću, naslovu detalja, tražilici i na stranicama objekata. Otvoreni API zadržava izvorno ime.
+- Što ostaje na engleskom (izmjereno na buildu 20261214T231022Z, `search.json`: 5827 elektrana, od toga 3413
+  s GEM-ovim ili engleskim imenom):
+  1. **Natpisi na samoj karti**, za svih 3413. Crta ih MapLibre iz pločica (`plant-labels`,
+     `"text-field": ["get", "name"]`), a izrazi stila nemaju regularne izraze, pa `plantName` tamo ne radi. Na
+     snimkama: „Sibenik-Knin wind farm”, „Zadar County solar project II”, „Slovenia solar project XI”.
+  2. **Oblik „… solar project”**: 1235 imena koja današnja pravila ne prepoznaju, ni u oblačiću ni u tražilici.
+     GEM ih slaže od upravnog područja kad projekt nema svoje ime: HR 65 („Istria County solar project III”,
+     „Croatia solar project I”), HU 762 („Baranya solar project”), AT 212 („Bezirk Baden solar project”), BA 71
+     („City Of Mostar …”, „Republika Srpska …”), RS 30 („… Municipality … Administrative District”), SI 38
+     („Slovenia solar project”), AL 17, IT 51, XK 8, ME 5.
+  3. **Zemlja u zagradi iza opisa**: „Rudine solar farm (Croatia)”, „Kozjak hydroelectric plant (Slovenia)”
+     (5 imena), te ~19 pojedinačnih oblika („Ada PVPP Solar Energy Plant”, „Eco Park”).
+- Namjera: na hrvatskoj stranici elektrana se zove jednako na karti, u oblačiću, tražilici i na svojoj
+  stranici; na engleskoj ostaje izvorno ime. Pravila su na jednom mjestu.
+- Pristupi:
+  - (A, predlažem) **ime na hrvatskom računa pipeline** i zapisuje ga uz izvorno: `name_hr` (samo kad se
+    razlikuje od `name`) u pločicama, `search.json`, podacima elektrana i API-ju. Stil na hrvatskom crta
+    `["coalesce", ["get", "name_hr"], ["get", "name"]]`, a oblačić, detalji, tražilica i stranice objekata čitaju
+    isto polje. Pravila iz `plantName.ts` sele se u Python (`pipeline/src/energymap/names.py`) i proširuju;
+    TypeScript regularni izraz se briše. Jedan izvor istine, ime je podatak kao i ostali (izvorno `name` ostaje,
+    s provenijencijom GEM-a). Cijena: izmjena i u pipelineu i u webu; na karti se vidi tek nakon sljedeće
+    uspješne OSM gradnje (pločice gradi samo ona; zakazana je ponedjeljkom, ili ručno).
+  - (B) **izraz stila generiran iz istih pravila u TypeScriptu**: `downcase`, `index-of`, `slice` i `case`
+    mogu prepoznati opis na kraju imena, bez pipelinea, odmah nakon objave. Ali rimski brojevi iza opisa (I–XXX)
+    i riječi ispred opisa („Pumped Storage”, „floating”, „CHP”) daju ugniježđeni izraz od nekoliko stotina
+    grana, dvije provedbe istog pravila (funkcija i izraz) drži zajedno samo test jednakosti, a svaka pločica
+    to računa za svaku elektranu.
+  - (C) samo ručni prijevodi u `overrides/` za hrvatske elektrane (~125): točni, ali ne pokrivaju ostale zemlje
+    ni nova GEM izdanja.
+- Pravila (A), na hrvatskom; vlastito ime se ne prevodi, osim upravnih područja s popisa:
+  - sve što `plantName` danas radi, isto („Hidroelektrana Senj II”, „Reverzibilna hidroelektrana Blaca”,
+    „Plutajuća vjetroelektrana Abruzzo 1”); vrsta iz tehnologije zapisa, ne iz engleskih riječi;
+  - „<područje> solar project [broj]” → „Sunčana elektrana <područje> [broj]”, uz prijevod područja kad je na
+    popisu: 21 hrvatska županija i Grad Zagreb („Istria County” → „Istarska županija”, „Zagreb County” →
+    „Zagrebačka županija”), zemlje i veće cjeline („Croatia” → „Hrvatska”, „Slovenia” → „Slovenija”, „Austria”
+    → „Austrija”, „Lower/Upper Austria” → „Donja/Gornja Austrija”, „Vienna” → „Beč”, „Serbia” → „Srbija”,
+    „Federation Of Bosnia And Herzegovina” → „Federacija Bosne i Hercegovine”), „City Of X” / „Town Of X” →
+    „Grad X”. Primjer: „Istria County solar project III” → „Sunčana elektrana Istarska županija III”;
+  - područja koja su već na domaćem jeziku ostaju („Baranya”, „Bezirk Baden”, „Republika Srpska”);
+  - engleski upravni opisi bez sigurnog prijevoda (RS „… Municipality … Administrative District”, AL „… County”,
+    ME „… Capital City”, oko 50 imena) dobivaju hrvatsku vrstu, a područje ostaje kakvo jest;
+  - zemlja u zagradi iza opisa: „Rudine solar farm (Croatia)” → „Sunčana elektrana Rudine (Hrvatska)”;
+  - sve ostalo ostaje izvorno, bez pogađanja (popis neprevedenih ide u izvještaj gradnje).
+- Redoslijed (da hrvatska stranica nijednog dana ne padne natrag na engleski):
+  1. PR 1, pipeline: `names.py` i testovi (svi primjeri iz `plantName.test.ts` i novi), `name_hr` na
+     elektranama, u pločicama (`tiles.py`), `search.json` (novo polje, nova verzija indeksa), podacima i API-ju;
+     web se ne mijenja. Probni prolaz pravila nad imenima iz današnjeg `search.json`: broj prevedenih po
+     zemlji i popis neprevedenih u PR-u.
+  2. Sljedeća OSM gradnja objavi build s `name_hr` (provjera u `current.json` buildu i u `search.json`).
+  3. PR 2, web: stil (`plant-labels` na hrvatskom s `coalesce`), oblačić, detalji, tražilica, stranice
+     objekata i JSON-LD (`alternateName` s izvornim) čitaju `name_hr`; `plantName.ts` i njegov regularni izraz
+     se brišu; stranica API-ja opisuje novo polje.
+- Datoteke: `pipeline/src/energymap/names.py` (novo), `pipeline/tests/test_names.py` (novo),
+  `pipeline/src/energymap/schema.py` (`PowerPlant.name_hr`), `build.py` ili `conflate.py` (gdje se ime
+  postavlja), `tiles.py`, `products.py` (`SEARCH_FIELDS`, verzija); `web/src/map/layers.ts`, `selection.ts`,
+  `i18n/index.tsx`, `i18n/plantName.ts` (briše se), `panels/SearchBox.tsx`, `seo/assetPages.ts`,
+  `seo/assetFacts.ts`, `seo/api.ts`, `data/search*` (čitanje novog polja), testovi uz njih.
+- Izvan opsega (zapisano): imena iz OSM-a na engleskoj stranici („Hidroelektrana Gojak” ostaje i na
+  engleskom; OSM `name:en` je zasebna odluka); natpisi trafostanica i ostalih slojeva; prijevod vlastitih imena.
+- Rizici: gradnja ovisi o Geofabriku (L-082, D-7), pa PR 2 čeka uspješan build; `search.json` je veći za
+  jedno polje (~3400 kratkih imena); stari i novi indeks moraju se čitati dok PR 2 ne stigne (polje
+  neobavezno); izbor oblika „Sunčana elektrana <područje>” za GEM-ove skupne projekte je jezični izbor
+  (druga mogućnost: „Sunčani projekt <područje>”).
+- Provjera: ruff, format, mypy, pytest (`PYTHONUTF8=1`, L-095); tsc, eslint, Prettier, vitest; e2e; snimke na
+  produkciji nakon PR 2: natpisi na karti u Dalmaciji i Slavoniji (HR i EN), tražilica „Istria”/„Istarska”,
+  detalji i stranica jedne GEM elektrane na oba jezika.
+- [x] H1 vlasnik bira pristup (A, B ili C) i oblik za skupne projekte: A, „Sunčana elektrana <područje>” (2026-12-16)
+- [x] H2 PR 1 (pipeline), probni prolaz nad današnjim imenima (2026-12-16, izvršeno; čeka spajanje)
+  - Odstupanje od plana: „web se ne mijenja” nije moglo stati. Webov `SearchIndexSchema` (zod) traži točno
+    verziju 1 i 7 polja, pa bi indeks verzije 2 srušio tražilicu i statičke stranice. PR 1 zato i u webu
+    čita obje verzije (verzija 1 sa 7 polja ili verzija 2 s 8, `nameHr` string ili null); osmo polje se još
+    ne koristi. Isto čita `seo/prerender.ts`.
+  - Odstupanje: dodani rimski brojevi od L naviše (GEM: „Baranya solar project L … LXII”) i albanski okruzi
+    koje GEM navodi same (Fier, Durrës → Drač, Kukës, kao „Okrug …”).
+  - Probni prolaz nad `search.json` builda 20261214T231022Z: prevedeno 3392 imena (IT 1774, HU 801,
+    AT 286, BA 136, HR 125, RS 95, AL 61, SI 61, ME 34, XK 19). Engleskih riječi ostaje u 78 imena,
+    većinom imena tvrtki i proizvoda („Andromeda Wind S.R.L.”, „Equinox Power”, „Vrg Wind 1–7”) te mjesto uz
+    okrug („Buje Istria County”, „Dërmenas Fier County”), što se po pravilima ne pogađa.
+- [ ] H3 build s `name_hr` objavljen
+- [ ] H4 PR 2 (web), snimke, odobrenje vlasnika

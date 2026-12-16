@@ -173,7 +173,8 @@ describe("links between HEP and the map's substations", () => {
   const linked: SiteData = {
     ...site,
     index: {
-      ...site.index,
+      version: 1,
+      fields: ["id", "name", "layer", "country", "lon", "lat", "detail"],
       rows: [
         ["osm:way/1", "TS Pokupje", "substations", "HR", 15.5521, 45.5359, "110"], // ~30 m from HEP's POKUPJE
         ["osm:way/2", "TS Pehlin", "substations", "HR", 14.4099, 45.3551, "220"], // ~45 m from HEP's PEHLIN

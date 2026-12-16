@@ -173,3 +173,38 @@ describe("placeOf (Faza 56, 4.4a)", () => {
     expect(placeOf(prepared, "osm:way/999")).toBeNull();
   });
 });
+
+describe("index versions", () => {
+  it("reads version 2, whose eighth column carries the Croatian name, and finds by the name it has today", () => {
+    const v2 = prepareIndex(
+      SearchIndexSchema.parse({
+        version: 2,
+        fields: ["id", "name", "layer", "country", "lon", "lat", "detail", "nameHr"],
+        rows: [
+          [
+            "g:1",
+            "Apelovac solar farm",
+            "plants",
+            "HR",
+            15.9,
+            45.8,
+            "solar|10",
+            "Sunčana elektrana Apelovac",
+          ],
+          ["o:1", "TS Pehlin", "substations", "HR", 14.4, 45.4, "220", null],
+        ],
+      }),
+    );
+    expect(search(v2, "apelovac").map((hit) => hit.id)).toEqual(["g:1"]);
+    expect(placeOf(v2, "o:1")).toEqual({ lon: 14.4, lat: 45.4 });
+  });
+
+  it("refuses a version 1 index with an eighth column and a version 2 index without one", () => {
+    const fields = ["id", "name", "layer", "country", "lon", "lat", "detail"];
+    const row = ["o:1", "TS Pehlin", "substations", "HR", 14.4, 45.4, "220"];
+    expect(SearchIndexSchema.safeParse({ version: 1, fields, rows: [[...row, null]] }).success).toBe(false);
+    expect(
+      SearchIndexSchema.safeParse({ version: 2, fields: [...fields, "nameHr"], rows: [row] }).success,
+    ).toBe(false);
+  });
+});

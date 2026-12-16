@@ -27,7 +27,7 @@ from energymap.schema import (
     TransmissionLine,
 )
 
-SEARCH_VERSION = 1
+SEARCH_VERSION = 2
 STATS_VERSION = 1
 PLANT_GRID_VERSION = 1
 PLANT_GRID_FILE = "plantgrid.json"
@@ -36,7 +36,7 @@ PLANT_GRID_CELL_DEG = 0.25
 PLANT_GRID_FIELDS = ("lon", "lat", "technology", "status", "count", "withCapacity", "capacityMw")
 CHARGER_GRID_VERSION = 1
 CHARGER_GRID_FILE = "chargergrid.json"
-SEARCH_FIELDS = ("id", "name", "layer", "country", "lon", "lat", "detail")
+SEARCH_FIELDS = ("id", "name", "layer", "country", "lon", "lat", "detail", "nameHr")
 OUTLINES_VERSION = 1
 OUTLINES_FILE = "outlines.json"
 #: About 2 km: the outlines are drawn a few hundred pixels wide on the static pages, never zoomed.
@@ -91,6 +91,9 @@ def search_index(
     ``"<power MW or empty>"`` for data centres, ``"<inventory year>|<electricity MWh>"`` for cities and
     ``"<kind>|<substance>"`` for extraction sites.
 
+    ``nameHr`` (version 2) is a plant's name on the Croatian pages when it differs from ``name``
+    (names.py), else null, as for every other layer.
+
     Distribution assets are deliberately absent: the index is downloaded by everyone who opens the map,
     and distribution coverage is too uneven to be worth that weight.
     """
@@ -106,23 +109,28 @@ def search_index(
                     plant.country,
                     *plant.location,
                     f"{plant.technology}|{capacity}" + _status_suffix(plant),
+                    plant.name_hr,
                 ]
             )
     for station in substations:
         if station.name:
             top = f"{station.voltages_kv[0]:g}" if station.voltages_kv else ""
-            rows.append([station.id, station.name, "substations", station.country, *station.location, top])
+            rows.append(
+                [station.id, station.name, "substations", station.country, *station.location, top, None]
+            )
     for centre in datacenters:
         if centre.name:
             power = "" if centre.power_mw is None else f"{centre.power_mw:g}"
-            rows.append([centre.id, centre.name, "datacenters", centre.country, *centre.location, power])
+            rows.append(
+                [centre.id, centre.name, "datacenters", centre.country, *centre.location, power, None]
+            )
     for city in cities:
         detail = f"{city.inventory_year}|{city.electricity_mwh:g}"
-        rows.append([city.id, city.name, "cities", city.country, *city.location, detail])
+        rows.append([city.id, city.name, "cities", city.country, *city.location, detail, None])
     for site in extraction:
         if site.name:
             detail = f"{site.kind}|{site.substance}"
-            rows.append([site.id, site.name, "extraction", site.country, *site.location, detail])
+            rows.append([site.id, site.name, "extraction", site.country, *site.location, detail, None])
     rows.sort(key=lambda row: (str(row[1]).casefold(), str(row[0])))
     return {"version": SEARCH_VERSION, "fields": list(SEARCH_FIELDS), "rows": rows}
 
