@@ -42,12 +42,23 @@ describe("SearchBox", () => {
   });
 
   it("marks a plant that does not run yet beside its name, below the one that runs (Faza V-3)", async () => {
+    // an index of version 2: GEM's English name comes with the pipeline's Croatian one
     const projects = {
-      ...index,
+      version: 2,
+      fields: [...index.fields, "nameHr"],
       rows: [
-        ["gem:L1:planned", "Primjer nuclear power plant", "plants", "SI", 15.5, 45.9, "nuclear|1100|planned"],
-        ["gem:L2:planned", "VE Primjer", "plants", "HR", 16, 44, "wind|300||planned"],
-        ...index.rows,
+        [
+          "gem:L1:planned",
+          "Primjer nuclear power plant",
+          "plants",
+          "SI",
+          15.5,
+          45.9,
+          "nuclear|1100|planned",
+          "Nuklearna elektrana Primjer",
+        ],
+        ["gem:L2:planned", "VE Primjer", "plants", "HR", 16, 44, "wind|300||planned", null],
+        ...index.rows.map((row) => [...row, null]),
       ],
     };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(projects)));

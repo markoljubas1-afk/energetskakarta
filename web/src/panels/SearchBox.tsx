@@ -26,9 +26,9 @@ export function SearchBox({ indexUrl, onPick }: Props) {
   const hits = useMemo(() => (index?.status === "ready" ? search(index.value, query) : []), [index, query]);
   const showList = open && query.trim().length >= 2;
 
-  // a plant known only by GEM's English name reads in the page's language (i18n/plantName.ts)
+  // a plant known only by GEM's English name reads in the page's language (pipeline names.py)
   const shownName = (hit: SearchHit): string =>
-    hit.kind === "plant" ? i18n.plantName(hit.name, hit.technology) : hit.name;
+    hit.kind === "plant" ? i18n.plantName(hit.name, hit.nameHr) : hit.name;
 
   const pick = (hit: SearchHit): void => {
     onPick(hit);

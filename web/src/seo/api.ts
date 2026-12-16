@@ -45,6 +45,8 @@ function assetJson(site: SiteData, hit: SearchHit, city: CityRow | undefined): J
   const facts: Json =
     hit.kind === "plant"
       ? {
+          // the name on the Croatian pages when it differs from `name` (pipeline names.py)
+          nameHr: hit.nameHr,
           technology: hit.technology,
           capacityMw: hit.capacityMw,
           // what runs and what is only planned (Faza V-2); null in a release without the records

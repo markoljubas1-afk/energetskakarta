@@ -180,11 +180,25 @@ describe("topic pages", () => {
   it("say a plant known by GEM's English name in Croatian on the Croatian pages, as the source on the English", () => {
     const gem: SiteData = {
       ...site,
+      // an index of version 2: GEM's English name comes with the pipeline's Croatian one
       index: {
-        ...index,
+        version: 2,
+        fields: [...index.fields, "nameHr"],
         rows: [
-          ...index.rows,
-          ["gem:L9:operating", "Senj II hydroelectric plant", "plants", "HR", 15, 45, "hydro|412"],
+          ...index.rows.map(
+            ([id, name, layer, country, lon, lat, detail]) =>
+              [id, name, layer, country, lon, lat, detail, null] satisfies [...unknown[], null],
+          ),
+          [
+            "gem:L9:operating",
+            "Senj II hydroelectric plant",
+            "plants",
+            "HR",
+            15,
+            45,
+            "hydro|412",
+            "Hidroelektrana Senj II",
+          ],
         ],
       },
       records: new Map([...records, ["gem:L9:operating", withStatus("operating")]]),

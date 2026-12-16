@@ -92,6 +92,20 @@ describe("generated map style", () => {
     expect(errors.map((e) => e.message)).toEqual([]);
   });
 
+  it("labels a plant by its Croatian name on the Croatian map, where the pipeline gives one", () => {
+    const fonts = ["Noto Sans Regular"];
+    const fieldOf = (lang: "hr" | "en", id: string) => {
+      const layer = style(defaultState(lang), "light", fonts, false).layers.find((l) => l.id === id);
+      return layer?.type === "symbol" ? layer.layout?.["text-field"] : undefined;
+    };
+    const croatian = ["coalesce", ["get", "nameHr"], ["get", "name"]];
+    expect(fieldOf("hr", "energymap-plant-labels")).toEqual(croatian);
+    expect(fieldOf("en", "energymap-plant-labels")).toEqual(["get", "name"]);
+    expect(fieldOf("hr", "energymap-plant-expansion-labels")).toEqual(
+      expect.arrayContaining(["concat", croatian]),
+    );
+  });
+
   it("only adds labels when the basemap has glyphs", () => {
     const ids = (s: StyleSpecification) => s.layers.map((layer) => layer.id);
     expect(ids(style(defaultState("hr"), "light", null, false))).not.toContain("energymap-plant-labels");

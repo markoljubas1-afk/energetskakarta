@@ -21,6 +21,7 @@ describe("DetailsPanel", () => {
           status: "planned",
           operator: null,
           name: "NE Primjer",
+          nameHr: null,
           technology: "nuclear",
           capacityMw: 1100,
           commissioningYear: 2035,
@@ -46,6 +47,7 @@ describe("DetailsPanel", () => {
           status: "operating",
           operator: null,
           name: "RHE Primjer",
+          nameHr: null,
           technology: "pumped_storage",
           capacityMw: 276,
           commissioningYear: 1985,
@@ -71,6 +73,7 @@ describe("DetailsPanel", () => {
       status: "operating" as const,
       operator: null,
       name: "RHE Primjer",
+      nameHr: null,
       technology: "pumped_storage" as const,
       capacityMw: 276,
       commissioningYear: 1985,
@@ -201,6 +204,7 @@ describe("DetailsPanel", () => {
           status: "operating",
           operator: "Vjetar d.d.",
           name: "Vjetroelektrana Daleko",
+          nameHr: null,
           technology: "wind",
           capacityMw: 1200,
           commissioningYear: 2019,
@@ -215,6 +219,29 @@ describe("DetailsPanel", () => {
       "https://www.gem.wiki/Vjetroelektrana_Daleko",
     );
     expect(screen.getByText("1,2 GW")).toBeInTheDocument();
+  });
+
+  it("heads a GEM plant with its Croatian name on the Croatian page and its own on the English one", () => {
+    const plant = {
+      id: "gem:L100000000005:operating",
+      sources: ["gem" as const],
+      gemUrl: null,
+      kind: "plant" as const,
+      expansion: false,
+      status: "operating" as const,
+      operator: null,
+      name: "Apelovac solar farm",
+      nameHr: "Sunčana elektrana Apelovac",
+      technology: "solar" as const,
+      capacityMw: 9,
+      commissioningYear: 2024,
+      country: "HR",
+    };
+    const { unmount } = renderWithI18n(<DetailsPanel id={plant.id} onClose={vi.fn()} selection={plant} />);
+    expect(screen.getByRole("heading", { name: "Sunčana elektrana Apelovac" })).toBeInTheDocument();
+    unmount();
+    renderWithI18n(<DetailsPanel id={plant.id} onClose={vi.fn()} selection={plant} />, "en");
+    expect(screen.getByRole("heading", { name: "Apelovac solar farm" })).toBeInTheDocument();
   });
 
   it("describes an offshore pipeline without an OpenStreetMap link", () => {

@@ -6768,5 +6768,20 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
     AT 286, BA 136, HR 125, RS 95, AL 61, SI 61, ME 34, XK 19). Engleskih riječi ostaje u 78 imena,
     većinom imena tvrtki i proizvoda („Andromeda Wind S.R.L.”, „Equinox Power”, „Vrg Wind 1–7”) te mjesto uz
     okrug („Buje Istria County”, „Dërmenas Fier County”), što se po pravilima ne pogađa.
-- [ ] H3 build s `name_hr` objavljen
-- [ ] H4 PR 2 (web), snimke, odobrenje vlasnika
+- [x] H2 spojen kao #134 (bec3773, 2026-12-16)
+- [x] H3 build s `name_hr` objavljen: 20261216T202510Z (run 49872015858, drugi pokušaj; prvi, 49867337906, pao
+  na Geofabriku, „Network is unreachable” u oba posla, L-082). `search.json` verzije 2, `nameHr` na 3392
+  elektrane, isto kao probni prolaz; tražilica na produkciji radi s njim (Playwright, „Apelovac”).
+- [ ] H4 PR 2 (web), snimke, odobrenje vlasnika (2026-12-16: PR otvoren)
+  - natpisi `plant-labels` i `plant-expansion-labels` na hrvatskoj karti: `coalesce(nameHr, name)`;
+    na engleskoj `name`;
+  - `i18n.plantName(name, nameHr)` umjesto regularnog izraza; `plantName.ts` i njegov test obrisani;
+    oblačić, detalji, tražilica, stranice objekata i JSON-LD (`alternateName` već postoji) čitaju `nameHr`;
+  - tražilica nalazi elektranu po oba imena („Istria” i „Istarska”), poredak po boljem od dva pogotka;
+  - API JSON elektrane (`/api/…`) nosi `nameHr`; zasebne stranice s popisom polja nema, pa nema ni što
+    dopuniti.
+  - Preview #135 (CI zelen): tražilica „istarska” daje „Sunčana elektrana Istarska županija I…”, „istria” na
+    engleskom „Istria County solar project I…”; detalji na hrvatskom s hrvatskim naslovom (iz pločica);
+    stranice „Hidroelektrana Dubrovnik” i „Sunčana elektrana Korlat” s `alternateName` izvornim, engleske
+    s izvornim; API nosi `nameHr`. Natpisi na samoj karti ne mogu se snimiti na previewu (MapTiler ključ
+    vezan za domenu, pojednostavljena podloga nema fontove), pa se snimaju na produkciji nakon spajanja.

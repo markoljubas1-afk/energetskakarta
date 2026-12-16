@@ -44,6 +44,7 @@ describe("fromProperties", () => {
       gemUrl: null,
       kind: "plant",
       name: null,
+      nameHr: null,
       technology: "other",
       capacityMw: null,
       commissioningYear: null,

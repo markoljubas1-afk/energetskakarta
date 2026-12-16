@@ -196,7 +196,43 @@ describe("index versions", () => {
       }),
     );
     expect(search(v2, "apelovac").map((hit) => hit.id)).toEqual(["g:1"]);
+    expect(search(v2, "apelovac")[0]).toMatchObject({
+      name: "Apelovac solar farm",
+      nameHr: "Sunčana elektrana Apelovac",
+    });
     expect(placeOf(v2, "o:1")).toEqual({ lon: 14.4, lat: 45.4 });
+  });
+
+  it("finds a plant by its Croatian name as well as its own, ranked by the better of the two", () => {
+    const v2 = prepareIndex(
+      SearchIndexSchema.parse({
+        version: 2,
+        fields: ["id", "name", "layer", "country", "lon", "lat", "detail", "nameHr"],
+        rows: [
+          [
+            "g:1",
+            "Istria County solar project III",
+            "plants",
+            "HR",
+            13.8,
+            45.2,
+            "solar|5|planned",
+            "Sunčana elektrana Istarska županija III",
+          ],
+          ["g:2", "Rudine solar farm", "plants", "HR", 16, 43.9, "solar|20", "Sunčana elektrana Rudine"],
+        ],
+      }),
+    );
+    expect(search(v2, "istria").map((hit) => hit.id)).toEqual(["g:1"]);
+    expect(search(v2, "istarska").map((hit) => hit.id)).toEqual(["g:1"]);
+    // "sunčana" starts a word of both Croatian names: the plant that runs first
+    expect(search(v2, "suncana").map((hit) => hit.id)).toEqual(["g:2", "g:1"]);
+    // the exact Croatian name is an exact match
+    expect(search(v2, "Sunčana elektrana Rudine").map((hit) => hit.id)).toEqual(["g:2"]);
+  });
+
+  it("gives a plant of a version 1 index no Croatian name", () => {
+    expect(search(prepared, "dubrovnik")[0]).toMatchObject({ kind: "plant", nameHr: null });
   });
 
   it("refuses a version 1 index with an eighth column and a version 2 index without one", () => {

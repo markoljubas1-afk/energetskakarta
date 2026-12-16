@@ -36,10 +36,10 @@ import {
 /** The assets that earn a page of their own: large enough to be looked up by name. */
 /**
  * An asset's name as the page's language says it: a plant known only by GEM's English name ("Apelovac solar
- * farm") reads "Sunčana elektrana Apelovac" on the Croatian pages (i18n/plantName.ts); every other name as it is.
+ * farm") reads "Sunčana elektrana Apelovac" on the Croatian pages (pipeline names.py); every other name as it is.
  */
 export function displayName(hit: SearchHit, i18n: I18n): string {
-  return hit.kind === "plant" ? i18n.plantName(hit.name, hit.technology) : hit.name;
+  return hit.kind === "plant" ? i18n.plantName(hit.name, hit.nameHr) : hit.name;
 }
 
 export function pageWorthy(hit: SearchHit): boolean {
