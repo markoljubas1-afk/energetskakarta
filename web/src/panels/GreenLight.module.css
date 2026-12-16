@@ -24,19 +24,20 @@
   background: var(--muted);
 }
 
+/* the green-share bands of the map (map/palette.ts, dark theme), kept apart for colour-blind readers */
 .dot[data-state="high"] {
-  background: #3fa86b;
-  box-shadow: 0 0 8px 1px color-mix(in srgb, #3fa86b 70%, transparent);
+  background: #17a97b;
+  box-shadow: 0 0 8px 1px color-mix(in srgb, #17a97b 70%, transparent);
 }
 
 .dot[data-state="mid"] {
-  background: #e0a526;
-  box-shadow: 0 0 8px 1px color-mix(in srgb, #e0a526 60%, transparent);
+  background: #dfa527;
+  box-shadow: 0 0 8px 1px color-mix(in srgb, #dfa527 60%, transparent);
 }
 
 .dot[data-state="low"] {
-  background: #d9655b;
-  box-shadow: 0 0 8px 1px color-mix(in srgb, #d9655b 60%, transparent);
+  background: #e96138;
+  box-shadow: 0 0 8px 1px color-mix(in srgb, #e96138 60%, transparent);
 }
 
 .menu {
@@ -175,7 +176,7 @@
 .free {
   margin: 0 0 10px;
   padding: 7px 9px;
-  border-left: 3px solid #3fa86b;
+  border-left: 3px solid #17a97b;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   line-height: 1.4;
