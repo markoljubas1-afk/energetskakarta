@@ -6547,7 +6547,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - Usput: naslov odjeljka „Oznake ispada u priči” još je pisao „PLAN 2026-12-14”; sad „GOTOVO 2026-12-15
   (#120, #124)”.
 
-## Prsten oznake tjera natpise osnovne karte (PLAN 2026-12-15, vlasnik: „napiši plan da prsten oznake tjera natpise osnovne karte”; pristup A odobren 2026-12-16: „da, kreni s prozirnom ikonom za prsten”)
+## Prsten oznake tjera natpise osnovne karte (GOTOVO 2026-12-16 (#129); PLAN 2026-12-15, vlasnik: „napiši plan da prsten oznake tjera natpise osnovne karte”; pristup A odobren 2026-12-16: „da, kreni s prozirnom ikonom za prsten”)
 - Što je primijećeno (produkcija, #126/#128): u 5. koraku priče „Kad ispadne vod” na mobitelu (zoom ~4,9)
   natpis države „MONTENEGRO” prolazi kroz prsten oznake 12:09. Naš natpis „Ispad 12:09 (približno)” natpise
   osnovne karte već tjera (#124), ali točka i prsten su `circle` slojevi, a krugovi ne sudjeluju u
@@ -6588,4 +6588,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - [x] R1 plan odobren
 - [x] R2 prozirna slika u resolveru, ikona u sloju natpisa, testovi (tsc, eslint, Prettier; vitest `map stories`
   217 prošlo)
-- [ ] R3 snimke na produkciji i odobrenje vlasnika
+- [x] R3 snimke na produkciji i odobrenje vlasnika (2026-12-16, vlasnik: „da”): 5. korak na mobitelu 390 px
+  (svijetla), 360 px (tamna) i na engleskom: prsten čist, „MONTENEGRO” se na zumu ~4,9 ne crta (karta ga ne
+  može odmaknuti, pa ga izostavlja); ostale države ostaju. Računalo, koraci 3 i 5: bez novih preklapanja.
+  Ikone elektrana nisu snimljene (sloj u priči nije uključen); isti kod kao prije, e2e prošao.
