@@ -1374,13 +1374,17 @@ export function dataLayers({
     const named = (filter: ExpressionSpecification): ExpressionSpecification =>
       litNames === null ? filter : ["all", filter, litNames];
     const plantLabelSize: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 7, 10.5, 12, 12.5];
+    // the Croatian name where the pipeline gives one (names.py: "Sunčana elektrana Apelovac"), as the
+    // tooltip and the details say it; the plant's own name everywhere else
+    const plantLabelName: ExpressionSpecification =
+      state.lang === "hr" ? ["coalesce", ["get", "nameHr"], ["get", "name"]] : ["get", "name"];
     layers.push({
       ...plantLabel,
       id: `${LAYER_PREFIX}plant-labels`,
       filter: named(["all", ["has", "name"], ["!", ["has", "expansionOf"]], plantFilter(state, true)]),
       layout: {
         visibility: show("plants"),
-        "text-field": ["get", "name"],
+        "text-field": plantLabelName,
         "text-font": labels,
         "text-size": plantLabelSize,
         "text-offset": [0, 1.1],
@@ -1401,7 +1405,7 @@ export function dataLayers({
         visibility: show("plants"),
         "text-field": [
           "concat",
-          ["get", "name"],
+          plantLabelName,
           " (",
           ["match", ["get", "status"], "construction", words.expansion_construction, words.expansion_planned],
           ")",

@@ -125,6 +125,8 @@ export type Selection =
   | (Base & {
       kind: "plant";
       name: string | null;
+      /** the name on the Croatian page when it differs from `name` (pipeline names.py); null otherwise */
+      nameHr: string | null;
       technology: Technology;
       capacityMw: number | null;
       commissioningYear: number | null;
@@ -339,6 +341,7 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
       ...common,
       kind: "plant",
       name: str(props, "name"),
+      nameHr: str(props, "nameHr"),
       technology: isOneOf(TECHNOLOGIES, technology) ? technology : "other",
       capacityMw: num(props, "capacityMw"),
       commissioningYear: num(props, "commissioningYear"),

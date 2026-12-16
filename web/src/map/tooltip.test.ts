@@ -27,10 +27,18 @@ describe("tooltipFor", () => {
     expect(tooltipFor(plant, en).detail).toBe("Hydro · 276 MW");
   });
 
-  it("says a plant known by GEM's English name in Croatian, and leaves it as it is in English", () => {
-    const plant = selection("plants", { name: "Apelovac solar farm", technology: "solar", capacityMw: 9 });
+  it("says a plant known by GEM's English name by the pipeline's Croatian name, and leaves it in English", () => {
+    const plant = selection("plants", {
+      name: "Apelovac solar farm",
+      nameHr: "Sunčana elektrana Apelovac",
+      technology: "solar",
+      capacityMw: 9,
+    });
     expect(tooltipFor(plant, i18n).title).toBe("Sunčana elektrana Apelovac");
     expect(tooltipFor(plant, en).title).toBe("Apelovac solar farm");
+    // a tile from a build before the field: the name as it is
+    const older = selection("plants", { name: "Apelovac solar farm", technology: "solar" });
+    expect(tooltipFor(older, i18n).title).toBe("Apelovac solar farm");
   });
 
   it("says when a plant record is a new part of a running plant, which the source names alike", () => {

@@ -172,7 +172,7 @@ export function assetExtras(
   const links: string[] = [];
   const sameAs: string[] = [];
   const pageLink = (other: SearchHit): string =>
-    `<a href="${PATHS[lang].asset(assetSlug(other.id))}">${e(other.kind === "plant" ? i18n.plantName(other.name, other.technology) : other.name)}</a>`;
+    `<a href="${PATHS[lang].asset(assetSlug(other.id))}">${e(other.kind === "plant" ? i18n.plantName(other.name, other.nameHr) : other.name)}</a>`;
   const plant = context.extends.get(hit.id);
   if (plant) links.push(`${e(labels.expansionOf)}: ${pageLink(plant)}`);
   const parts = context.expansions.get(hit.id);
@@ -206,7 +206,7 @@ export function assetExtras(
             html: `<ul>${close
               .map(
                 ({ hit: other, metres }) =>
-                  `<li><a href="${PATHS[lang].asset(assetSlug(other.id))}">${e(other.kind === "plant" ? i18n.plantName(other.name, other.technology) : other.name)}</a> (${e(kind(other))}, ${e(i18n.number(metres / 1000, 1))} km)</li>`,
+                  `<li><a href="${PATHS[lang].asset(assetSlug(other.id))}">${e(other.kind === "plant" ? i18n.plantName(other.name, other.nameHr) : other.name)}</a> (${e(kind(other))}, ${e(i18n.number(metres / 1000, 1))} km)</li>`,
               )
               .join("")}</ul>`,
           }

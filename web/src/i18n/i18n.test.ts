@@ -20,6 +20,14 @@ describe("formatting", () => {
   const hrI18n = createI18n("hr");
   const enI18n = createI18n("en");
 
+  it("says a plant by the pipeline's Croatian name on the Croatian page only, and by its own name without one", () => {
+    expect(hrI18n.plantName("Apelovac solar farm", "Sunčana elektrana Apelovac")).toBe(
+      "Sunčana elektrana Apelovac",
+    );
+    expect(enI18n.plantName("Apelovac solar farm", "Sunčana elektrana Apelovac")).toBe("Apelovac solar farm");
+    expect(hrI18n.plantName("HE Zakučac", null)).toBe("HE Zakučac");
+  });
+
   it("formats power with the local decimal separator and switches to GW", () => {
     expect(hrI18n.power(9.9)).toBe("9,9 MW");
     expect(hrI18n.power(276)).toBe("276 MW");
