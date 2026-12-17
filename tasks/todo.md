@@ -6772,7 +6772,7 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
 - [x] H3 build s `name_hr` objavljen: 20261216T202510Z (run 49872015858, drugi pokušaj; prvi, 49867337906, pao
   na Geofabriku, „Network is unreachable” u oba posla, L-082). `search.json` verzije 2, `nameHr` na 3392
   elektrane, isto kao probni prolaz; tražilica na produkciji radi s njim (Playwright, „Apelovac”).
-- [ ] H4 PR 2 (web), snimke, odobrenje vlasnika (2026-12-16: PR otvoren)
+- [x] H4 PR 2 (web), snimke, odobrenje vlasnika: spojen kao #135 (8c72352), vlasnik odobrio 2026-12-17
   - natpisi `plant-labels` i `plant-expansion-labels` na hrvatskoj karti: `coalesce(nameHr, name)`;
     na engleskoj `name`;
   - `i18n.plantName(name, nameHr)` umjesto regularnog izraza; `plantName.ts` i njegov test obrisani;
@@ -6785,3 +6785,9 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
     stranice „Hidroelektrana Dubrovnik” i „Sunčana elektrana Korlat” s `alternateName` izvornim, engleske
     s izvornim; API nosi `nameHr`. Natpisi na samoj karti ne mogu se snimiti na previewu (MapTiler ključ
     vezan za domenu, pojednostavljena podloga nema fontove), pa se snimaju na produkciji nakon spajanja.
+  - Produkcija nakon spajanja (deploy run 49916141890: check, e2e, deploy zeleni), s pravom podlogom:
+    hrvatska karta Dalmacije „Sunčana elektrana Šibensko-kninska županija I”, „Sunčana elektrana Zadarska
+    županija II”, „Vjetroelektrana Zadar”; engleska ista mjesta s izvornim imenima („Zadar County solar
+    project II”, „Zadar wind farm”); sjever „Sunčana elektrana Varaždinska županija II…IX” i „Sunčana
+    elektrana Međimurska županija III, V”. „Vjetroelektrana Šibenik-Knin” ostaje tako jer GEM ime nema
+    „County”, pa po pravilima nije ime županije.
