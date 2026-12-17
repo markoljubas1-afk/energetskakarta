@@ -21,6 +21,7 @@ import { latest } from "../data/gas";
 import type { Photo } from "../data/images";
 import type { NowMix } from "../data/greenShare";
 import type { Around } from "../data/nearby";
+import type { SearchHit } from "../data/search";
 import { polyline, sparkline } from "./sparkline";
 import { expansionNote, type CitySelection, type GasSelection, type Selection } from "../map/selection";
 import styles from "./DetailsPanel.module.css";
@@ -32,6 +33,11 @@ interface Props {
   id: string;
   /** null while the map has not delivered the asset's properties yet */
   selection: Selection | null;
+  /**
+   * The search result the object was picked from, shown until `selection` arrives: what the search index knows,
+   * so the reader does not wait for the flight and the tiles. Ignored once `selection` is there.
+   */
+  preview?: SearchHit | null;
   onClose: () => void;
   /** the asset's photograph, when the data has one (data/images.ts) */
   photo?: Photo | null;
@@ -217,6 +223,75 @@ function GasDetails({ gas, i18n }: { gas: GasSelection; i18n: I18n }) {
   );
 }
 
+/** The heading of a picked search result: a plant as on its full card, with the expansion note. */
+function previewTitle(hit: SearchHit, i18n: I18n): string {
+  if (hit.kind !== "plant") return hit.name;
+  const name = i18n.plantName(hit.name, hit.nameHr);
+  const note = expansionNote(
+    { status: hit.expansion ?? "operating", expansion: hit.expansion !== null },
+    i18n.t,
+  );
+  return note ? `${name} (${note})` : name;
+}
+
+/**
+ * The rows the search index can fill. Only what it knows: a figure it lacks is left out rather than shown as
+ * "unknown", since the full card that follows may well know it.
+ */
+function PreviewRows({ hit, i18n }: { hit: SearchHit; i18n: I18n }) {
+  const { t } = i18n;
+  const country = hit.country && <Row label={t("detailsCountry")}>{i18n.country(hit.country)}</Row>;
+  if (hit.kind === "plant") {
+    const status = hit.project ?? "operating";
+    return (
+      <dl className={styles.rows}>
+        <Row label={t("detailsStatus")}>
+          <span className={styles.status} data-status={status}>
+            {t(`status_${status}`)}
+          </span>
+        </Row>
+        <Row label={t("detailsTechnology")}>{i18n.technology(hit.technology)}</Row>
+        {hit.capacityMw !== null && <Row label={t("detailsCapacity")}>{i18n.power(hit.capacityMw)}</Row>}
+        {country}
+      </dl>
+    );
+  }
+  if (hit.kind === "substation") {
+    return (
+      <dl className={styles.rows}>
+        {hit.maxVoltageKv !== null && (
+          <Row label={t("detailsMaxVoltage")}>{`${i18n.number(hit.maxVoltageKv, 1)} ${t("unitKv")}`}</Row>
+        )}
+        {country}
+      </dl>
+    );
+  }
+  if (hit.kind === "datacenter") {
+    return (
+      <dl className={styles.rows}>
+        {hit.powerMw !== null && <Row label={t("detailsPower")}>{i18n.power(hit.powerMw)}</Row>}
+        {country}
+      </dl>
+    );
+  }
+  if (hit.kind === "city") {
+    return (
+      <dl className={styles.rows}>
+        <Row label={t("detailsInventoryYear")}>{hit.inventoryYear}</Row>
+        <Row label={t("detailsElectricity")}>{`${i18n.number(hit.electricityMwh)} ${t("unitMwhYear")}`}</Row>
+        {country}
+      </dl>
+    );
+  }
+  return (
+    <dl className={styles.rows}>
+      <Row label={t("detailsTechnology")}>{t(`extraction_${hit.extractionKind}`)}</Row>
+      <Row label={t("detailsSubstance")}>{t(`substance_${hit.substance}`)}</Row>
+      {country}
+    </dl>
+  );
+}
+
 /** A city's inventory: the headline figures, then electricity by purpose as bars, largest first. */
 function CityDetails({ city, i18n }: { city: CitySelection; i18n: I18n }) {
   const { t } = i18n;
@@ -275,6 +350,7 @@ function CityDetails({ city, i18n }: { city: CitySelection; i18n: I18n }) {
 export function DetailsPanel({
   id,
   selection,
+  preview = null,
   onClose,
   photo = null,
   around = null,
@@ -323,7 +399,17 @@ export function DetailsPanel({
   let Icon: typeof Cable | null = null;
   let kind: string | null = null;
 
-  if (selection?.kind === "city") {
+  if (!selection && preview) {
+    Icon = ICONS[preview.kind];
+    kind = t(`kind_${preview.kind}`);
+    title = previewTitle(preview, i18n);
+    body = (
+      <>
+        <PreviewRows hit={preview} i18n={i18n} />
+        <p className={styles.muted}>{notFound ? t("detailsNotLoaded") : t("detailsLoadingRest")}</p>
+      </>
+    );
+  } else if (selection?.kind === "city") {
     Icon = ICONS.city;
     kind = t("kind_city");
     title = selection.name;

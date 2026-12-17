@@ -121,6 +121,7 @@ export const en: Dictionary = {
   detailsMaxKwValue: "up to {kw} kW",
   detailsPublishedSource: "Where this came from",
   detailsVoltage: "Voltage",
+  detailsMaxVoltage: "Highest voltage",
   detailsCircuits: "Circuits",
   detailsOperator: "Operator",
   detailsCountries: "Countries",
@@ -386,6 +387,8 @@ export const en: Dictionary = {
   detailsTechnology: "Type",
   detailsStatus: "Status",
   detailsLoading: "Loading details…",
+  /** a search result's figures are shown; the full card is still on its way */
+  detailsLoadingRest: "Loading the rest…",
   openSettings: "Filters and overview",
   closeSettings: "Hide filters and overview",
   downloadTitle: "Download the database (ODbL; non-commercial as a whole, licence on every record)",

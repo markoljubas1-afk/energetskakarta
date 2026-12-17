@@ -252,8 +252,11 @@ function Shell({ config, state, setState }: ShellProps) {
 
   // Search lives in the header, the map in <main>; both share this handle.
   const map = useRef<MapHandle>({ api: null, zoom: 0 });
+  // the picked result, kept so its details show at once while the map flies there and loads the tiles
+  const [picked, setPicked] = useState<SearchHit | null>(null);
   const onPick = useCallback(
     (hit: SearchHit) => {
+      setPicked(hit);
       // picking a result also switches its layer on, so the map can never fly to something invisible
       const layer = LAYER_OF_HIT[hit.kind];
       setState((s) => ({ ...s, selected: hit.id, layers: new Set([...s.layers, layer]) }));
@@ -356,6 +359,7 @@ function Shell({ config, state, setState }: ShellProps) {
             onMapReady={onMapReady}
             onMapZoom={onMapZoom}
             onLocate={onLocate}
+            picked={picked}
             intro={intro}
             onShortcuts={openHelp}
           />
@@ -379,6 +383,8 @@ interface ExplorerProps extends ShellProps {
   onMapReady: (api: MapApi | null) => void;
   onMapZoom: (zoom: number) => void;
   onLocate: (target: Locate) => void;
+  /** the last search result picked: what the search index knows about it, until the map has its details */
+  picked: SearchHit | null;
   intro: IntroControl;
   /** open the keyboard shortcuts list */
   onShortcuts: () => void;
@@ -393,6 +399,7 @@ function Explorer({
   onMapReady,
   onMapZoom,
   onLocate,
+  picked,
   intro,
   onShortcuts,
 }: ExplorerProps) {
@@ -899,6 +906,8 @@ function Explorer({
 
   // Details belong to one id; a stale object is never shown for a different selection.
   const shownDetails = details?.id === state.selected ? details : null;
+  // until then, what the search result said about the same object
+  const preview = !shownDetails && picked?.id === state.selected ? picked : null;
 
   // A linked object that is not in the loaded tiles: found through the search index and flown to once,
   // or reported as not found (Faza 56, 4.4a).
@@ -1447,6 +1456,7 @@ function Explorer({
                 <DetailsPanel
                   id={state.selected}
                   selection={shownDetails}
+                  preview={preview}
                   notFound={missing.notFound}
                   onClose={closeDetails}
                   around={around}

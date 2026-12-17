@@ -140,6 +140,140 @@ describe("DetailsPanel", () => {
     expect(screen.getByText(/približite kartu do njega/)).toBeInTheDocument();
   });
 
+  describe("a picked search result, until the map has the object", () => {
+    const apelovac = {
+      kind: "plant" as const,
+      id: "gem:L100000000005:planned",
+      name: "Apelovac solar farm",
+      nameHr: "Sunčana elektrana Apelovac",
+      country: "HR" as const,
+      lon: 15.9,
+      lat: 45.8,
+      technology: "solar" as const,
+      capacityMw: 21,
+      expansion: null,
+      project: "planned" as const,
+    };
+
+    it("shows what the search index knows at once, and says the rest is on its way", () => {
+      renderWithI18n(<DetailsPanel id={apelovac.id} selection={null} preview={apelovac} onClose={vi.fn()} />);
+      expect(screen.getByRole("heading", { name: "Sunčana elektrana Apelovac" })).toBeInTheDocument();
+      expect(screen.getByText("Elektrana")).toBeInTheDocument();
+      const rows = screen.getAllByRole("definition").map((cell) => cell.textContent);
+      expect(rows).toEqual(["Planirano", "Sunčana", "21 MW", "Hrvatska"]);
+      expect(screen.getByText("Učitavanje ostalih podataka…")).toBeInTheDocument();
+      // nothing it does not know is shown as a fact
+      expect(screen.queryByText("Nepoznato")).not.toBeInTheDocument();
+    });
+
+    it("gives way to the full card in place, without moving the focus", () => {
+      const { rerender } = renderWithI18n(
+        <DetailsPanel id={apelovac.id} selection={null} preview={apelovac} onClose={vi.fn()} />,
+      );
+      const heading = screen.getByRole("heading", { name: "Sunčana elektrana Apelovac" });
+      expect(document.activeElement).toBe(heading);
+      rerender(
+        <I18nProvider lang="hr">
+          <DetailsPanel
+            id={apelovac.id}
+            preview={apelovac}
+            onClose={vi.fn()}
+            selection={{
+              id: apelovac.id,
+              sources: ["gem"],
+              gemUrl: null,
+              kind: "plant",
+              expansion: false,
+              status: "planned",
+              operator: "Primjer d.o.o.",
+              name: apelovac.name,
+              nameHr: apelovac.nameHr,
+              technology: "solar",
+              capacityMw: 21,
+              commissioningYear: 2027,
+              country: "HR",
+            }}
+          />
+        </I18nProvider>,
+      );
+      expect(screen.getByText("Primjer d.o.o.")).toBeInTheDocument();
+      expect(screen.queryByText("Učitavanje ostalih podataka…")).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "Sunčana elektrana Apelovac" }),
+      );
+    });
+
+    it("keeps the result's figures when the map cannot find the object", () => {
+      renderWithI18n(
+        <DetailsPanel id={apelovac.id} selection={null} preview={apelovac} onClose={vi.fn()} notFound />,
+      );
+      expect(screen.getByRole("heading", { name: "Sunčana elektrana Apelovac" })).toBeInTheDocument();
+      expect(screen.getByText(/približite kartu do njega/)).toBeInTheDocument();
+    });
+
+    it("names an expansion as its full card does, in English with the source's name", () => {
+      renderWithI18n(
+        <DetailsPanel
+          id={apelovac.id}
+          selection={null}
+          preview={{ ...apelovac, expansion: "construction", project: "construction" }}
+          onClose={vi.fn()}
+        />,
+        "en",
+      );
+      expect(
+        screen.getByRole("heading", { name: "Apelovac solar farm (expansion under construction)" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Loading the rest…")).toBeInTheDocument();
+    });
+
+    it("shows a substation's highest voltage and a city's inventory, leaving out what is not known", () => {
+      const { unmount } = renderWithI18n(
+        <DetailsPanel
+          id="osm:way/5"
+          selection={null}
+          preview={{
+            kind: "substation",
+            id: "osm:way/5",
+            name: "TS Žerjavinec",
+            country: "HR",
+            lon: 16.1,
+            lat: 45.8,
+            maxVoltageKv: 400,
+          }}
+          onClose={vi.fn()}
+        />,
+        "en",
+      );
+      expect(screen.getByText("Highest voltage")).toBeInTheDocument();
+      expect(screen.getAllByRole("definition").map((cell) => cell.textContent)).toEqual([
+        "400 kV",
+        "Croatia",
+      ]);
+      unmount();
+      renderWithI18n(
+        <DetailsPanel
+          id="city:hr-zagreb"
+          selection={null}
+          preview={{
+            kind: "city",
+            id: "city:hr-zagreb",
+            name: "Zagreb",
+            country: null,
+            lon: 15.98,
+            lat: 45.81,
+            inventoryYear: 2019,
+            electricityMwh: 1234567,
+          }}
+          onClose={vi.fn()}
+        />,
+      );
+      expect(screen.getByRole("heading", { name: "Zagreb" })).toBeInTheDocument();
+      const rows = screen.getAllByRole("definition").map((cell) => cell.textContent);
+      expect(rows).toEqual(["2019", "1.234.567 MWh/god"]);
+    });
+  });
+
   it("takes the focus to its title when it opens and gives it back when it closes (Faza 56, 4.4b)", () => {
     const { rerender } = render(
       <I18nProvider lang="hr">

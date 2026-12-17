@@ -121,6 +121,7 @@ export const hr = {
   detailsMaxKwValue: "do {kw} kW",
   detailsPublishedSource: "Izvor podatka",
   detailsVoltage: "Napon",
+  detailsMaxVoltage: "Najviši napon",
   detailsCircuits: "Strujni krugovi",
   detailsOperator: "Operator",
   detailsCountries: "Zemlje",
@@ -384,6 +385,8 @@ export const hr = {
   detailsTechnology: "Vrsta",
   detailsStatus: "Status",
   detailsLoading: "Učitavanje detalja…",
+  /** a search result's figures are shown; the full card is still on its way */
+  detailsLoadingRest: "Učitavanje ostalih podataka…",
   openSettings: "Filtri i pregled",
   closeSettings: "Sakrij filtre i pregled",
   downloadTitle: "Preuzmi bazu (ODbL; u cjelini samo nekomercijalno, licenca uz svaki zapis)",
