@@ -6952,3 +6952,132 @@ slučaj blizu 1,5 km; brojači u manifestu to pokazuju.
     format, mypy --strict (148), pytest prolaze osim dva `test_tiles` binarna testa koja na Windowsima padaju i na
     mainu.
 - [ ] E2 OSM build, provjera brojki po zemlji na produkciji
+
+## Faza Z — kvaliteta zraka i vremenski uvjeti (pod „Uživo”) — PLAN 2026-12-17 (vlasnik: „ajmo dodati još jednu stavku pod uživo … graditi hoćemo ali nećemo pustit van dok ne završimo”; okosnica odobrena: „analiza obrazaca iz prošlih zima kao glavna okosnica, a ‚sada’ na karti kao dodatak … Zagreb kao pilot s 2–3 godine povijesnih/validiranih podataka + satno osvježavanje i mehanizam skrivanja sloja”; čeka potvrdu plana)
+
+**Cilj:** pokazati u kojim vremenskim uvjetima zrak postaje loš (zima, grijanje): satna mjerenja PM2.5, PM10 i
+NO2 s postaja uz temperaturu, tlak, vlagu, vjetar i visinu graničnog sloja na istoj satnoj osi. Okosnica je
+analiza prošlih zima (od prvog dana ima što pokazati); trenutna vrijednost na karti je dodatak. Pilot Zagreb,
+zatim Hrvatska, zatim regija. Na gridatlas.eu se ne vidi dok vlasnik ne kaže.
+
+**Ne-ciljevi:** CO2 (ne mjeri se na postajama; ako ikad, uz bilance goriva, ne ovdje); tvrdnje o uzroku
+(„grijanje je krivo X %”): prikaz pokazuje podudaranje uvjeta, ne udio izvora; vlastiti model raspršenja ili
+karta koncentracija između postaja (interpolacija).
+
+**Izviđanje (2026-12-17):**
+- EEA Air Quality Download Service (`eeadmz1-downloads-api-appservice.azurewebsites.net`, Swagger): POST
+  `/ParquetFile/urls` s `countries`, `cities`, `pollutants`, `dataset` (1 = E2a, nevalidirano, „up-to-date”,
+  od 2024.; 2 = E1a, validirano, godišnje do 30. 9. za prethodnu godinu), `aggregationType: hour`. Vraća
+  popis Parquet datoteka po mjernoj točki (`HR_DOC_TYPE_D_SPO_<n>.parquet`). E2a datoteka za Zagreb promijenjena
+  17. 12. u 17:46 UTC (sat prije provjere), E1a 3. 7. 2026. Vrijeme mjerenja u EEA metapodacima: UTC+1.
+- Zemlje u EEA servisu: AL, AT, BA, HR, HU, IT, ME, RS, SI, ali **ne XK**. Kosovo bi trebalo vlastiti izvor
+  (kasnije, zasebna odluka).
+- Gradovi za HR u servisu: Zagreb, Osijek, Rijeka, Slavonski Brod, Split, Pula. Za Zagreb (PM2.5, PM10, NO2)
+  vraćene su samo 3 E2a i 4 E1a datoteke, tj. malo mjernih točaka. Gradska mreža Zagreba ima ih više; je li
+  ih još moguće dobiti pod jasnom licencom (npr. portal kvalitete zraka MZOZT) provjerava se u Z0.
+- Open-Meteo Historical Weather API (`archive-api.open-meteo.com`, ERA5 / ECMWF IFS, CC BY 4.0, atribucija
+  „Weather data by Open-Meteo.com”, besplatno za nekomercijalno): za točku u Zagrebu satno `temperature_2m`,
+  `relative_humidity_2m`, `pressure_msl`, `wind_speed_10m` i `boundary_layer_height` (10. 1. 2025.: od 860 m
+  danju do 10 m noću, tipična zimska inverzija). To je reanaliza modela (mreža ~9–25 km), ne mjerenje na
+  postaji; tako se i označava.
+- Projekt već koristi Open-Meteo, ali samo u pregledniku („blizu mene”). Pipeline nema čitač Parqueta:
+  potrebna nova ovisnost `pyarrow` (Apache 2.0) u `pipeline/pyproject.toml`.
+
+**Pristupi (izbor podataka):**
+- **A (preporuka): EEA za zrak + Open-Meteo za vrijeme.** Oba imaju jasnu licencu i pokrivaju regiju jednim
+  sučeljem; vrijeme dolazi za točnu točku svake postaje, bez uparivanja s udaljenom meteo postajom; visina
+  graničnog sloja je izravna mjera „zarobljenog zraka”, bolja od samog tlaka. Mana: vrijeme je model, ne
+  mjerenje; mali broj zagrebačkih točaka u EEA-u.
+- B: EEA za zrak + izmjerene meteo postaje (DHMZ ili Meteostat, CC BY-NC). Mjerenje umjesto modela, ali
+  DHMZ uvjeti korištenja nisu jasni, a uparivanje postaja (udaljenost, visina, rupe) dodaje složenost iz
+  zalijepljene upute bez dobitka za pitanje „u kojim uvjetima”.
+- C: nacionalni portali (HR, SI, RS …) za zrak. Više postaja, ali deset različitih sučelja i licenci; tek
+  kao dopuna za Zagreb ako Z0 pokaže da EEA ima premalo točaka.
+
+**Skrivanje dok se gradi (prijedlog):** zastavica u trenutku gradnje weba, `VITE_FEATURES=air`. Postavlja
+se samo za preview grane (`web.yml`, korak gradnje za granu ≠ main); produkcijski paket taj kod ni ne sadrži
+(Vite ga izbacuje), pa nema skrivenog URL-a koji bi netko našao. Datoteke podataka idu u R2 pod `air/` i ne
+spominje ih `current.json` dok zastavica ne postane javna. Mana: preview nema pravu podlogu (MapTiler ključ
+vezan za domenu); vlasnik može u MapTileru dodati `*.energetska-karta-a70.pages.dev` među dopuštene domene
+(na vlasniku, nije nužno).
+Alternativa: parametar u adresi (`?eksperiment=zrak`) na produkciji: prava podloga, ali kod i podaci su javni
+i netko ih može naći. Odbačeno zbog „nećemo pustit van”.
+
+**Faze:**
+- **Z0 Izviđanje podataka (bez objave):** `pyarrow` u pipeline; skripta koja za Zagreb skine E1a (2022–2025) i
+  E2a (2024–danas), izbroji mjerne točke po onečišćivaču, pokrivenost po satu (rupe), kašnjenje E2a za
+  „sada”, točno značenje vremenske oznake (početak/kraj sata, UTC+1) i oznake valjanosti; isto za Open-Meteo.
+  Ishod u ovaj plan, s brojkama. **Točka odluke vlasnika:** je li Zagreb s toliko točaka dovoljan pilot ili
+  dodajemo izvor C.
+- **Z1 Pipeline:** modul `pipeline/src/energymap/air/` (pydantic modeli, provenijencija EEA + Open-Meteo po
+  zapisu): postaje (id, ime, koordinate, tip: promet/pozadina, onečišćivači); satni niz po postaji
+  (vrijednost, jedinica µg/m³, valjanost E1a/E2a) spojen s vremenom na isti UTC sat; rupe ostaju rupe (bez
+  interpolacije); svi zapisi u UTC, prikaz u lokalnom vremenu. Proizvodi: `air/stations.json`,
+  `air/<postaja>/<godina>.json` (satno), `air/patterns.json` (unaprijed izračunati režimi, vidi Z3).
+  Workflow `air-hourly` (isti obrazac kao `live-hourly`: zadnjih 48 h E2a + vrijeme) i `air-backfill`
+  (jednokratno i nakon objave novog E1a). Testovi na isječcima pravih datoteka u `tests/fixtures`.
+- **Z2 Sloj na karti (skriven):** postaje kao točke obojene po europskom indeksu kvalitete zraka (EAQI
+  pragovi EEA za PM2.5, PM10, NO2), oblačić s vrijednošću i satom mjerenja, oznaka „nevalidirano” za E2a;
+  detalji postaje: zadnjih 7 dana zraka uz temperaturu, vjetar i granični sloj na istoj osi.
+- **Z3 Analiza obrazaca (okosnica):** panel „Kad je zrak loš” za grad: (a) režimi: sati razvrstani po
+  uvjetima (hladno < 0 °C / 0–10 / > 10; granični sloj < 200 m / 200–800 / > 800; vjetar < 2 m/s / više) i
+  raspodjela PM2.5 po režimu (medijan i 90. percentil, broj sati); (b) zima prema ljetu, radni dan prema
+  vikendu; (c) primjer epizode: najgori zimski tjedan kao graf više varijabli. Uz sve tri napomene: korelacija
+  nije uzrok; postaja nije prosjek grada; E2a je nevalidiran. Sve se računa u pipelineu, web samo crta.
+- **Z4 Hrvatska pa regija:** ostali gradovi iz EEA (HR: Osijek, Rijeka, Slavonski Brod, Split, Pula; zatim
+  glavni gradovi regije); Kosovo zasebno.
+- **Z5 Objava:** odluka vlasnika; zastavica postaje zadana, atribucije (EEA, Open-Meteo) u legendi i „O karti”,
+  stranice na oba jezika.
+
+**Rizici:** EEA sučelje je mlado (stari CSV servisi ugašeni krajem 2024.), može se promijeniti, pa se
+provjerava shema pri čitanju i build pada glasno; E2a može kasniti ili imati rupe; Open-Meteo besplatni
+limit (10 000 poziva dnevno) je dovoljan za desetke postaja, ali satni posao šalje jedan poziv po postaji;
+modelirano vrijeme u kotlini može odstupati od mjerenja; „režimi” s premalo sati ne govore ništa (prag
+minimalnog broja sati, ispod njega se ne prikazuje).
+
+**Licence:** EEA podaci uz atribuciju (točan tekst iz uvjeta EEA provjerava se u Z0); Open-Meteo CC BY 4.0;
+projekt je nekomercijalan.
+
+- [x] Z0 izviđanje podataka, brojke u plan, odluka vlasnika (2026-12-17)
+  - 2026-12-17 (vlasnik: „da, kreni sa Z0 i dodaj pyarrow”): `pyarrow>=17` u `pipeline/pyproject.toml`
+    (lokalno 26.0.1). Shema EEA datoteke: `Samplingpoint`, `Pollutant` (5 = PM10, 6001 = PM2.5, 8 = NO2),
+    `Start`/`End` (sat, UTC+1), `Value` (decimal), `Unit` („ug.m-3”), `AggType` („hour”), `Validity` (1 valjano,
+    −1 nevaljano), `Verification` (1 validirano u E1a, 3 nevalidirano u E2a), `ResultTime`, `DataCapture`.
+  - E1a (validirano) seže do 31. 12. 2025.; E2a (nevalidirano) u datotekama počinje 1. 1. 2026. Zajedno daju
+    neprekinut niz. Nevaljanih sati u E1a ~6 % (NO2).
+  - **Zagreb u EEA-u (gradska oznaka „Zagreb”): samo 3 aktivne mjerne točke, i nijedna PM2.5.** NO2 ×2
+    (SPO 402 i 412, 2013.–danas, 2021. nedostaje kod 412) i PM10 ×1 (SPO 1077, tek od 2023.). Jedna starija
+    PM10 točka (SPO 414) ugašena 2014. Upit filtrom po onečišćivaču radi samo uz grad; bez grada filtar treba
+    prazan popis gradova (`"cities": []`).
+  - **Cijela Hrvatska u EEA-u:** aktivnih (2025.+) PM2.5 10, PM10 14, NO2 16 točaka; po gradskoj oznaci
+    Osijek 3, Rijeka 4, Slavonski Brod 2, Split 1, Pula 2; ostale nemaju grad (prigradske, industrijske,
+    ruralne). Gdje su točno, ne zna se: EEA servisi s metapodacima postaja (`discomap.eea.europa.eu`,
+    `air.discomap…`) 17. 12. vraćaju stranicu „Temporary disruption”. Provjera ponovno.
+  - E2a „sada”: zadnji sat u datotekama 17. 12. 16:00 (UTC+1), objavljen oko 18:20; „sada” kasni ~2–3 sata.
+    Neke točke stoje od listopada (zadnji sat 24. 10.), tj. „sada” mora pokazati starost svakog podatka.
+  - Hrvatski portal (iszz.azo.hr): izvoz u Excel i popis postaja s koordinatama, bez sučelja (API) i bez
+    navedene licence; vrijednosti uživo „nisu službeni rezultati”. Kao izvor C traži upit o uvjetima.
+  - Odluka vlasnika (2026-12-17, „da, idemo Zagreb s EEA podacima plus Slavonski Brod”): pilot Zagreb +
+    Slavonski Brod, samo EEA.
+  - **Dnevne serije (`aggregationType: day`, gravimetrijski PM) mijenjaju sliku:**
+    - Zagreb PM2.5 dnevno (SPO 676) 2013.–2025. validirano; PM10 dnevno (SPO 1067 od 2022., 1075 od 2023.);
+      starije PM10 (649, 791) do 2022.
+    - Slavonski Brod PM2.5 dnevno (SPO 749) 2015.–2025. validirano; satno ima samo NO2 (SPO 651, 2013.–danas)
+      i staro PM2.5 (653, 2013.–2014.).
+    - Nevalidirani dnevni PM (E2a) stao je 3. 7. 2026. (laboratorij, ne mreža): za „sada” PM dnevno ne služi.
+    - Zima (XII–II) prema ljetu (VI–VIII), prosjek valjanih dana: Slavonski Brod PM2.5 59,3 prema 12,2 µg/m³,
+      468 zimskih dana iznad 50 µg/m³ (2015.–2025.); Zagreb PM2.5 30,0 prema 10,0, 152 takva dana.
+  - Open-Meteo (Slavonski Brod, 1. 1. 2015.): svih pet varijabli postoji i za 2015. (−9,5 °C, 1039 hPa,
+    granični sloj 10–40 m); `timezone=Etc/GMT-1` daje istu satnu os kao EEA (UTC+1). Zadnji sati u arhivi su
+    prognoza modela (arhiva vraća vrijednosti i za tekući dan), pa se u nizu označavaju kao takvi.
+  - **Posljedica za plan (moj izbor, uz vlasnikovu potvrdu pilota):** okosnica analize (Z3) radi na **danima**:
+    dnevni PM2.5/PM10 prema dnevnim uvjetima (srednja temperatura, najniži granični sloj, srednji vjetar,
+    tlak, vlaga), 10+ zima u oba grada. Satni niz (Zagreb PM10 od 2023. i NO2 od 2013., Slavonski Brod NO2)
+    služi za „sada” na karti i za graf epizode. „Sada” za PM2.5 ne postoji ni u jednom gradu.
+  - Otvoreno: koordinate, imena i tip postaja (EEA metapodaci u prekidu 17. 12.; ponovno u Z1, inače
+    hrvatski portal „Podaci o postajama”).
+- [ ] Z1 pipeline (modul, proizvodi, `air-hourly`, `air-backfill`)
+- [ ] Z2 skriveni sloj na karti
+- [ ] Z3 analiza obrazaca
+- [ ] Z4 Hrvatska i regija
+- [ ] Z5 objava na zahtjev vlasnika
