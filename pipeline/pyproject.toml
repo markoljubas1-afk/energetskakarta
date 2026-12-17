@@ -58,3 +58,8 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src:scripts"
+
+[[tool.mypy.overrides]]
+# pyarrow ships no type information; it is read in one place (energymap/air/eea.py), whose rows are checked
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
