@@ -6860,3 +6860,95 @@ fokusa); čitač zaslona čuje naslov jednom (fokus se ne seli pri zamjeni).
   - Produkcija nakon spajanja (vlasnik: „da, spoji #137 i izmjeri na produkciji”; deploy run 50047378995:
     check, e2e, deploy zeleni), isti skript i upiti, s pravom podlogom: ime i podaci iz pogotka za
     0,10–0,24 s, puni detalji za 4,2–6,1 s (prije: 4,4–6,7 s do ikakvog imena). Korlat isto kao na previewu.
+
+## Zemlja GEM elektrane uz granicu — PLAN 2026-12-17 (vlasnik: „da, napiši plan za zemlju uz granicu”; pristup A odobren 2026-12-17: „da, kreni s pravilom za zemlju uz granicu”)
+**Cilj:** GEM elektrana bez OSM para dobiva pravu zemlju i kad joj točka padne tik preko granice Natural Earth
+10m. Danas `conflate.py` (korak 4) uzima samo zemlju po položaju, broji razliku (`gem_country_differs_from_position`:
+15 u buildu 20261216T202510Z) i ne ispravlja je; elektrana koja padne u zemlju izvan opsega ispada s karte
+(`gem_outside_scope`).
+
+**Nalaz (probni prolaz, GEM rujan 2026 + `ne_10m_admin_0_countries`, ista logika kao korak 4; udaljenost = od
+točke do zemlje koju navodi GEM):**
+
+| Elektrana | GEM | položaj | km | snaga | tko je u pravu |
+|---|---|---|---|---|---|
+| Halbturn Puszta wind farm | AT | HU | 0,22 | 33 MW | GEM (Gradišće) |
+| Andau wind farm | AT | HU | 0,29 | 114 MW | GEM |
+| Halbturn Neuriss wind farm | AT | HU | 0,34 | 36 MW | GEM |
+| Mokrice hydroelectric plant | SI | HR | 0,39 | 28 MW plan | GEM (slovenska HE na Savi) |
+| Nikitsch wind farm | AT | HU | 0,61 | 20 MW | GEM |
+| Gorizia CHP power station | IT | SI | 0,67 | 70 MW | GEM |
+| Krapina-Zagorje County solar project III | HR | SI | 0,96 | 1,4 MW | GEM (ime) |
+| Monfalcone Gorizia solar farm | IT | SI | 1,10 | 1,5 MW | GEM |
+| Serbia solar project II | RS | XK | 1,47 | 3,5 MW | položaj (GEM Kosovo vodi pod RS) |
+| Vas solar project | AT | HU | 2,09 | 1,3 MW | položaj (Vas je mađarska županija) |
+| Dubrovnik hydroelectric plant | BA | HR | 2,17 | 252 MW | položaj (HE Dubrovnik, Plat) |
+| Serbia solar project III, IV, I | RS | XK | 20–47 | 14,7 MW | položaj (vidi gore) |
+| Sindia solar farm | IT | HR | 180 | 60 MW plan | nitko: Sindia je na Sardiniji, GEM točka je „approximate” i kriva |
+
+Izvan opsega, danas izostavljene (GEM zemlja u opsegu, točka tik preko): Sternwald (AT→CZ, 0,26 km, 20 MW),
+Passau-Ingling (AT→DE, 0,58 km, 96 MW), Oberaudorf-Ebbs (AT→DE, 0,82 km, 60 MW), Békés solar XXXV (HU→RO,
+0,49 km), Borsod-Abaúj-Zemplén solar XLIII (HU→SK, 1,49 km).
+
+Zaključak: do ~1,1 km GEM je u pravu u svim slučajevima (granica Natural Earth 10m je gruba za toliko); od
+~2 km nadalje u pravu je položaj; Kosovo je zaseban slučaj (projekt ga prikazuje kao XK s fusnotom, GEM pod RS);
+Sindia je pogrešna točka.
+
+**Pristup (A, preporuka): GEM-ova zemlja unutar granične tolerancije, u koraku 4 `conflate.py`.**
+1. `BORDER_TOLERANCE_KM = 1.5` u `config.py`. Kad zemlja po položaju nije GEM-ova, a točka je unutar 1,5 km
+   od GEM-ove zemlje (`index.distance_deg`, postojeće) i GEM-ova je zemlja u opsegu, vrijedi GEM-ova zemlja.
+   Brojač `gem_country_from_source_at_border`; stari brojač ostaje za ono što ostane različito.
+2. Iznimka Kosovo: položaj u XK nikad ne prelazi u RS po GEM-u (GEM-ova konvencija, ne granica). Bez nje bi
+   „Serbia solar project II” (1,47 km) prešao u RS.
+3. GEM točka daleko od vlastite zemlje (> 25 km, osim para RS/XK) ne ulazi na kartu, uz zapis u logu i brojač
+   `gem_position_far_from_country` (danas samo Sindia: 60 MW planirane sunčane u Hrvatskoj koja ne postoji).
+4. Isto pravilo vrijedi i za elektrane koje danas ispadaju kao `gem_outside_scope` (5 gore): s GEM-ovom
+   zemljom ulaze na kartu. `validate.check_bounds` ih prihvaća (točka do 0,25° od vlastite zemlje).
+
+Učinak na snagu po zemlji (pogon, ako se ništa drugo ne promijeni): AT +379 MW (203 iz HU, 176 dosad
+izostavljenih), HU −203 MW i +3,4 MW, SI −72,9 MW (Gorica 70, Monfalcone 1,5, Krapina 1,4), IT +71,5 MW, HR +1,4 MW; planirano: HR −28 MW (Mokrice) i
+−60 MW (Sindia), SI +28 MW. Dubrovnik ostaje HR, Vas HU, četiri „Serbia solar” XK.
+
+**Razmotrene alternative:**
+- B: ručni popis u `overrides/` (GEM lokacija → zemlja ili izostavi). Točno, ali svaki novi GEM traži ručni
+  pregled; pravilo pokriva i buduće slučajeve, a brojači pokazuju ostatak.
+- C: preciznije granice (npr. Eurostat GISCO 1:1M) umjesto Natural Earth 10m. Rješava uzrok i za OSM zapise
+  (Kamensko, vidi dolje), ali mijenja dodjelu zemlje za sve slojeve (interkonektori, brojke po zemlji, stranice),
+  traži provjeru licence i Kosova u tom skupu, i ne pomaže elektranama na samoj graničnoj rijeci
+  (Passau-Ingling). Veći zaseban posao; ovdje samo zapisan.
+- Pravilo „GEM uvijek pobjeđuje”: odbačeno, krivo bi preselilo HE Dubrovnik u BiH i Vas u Austriju.
+
+**Izvan opsega (zapisano):** OSM zapisi uz granicu (Kamensko 42 MW u BA, Voštane dvostruko, zasebna odluka);
+spojeni GEM–OSM parovi (zemlja dolazi iz OSM položaja: Zvornik, Trebinje I, Somogy XXX, sve po jedan zapis);
+Nickelsdorf sunčana (ručno spajanje, zasebno).
+
+**Datoteke:** `pipeline/src/energymap/config.py`, `pipeline/src/energymap/conflate.py` (korak 4),
+`pipeline/tests/test_conflate.py`, `tasks/todo.md`. Bez promjene weba.
+
+**Testovi:** točka 0,3 km u HU uz AT → AT; 2 km → zemlja po položaju; točka u XK s GEM RS → XK; točka 180 km
+od GEM zemlje → izostavljena + brojač; točka 0,5 km u DE uz AT → na karti kao AT (danas izvan opsega).
+
+**Rizici:** tolerancija je izbor (1,5 km); 1,10 km je najdalji slučaj gdje je GEM u pravu, 2,09 km najbliži gdje
+nije. Kosovo pravilo je politička konvencija projekta (Faza AX, fusnota), ne geometrija. Novi GEM može donijeti
+slučaj blizu 1,5 km; brojači u manifestu to pokazuju.
+
+**Provjera:** ruff, mypy --strict, pytest (`PYTHONUTF8=1`); probni prolaz ponovno: očekivano 8 ispravljenih,
+5 vraćenih, 1 izostavljena, 6 nepromijenjenih (Dubrovnik, Vas, četiri XK); nakon spajanja OSM build i pogled na
+`/zemlja/at/` i `/zemlja/hu/` (snaga vjetra) na produkciji.
+
+- [ ] E1 kod + testovi + probni prolaz, PR, CI zelen (2026-12-17: PR otvoren)
+  - Odstupanja: konstante (`BORDER_TOLERANCE_KM`, `FAR_FROM_COUNTRY_KM`, `POSITION_STANDS`) stoje u
+    `conflate.py` uz ostale granice spajanja, ne u `config.py`. Udaljenost se mjeri novim
+    `CountryIndex.distance_km` (najbliža točka granice, haversine): stupnjevi × 111 iz tablice gore precjenjivali
+    su istok-zapad. Stvarni km: najdalji slučaj u kojem je GEM u pravu 1,26 km (Borsod XLIII), najbliži u kojem
+    je u pravu položaj 2,00 km (Vas), HE Dubrovnik 2,11 km, Sindia 138 km. Tolerancija 1,5 km ostaje.
+  - Izvještaj spajanja (`conflation.json`) dobiva `gemMisplaced` (GEM ključ, ime, zemlja, točka, km).
+  - Probni prolaz s pravilom (`gem_country` nad svim GEM elektranama kojima se zemlja razlikuje): 16 „border”
+    (od toga 13 GEM-only: 8 ispravljenih, 5 vraćenih na kartu; Trebinje I, Somogy XXX i Zvornik su spojeni s
+    OSM-om pa ih pravilo ne dira), 1 „misplaced” (Sindia), 6 po položaju na karti (Vas, HE Dubrovnik, četiri XK),
+    33 talijanske planirane vjetroelektrane na moru bez zemlje (kao i dosad, izvan karte; more pokriva EMODnet).
+  - Testovi: 5 u `test_conflate.py` (granica, 2 km, daleko, preko u zemlju izvan opsega, Kosovo), 1 u
+    `test_countries.py` (`distance_km`); postojeći test izvan opsega sad navodi GEM-ovu zemlju SK. ruff, ruff
+    format, mypy --strict (148), pytest prolaze osim dva `test_tiles` binarna testa koja na Windowsima padaju i na
+    mainu.
+- [ ] E2 OSM build, provjera brojki po zemlji na produkciji

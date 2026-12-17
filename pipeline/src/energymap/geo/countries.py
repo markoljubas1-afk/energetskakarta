@@ -17,6 +17,7 @@ from typing import Any
 
 import shapely
 import shapely.geometry
+import shapely.ops
 from shapely.geometry import LineString, Point, box, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.strtree import STRtree
@@ -115,6 +116,19 @@ class CountryIndex:
         if any(geometry.intersects(point) for geometry in own):
             return 0.0
         return min(geometry.distance(point) for geometry in own)
+
+    def distance_km(self, code: str, lon: float, lat: float) -> float | None:
+        """Great-circle kilometres from the point to the nearest edge of country ``code`` (0 inside it); None
+        when the index has no such country. Degrees of longitude shrink with latitude, so a border tolerance
+        in kilometres is measured here rather than read from ``distance_deg``."""
+        point = Point(lon, lat)
+        own = [geometry for c, geometry in zip(self.codes, self.geometries, strict=True) if c == code]
+        if not own:
+            return None
+        if any(geometry.intersects(point) for geometry in own):
+            return 0.0
+        nearest = [shapely.ops.nearest_points(geometry, point)[0] for geometry in own]
+        return min(haversine_m(lon, lat, p.x, p.y) for p in nearest) / 1000
 
     def bounds_of(self, codes: Iterable[str]) -> tuple[float, float, float, float] | None:
         """West, south, east, north of the given countries together (6 decimals); None when the index has
