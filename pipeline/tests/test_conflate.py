@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -33,8 +34,8 @@ def osm(id_: str, lon: float, lat: float, *, name: str | None = None, tech: Tech
 
 def gem(n: int, lon: float, lat: float, *, name: str = "X", tech: Technology = Technology.HYDRO,
         status: Status = Status.OPERATING, mw: float | None = 100.0, approximate: bool = False,
-        nc: bool = False) -> GemPlant:  # fmt: skip
-    return GemPlant(f"L1{n:011d}", status, name, tech, mw, 1990, "Operator", "HR", lat, lon, approximate,
+        nc: bool = False, country: str = "HR") -> GemPlant:  # fmt: skip
+    return GemPlant(f"L1{n:011d}", status, name, tech, mw, 1990, "Operator", country, lat, lon, approximate,
                     None, nc, 1)  # fmt: skip
 
 
@@ -147,10 +148,68 @@ def test_overrides_force_never_and_unused(index: CountryIndex) -> None:
 
 
 def test_gem_plants_outside_scope_are_dropped(index: CountryIndex) -> None:
-    outside = gem(5, 18.0, 45.5, name="Slovak")  # SK in the fixture borders
+    outside = gem(5, 18.0, 45.5, name="Slovak", country="SK")  # SK in the fixture borders
     result = conflate({}, [outside], index=index, scope=SCOPE, retrieved_at=NOW)
     assert result.plants == {}
     assert result.stats["gem_outside_scope"] == 1
+
+
+# Fixture borders: SI | HR along 15° E and HR | SK along 17° E, 45-46° N; 0.005° of longitude ≈ 0.39 km.
+
+
+def test_a_plant_just_across_the_border_keeps_the_country_gem_names(index: CountryIndex) -> None:
+    # HE Mokrice: Slovenian, its point 0.4 km into Croatia on the generalised border (as Andau, AT, in HU)
+    mokrice = gem(6, 15.005, 45.5, name="Mokrice", country="SI")
+    result = conflate({}, [mokrice], index=index, scope=SCOPE, retrieved_at=NOW)
+    assert result.plants[f"gem:{mokrice.key}"].country == "SI"
+    assert result.stats["gem_country_from_source_at_border"] == 1
+    assert result.stats["gem_country_differs_from_position"] == 0
+
+
+def test_farther_in_the_position_stands(index: CountryIndex) -> None:
+    # HE Dubrovnik: GEM says Bosnia, the plant stands 2 km inside Croatia
+    dubrovnik = gem(7, 15.03, 45.5, name="Dubrovnik", country="SI")
+    result = conflate({}, [dubrovnik], index=index, scope=SCOPE, retrieved_at=NOW)
+    assert result.plants[f"gem:{dubrovnik.key}"].country == "HR"
+    assert result.stats["gem_country_differs_from_position"] == 1
+    assert result.stats["gem_country_from_source_at_border"] == 0
+
+
+def test_a_point_far_from_its_own_country_stays_off_the_map(index: CountryIndex) -> None:
+    # Sindia (Sardinia) at a point in Croatia
+    sindia = gem(8, 16.0, 45.5, name="Sindia", country="SI", status=Status.PLANNED)
+    result = conflate({}, [sindia], index=index, scope=SCOPE, retrieved_at=NOW)
+    assert result.plants == {}
+    assert result.stats["gem_position_far_from_country"] == 1
+    assert result.stats["gem_outside_scope"] == 0
+    [row] = result.report({})["gemMisplaced"]
+    assert (row["gem"], row["country"]) == (sindia.key, "SI")
+    assert row["kmFromCountry"] == pytest.approx(78, abs=1)
+
+
+def test_a_plant_just_across_into_a_country_outside_the_scope_is_kept(index: CountryIndex) -> None:
+    # Passau-Ingling: Austrian, its point 0.6 km into Germany; it used to fall off the map
+    passau = gem(9, 17.005, 45.5, name="Passau", country="HR")
+    result = conflate({}, [passau], index=index, scope=SCOPE, retrieved_at=NOW)
+    assert result.plants[f"gem:{passau.key}"].country == "HR"
+    assert result.stats["gem_outside_scope"] == 0
+
+
+def test_a_point_in_kosovo_stays_in_kosovo_whatever_gem_says(tmp_path: Path) -> None:
+    def square(code: str, west: float) -> dict[str, object]:
+        ring = [[west, 42.0], [west + 1, 42.0], [west + 1, 43.0], [west, 43.0], [west, 42.0]]
+        return {"type": "Feature", "properties": {"ISO_A2_EH": code},
+                "geometry": {"type": "Polygon", "coordinates": [ring]}}  # fmt: skip
+
+    borders = tmp_path / "borders.geojson"
+    features = [square("XK", 20.0), square("RS", 21.0)]
+    borders.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
+    kosovo = CountryIndex.from_geojson(borders, bbox=None, min_segment_m=500, coastal_tolerance_deg=0.25)
+    near, deep = (gem(10, 20.995, 42.5, country="RS"), gem(11, 20.4, 42.5, country="RS"))
+    result = conflate({}, [near, deep], index=kosovo, scope=frozenset({"RS", "XK"}), retrieved_at=NOW)
+    assert {p.country for p in result.plants.values()} == {"XK"}
+    assert result.stats["gem_country_from_source_at_border"] == 0
+    assert result.stats["gem_position_far_from_country"] == 0
 
 
 def test_non_commercial_licence_is_recorded(index: CountryIndex) -> None:

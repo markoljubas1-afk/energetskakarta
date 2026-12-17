@@ -33,6 +33,13 @@ def test_distance_to_a_named_country(index: CountryIndex) -> None:
     assert index.is_in_or_near("HR", 16.0, 44.8) and not index.is_in_or_near("HR", 16.0, 44.5)
 
 
+def test_kilometres_to_a_named_country(index: CountryIndex) -> None:
+    assert index.distance_km("SI", 16.0, 45.5) == pytest.approx(1.0 * 111.32 * 0.7009, rel=0.01)  # 1° east
+    assert index.distance_km("HR", 16.0, 44.5) == pytest.approx(55.6, rel=0.01)  # 0.5° south, at sea
+    assert index.distance_km("HR", 16.0, 45.5) == 0.0
+    assert index.distance_km("IT", 16.0, 45.5) is None
+
+
 def test_bounds_of_the_scope(index: CountryIndex) -> None:
     assert index.bounds_of(["HR", "SI"]) == (13.0, 45.0, 17.0, 46.0)
     assert index.bounds_of(["HR", "XX"]) == (15.0, 45.0, 17.0, 46.0)  # an unknown code adds nothing

@@ -58,6 +58,18 @@ NAME_MATCH_UNKNOWN_TECH = 0.75
 REVIEW_NAME_MIN = 0.3
 #: two capacities are the same plant's when they differ by at most this share of the larger
 CAPACITY_MATCH = 0.10
+
+# A GEM plant's country (tasks/todo.md, "Zemlja GEM elektrane uz granicu"). Natural Earth 10m borders are
+# generalised, so a plant on the border can fall a few hundred metres across it (Andau wind farm, Austria,
+# into Hungary). Within this distance of the country GEM names, GEM's country stands. The farthest case
+# where GEM was right measured 1.10 km, the nearest where the position was (HE Dubrovnik, Vas) 2.09 km.
+BORDER_TOLERANCE_KM = 1.5
+#: farther than this from the country GEM names, GEM's own point is wrong (Sindia, Sardinia, at a point
+#: in Croatia) and the plant stays off the map
+FAR_FROM_COUNTRY_KM = 25.0
+#: (GEM's country, the position's) pairs where the position stands at any distance: GEM lists Kosovo's
+#: plants under Serbia, the map shows Kosovo as its own (Faza AX)
+POSITION_STANDS: frozenset[tuple[str, str]] = frozenset({("RS", "XK")})
 #: below any match by name (whose score is never under -0.6)
 _BY_CAPACITY_SCORE = -1.0
 
@@ -207,6 +219,8 @@ class ConflationResult:
     review: list[Candidate] = field(default_factory=list)
     stats: Counter[str] = field(default_factory=Counter)
     unused_overrides: list[dict[str, str]] = field(default_factory=list)
+    #: GEM plants left off the map because their point lies far from the country GEM names
+    misplaced: list[dict[str, Any]] = field(default_factory=list)
 
     def report(self, names: Mapping[str, str | None]) -> dict[str, Any]:
         def row(c: Candidate) -> dict[str, Any]:
@@ -225,6 +239,7 @@ class ConflationResult:
             "review": [row(c) for c in self.review],
             "matched": [row(c) for c in self.matched],
             "unusedOverrides": self.unused_overrides,
+            "gemMisplaced": self.misplaced,
         }
 
 
@@ -286,6 +301,32 @@ def merged_plant(osm: PowerPlant, gem: GemPlant, retrieved_at: datetime) -> Powe
             "provenance": (*osm.provenance, _gem_provenance(gem, retrieved_at)),
         }
     )
+
+
+@dataclass(frozen=True, slots=True)
+class GemCountry:
+    """Where a GEM plant without an OSM counterpart belongs. ``how``: "position" (the borders file and GEM
+    agree, or GEM is not trusted here), "border" (GEM's country, the point lies just across its border),
+    "misplaced" (the point is far from GEM's country: neither can be trusted)."""
+
+    country: str | None
+    how: str
+    away_km: float | None = None
+
+
+def gem_country(gem: GemPlant, index: CountryIndex) -> GemCountry:
+    position = index.country_of_point(gem.longitude, gem.latitude)
+    if position is None or position == gem.country or (gem.country, position) in POSITION_STANDS:
+        return GemCountry(position, "position")
+    away = index.distance_km(gem.country, gem.longitude, gem.latitude)
+    if away is None:
+        # GEM names a country the borders file does not have: only the position is known
+        return GemCountry(position, "position")
+    if away <= BORDER_TOLERANCE_KM:
+        return GemCountry(gem.country, "border", away)
+    if away > FAR_FROM_COUNTRY_KM:
+        return GemCountry(None, "misplaced", away)
+    return GemCountry(position, "position", away)
 
 
 def gem_only_plant(gem: GemPlant, country: str, retrieved_at: datetime) -> PowerPlant:
@@ -397,11 +438,27 @@ def conflate(
     for gem in gems.values():
         if gem.key in used_gem:
             continue
-        country = index.country_of_point(gem.longitude, gem.latitude)
+        place = gem_country(gem, index)
+        if place.how == "misplaced":
+            result.stats["gem_position_far_from_country"] += 1
+            result.misplaced.append(
+                {
+                    "gem": gem.key,
+                    "gemName": gem.name,
+                    "country": gem.country,
+                    "lon": gem.longitude,
+                    "lat": gem.latitude,
+                    "kmFromCountry": round(place.away_km or 0.0, 1),
+                }
+            )
+            continue
+        country = place.country
         if country is None or country not in scope:
             result.stats["gem_outside_scope"] += 1
             continue
-        if country != gem.country:
+        if place.how == "border":
+            result.stats["gem_country_from_source_at_border"] += 1
+        elif country != gem.country:
             result.stats["gem_country_differs_from_position"] += 1
         result.plants[f"{GEM_ID_PREFIX}{gem.key}"] = gem_only_plant(gem, country, retrieved_at)
         record_of[gem.key] = f"{GEM_ID_PREFIX}{gem.key}"
