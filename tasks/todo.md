@@ -6843,7 +6843,7 @@ fokusa); čitač zaslona čuje naslov jednom (fokus se ne seli pri zamjeni).
   „Učitavanje detalja…”, pravi naslov i redovi stignu za: Korlat 4,9 s, Krško (grad) 4,3 s, Apelovac 4,3 s,
   Brindisi (grad) 4,0 s, EN Dubrovnik 4,6 s, Paks 6,3 s. Odstupanje od plana: gradovi iz pogotka nose i
   godinu inventara i potrošnju (`inventoryYear`, `electricityMwh`), pa i oni idu u privremene detalje.
-- [ ] D2 PR (kod + testovi), CI zelen (2026-12-17: PR otvoren)
+- [x] D2 PR (kod + testovi), CI zelen: spojen kao #137 (4e6707b, 2026-12-17)
   - Odstupanje: nema zasebne funkcije `previewOf` ni tipa `Preview`; `SearchHit` već jest ono što pogodak zna,
     pa ga `DetailsPanel` prima izravno (`preview`) i crta `previewTitle` + `PreviewRows`. Trafostanica iz
     pogotka zna samo najviši napon, pa red nosi novu oznaku „Najviši napon”, ne „Napon”.
@@ -6852,8 +6852,11 @@ fokusa); čitač zaslona čuje naslov jednom (fokus se ne seli pri zamjeni).
     e2e u `map.spec.ts`: nakon spremne karte `grid.pmtiles` se više ne poslužuje, a odabrani pogodak ipak
     pokaže naslov, 276 MW i status. Vitest 166 datoteka, 1254 testa. Lokalno e2e ne dolazi do spremne karte
     ni na postojećim testovima (ovo računalo), pa e2e provjerava CI.
-- [ ] D3 provjera na previewu, spajanje na zahtjev vlasnika, mjerenje na produkciji
+- [x] D3 provjera na previewu, spajanje na zahtjev vlasnika, mjerenje na produkciji
   - Preview #137 (CI zelen: check, e2e 14 min, deploy), isti skript, isti upiti: ime i podaci iz pogotka za
     70–110 ms, puni detalji za 3,4–4,4 s (zamjena na mjestu); produkcija bez promjene isti dan 4,4–6,7 s do
     ikakvog imena. Korlat nakon 150 ms: Status U pogonu, Vrsta Sunčana, Snaga 99 MW, Zemlja Hrvatska,
     „Učitavanje ostalih podataka…”; nakon 8 s dodani operator, najbliža trafostanica i izvori.
+  - Produkcija nakon spajanja (vlasnik: „da, spoji #137 i izmjeri na produkciji”; deploy run 50047378995:
+    check, e2e, deploy zeleni), isti skript i upiti, s pravom podlogom: ime i podaci iz pogotka za
+    0,10–0,24 s, puni detalji za 4,2–6,1 s (prije: 4,4–6,7 s do ikakvog imena). Korlat isto kao na previewu.
