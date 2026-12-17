@@ -7076,7 +7076,38 @@ projekt je nekomercijalan.
     služi za „sada” na karti i za graf epizode. „Sada” za PM2.5 ne postoji ni u jednom gradu.
   - Otvoreno: koordinate, imena i tip postaja (EEA metapodaci u prekidu 17. 12.; ponovno u Z1, inače
     hrvatski portal „Podaci o postajama”).
-- [ ] Z1 pipeline (modul, proizvodi, `air-hourly`, `air-backfill`)
+- [x] Z1 pipeline (vlasnik 2026-12-17: „AJMO Z1”). Prilagođeno nalazima Z0 (zamjenjuje opis Z1 gore):
+  - Sve je vezano za EEA `Samplingpoint` (npr. `HR/HR_DOC_TYPE_D_SPO_676`); imena, koordinate i tip postaja
+    zaseban su korak (EEA metapodaci), potreban tek za Z2. Hrvatski portal se ne koristi bez uvjeta korištenja.
+  - **Vrijeme po gradu, ne po postaji (odstupanje od pristupa A):** mreža ERA5 je ~25 km, pa su sve postaje
+    jednog grada u istoj ćeliji. Model fiksiran na `models=era5` (svih pet veličina od 2013., bez skoka izvora
+    2017. kad bi „najbolji izbor” prešao na IFS); ERA5 kasni ~6 dana (17. 12. zadnji sat 11. 12. 23:00), novi
+    dani ostaju bez vremena dok ne stigne, bez prognoze u nizu.
+  - Vremenska os: EEA `Start`/`End` su UTC+1 bez ljetnog vremena; pri čitanju se jednom pretvaraju u UTC.
+    EEA dan D = [D−1 23:00, D 23:00) UTC; dnevno vrijeme se računa nad tim prozorom (24 sata, inače prazno).
+    Satna vrijednost EEA je prosjek [Start, End); uparuje se s ERA5 vrijednošću u trenutku `End`.
+  - Valjanost: dopušteni kodovi 1, 2, 3 (valjano; 2–3 ispod granice detekcije), nevaljani −1 i −99; svaki
+    drugi kod ruši čitanje. Provjera (`Verification`) 1 i 2 = validirano, 3 = nevalidirano. Kad E1a i E2a
+    pokrivaju isti sat ili dan, vrijedi E1a. `Value` (decimal) se izričito pretvara u float.
+  - Dnevna srednja vrijednost satnog niza (NO2, PM10) samo uz najmanje 18 valjanih sati (75 %, pravilo EU).
+  - Proizvodi (R2, `air/`, ne spominje ih `current.json`): `air/index.json` (gradovi, mjerne točke, razdoblja,
+    izvori), `air/<grad>/daily.json` (stupci po EEA danu: dnevni PM i dnevne srednje vrijednosti satnih nizova,
+    dnevno vrijeme), `air/<grad>/hourly-<godina>.json` (satni nizovi i satno vrijeme).
+  - CLI `energymap air fetch | publish-r2 | publish-dir`; workflow `air-update` samo ručno (`workflow_dispatch`),
+    bez crona do Z2 (javni r2.dev put i Open-Meteo kvota).
+  - Testovi na isječcima pravih EEA datoteka (pyarrow) i jednom spremljenom Open-Meteo odgovoru.
+  - **Napravljeno 2026-12-17:** `energymap/air/` (`eea.py`, `weather.py`, `series.py`, `publish.py`), CLI
+    `energymap air`, `.github/workflows/air-update.yml` (samo ručno), `tests/test_air.py` (17 testova na
+    isječcima: SPO 749 dnevni PM2.5 E1a, SPO 402 satni NO2 E1a→E2a na prijelazu 2025./2026., Open-Meteo
+    Slavonski Brod siječanj 2025.). Lokalni pravi dohvat: 36 s, 31 datoteka (Zagreb 9 nizova ~5,8 MB,
+    Slavonski Brod 3 niza ~4,5 MB; satni ~400 KB po godini).
+  - Odstupanja od plana: satne datoteke idu po **EEA godini** (od 31. 12. 23:00 UTC), ne po UTC godini, inače
+    bi nastala datoteka `hourly-2012.json` s jednim satom. Dnevno vrijeme računa se **po veličini zasebno**:
+    ERA5 nema visinu graničnog sloja za siječanj–lipanj 2024. (4368 sati); bez toga bi 183 dana izgubila i
+    temperaturu, tlak, vlagu i vjetar.
+  - Prvi pogled na podatke (provjera smislenosti, ne analiza Z3): zimski PM2.5 Slavonski Brod 59,2 µg/m³ prema
+    ljetnih 12,1; Zagreb 30,0 prema 10,0. Zimi uz najniži granični sloj ispod 50 m Slavonski Brod 69,8 prema
+    33,9 kad je sloj 200 m ili više; Zagreb 33,6 prema 22,3.
 - [ ] Z2 skriveni sloj na karti
 - [ ] Z3 analiza obrazaca
 - [ ] Z4 Hrvatska i regija

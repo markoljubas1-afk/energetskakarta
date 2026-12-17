@@ -29,6 +29,8 @@ from pydantic import ValidationError
 
 from energymap import build as pipeline
 from energymap import config, diff, log, projections, publish, sources, tiles
+from energymap.air import publish as air_publish
+from energymap.air.eea import AirDataError
 from energymap.baseline import BaselineError, fetch_published, iter_layer
 from energymap.cities import read as cities_read
 from energymap.conflate import OverridesError
@@ -494,6 +496,19 @@ def parser() -> argparse.ArgumentParser:
         if name == "publish-dir":
             step.add_argument("--out", type=Path, required=True, help="target directory, e.g. ../web/.data")
 
+    air = groups.add_parser(
+        "air", help="air quality (EEA) and weather (Open-Meteo) of the pilot cities, not on the map yet"
+    ).add_subparsers(dest="step", required=True)
+    for name, text in (
+        ("fetch", "download the cities' measurements and weather into data/air"),
+        ("publish-r2", "publish data/air to Cloudflare R2"),
+        ("publish-dir", "publish data/air to a local mirror"),
+    ):
+        step = air.add_parser(name, help=text)
+        _data_dir(step)
+        if name == "publish-dir":
+            step.add_argument("--out", type=Path, required=True, help="target directory, e.g. ../web/.data")
+
     geo = groups.add_parser(
         "geothermal", help="geothermal sites (overrides/geothermal.yaml) and heat-flow potential"
     ).add_subparsers(dest="step", required=True)
@@ -920,6 +935,17 @@ def run(args: argparse.Namespace) -> None:
                     {"changed": result.changed, "snapshot": result.snapshot, "snapshots": result.snapshots}
                 )
             )
+    elif args.group == "air":
+        if args.step == "fetch":
+            with make_client() as client:
+                air_files = air_publish.collect(client)
+            air_publish.write_local(paths.root, air_files)
+            print(json.dumps({"files": len(air_files)}))
+        else:
+            air_store: publish.ObjectStore = (
+                publish.R2Store.from_env() if args.step == "publish-r2" else publish.DirectoryStore(args.out)
+            )
+            air_publish.publish_air(air_store, air_publish.read_local(paths.root))
     elif args.group == "geothermal":
         geo_file = paths.root / "geothermal" / "current.json"
         if args.step == "fetch":
@@ -1370,6 +1396,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         entsog.GasDataError,
         gas_flows.FlowDataError,
         GeothermalDataError,
+        AirDataError,
         projections.ProjectionsDataError,
         hep_capacity.HepSourceError,
         hep_capacity.HepDataError,
