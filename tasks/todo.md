@@ -6791,3 +6791,69 @@ cijeli `npm run check` nakon `npm ci` (L-115), e2e na CI-ju, preview, snimka zas
     project II”, „Zadar wind farm”); sjever „Sunčana elektrana Varaždinska županija II…IX” i „Sunčana
     elektrana Međimurska županija III, V”. „Vjetroelektrana Šibenik-Knin” ostaje tako jer GEM ime nema
     „County”, pa po pravilima nije ime županije.
+
+## Detalji odmah iz pogotka pretrage — PLAN 2026-12-17 (vlasnik: „da, napiši plan za detalje iz pogotka pretrage”; pristup A odobren 2026-12-17: „daj za gridatlas”)
+**Cilj:** kad čitatelj u pretrazi odabere objekt, panel detalja odmah pokaže ono što indeks pretrage već zna
+(ime, vrsta, za elektranu tehnologiju, snagu, status i zemlju), umjesto „Učitavanje detalja…” dok karta ne
+doleti i ne učita pločice (~5 s, nalaz iz Faze V; prije koda izmjeriti).
+
+**Kako je danas:** `Shell.onPick` (`app/App.tsx`) postavi samo `state.selected` i pošalje kartu letom. Detalji
+dolaze tek iz `MapView` na događaj `idle`: `querySourceFeatures` po id-u → `fromProperties` → `onSelect` →
+`setDetails`. Do tada `DetailsPanel` nema `selection` i piše „Učitavanje detalja…”. Pogodak (`SearchHit`) se
+nakon odabira baca.
+
+**Pristup (A, preporuka): privremeni detalji iz pogotka.**
+- `Shell` pamti zadnji odabrani pogodak (`picked: SearchHit | null`) i predaje ga `Explorer`u kao prop.
+- Nova čista funkcija `previewOf(hit: SearchHit): Preview` (u `data/search.ts` ili uz `selection.ts`).
+  `Preview` je ono što pogodak stvarno zna: `id`, `kind`, ime (`name`, `nameHr`), `country` i polja po vrsti
+  (elektrana: `technology`, `capacityMw`, status iz `project`, s `null` kao pogon; `expansion`; trafostanica:
+  `maxVoltageKv`; podatkovni centar: `powerMw`; grad i nalazište: samo ime i zemlja).
+- `DetailsPanel` dobiva `preview` (samo kad je `preview.id === id` i pravih detalja još nema). Zaglavlje (ikona,
+  vrsta, ime s napomenom proširenja) i redovi koje pogodak zna crtaju se kao i inače. Umjesto redova koje ne zna
+  (godina, operator, „u blizini”, fotografija, izvori) stoji prigušeno „Učitavanje ostalih podataka…”, nikad
+  „nepoznato”, da se ne pročita kao činjenica.
+- Kad karta nađe objekt, pravi detalji zamijene privremene na istom mjestu. Fokus i preklopljenost panela
+  vezani su za `id`, pa se ne miču. Ako karta javi „nije pronađeno”, privremeni podaci ostaju (objekt je u
+  indeksu), a prigušeni redak postaje postojeći „detailsNotLoaded”.
+- Poveznica s id-om (bez pretrage), klik na kartu, priče i „Primjer promjene” (`onLocate`) ostaju kakvi jesu.
+
+**Razmotrene alternative:**
+- B: odmah učitati `/api/objekt/<slug>.json`. Odbačeno: postoji samo za objekte sa statičnom stranicom (male
+  elektrane daju 404, nalaz iz #135), i to je još jedan zahtjev s čekanjem.
+- C: tražiti objekt u pločicama čim let završi, ne na `idle`. Odbačeno kao glavni put: i dalje čeka let i
+  pločice; dobitak je dio sekunde, ne 5 s.
+
+**Datoteke:** `web/src/app/App.tsx` (`Shell` stanje + prop), `web/src/data/search.ts` (`previewOf`),
+`web/src/panels/DetailsPanel.tsx` (prikaz `preview`), `web/src/i18n/hr.ts` i `en.ts` (jedan novi tekst),
+testovi: `search.test.ts` (`previewOf` po vrsti), `DetailsPanel.test.tsx`, e2e pretrage (naslov vidljiv
+prije nego karta stane).
+
+**Rizici:** privremeni i pravi podaci se razlikuju (nisu: isti build daje indeks i pločice, ali stari indeks
+v1 nema status, pa se status tada ne prikazuje); dvostruko crtanje panela pri zamjeni (isti `id`, bez skoka
+fokusa); čitač zaslona čuje naslov jednom (fokus se ne seli pri zamjeni).
+
+**Provjera:**
+1. Prije koda: Playwright na gridatlas.eu, vrijeme od odabira pogotka do pravog naslova (3 elektrane, HR i EN).
+2. `npm run check`, vitest, e2e.
+3. Preview i nakon spajanja produkcija: isto mjerenje; naslov i snaga vidljivi odmah (< 200 ms), ostatak se
+   dopuni bez skoka.
+
+- [x] D1 mjerenje prije koda (2026-12-17, vlasnik: „daj za gridatlas”, tj. pristup A odobren): gridatlas.eu,
+  Playwright, svježi preglednik po upitu, od klika na prvi pogodak. Panel se otvori za 0,1–0,2 s s
+  „Učitavanje detalja…”, pravi naslov i redovi stignu za: Korlat 4,9 s, Krško (grad) 4,3 s, Apelovac 4,3 s,
+  Brindisi (grad) 4,0 s, EN Dubrovnik 4,6 s, Paks 6,3 s. Odstupanje od plana: gradovi iz pogotka nose i
+  godinu inventara i potrošnju (`inventoryYear`, `electricityMwh`), pa i oni idu u privremene detalje.
+- [ ] D2 PR (kod + testovi), CI zelen (2026-12-17: PR otvoren)
+  - Odstupanje: nema zasebne funkcije `previewOf` ni tipa `Preview`; `SearchHit` već jest ono što pogodak zna,
+    pa ga `DetailsPanel` prima izravno (`preview`) i crta `previewTitle` + `PreviewRows`. Trafostanica iz
+    pogotka zna samo najviši napon, pa red nosi novu oznaku „Najviši napon”, ne „Napon”.
+  - Testovi: 5 novih u `DetailsPanel.test.tsx` (redovi elektrane bez „Nepoznato”, zamjena punim detaljima
+    bez pomaka fokusa, „nije pronađeno” čuva podatke pogotka, proširenje na engleskom, trafostanica i grad);
+    e2e u `map.spec.ts`: nakon spremne karte `grid.pmtiles` se više ne poslužuje, a odabrani pogodak ipak
+    pokaže naslov, 276 MW i status. Vitest 166 datoteka, 1254 testa. Lokalno e2e ne dolazi do spremne karte
+    ni na postojećim testovima (ovo računalo), pa e2e provjerava CI.
+- [ ] D3 provjera na previewu, spajanje na zahtjev vlasnika, mjerenje na produkciji
+  - Preview #137 (CI zelen: check, e2e 14 min, deploy), isti skript, isti upiti: ime i podaci iz pogotka za
+    70–110 ms, puni detalji za 3,4–4,4 s (zamjena na mjestu); produkcija bez promjene isti dan 4,4–6,7 s do
+    ikakvog imena. Korlat nakon 150 ms: Status U pogonu, Vrsta Sunčana, Snaga 99 MW, Zemlja Hrvatska,
+    „Učitavanje ostalih podataka…”; nakon 8 s dodani operator, najbliža trafostanica i izvori.

@@ -112,6 +112,19 @@ test("a plant known only to Global Energy Monitor is searchable, shareable and c
   await expect(details.getByRole("heading", { name: "Vjetroelektrana Daleko" })).toBeVisible();
 });
 
+test("a picked result's details show before the map has its tiles", async ({ page }) => {
+  await openMap(page);
+  // from here on the map gets no more tiles: whatever the card shows comes from the search index
+  await page.route("**/grid.pmtiles*", () => undefined);
+  await page.getByRole("combobox", { name: "Pretraga" }).fill("rhe");
+  await page.getByRole("option", { name: /RHE Primjer.*276 MW/ }).click();
+  const details = page.getByRole("complementary", { name: "Detalji objekta" });
+  await expect(details.getByRole("heading", { name: "RHE Primjer" })).toBeVisible();
+  await expect(details.getByText("276 MW")).toBeVisible();
+  await expect(details.getByText("U pogonu")).toBeVisible();
+  await expect(details.getByText("Učitavanje ostalih podataka…")).toBeVisible();
+});
+
 test("clicking an asset on the map selects it; hiding its layer makes it unclickable", async ({ page }) => {
   await openMap(page, `?l=lines,substations,plants&${view(RHE.lat, RHE.lon, 12)}`);
   const canvas = page.locator("canvas.maplibregl-canvas");
