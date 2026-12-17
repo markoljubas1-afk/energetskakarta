@@ -6936,7 +6936,7 @@ slučaj blizu 1,5 km; brojači u manifestu to pokazuju.
 5 vraćenih, 1 izostavljena, 6 nepromijenjenih (Dubrovnik, Vas, četiri XK); nakon spajanja OSM build i pogled na
 `/zemlja/at/` i `/zemlja/hu/` (snaga vjetra) na produkciji.
 
-- [ ] E1 kod + testovi + probni prolaz, PR, CI zelen (2026-12-17: PR otvoren)
+- [x] E1 kod + testovi + probni prolaz, PR, CI zelen (#139, spojen 2026-12-17 kao 63d331c)
   - Odstupanja: konstante (`BORDER_TOLERANCE_KM`, `FAR_FROM_COUNTRY_KM`, `POSITION_STANDS`) stoje u
     `conflate.py` uz ostale granice spajanja, ne u `config.py`. Udaljenost se mjeri novim
     `CountryIndex.distance_km` (najbliža točka granice, haversine): stupnjevi × 111 iz tablice gore precjenjivali
@@ -6951,7 +6951,17 @@ slučaj blizu 1,5 km; brojači u manifestu to pokazuju.
     `test_countries.py` (`distance_km`); postojeći test izvan opsega sad navodi GEM-ovu zemlju SK. ruff, ruff
     format, mypy --strict (148), pytest prolaze osim dva `test_tiles` binarna testa koja na Windowsima padaju i na
     mainu.
-- [ ] E2 OSM build, provjera brojki po zemlji na produkciji
+- [x] E2 OSM build, provjera brojki po zemlji na produkciji (2026-12-17)
+  - Run 50127407609 (publish) objavio build 20261217T195100Z; `current.json` i stranice zemalja nose taj build
+    (`dateModified` 2026-12-17T19:51). Statistika u manifestu točno kao probni prolaz:
+    `gem_country_from_source_at_border` 13, `gem_position_far_from_country` 1 (Sindia),
+    `gem_country_differs_from_position` 15 → 6.
+  - Produkcija: `/zemlja/hu/` vjetar 13 u pogonu, 337 MW; `/zemlja/at/` vjetar 136 u pogonu, 3,43 GW; Sindia
+    se ne pojavljuje na `/zemlja/it/`. Pomak 203 MW HU → AT slijedi iz statistike builda; stare stranice nisu
+    snimljene pa izravne usporedbe prije/poslije nema.
+  - Usput: web deploy pokrenut buildom (run 50143523656, 19:53) odbijen je jer commit #140 još nije imao zeleni
+    vlastiti push run (zaštita „deploy samo testiranog koda”, `pyproject.toml` se broji kao kod). Push run
+    50142884747 je potom prošao i objavio stranice s novim buildom: zaštita je radila kako treba.
 
 ## Faza Z — kvaliteta zraka i vremenski uvjeti (pod „Uživo”) — PLAN 2026-12-17 (vlasnik: „ajmo dodati još jednu stavku pod uživo … graditi hoćemo ali nećemo pustit van dok ne završimo”; okosnica odobrena: „analiza obrazaca iz prošlih zima kao glavna okosnica, a ‚sada’ na karti kao dodatak … Zagreb kao pilot s 2–3 godine povijesnih/validiranih podataka + satno osvježavanje i mehanizam skrivanja sloja”; čeka potvrdu plana)
 
