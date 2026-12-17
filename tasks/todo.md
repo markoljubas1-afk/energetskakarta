@@ -7228,6 +7228,23 @@ projekt je nekomercijalan.
   7. Testovi uključenog stanja u vitestu (prop `air` u `FiltersPanel`, `AirBar` nad fixtureom `now.json`); e2e
      ostaje bez zastavice i dokazuje da prekidača nema. Uključeno stanje u pravom pregledniku provjerava korak 8.
   8. Provjera na preview adresi PR-a: snimke (Playwright) svijetla/tamna, mobitel; vrijeme od klika do trake.
+  - **Koraci 1–2 napravljeni 2026-12-17** (vlasnik: „da, odobravam, otvori PR i kreni s now.json”):
+    - Provjera forecast modela (Zagreb, `past_days=7`): `boundary_layer_height` daje **samo NOAA GFS**
+      (`gfs_seamless`; `best_match` ga uzima iz GFS-a); ECMWF IFS 0.25, ICON EU/seamless i Météo-France vraćaju
+      ga prazno (192/192 `null`). Fiksiran `gfs_seamless` za svih pet veličina (jedan model). GFS i ERA5
+      granični sloj nisu ista mjera: Z3 režimi računaju se samo iz ERA5 povijesti, „sada” se s njima uspoređuje
+      tek uz napomenu.
+    - `energymap/air/now.py` (`window`, `fetch_recent_weather`, `fetch_recent_measurements`, `now_document`,
+      `validate_now`, `publish_now`); `publish.read_local` izuzima `now.json` iz punog objavljivanja.
+      CLI `air now-fetch | now-publish-r2 | now-publish-dir`. 8 testova u `tests/test_air_now.py` (pravi E2a
+      isječak, spremljen forecast odgovor, `httpx.MockTransport`).
+    - Workflow `air-hourly.yml` (`25 * * * *`) i tjedni cron `air-update` (ponedjeljak 04:50 UTC), oba iza
+      `vars.SCHEDULE_AIR == 'true'`; `keepalive` i `test_workflow_rules.py` znaju novi prekidač; `infra/README.md`
+      i `PRIPREMA.md` ga opisuju.
+    - Pravi dohvat lokalno: 11,9 s, `now.json` 13 KB; Zagreb 3 niza (PM10 SPO 1077, NO2 SPO 402 i 412), Slavonski
+      Brod 1 (NO2 SPO 651); mrtvi SPO 414 i 653 izostavljeni; vrijeme 168/168 sati u svim stupcima. EEA objava
+      22:44 UTC (prethodne 17:46 i 20:33), zadnji sat 19:00–20:00 UTC: ~3 h između serija i ~3 h kašnjenja,
+      u skladu s pravilom od 8 h.
   - Z2b (kad EEA metapodaci prorade, zasebno): imena, koordinate i tip postaja u `air/stations.json`, točke
     postaja umjesto/uz točku grada.
 
