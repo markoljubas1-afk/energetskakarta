@@ -6853,3 +6853,7 @@ fokusa); čitač zaslona čuje naslov jednom (fokus se ne seli pri zamjeni).
     pokaže naslov, 276 MW i status. Vitest 166 datoteka, 1254 testa. Lokalno e2e ne dolazi do spremne karte
     ni na postojećim testovima (ovo računalo), pa e2e provjerava CI.
 - [ ] D3 provjera na previewu, spajanje na zahtjev vlasnika, mjerenje na produkciji
+  - Preview #137 (CI zelen: check, e2e 14 min, deploy), isti skript, isti upiti: ime i podaci iz pogotka za
+    70–110 ms, puni detalji za 3,4–4,4 s (zamjena na mjestu); produkcija bez promjene isti dan 4,4–6,7 s do
+    ikakvog imena. Korlat nakon 150 ms: Status U pogonu, Vrsta Sunčana, Snaga 99 MW, Zemlja Hrvatska,
+    „Učitavanje ostalih podataka…”; nakon 8 s dodani operator, najbliža trafostanica i izvori.
