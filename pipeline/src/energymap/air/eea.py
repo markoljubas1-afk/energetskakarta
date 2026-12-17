@@ -1,0 +1,161 @@
+"""Air quality measurements from the European Environment Agency (Air Quality Download Service).
+
+The service answers a query (country, city, pollutants, dataset, aggregation) with a list of Parquet files,
+one per sampling point. Two datasets: E1a, verified by the reporting country and published once a year for
+the year before; E2a ("up-to-date"), unverified, from 2024 on. Together they make one continuous series per
+sampling point (tasks/todo.md, Faza Z, Z0).
+
+Times in the files are UTC+1 all year round (no summer time). They are turned into UTC once, here.
+"""
+
+from __future__ import annotations
+
+import io
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from enum import IntEnum, StrEnum
+
+import httpx
+import pyarrow.parquet as pq
+
+API_URL = "https://eeadmz1-downloads-api-appservice.azurewebsites.net"
+#: the names the download service takes; its pollutant filter is ignored unless a city is named as well
+REQUEST_POLLUTANTS = ("PM2.5", "PM10", "NO2")
+#: EEA pollutant codes (http://dd.eionet.europa.eu/vocabulary/aq/pollutant) to our names
+POLLUTANTS: dict[int, str] = {6001: "pm25", 5: "pm10", 8: "no2"}
+UNIT = "ug.m-3"
+#: EEA validity flags: valid (2 and 3: below the detection limit, as reported) and not valid
+VALID = frozenset({1, 2, 3})
+NOT_VALID = frozenset({-1, -99})
+#: EEA verification flags: 1 verified, 2 preliminary verified, 3 not verified
+VERIFIED = frozenset({1, 2})
+NOT_VERIFIED = frozenset({3})
+EEA_OFFSET = timedelta(hours=1)
+COLUMNS = (
+    "Samplingpoint",
+    "Pollutant",
+    "Start",
+    "End",
+    "Value",
+    "Unit",
+    "AggType",
+    "Validity",
+    "Verification",
+)
+
+
+class AirDataError(ValueError):
+    """A file or answer from the EEA service is not what this module knows how to read."""
+
+
+class Dataset(IntEnum):
+    UP_TO_DATE = 1  # E2a
+    VERIFIED = 2  # E1a
+
+
+class Aggregation(StrEnum):
+    HOUR = "hour"
+    DAY = "day"
+
+
+@dataclass(frozen=True, slots=True)
+class Measurement:
+    """One valid hourly or daily value of one sampling point, in µg/m³, over [start, end) in UTC."""
+
+    sampling_point: str
+    pollutant: str
+    aggregation: Aggregation
+    start: datetime
+    end: datetime
+    value: float
+    verified: bool
+
+
+@dataclass(frozen=True, slots=True)
+class FileRead:
+    measurements: list[Measurement]
+    #: rows the reporting country marked as not valid (left out: a gap, never a value)
+    not_valid: int
+
+
+def file_urls(
+    client: httpx.Client, *, country: str, city: str, aggregation: Aggregation, dataset: Dataset
+) -> list[str]:
+    """The Parquet files of one city's sampling points for PM2.5, PM10 and NO2."""
+    response = client.post(
+        f"{API_URL}/ParquetFile/urls",
+        json={
+            "countries": [country],
+            "cities": [city],
+            "pollutants": list(REQUEST_POLLUTANTS),
+            "dataset": int(dataset),
+            "aggregationType": aggregation.value,
+            "source": "API",
+        },
+        timeout=120,
+    )
+    response.raise_for_status()
+    lines = [line.strip().lstrip("﻿") for line in response.text.splitlines()]
+    if not lines or lines[0] != "ParquetFileUrl":
+        raise AirDataError(f"unexpected answer from the EEA service for {city}: {response.text[:200]!r}")
+    return [line for line in lines[1:] if line]
+
+
+def _utc(local: datetime) -> datetime:
+    if local.tzinfo is not None:
+        raise AirDataError(f"EEA times are expected without a time zone (UTC+1), got {local.isoformat()}")
+    return (local - EEA_OFFSET).replace(tzinfo=UTC)
+
+
+def read_file(data: bytes, aggregation: Aggregation) -> FileRead:
+    """Read one sampling point's file. Fails loudly on anything unknown: a column, a pollutant, a unit, an
+    aggregation or a flag the module does not know would otherwise drop or misread data silently."""
+    table = pq.read_table(io.BytesIO(data))
+    missing = [column for column in COLUMNS if column not in table.column_names]
+    if missing:
+        raise AirDataError(f"EEA file lacks columns {missing}")
+    measurements: list[Measurement] = []
+    not_valid = 0
+    for row in table.select(list(COLUMNS)).to_pylist():
+        pollutant = POLLUTANTS.get(row["Pollutant"])
+        if pollutant is None:
+            raise AirDataError(f"unknown pollutant code {row['Pollutant']} in {row['Samplingpoint']}")
+        if row["AggType"] != aggregation.value:
+            raise AirDataError(
+                f"{row['Samplingpoint']}: aggregation {row['AggType']!r}, expected {aggregation}"
+            )
+        validity, verification = row["Validity"], row["Verification"]
+        if validity not in VALID | NOT_VALID:
+            raise AirDataError(f"unknown validity flag {validity} in {row['Samplingpoint']}")
+        if verification not in VERIFIED | NOT_VERIFIED:
+            raise AirDataError(f"unknown verification flag {verification} in {row['Samplingpoint']}")
+        value = row["Value"]
+        if validity in NOT_VALID or value is None:
+            not_valid += 1
+            continue
+        if row["Unit"] != UNIT:
+            raise AirDataError(f"{row['Samplingpoint']}: unit {row['Unit']!r}, expected {UNIT}")
+        if not isinstance(value, Decimal | float | int):
+            raise AirDataError(f"{row['Samplingpoint']}: value of type {type(value).__name__}")
+        measurements.append(
+            Measurement(
+                sampling_point=str(row["Samplingpoint"]),
+                pollutant=pollutant,
+                aggregation=aggregation,
+                start=_utc(row["Start"]),
+                end=_utc(row["End"]),
+                value=float(value),
+                verified=verification in VERIFIED,
+            )
+        )
+    return FileRead(measurements, not_valid)
+
+
+def merge(verified: Iterable[Measurement], up_to_date: Iterable[Measurement]) -> list[Measurement]:
+    """One series from both datasets: where both have a value for the same sampling point and time, the
+    verified one stands. Sorted by sampling point, then time."""
+    merged = {(m.sampling_point, m.start): m for m in up_to_date}
+    merged.update({(m.sampling_point, m.start): m for m in verified})
+    return sorted(merged.values(), key=lambda m: (m.sampling_point, m.start))
