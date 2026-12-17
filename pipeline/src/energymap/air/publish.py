@@ -22,6 +22,8 @@ from energymap.publish import ObjectMeta, ObjectStore
 log = logging.getLogger(__name__)
 
 PREFIX = "air"
+#: "now" (energymap/air/now.py): rebuilt every hour on its own, never part of the full publish below
+NOW_FILE = "now.json"
 # refreshed by hand while the layer is being built; an hour at the edge is plenty
 AIR_META = ObjectMeta("application/json; charset=utf-8", "public, max-age=3600, must-revalidate")
 
@@ -113,7 +115,11 @@ def read_local(directory: Path) -> dict[str, dict[str, Any]]:
     root = directory / PREFIX
     if not (root / "index.json").exists():
         raise eea.AirDataError(f"{root / 'index.json'} not found; run `energymap air fetch` first")
-    return {path.relative_to(directory).as_posix(): read_json(path) for path in sorted(root.rglob("*.json"))}
+    return {
+        path.relative_to(directory).as_posix(): read_json(path)
+        for path in sorted(root.rglob("*.json"))
+        if path != root / NOW_FILE
+    }
 
 
 def publish_air(store: ObjectStore, files: dict[str, dict[str, Any]]) -> None:

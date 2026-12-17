@@ -29,6 +29,7 @@ from pydantic import ValidationError
 
 from energymap import build as pipeline
 from energymap import config, diff, log, projections, publish, sources, tiles
+from energymap.air import now as air_now
 from energymap.air import publish as air_publish
 from energymap.air.eea import AirDataError
 from energymap.baseline import BaselineError, fetch_published, iter_layer
@@ -503,10 +504,13 @@ def parser() -> argparse.ArgumentParser:
         ("fetch", "download the cities' measurements and weather into data/air"),
         ("publish-r2", "publish data/air to Cloudflare R2"),
         ("publish-dir", "publish data/air to a local mirror"),
+        ("now-fetch", "download the last seven days (EEA E2a, Open-Meteo GFS) into data/air/now.json"),
+        ("now-publish-r2", "publish data/air/now.json to Cloudflare R2"),
+        ("now-publish-dir", "publish data/air/now.json to a local mirror"),
     ):
         step = air.add_parser(name, help=text)
         _data_dir(step)
-        if name == "publish-dir":
+        if name.endswith("publish-dir"):
             step.add_argument("--out", type=Path, required=True, help="target directory, e.g. ../web/.data")
 
     geo = groups.add_parser(
@@ -936,7 +940,20 @@ def run(args: argparse.Namespace) -> None:
                 )
             )
     elif args.group == "air":
-        if args.step == "fetch":
+        now_file = paths.root / air_now.NOW_KEY
+        if args.step == "now-fetch":
+            with make_client() as client:
+                now_doc, now_report = air_now.collect_now(client)
+            write_json_atomic(now_file, now_doc, compact=True)
+            print(json.dumps({"cities": now_report}))
+        elif args.step in ("now-publish-r2", "now-publish-dir"):
+            now_store: publish.ObjectStore
+            if args.step == "now-publish-r2":
+                now_store = publish.R2Store.from_env()
+            else:
+                now_store = publish.DirectoryStore(args.out)
+            air_now.publish_now(now_store, read_json(now_file))
+        elif args.step == "fetch":
             with make_client() as client:
                 air_files = air_publish.collect(client)
             air_publish.write_local(paths.root, air_files)
