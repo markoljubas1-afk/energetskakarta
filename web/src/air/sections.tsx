@@ -34,12 +34,13 @@ const Bars = lazy(() => import("../energy/charts").then((m) => ({ default: m.Sta
  * The medians' steps in µg/m³: fixed, so a colour means the same in every city and every winter. 25 is the
  * daily limit the file carries (`basis.dailyLimit`); the steps either side are round numbers.
  */
-export const MEDIAN_EDGES = [15, 25, 35, 50] as const;
+export const MEDIAN_EDGES = [15, 25, 35, 50, 75] as const;
+export type MedianStep = 0 | 1 | 2 | 3 | 4 | 5;
 
-/** 0–4: which of the five steps a median falls in (an edge belongs to the step above it). */
-export function medianStep(median: number): 0 | 1 | 2 | 3 | 4 {
+/** 0–5: which of the six steps a median falls in (an edge belongs to the step above it). */
+export function medianStep(median: number): MedianStep {
   const index = MEDIAN_EDGES.findIndex((edge) => median < edge);
-  return (index === -1 ? 4 : index) as 0 | 1 | 2 | 3 | 4;
+  return (index === -1 ? MEDIAN_EDGES.length : index) as MedianStep;
 }
 
 /** A city's patterns, fetched again only when the data address or the city changes (or on retry). */
@@ -238,7 +239,7 @@ export function StepLegend({ patterns, theme }: { patterns: AirPatterns; theme: 
           <li key={name}>
             <i
               className={styles.stepSwatch}
-              style={{ background: palette.air.medianSteps[index as 0 | 1 | 2 | 3 | 4] }}
+              style={{ background: palette.air.medianSteps[index as MedianStep] }}
               aria-hidden="true"
             />
             {name}

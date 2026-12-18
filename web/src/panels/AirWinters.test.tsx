@@ -33,9 +33,9 @@ afterEach(() => {
 });
 
 describe("AirWinters", () => {
-  it("puts a median in one of five fixed steps; an edge belongs to the step above", () => {
-    expect([0, 14.9, 15, 24.9, 25, 34.9, 35, 49.9, 50, 200].map(medianStep)).toEqual([
-      0, 0, 1, 1, 2, 2, 3, 3, 4, 4,
+  it("puts a median in one of six fixed steps; an edge belongs to the step above", () => {
+    expect([0, 14.9, 15, 24.9, 25, 34.9, 35, 49.9, 50, 74.9, 75, 200].map(medianStep)).toEqual([
+      0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5,
     ]);
   });
 
