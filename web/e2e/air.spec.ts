@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+
+/** The air quality layer is built only with VITE_FEATURES=air (preview builds). The e2e build has no flag, so a
+ * shared link with zrak=1 must open the normal map: no switch, no bar, and no request for the air data. */
+
+test("without the build flag, zrak=1 shows no air switch or bar and fetches no air data", async ({
+  page,
+}) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+  const airRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("air/")) airRequests.push(request.url());
+  });
+  await page.route("https://api.maptiler.com/**", (route) => route.abort());
+  await page.goto("/?zrak=1");
+  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
+
+  const toggle = page.getByRole("button", { name: "Filtri i pregled" });
+  if (await toggle.isVisible()) await toggle.click();
+  // The neighbouring live switch is there, so the list has rendered and the absence below means something.
+  await expect(page.getByRole("checkbox", { name: "Tokovi i cijene struje uživo" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Kvaliteta zraka (pregled)" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Kvaliteta zraka (pregled)" })).toHaveCount(0);
+  expect(airRequests).toEqual([]);
+});

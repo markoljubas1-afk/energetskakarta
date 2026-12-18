@@ -876,3 +876,15 @@
 - Rule going forward: lokalne snimke koje ovise o položaju karte rade s produkcijskim `regionBounds`
   (presretanje `current.json`). Prije nego što ponašanje biblioteke proglasim uzrokom, pročitam njezin izvor u
   `node_modules` ili ga provjerim pokusom koji mijenja samo tu jednu stvar.
+
+### L-122 — Git Bash pretvara `/local-data/` u varijabli okoline u Windows put (2026-12-18)
+- What happened: ručna provjera da novi e2e test pada na buildu sa zastavicom `air` dvaput je „pala” prije
+  ijedne provjere sloja (karta nije došla do `ready`), i to jednako i bez zastavice. Uzrok nije bio test ni
+  aplikacija: `VITE_DATA_BASE_URL=/local-data/` postao je `C:/Program Files/Git/local-data/`, pa je build
+  tražio podatke na `file://` adresi.
+- Root cause: MSYS (Git Bash) pretvara vrijednosti varijabli okoline koje izgledaju kao POSIX putevi kad pokreće
+  Windows program (`node`). Playwrightov `webServer` to ne radi jer varijable postavlja sam Node.
+- Rule going forward: kad u Git Bashu ručno gradim web s putem u `VITE_*` varijabli, postavim
+  `MSYS2_ENV_CONV_EXCL='*'` (i `MSYS_NO_PATHCONV=1`). Kad provjera pada, prvo istim postupkom pokrenem i
+  poznato ispravnu varijantu: ako i ona pada, kriv je postupak, ne promjena. Neuspjeh se računa kao dokaz tek
+  kad padne na tvrdnji koju test stvarno provjerava.
