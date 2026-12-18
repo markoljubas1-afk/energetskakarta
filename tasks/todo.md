@@ -7487,6 +7487,10 @@ projekt je nekomercijalan.
       grijanje prema prometu.
     - Epizoda: siječanj 2016. u oba grada; Slavonski Brod tjedni prosjek 198,9 µg/m³ (od 6. 1.), do −9,3 °C.
     - Zima 2025./26. ima zasad 31 validirani dan (prosinac); broj dana to pokazuje.
+  - **Korak 3 napravljen 2026-12-18** (vlasnik: „da, spoji #155 i pokreni air-update”): run 50355209321
+    uspješan, 33 datoteke na R2: `daily.json` verzije 2 s `boundaryLayerMax`, `patterns.json` Zagreb 3,8 KB i
+    Slavonski Brod 3,5 KB (Zagreb hladno i nizak sloj: 53,9 µg/m³, 81 dan; validirano do 31. 12. 2025.).
+    `now.json` netaknut, `SCHEDULE_AIR` i dalje isključen.
   **Izvan opsega Z3:**
   - satne epizode PM2.5 (nema podataka);
   - NO2 režimi (promet, ne grijanje; moguće uz Z4);
