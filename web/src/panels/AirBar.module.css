@@ -139,6 +139,17 @@
   font-family: var(--font-num);
 }
 
+/* the sampling point under its pollutant, so that four columns fit a phone */
+.point {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.readings td {
+  white-space: nowrap;
+}
+
 .readings .swatch {
   margin-right: 5px;
 }

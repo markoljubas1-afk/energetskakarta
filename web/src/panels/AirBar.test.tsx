@@ -66,6 +66,10 @@ describe("AirBar", () => {
     ]);
     expect(rows[1]).toHaveTextContent("63,8 µg/m³");
     expect(rows[1]).toHaveTextContent("Loše");
+    // the hour without the year, so the table fits a phone; the full date is in the element
+    const hour = rows[1]?.querySelector("time");
+    expect(hour).toHaveAttribute("datetime", "2026-12-17T20:00:00.000Z");
+    expect(hour).toHaveTextContent("17. 12. 21:00");
     expect(screen.queryByText(/starije od 8 h/)).toBeNull();
     expect(await screen.findByRole("img", { name: /onečišćenja u zadnjih 7 dana, Zagreb/ })).toHaveAttribute(
       "data-lines",
