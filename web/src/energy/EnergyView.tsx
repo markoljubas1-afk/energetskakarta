@@ -516,8 +516,9 @@ function SourceRing(props: {
     label: i18n.technology(part.tech),
     colour: palette.technology[part.tech],
     share: part.share,
-    percent: i18n.percent(part.share),
-    amount: i18n.energy(part.mwh),
+    // side by side in the legend: the same decimals in every row
+    percent: i18n.percent(part.share, true),
+    amount: i18n.energy(part.mwh, true),
   }));
   const periodName = i18n.period(shown.period);
   return (
@@ -593,8 +594,8 @@ function SourceRing(props: {
                     />
                     {i18n.technology(part.tech)}
                   </th>
-                  <td>{i18n.energy(part.mwh)}</td>
-                  <td>{i18n.percent(part.share)}</td>
+                  <td>{i18n.energy(part.mwh, true)}</td>
+                  <td>{i18n.percent(part.share, true)}</td>
                 </tr>
               ))}
             </tbody>

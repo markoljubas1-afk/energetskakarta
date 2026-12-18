@@ -416,7 +416,8 @@ describe("the day's deliveries against the seven days before", () => {
     expect(text?.subtitle).toBe("Hrvatska · plinski dan 17. studenoga 2026.");
     expect(text?.figures).toEqual([
       {
-        value: "100",
+        // on the picture the decimal stays, as in every figure beside it
+        value: "100,0",
         unit: "GWh",
         label: "isporučeno kupcima i distribuciji u zemlji",
         note: "izlaz iz transportnog sustava (Plinacro Ltd)",
@@ -425,7 +426,7 @@ describe("the day's deliveries against the seven days before", () => {
         value: "+25",
         unit: "%",
         label: "prema prosjeku prethodnih sedam dana",
-        note: "prosjek tih dana: 80 GWh na dan",
+        note: "prosjek tih dana: 80,0 GWh na dan",
       },
     ]);
     expect(text?.footer).toBe("Izvor: ENTSOG Transparency Platform · gridatlas.eu");

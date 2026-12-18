@@ -1,7 +1,8 @@
 /**
- * The pictures a shared link to a topic page shows (Faza 47-7), drawn by scripts/og-topics.mjs into
- * public/. Every other page shows the site's own picture (home.ts, `OG_IMAGE`). None of them carries a
- * figure, so none goes out of date.
+ * The pictures a shared link shows: the site's own (scripts/og-image.mjs), one per language, and one per
+ * topic page (Faza 47-7, scripts/og-topics.mjs), all in public/. None of them carries a figure, so none goes
+ * out of date. Each has a description for those who cannot see it (`og:image:alt`), which says what the
+ * picture says: the scripts' texts and these must change together.
  */
 import type { Lang } from "../state/url";
 
@@ -17,3 +18,43 @@ export const OG_TOPIC_IMAGES: Record<OgTopic, Record<Lang, string>> = {
 };
 
 export const ogImage = (topic: OgTopic, lang: Lang): string => OG_TOPIC_IMAGES[topic][lang];
+
+/** The site's own picture: the wordmark and what the site is, in the page's language. */
+export const OG_SITE_IMAGES: Record<Lang, string> = { hr: "/og-gridatlas.png", en: "/og-gridatlas-en.png" };
+
+const OG_ALT: Record<string, string> = {
+  "/og-gridatlas.png": "GridAtlas: regionalna energetska karta",
+  "/og-gridatlas-en.png": "GridAtlas: regional energy map",
+  "/og-plin.png": "GridAtlas: Plin u Hrvatskoj, ulaz, isporuka i skladište, dan po dan",
+  "/og-gas.png": "GridAtlas: Gas in Croatia, inflow, deliveries and storage, day by day",
+  "/og-tranzicija.png": "GridAtlas: Zelena tranzicija, pokazatelji za Hrvatsku, iz otvorenih podataka",
+  "/og-transition.png": "GridAtlas: Energy transition, indicators for Croatia, from open data",
+  "/og-izvjestaj.png": "GridAtlas: Mjesečni izvještaj, struja u Hrvatskoj, mjesec po mjesec",
+  "/og-report.png": "GridAtlas: Monthly report, electricity in Croatia, month by month",
+};
+
+/** What a picture of the site says, for its `og:image:alt`; null for a path that is not one of them. */
+export const ogImageAlt = (path: string): string | null => OG_ALT[path] ?? null;
+
+/** Every picture of the site, for the check that each file exists and has its description. */
+export const OG_ALL_IMAGES: readonly string[] = [
+  ...Object.values(OG_SITE_IMAGES),
+  ...Object.values(OG_TOPIC_IMAGES).flatMap((byLang) => Object.values(byLang)),
+];
+
+/** The `og:image` tags of a page: the picture, its size and its description (also for X/Twitter). */
+export function ogImageTags(url: string, path: string, escape: (text: string) => string): string[] {
+  const alt = ogImageAlt(path);
+  return [
+    `<meta property="og:image" content="${escape(url)}">`,
+    // every picture of the site is drawn at this size (scripts/og-image.mjs, og-topics.mjs)
+    `<meta property="og:image:width" content="${String(OG_SIZE.width)}">`,
+    `<meta property="og:image:height" content="${String(OG_SIZE.height)}">`,
+    ...(alt
+      ? [
+          `<meta property="og:image:alt" content="${escape(alt)}">`,
+          `<meta name="twitter:image:alt" content="${escape(alt)}">`,
+        ]
+      : []),
+  ];
+}

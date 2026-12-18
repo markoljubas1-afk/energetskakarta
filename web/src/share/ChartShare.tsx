@@ -109,14 +109,22 @@ export function ChartShare(props: ChartShareProps) {
   };
   const slug = `${title} ${subtitle}`;
 
-  const onPicture = (): void => {
-    const chart = canvas?.() ?? null;
-    if (!chart) {
+  const onPicture = async (): Promise<void> => {
+    const shown = canvas?.() ?? null;
+    if (!shown) {
       setStatus({ kind: "note", text: t("chartImageTable") });
       return;
     }
     setBusy(true);
-    const scale = chart.clientWidth > 0 ? chart.width / chart.clientWidth : window.devicePixelRatio || 1;
+    // a Chart.js chart is drawn again at a picture's size and twice the pixels; the hand-drawn ring as it is
+    const { pictureOfChart, PICTURE_RATIO } = await import("../energy/charts");
+    const redrawn = pictureOfChart(shown);
+    const chart = redrawn ?? shown;
+    const scale = redrawn
+      ? PICTURE_RATIO
+      : shown.clientWidth > 0
+        ? shown.width / shown.clientWidth
+        : window.devicePixelRatio || 1;
     let picture: HTMLCanvasElement;
     try {
       picture = composeChartPicture(
@@ -197,7 +205,19 @@ export function ChartShare(props: ChartShareProps) {
         {t("chartCopyLink")}
       </button>
       {canvas && (
-        <button type="button" className={styles.action} onClick={onPicture} disabled={busy}>
+        <button
+          type="button"
+          className={styles.action}
+          onClick={() => {
+            onPicture().catch((error: unknown) => {
+              // the chart module could not be loaded (a dropped connection): say so, as for any failed picture
+              console.error("[share] chart picture failed", error);
+              setBusy(false);
+              setStatus({ kind: "note", text: t("shareImageFailed") });
+            });
+          }}
+          disabled={busy}
+        >
           <Image size={14} strokeWidth={1.75} aria-hidden="true" />
           {busy ? t("shareImageBusy") : t("chartImage")}
         </button>

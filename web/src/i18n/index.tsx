@@ -22,19 +22,26 @@ export interface I18n {
   t: (key: MessageKey, vars?: Record<string, string | number>) => string;
   /** Plural-aware message; `{count}` is filled with the formatted number. */
   plural: (key: PluralKey, count: number) => string;
+  /** up to `digits` decimals: trailing zeros go ("1,6"), which reads well in a sentence */
   number: (value: number, digits?: number) => string;
+  /**
+   * Exactly `digits` decimals ("1,60", "45,0", "5,0"): for figures that stand side by side (a picture's
+   * figures, a table's column, a legend), where "1,36" next to "1,6" reads as a different precision.
+   */
+  fixed: (value: number, digits: number) => string;
   /** 12.3 MW, or 1.2 GW from 1000 MW upwards */
   power: (mw: number) => string;
   km: (value: number) => string;
   /** a distance in metres as people say it: "850 m", "1,1 km", "12 km" */
   distance: (metres: number) => string;
-  /** MWh, GWh or TWh, whichever reads best */
-  energy: (mwh: number) => string;
+  /** MWh, GWh or TWh, whichever reads best; `fixed` keeps the decimals (see `fixed`) */
+  energy: (mwh: number, fixed?: boolean) => string;
   /** "srp 2025" / "Jul 2025" for "2025-07"; a year stays as it is */
   period: (key: string) => string;
   /** short month names, January first */
   months: string[];
-  percent: (share: number) => string;
+  /** "33,8 %"; `fixed` keeps the decimal ("5,0 %") for percentages shown side by side */
+  percent: (share: number, fixed?: boolean) => string;
   /** date and time, e.g. "16. 9. 2026. 12:12" */
   dateTime: (iso: string) => string;
   date: (iso: string) => string;
@@ -57,15 +64,21 @@ export function createI18n(lang: Lang): I18n {
   const dict = DICTIONARIES[lang];
   const locale = LOCALES[lang];
   const regions = new Intl.DisplayNames([locale], { type: "region" });
-  const formatters = new Map<number, Intl.NumberFormat>();
-  const number = (value: number, digits = 0): string => {
-    let formatter = formatters.get(digits);
+  const formatters = new Map<string, Intl.NumberFormat>();
+  const format = (value: number, digits: number, least: number): string => {
+    const key = `${String(digits)}:${String(least)}`;
+    let formatter = formatters.get(key);
     if (!formatter) {
-      formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
-      formatters.set(digits, formatter);
+      formatter = new Intl.NumberFormat(locale, {
+        maximumFractionDigits: digits,
+        minimumFractionDigits: least,
+      });
+      formatters.set(key, formatter);
     }
     return formatter.format(value);
   };
+  const number = (value: number, digits = 0): string => format(value, digits, 0);
+  const fixed = (value: number, digits: number): string => format(value, digits, digits);
   const t = (key: MessageKey, vars?: Record<string, string | number>): string =>
     dict[key].replace(/\{(\w+)\}/g, (match, name: string) => {
       const value = vars?.[name];
@@ -83,6 +96,7 @@ export function createI18n(lang: Lang): I18n {
     t,
     plural,
     number,
+    fixed,
     power: (mw) =>
       mw >= 1000 ? `${number(mw / 1000, 2)} ${dict.unitGw}` : `${number(mw, mw < 10 ? 1 : 0)} ${dict.unitMw}`,
     km: (value) => `${number(value)} ${dict.unitKm}`,
@@ -90,10 +104,11 @@ export function createI18n(lang: Lang): I18n {
       metres < 1000
         ? `${number(metres)} ${dict.unitM}`
         : `${number(metres / 1000, metres < 10_000 ? 1 : 0)} ${dict.unitKm}`,
-    energy: (mwh) => {
+    energy: (mwh, keep = false) => {
       const size = Math.abs(mwh);
-      if (size >= 1e6) return `${number(mwh / 1e6, 2)} ${dict.unitTwh}`;
-      if (size >= 1e3) return `${number(mwh / 1e3, size >= 1e5 ? 0 : 1)} ${dict.unitGwh}`;
+      const n = keep ? fixed : number;
+      if (size >= 1e6) return `${n(mwh / 1e6, 2)} ${dict.unitTwh}`;
+      if (size >= 1e3) return `${n(mwh / 1e3, size >= 1e5 ? 0 : 1)} ${dict.unitGwh}`;
       return `${number(mwh)} ${dict.unitMwh}`;
     },
     period: (key) => {
@@ -114,8 +129,12 @@ export function createI18n(lang: Lang): I18n {
         timeStyle: "short",
         timeZone: "Europe/Zagreb",
       }).format(new Date(iso)),
-    percent: (share) =>
-      new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(share),
+    percent: (share, keep = false) =>
+      new Intl.NumberFormat(locale, {
+        style: "percent",
+        maximumFractionDigits: 1,
+        minimumFractionDigits: keep ? 1 : 0,
+      }).format(share),
     // the day in Croatia, whatever the time zone of the machine that formats it (Faza 31)
     date: (iso) =>
       new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Europe/Zagreb" }).format(new Date(iso)),

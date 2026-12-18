@@ -417,15 +417,23 @@ describe("the pages of the terminal and the storage", () => {
 describe("the picture a shared link shows", () => {
   it("is the topic's own on the gas, transition and report pages, and each file exists", async () => {
     const { existsSync } = await import("node:fs");
-    const { OG_TOPIC_IMAGES } = await import("./ogImages");
-    for (const byLang of Object.values(OG_TOPIC_IMAGES)) {
-      for (const file of Object.values(byLang)) expect(existsSync(`public${file}`), file).toBe(true);
+    const { OG_ALL_IMAGES, ogImageAlt } = await import("./ogImages");
+    for (const file of OG_ALL_IMAGES) {
+      expect(existsSync(`public${file}`), file).toBe(true);
+      // and says what it shows, for those who cannot see it
+      expect(ogImageAlt(file), file).toMatch(/^GridAtlas: /);
     }
     const { renderPage } = await import("./html");
     expect(renderPage(page("hr"), site)).toContain(
       '<meta property="og:image" content="https://karta.example/og-plin.png">',
     );
     expect(renderPage(page("en"), site)).toContain("https://karta.example/og-gas.png");
+    expect(renderPage(page("hr"), site)).toContain(
+      '<meta property="og:image:alt" content="GridAtlas: Plin u Hrvatskoj, ulaz, isporuka i skladište, dan po dan">',
+    );
+    expect(renderPage(page("en"), site)).toContain(
+      '<meta name="twitter:image:alt" content="GridAtlas: Gas in Croatia,',
+    );
     const { gasPlacePages } = await import("./gasPlaces");
     expect(
       gasPlacePages(site).every((each) => each.image?.endsWith(each.lang === "hr" ? "plin.png" : "gas.png")),
@@ -434,6 +442,11 @@ describe("the picture a shared link shows", () => {
     const plain = { ...page("hr") };
     delete plain.image;
     expect(renderPage(plain, site)).toContain("https://karta.example/og-gridatlas.png");
+    // in the page's own language
+    const plainEn = { ...page("en") };
+    delete plainEn.image;
+    expect(renderPage(plainEn, site)).toContain("https://karta.example/og-gridatlas-en.png");
+    expect(renderPage(plainEn, site)).toContain('content="GridAtlas: regional energy map"');
   });
 });
 

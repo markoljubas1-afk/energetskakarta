@@ -494,3 +494,52 @@ export function ProjectionChart(props: ProjectionProps) {
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
 }
+
+/** The width, in CSS pixels, a chart is drawn at for a picture to pass on, and the pixels per CSS pixel. */
+export const PICTURE_WIDTH = 900;
+export const PICTURE_RATIO = 2;
+
+/**
+ * The Chart.js chart behind `canvas`, drawn again for a picture: no wider than PICTURE_WIDTH and at twice the
+ * pixels, so its labels stay readable when a wide desktop chart is posted and seen on a phone. The chart on the
+ * page is not touched: a twin is drawn off screen from a copy of its data and options, and thrown away.
+ * Null when the canvas is not a Chart.js chart (the ring is drawn by hand), so the caller keeps the canvas.
+ */
+export function pictureOfChart(canvas: HTMLCanvasElement, ratio = PICTURE_RATIO): HTMLCanvasElement | null {
+  const chart = Chart.getChart(canvas);
+  if (!chart) return null;
+  const width = Math.min(chart.width, PICTURE_WIDTH);
+  const holder = document.createElement("div");
+  holder.style.cssText = `position:fixed;left:-10000px;top:0;width:${String(width)}px;height:${String(chart.height)}px`;
+  const twinCanvas = document.createElement("canvas");
+  holder.append(twinCanvas);
+  document.body.append(holder);
+  try {
+    // the twin is built from what the page's chart was built from (useChart passes a ChartConfiguration)
+    const { type, data, options, plugins = [] } = chart.config as ChartConfiguration;
+    // copies of the arrays: Chart.js watches a data array, and the twin must not take the page's chart's watch
+    const twin = new Chart(twinCanvas, {
+      type,
+      data: {
+        labels: [...(data.labels ?? [])],
+        datasets: data.datasets.map((dataset) => ({ ...dataset, data: [...dataset.data] })),
+      },
+      options: {
+        ...options,
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        devicePixelRatio: ratio,
+      },
+      plugins: [...plugins],
+    });
+    const picture = document.createElement("canvas");
+    picture.width = twinCanvas.width;
+    picture.height = twinCanvas.height;
+    picture.getContext("2d")?.drawImage(twinCanvas, 0, 0);
+    twin.destroy();
+    return picture;
+  } finally {
+    holder.remove();
+  }
+}

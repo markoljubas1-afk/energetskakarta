@@ -1,5 +1,5 @@
 /**
- * Draws public/og-gridatlas.png, the picture a shared link shows (1200 x 630): the GridAtlas wordmark on the intro's
+ * Draws public/og-gridatlas.png and og-gridatlas-en.png, the picture a shared link shows (1200 x 630): the GridAtlas wordmark on the intro's
  * night, as the intro writes it (src/app/Intro.module.css), with the line of light and what the site is.
  * Nothing else: no map and no figures, so the picture never goes out of date (decision 2026-11-16).
  *
@@ -30,7 +30,7 @@ const letters = [];
 for (let i = 0; i < atlas.length; i += 2)
   letters.push(`<span style="color:${mix(atlas[i + 1])}">${atlas[i]}</span>`);
 
-const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+const html = (what) => `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:"Plex";font-weight:700;src:url(data:font/woff2;base64,${font(700)}) format("woff2")}
 @font-face{font-family:"Plex";font-weight:500;src:url(data:font/woff2;base64,${font(500)}) format("woff2")}
 html,body{margin:0}
@@ -44,15 +44,23 @@ body{width:1200px;height:630px;display:grid;place-items:center;background:
 .what{margin-top:28px;text-align:center;font-size:34px;font-weight:500;
   color:color-mix(in srgb, ${INK} 78%, transparent)}
 </style></head><body><div><div class="mark">Grid${letters.join("")}</div><div class="rule"></div>
-<div class="what">Regionalna energetska karta</div></div></body></html>`;
+<div class="what">${what}</div></div></body></html>`;
+
+/** file → what the site is, in the language of the pages that show it (src/seo/ogImages.ts) */
+const PICTURES = {
+  "og-gridatlas.png": "Regionalna energetska karta",
+  "og-gridatlas-en.png": "Regional energy map",
+};
 
 const executablePath = process.env.PW_CHROMIUM_PATH;
 const browser = await chromium.launch(executablePath ? { executablePath } : {});
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-await page.setContent(html);
-await page.evaluate(() => document.fonts.ready);
-const png = await page.screenshot({ type: "png" });
+for (const [file, what] of Object.entries(PICTURES)) {
+  await page.setContent(html(what));
+  await page.evaluate(() => document.fonts.ready);
+  const png = await page.screenshot({ type: "png" });
+  const target = fileURLToPath(new URL(`public/${file}`, root));
+  writeFileSync(target, png);
+  console.log(`${target}: ${png.length} bytes`);
+}
 await browser.close();
-const target = fileURLToPath(new URL("public/og-gridatlas.png", root));
-writeFileSync(target, png);
-console.log(`${target}: ${png.length} bytes`);

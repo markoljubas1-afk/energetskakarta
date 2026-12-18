@@ -260,7 +260,7 @@ export const en: Dictionary = {
   solarHeadCardNote: "{gwh} GWh from photovoltaic plants for {people} million inhabitants",
   solarHeadCardPlace: "No. {place}",
   solarHeadCardOf: "of {of}",
-  solarHeadCardPlaceLabel: "place in the region",
+  solarHeadCardPlaceLabel: "among the region's countries with data",
   solarHeadCardTop: "the most in the region",
   solarHeadCardFirst: "first: {country}, {value} kWh",
   solarHeadCardChange: "against {year}",

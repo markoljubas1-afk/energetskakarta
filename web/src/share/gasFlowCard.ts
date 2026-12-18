@@ -16,6 +16,8 @@ const SHOWN = 3;
 
 /** A flow in the unit the bar and the picture use, GWh a day. */
 export const gwh = (kwh: number, i18n: I18n): string => i18n.number(kwh / 1e6, 1);
+/** The same on a picture, always with its decimal: the figures stand side by side ("45,0" next to "18,2"). */
+const cardGwh = (kwh: number, i18n: I18n): string => i18n.fixed(kwh / 1e6, 1);
 
 /**
  * A point in the reader's words. The kinds the balance is made of have names; a border point keeps the
@@ -38,10 +40,21 @@ export function flowName(row: FlowRow, i18n: I18n): string {
       return named(t("gasFlow_consumers"));
     case "ITP":
     case "VIP":
-      return row.neighbour === null ? row.label : `${row.label} (${i18n.country(row.neighbour)})`;
+      return borderName(row, i18n);
     case "OTHER":
       return row.label;
   }
+}
+
+/**
+ * A border point's name. ENTSOG writes the two sides of a point as "Murfeld (AT)/Ceršak (SI)": that name
+ * already says where the neighbour is, so the country is added only to a name without such codes
+ * ("Rogatec (Hrvatska)"), and the slash between the sides is spaced alike everywhere.
+ */
+function borderName(row: FlowRow, i18n: I18n): string {
+  const label = row.label.replace(/\s*\/\s*/g, " / ");
+  if (row.neighbour === null || /\([A-Z]{2}\)/.test(label)) return label;
+  return `${label} (${i18n.country(row.neighbour)})`;
 }
 
 /** A point's label on the map: its name, and under it what flowed through it that day and which way. */
@@ -69,7 +82,7 @@ export function borderFlowDetail(flow: BorderFlow, i18n: I18n): string {
 /** What the picture says, in the reader's language. */
 export function gasFlowCardText(balance: Balance, i18n: I18n): CardText {
   const { t } = i18n;
-  const entered = gwh(balance.enteredKwh, i18n);
+  const entered = cardGwh(balance.enteredKwh, i18n);
   const figures = balance.entries
     .filter((row) => row.kwh > 0)
     .slice(0, SHOWN)
@@ -79,13 +92,13 @@ export function gasFlowCardText(balance: Balance, i18n: I18n): CardText {
       label: flowName(row, i18n),
       note:
         at === 0
-          ? t("gasFlowCardFirstNote", { value: gwh(row.kwh, i18n), total: entered })
-          : t("gasFlowCardNote", { value: gwh(row.kwh, i18n) }),
+          ? t("gasFlowCardFirstNote", { value: cardGwh(row.kwh, i18n), total: entered })
+          : t("gasFlowCardNote", { value: cardGwh(row.kwh, i18n) }),
     }));
   const footer = [
     ...(balance.consumersKwh === null
       ? []
-      : [t("gasFlowCardConsumers", { value: gwh(balance.consumersKwh, i18n) })]),
+      : [t("gasFlowCardConsumers", { value: cardGwh(balance.consumersKwh, i18n) })]),
     t("gasFlowCardFooter"),
   ].join(" · ");
   return {
@@ -119,7 +132,7 @@ export function gasUseCardText(balance: Balance, i18n: I18n): CardText | null {
   if (balance.consumersKwh === null) return null;
   const figures = [
     {
-      value: gwh(balance.consumersKwh, i18n),
+      value: cardGwh(balance.consumersKwh, i18n),
       unit: t("unitGwh"),
       label: t("gasUseCardDelivered"),
       note: t("gasUseCardDeliveredNote", { operator: balance.operator }),
@@ -131,7 +144,7 @@ export function gasUseCardText(balance: Balance, i18n: I18n): CardText | null {
       value: signed(Math.round(change), i18n),
       unit: "%",
       label: t("gasUseCardChange"),
-      note: t("gasUseCardChangeNote", { value: gwh(balance.usualConsumersKwh, i18n) }),
+      note: t("gasUseCardChangeNote", { value: cardGwh(balance.usualConsumersKwh, i18n) }),
     });
   }
   return {

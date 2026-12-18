@@ -50,12 +50,16 @@ describe("chart links", () => {
 });
 
 describe("ChartShare", () => {
-  it("writes the card's note into the picture, under the chart", () => {
+  it("writes the card's note into the picture, under the chart", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const chart = document.createElement("canvas");
     renderWithI18n(<ChartShare {...props({ canvas: () => chart, note: "Hrvatskoj pripada i polovica…" })} />);
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Spremi sliku (PNG)" }));
+    // a canvas that is not a Chart.js chart is used as it is
+    await vi.waitFor(() => {
+      expect(vi.mocked(composeChartPicture)).toHaveBeenCalled();
+    });
     expect(vi.mocked(composeChartPicture)).toHaveBeenCalledWith(
       chart,
       expect.objectContaining({ note: "Hrvatskoj pripada i polovica…" }),

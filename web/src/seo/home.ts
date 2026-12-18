@@ -20,12 +20,12 @@ import { gasLinks } from "./gasPages";
 import { DATASET_LICENSE } from "./license";
 import { PATHS, publisher, type SiteData } from "./site";
 import { escapeHtml as e } from "./markup";
+import { OG_SITE_IMAGES, ogImageAlt } from "./ogImages";
 import { API_PATHS } from "./paths";
 
 /** Where index.html wants the generated head tags and the summary; both must be present (L-025). */
 export const HEAD_MARKER = "<!--seo:head-->";
 export const BODY_MARKER = "<!--seo:body-->";
-export const OG_IMAGE = "/og-gridatlas.png";
 
 /** The script-safe JSON-LD element: "<" never appears literally, so no value can close it early. */
 export function jsonLdScript(doc: Record<string, unknown>): string {
@@ -65,7 +65,10 @@ export function homeHead(site: SiteData, lang: Lang = "hr"): string {
       ? [`<link rel="canonical" href="${e(home)}">`, `<meta property="og:url" content="${e(home)}">`]
       : []),
     ...alternates,
-    `<meta property="og:image" content="${e(absolute(OG_IMAGE))}">`,
+    // the size is written in index.html itself; the picture and its description follow the language
+    `<meta property="og:image" content="${e(absolute(OG_SITE_IMAGES[lang]))}">`,
+    `<meta property="og:image:alt" content="${e(ogImageAlt(OG_SITE_IMAGES[lang]) ?? "")}">`,
+    `<meta name="twitter:image:alt" content="${e(ogImageAlt(OG_SITE_IMAGES[lang]) ?? "")}">`,
     `<link rel="alternate" type="application/json" href="${e(absolute(API_PATHS.index))}">`,
     ...(hasFeed(site) && base
       ? [

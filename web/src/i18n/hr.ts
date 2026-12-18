@@ -260,7 +260,7 @@ export const hr = {
   solarHeadCardNote: "{gwh} GWh iz fotonaponskih elektrana na {people} mil. stanovnika",
   solarHeadCardPlace: "{place}.",
   solarHeadCardOf: "od {of}",
-  solarHeadCardPlaceLabel: "mjesto u regiji",
+  solarHeadCardPlaceLabel: "mjesto među zemljama regije s podacima",
   solarHeadCardTop: "najviše u regiji",
   solarHeadCardFirst: "prva: {country}, {value} kWh",
   solarHeadCardChange: "u odnosu na {year}.",

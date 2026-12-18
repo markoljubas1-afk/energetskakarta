@@ -165,7 +165,7 @@ describe("EnergyView", () => {
     // an incomplete month can be looked at, and says that it is incomplete; its load is not shown
     await userEvent.selectOptions(within(card).getByLabelText("Razdoblje"), "2025-03");
     expect(screen.getByRole("img", { name: /Prstenasti grafikon/ })).toHaveAccessibleName(
-      /ožu 2025\.: Hidro 100\s%\.$/,
+      /ožu 2025\.: Hidro 100,0\s%\.$/,
     );
     expect(card).toHaveTextContent(/Proizvedeno: 9 GWh\. Nepotpuno: podaci za 61 % razdoblja\./);
     expect(within(card).queryByText(/Potrošnja:/)).toBeNull();
