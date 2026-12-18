@@ -1339,6 +1339,7 @@ function Explorer({
             <AirView
               dataBaseUrl={config.dataBaseUrl}
               city={state.airCity}
+              vs={state.airVs}
               setState={setState}
               theme={theme}
             />

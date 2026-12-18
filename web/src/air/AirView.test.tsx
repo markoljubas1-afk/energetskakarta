@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,10 +12,16 @@ import AirView from "./AirView";
 
 const BASE = new URL("https://data.test/");
 
-function page(city: string | null, routes: Record<string, unknown>) {
+/** Slavonski Brod's file for the tests: Zagreb's figures under its name */
+const BROD_RAW = {
+  ...AIR_PATTERNS_RAW,
+  city: { ...AIR_PATTERNS_RAW.city, id: "slavonski-brod", name: "Slavonski Brod" },
+};
+
+function page(city: string | null, routes: Record<string, unknown>, vs: string | null = null) {
   vi.stubGlobal("fetch", vi.fn(routeFetch(routes)));
   const setState = vi.fn<(update: (state: AppState) => AppState) => void>();
-  renderWithI18n(<AirView dataBaseUrl={BASE} city={city} setState={setState} theme="light" />);
+  renderWithI18n(<AirView dataBaseUrl={BASE} city={city} vs={vs} setState={setState} theme="light" />);
   return setState;
 }
 
@@ -73,9 +79,84 @@ describe("the air page (Z3b)", () => {
       vi.fn(() => Promise.resolve(new Response("down", { status: 500 }))),
     );
     renderWithI18n(
-      <AirView dataBaseUrl={new URL("https://other.test/")} city={null} setState={vi.fn()} theme="light" />,
+      <AirView
+        dataBaseUrl={new URL("https://other.test/")}
+        city={null}
+        vs={null}
+        setState={vi.fn()}
+        theme="light"
+      />,
     );
     expect(await screen.findByText(/Popis gradova nije se učitao\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pokušaj ponovno" })).toBeInTheDocument();
+  });
+
+  it("passes every card on: a share menu each, the grids' picture drawn from their figures", async () => {
+    page(null, { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
+    const regimes = await screen.findByRole("region", {
+      name: "Hladno i bez miješanja: zimski PM2.5 po vremenu",
+    });
+    expect(
+      within(regimes).getByRole("button", {
+        name: "Podijeli: Hladno i bez miješanja: zimski PM2.5 po vremenu",
+      }),
+    ).toBeInTheDocument();
+    for (const name of [/^Najgori tjedan/, "Zima po zima", "Kroz godinu: medijan dnevnog PM2.5 po mjesecu"]) {
+      const card = await screen.findByRole("region", { name });
+      expect(within(card).getByRole("button", { name: /^Podijeli: / })).toBeInTheDocument();
+    }
+  });
+
+  it("compares two cities from the link: a grid each, both in the charts, the choice written back", async () => {
+    const user = userEvent.setup();
+    const setState = page(
+      "zagreb",
+      {
+        [AIR_NOW_KEY]: AIR_NOW_RAW,
+        [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
+        [airPatternsKey("slavonski-brod")]: BROD_RAW,
+      },
+      "slavonski-brod",
+    );
+    const regimes = await screen.findByRole("region", {
+      name: "Hladno i bez miješanja: zimski PM2.5 po vremenu",
+    });
+    expect(
+      within(regimes)
+        .getAllByRole("heading", { level: 4 })
+        .map((h) => h.textContent),
+    ).toEqual(["Zagreb", "Slavonski Brod"]);
+    expect(within(regimes).getAllByRole("table")).toHaveLength(2);
+    expect(screen.getByRole("combobox", { name: "Usporedi s" })).toHaveValue("slavonski-brod");
+    const winters = screen.getByRole("region", { name: "Zima po zima" });
+    expect(
+      await within(winters).findByRole("img", { name: /^Zagreb i Slavonski Brod: medijan/ }),
+    ).toBeInTheDocument();
+    // the measure switches to the days over the limit
+    await user.click(within(winters).getByRole("button", { name: "Dana iznad 25" }));
+    expect(
+      await within(winters).findByRole("img", { name: /broj zimskih dana iznad 25/ }),
+    ).toBeInTheDocument();
+    // the comparison is taken away through the address
+    await user.selectOptions(screen.getByRole("combobox", { name: "Usporedi s" }), "");
+    const update = setState.mock.calls.at(-1)?.[0];
+    expect(update?.({ ...defaultState("hr"), airVs: "slavonski-brod" }).airVs).toBeNull();
+  });
+
+  it("keeps the first city when the one to compare with fails, and says so", async () => {
+    page(
+      "zagreb",
+      { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW },
+      "slavonski-brod",
+    );
+    expect(
+      await screen.findByText("Podaci za usporedbu nisu se učitali, pa je prikazan samo jedan grad."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Zima po zima" })).toBeInTheDocument();
+  });
+
+  it("never compares a city with itself", async () => {
+    page("zagreb", { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW }, "zagreb");
+    expect(await screen.findByRole("combobox", { name: "Usporedi s" })).toHaveValue("");
   });
 });

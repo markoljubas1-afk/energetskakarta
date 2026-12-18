@@ -4,17 +4,28 @@
  * seen only on preview addresses.
  *
  * The cities are the ones `air/now.json` lists; each city's figures come from its `air/<city>/patterns.json`,
- * drawn with the same pieces as the bar's "Winters" tab (air/sections.tsx). The city is in the address
- * ("grad="), so a link opens the same city; an unknown one falls back to the first.
+ * drawn with the same pieces as the bar's "Winters" tab (air/sections.tsx). The city and the one it is compared
+ * with are in the address ("grad=", "uz="), so a link opens the same comparison; an unknown city falls back to
+ * the first, and an unknown or identical second city is left out.
+ *
+ * Every card is passed on the way the energy page's are (share/ChartShare.tsx): a link to it, a picture with
+ * its title, source and link, its numbers as CSV and a citation. The weather grids are tables on the page and
+ * are drawn on a canvas for their picture (air/gridPicture.ts).
  */
-import type { ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useAsync } from "../app/useAsync";
 import { loadAirNow, type AirNowLoad } from "../data/air";
 import type { AirPatterns } from "../data/airPatterns";
-import { useI18n } from "../i18n";
+import { Segmented } from "../energy/Card";
+import { useI18n, type I18n } from "../i18n";
 import type { Theme } from "../map/palette";
+import { ChartShare } from "../share/ChartShare";
+import type { Table } from "../share/csv";
+import { pictureTheme } from "../share/download";
 import type { AppState } from "../state/url";
+import { GRID_SCALE, paintGrids } from "./gridPicture";
+import { gridLegend, regimeBlocks, windBlocks } from "./gridSpecs";
 import {
   AirIntro,
   AirNotes,
@@ -26,19 +37,32 @@ import {
   useAirPatterns,
   WeekTable,
   WindGrid,
+  WintersChart,
   WintersTable,
+  type WinterMeasure,
 } from "./sections";
+import {
+  episodeTable,
+  monthsTable,
+  regimesTable,
+  seasons,
+  weekTable,
+  windTable,
+  wintersTable,
+} from "./tables";
 import styles from "./AirView.module.css";
 
 interface Props {
   dataBaseUrl: URL;
   /** the city the address asks for; null or unknown: the first */
   city: string | null;
+  /** the city to compare with; null, unknown or the same: none */
+  vs: string | null;
   setState: (update: (state: AppState) => AppState) => void;
   theme: Theme;
 }
 
-export default function AirView({ dataBaseUrl, city, setState, theme }: Props) {
+export default function AirView({ dataBaseUrl, city, vs, setState, theme }: Props) {
   const { t } = useI18n();
   const [cities, retry] = useAsync<AirNowLoad>(`air-now:${dataBaseUrl.href}`, (signal) =>
     loadAirNow(dataBaseUrl, signal),
@@ -65,23 +89,58 @@ export default function AirView({ dataBaseUrl, city, setState, theme }: Props) {
   } else {
     const list = cities.value.air.cities;
     const chosen = list.find((entry) => entry.id === city) ?? list[0];
+    const second = list.find((entry) => entry.id === vs && entry.id !== chosen?.id) ?? null;
     body = chosen ? (
       <>
-        <div className={styles.cities} role="group" aria-label={t("airPageCity")}>
-          {list.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-pressed={entry.id === chosen.id}
-              onClick={() => {
-                setState((s) => ({ ...s, airCity: entry.id }));
-              }}
-            >
-              {entry.name}
-            </button>
-          ))}
+        <div className={styles.controls}>
+          <div className={styles.cities} role="group" aria-label={t("airPageCity")}>
+            {list.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={entry.id === chosen.id}
+                onClick={() => {
+                  // the city compared with cannot be the city itself
+                  setState((s) => ({
+                    ...s,
+                    airCity: entry.id,
+                    airVs: s.airVs === entry.id ? null : s.airVs,
+                  }));
+                }}
+              >
+                {entry.name}
+              </button>
+            ))}
+          </div>
+          {list.length > 1 && (
+            <label className={styles.select}>
+              {t("airCompare")}
+              <select
+                value={second?.id ?? ""}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setState((s) => ({ ...s, airVs: next === "" ? null : next }));
+                }}
+              >
+                <option value="">{t("airCompareNone")}</option>
+                {list
+                  .filter((entry) => entry.id !== chosen.id)
+                  .map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
         </div>
-        <CityAir key={chosen.id} city={chosen.id} dataBaseUrl={dataBaseUrl} theme={theme} />
+        <Cities
+          key={`${chosen.id}:${second?.id ?? ""}`}
+          main={chosen.id}
+          vs={second?.id ?? null}
+          dataBaseUrl={dataBaseUrl}
+          theme={theme}
+        />
       </>
     ) : (
       <p className={styles.muted} role="alert">
@@ -102,21 +161,33 @@ export default function AirView({ dataBaseUrl, city, setState, theme }: Props) {
   );
 }
 
-function CityAir({ city, dataBaseUrl, theme }: { city: string; dataBaseUrl: URL; theme: Theme }) {
+/** Loads one or two cities' patterns; a second city that fails leaves the first one shown, with a note. */
+function Cities({
+  main,
+  vs,
+  dataBaseUrl,
+  theme,
+}: {
+  main: string;
+  vs: string | null;
+  dataBaseUrl: URL;
+  theme: Theme;
+}) {
   const { t } = useI18n();
-  const [state, retry] = useAirPatterns(dataBaseUrl, city);
-  if (!state || state.status === "loading") {
+  const [first, retry] = useAirPatterns(dataBaseUrl, main);
+  const [second] = useAirPatterns(dataBaseUrl, vs);
+  if (!first || first.status === "loading" || (vs !== null && (!second || second.status === "loading"))) {
     return (
       <p className={styles.muted} role="status">
         {t("loadingData")}
       </p>
     );
   }
-  if (state.status === "error" || state.value.kind === "none") {
+  if (first.status === "error" || first.value.kind === "none") {
     return (
       <p className={styles.muted} role="alert">
-        {state.status === "error" ? t("airWintersFailed") : t("airWintersNone")}{" "}
-        {state.status === "error" && (
+        {first.status === "error" ? t("airWintersFailed") : t("airWintersNone")}{" "}
+        {first.status === "error" && (
           <button type="button" className={styles.link} onClick={retry}>
             {t("retry")}
           </button>
@@ -124,62 +195,250 @@ function CityAir({ city, dataBaseUrl, theme }: { city: string; dataBaseUrl: URL;
       </p>
     );
   }
-  return <Analysis patterns={state.value.patterns} theme={theme} />;
+  const other = second?.status === "ready" && second.value.kind === "ready" ? second.value.patterns : null;
+  return (
+    <>
+      {vs !== null && !other && (
+        <p className={styles.muted} role="alert">
+          {t("airCompareFailed")}
+        </p>
+      )}
+      <Analysis main={first.value.patterns} other={other} theme={theme} />
+    </>
+  );
 }
 
-/** a titled card of the page; its heading names it for a screen reader's list of regions */
-function Card({
-  id,
-  title,
-  wide,
-  children,
-}: {
+/** what every card of a comparison shares: its cities, its words for them and its share kit */
+interface Kit {
+  cities: readonly AirPatterns[];
+  names: string;
+  sources: string[];
+  dataDate: string;
+  sourceLine: string;
+}
+
+function makeKit(cities: readonly AirPatterns[], i18n: I18n): Kit {
+  const { t } = i18n;
+  const sources = [...new Set(cities.flatMap((patterns) => patterns.sources.map((source) => source.name)))];
+  // the newer file's date: the figures are as of then
+  const dataDate =
+    cities
+      .map((patterns) => patterns.generatedAt)
+      .sort()
+      .at(-1) ?? "";
+  return {
+    cities,
+    names: cities.map((patterns) => patterns.city.name).join(t("airAnd")),
+    sources,
+    dataDate,
+    sourceLine: t("chartSourceLine", {
+      source: sources.join("; "),
+      date: dataDate ? i18n.date(dataDate) : "",
+      site: window.location.host,
+    }),
+  };
+}
+
+/** "zime 2012/13–2025/26" across the cities shown */
+function winterSpan(kit: Kit, i18n: I18n): string {
+  const all = seasons(kit.cities);
+  return i18n.t("airSubtitleWinters", { from: all[0] ?? "", to: all.at(-1) ?? "" });
+}
+
+/** "validirani dani 2012.–2025." across the cities shown */
+function yearSpan(kit: Kit, i18n: I18n): string {
+  const firsts = kit.cities.map((patterns) => patterns.basis.firstDay).sort();
+  const lasts = kit.cities.map((patterns) => patterns.basis.validatedThrough).sort();
+  return i18n.t("airSubtitleYears", {
+    from: (firsts[0] ?? "").slice(0, 4),
+    to: (lasts.at(-1) ?? "").slice(0, 4),
+  });
+}
+
+/**
+ * A titled card with its share menu. `picture` draws a canvas for the picture alone (the grids); without it the
+ * card's own chart is used, and a card with only a table has none.
+ */
+function AirCard(props: {
   id: string;
   title: string;
+  subtitle: string;
+  kit: Kit;
+  table: () => Table;
+  note?: string;
+  picture?: () => HTMLCanvasElement;
   wide?: boolean;
+  actions?: ReactNode;
   children: ReactNode;
 }) {
+  const { id, title, subtitle, kit, table, note, picture, wide, actions, children } = props;
+  const ref = useRef<HTMLElement>(null);
+  const shown = (): HTMLCanvasElement | null => ref.current?.querySelector("canvas") ?? null;
   return (
-    <section className={wide ? `${styles.card} ${styles.wide}` : styles.card} aria-labelledby={id}>
-      <h3 id={id}>{title}</h3>
+    <section
+      id={id}
+      ref={ref}
+      className={wide ? `${styles.card} ${styles.wide}` : styles.card}
+      aria-labelledby={`${id}-title`}
+    >
+      <div className={styles.cardHead}>
+        <h3 id={`${id}-title`}>{title}</h3>
+        <div className={styles.cardActions}>
+          {actions}
+          <ChartShare
+            title={title}
+            subtitle={subtitle}
+            anchor={id}
+            sources={kit.sources}
+            dataDate={kit.dataDate}
+            sourceLine={kit.sourceLine}
+            table={table}
+            note={note ?? null}
+            canvas={picture ?? shown}
+            {...(picture ? { canvasScale: GRID_SCALE } : {})}
+          />
+        </div>
+      </div>
       {children}
     </section>
   );
 }
 
-function Analysis({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
+function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPatterns | null; theme: Theme }) {
   const i18n = useI18n();
   const { t } = i18n;
+  const cities = useMemo(() => (other ? [main, other] : [main]), [main, other]);
+  const kit = makeKit(cities, i18n);
+  const [measure, setMeasure] = useState<WinterMeasure>("median");
+  const two = cities.length > 1;
+  const limit = i18n.number(main.basis.dailyLimit);
+  const grids = (blocks: typeof regimeBlocks) => () =>
+    paintGrids(
+      blocks(cities, i18n, theme),
+      gridLegend(i18n, theme),
+      pictureTheme(document.documentElement),
+      GRID_SCALE,
+    );
+
   return (
     <>
-      <AirIntro patterns={patterns} />
+      {cities.map((patterns) => (
+        <div key={patterns.city.id}>
+          {two && <strong className={styles.cityName}>{patterns.city.name}</strong>}
+          <AirIntro patterns={patterns} />
+        </div>
+      ))}
       <div className={styles.cards}>
-        <Card id="air-regimes" title={t("airRegimesTitle")}>
-          <RegimeGrid patterns={patterns} theme={theme} />
-          <StepLegend patterns={patterns} theme={theme} />
-        </Card>
-        <Card id="air-wind" title={t("airWindTitle")}>
-          <WindGrid patterns={patterns} theme={theme} />
-          <StepLegend patterns={patterns} theme={theme} />
-        </Card>
-        <Card id="air-months" title={t("airMonthsTitle")}>
-          <MonthsChart patterns={patterns} theme={theme} tall />
-        </Card>
-        <Card id="air-winters" title={t("airWintersTitle")}>
-          <WintersTable patterns={patterns} />
-        </Card>
-        <Card id="air-week" title={t("airWeekTitle")}>
-          <WeekTable patterns={patterns} />
-        </Card>
-        {patterns.episode ? (
-          <Card id="air-episode" title={episodeTitle(i18n, patterns.episode)} wide>
-            <EpisodeCharts episode={patterns.episode} city={patterns.city.name} theme={theme} tall />
-          </Card>
+        <AirCard
+          id="air-regimes"
+          title={t("airRegimesTitle")}
+          subtitle={`${kit.names} · ${winterSpan(kit, i18n)}`}
+          kit={kit}
+          table={() => regimesTable(cities, i18n)}
+          note={t("airNotCause")}
+          picture={grids(regimeBlocks)}
+        >
+          {cities.map((patterns) => (
+            <div key={patterns.city.id}>
+              {two && <h4 className={styles.blockTitle}>{patterns.city.name}</h4>}
+              <RegimeGrid patterns={patterns} theme={theme} />
+            </div>
+          ))}
+          <StepLegend patterns={main} theme={theme} />
+        </AirCard>
+
+        <AirCard
+          id="air-wind"
+          title={t("airWindTitle")}
+          subtitle={`${kit.names} · ${winterSpan(kit, i18n)}`}
+          kit={kit}
+          table={() => windTable(cities, i18n)}
+          note={t("airNotCause")}
+          picture={grids(windBlocks)}
+        >
+          {cities.map((patterns) => (
+            <div key={patterns.city.id}>
+              {two && <h4 className={styles.blockTitle}>{patterns.city.name}</h4>}
+              <WindGrid patterns={patterns} theme={theme} />
+            </div>
+          ))}
+          <StepLegend patterns={main} theme={theme} />
+        </AirCard>
+
+        <AirCard
+          id="air-months"
+          title={t("airMonthsTitle")}
+          subtitle={`${kit.names} · ${yearSpan(kit, i18n)}`}
+          kit={kit}
+          table={() => monthsTable(cities, i18n)}
+          note={t("airOnePoint")}
+        >
+          <MonthsChart cities={cities} theme={theme} tall withLimit />
+        </AirCard>
+
+        <AirCard
+          id="air-winters"
+          title={t("airWintersTitle")}
+          subtitle={`${kit.names} · ${winterSpan(kit, i18n)}`}
+          kit={kit}
+          table={() => wintersTable(cities, i18n)}
+          note={t("airOnePoint")}
+          actions={
+            <Segmented
+              label={t("airMeasure")}
+              value={measure}
+              options={[
+                { value: "median", label: t("airMeasureMedian") },
+                { value: "over", label: t("airMeasureOver", { limit }) },
+              ]}
+              onChange={setMeasure}
+            />
+          }
+        >
+          <WintersChart cities={cities} measure={measure} theme={theme} />
+          <details className={styles.details}>
+            <summary>{t("airShowTable")}</summary>
+            {cities.map((patterns) => (
+              <div key={patterns.city.id}>
+                {two && <h4 className={styles.blockTitle}>{patterns.city.name}</h4>}
+                <WintersTable patterns={patterns} />
+              </div>
+            ))}
+          </details>
+        </AirCard>
+
+        <AirCard
+          id="air-week"
+          title={t("airWeekTitle")}
+          subtitle={`${kit.names} · ${yearSpan(kit, i18n)}`}
+          kit={kit}
+          table={() => weekTable(cities, i18n)}
+        >
+          {cities.map((patterns) => (
+            <div key={patterns.city.id}>
+              {two && <h4 className={styles.blockTitle}>{patterns.city.name}</h4>}
+              <WeekTable patterns={patterns} />
+            </div>
+          ))}
+        </AirCard>
+
+        {main.episode ? (
+          <AirCard
+            id="air-episode"
+            title={episodeTitle(i18n, main.episode)}
+            subtitle={main.city.name}
+            kit={makeKit([main], i18n)}
+            table={() => (main.episode ? episodeTable(main.episode, i18n) : { header: [], rows: [] })}
+            wide
+          >
+            <EpisodeCharts episode={main.episode} city={main.city.name} theme={theme} tall />
+          </AirCard>
         ) : (
           <p className={styles.muted}>{t("airNoEpisode")}</p>
         )}
+
         <section className={`${styles.card} ${styles.wide}`} aria-label={t("airSources")}>
-          <AirNotes patterns={patterns} />
+          <AirNotes cities={cities} />
         </section>
       </div>
     </>

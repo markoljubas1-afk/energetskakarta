@@ -7852,5 +7852,15 @@ projekt je nekomercijalan.
   - `dataviz` validator za nove boje;
   - snimke na previewu i neovisna provjera brojki (korak 6).
 
+  - **Korak 3 napravljen 2026-12-19.**
+    - Kartice sa `ChartShare`: režimi i vjetar (slika mreže), mjeseci (stupci uz crtu 25), zima po zima
+      (grafikon „Medijan”/„Dana iznad 25” i tablica), radni dan, najgori tjedan, bilješke.
+    - Usporedba `uz=`. Ako drugi grad ne učita, javlja se poruka, a prvi grad ostaje.
+    - Lokalni build sa zastavicom pregledan: svijetla i tamna tema, mobitel. Slike svih kartica preuzete i
+      pregledane, bez grešaka u konzoli.
+    - Jednom je u tamnoj temi preuzimanje slike isteklo pod opterećenjem. Ponovljeno samo i u nizu, prošlo je.
+    - Ostaje za korak 4: praznina na početku najgoreg tjedna i Brodski nalaz (≥ 5 °C, < 400 m) trebaju
+      objašnjenje u tekstu.
+
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika

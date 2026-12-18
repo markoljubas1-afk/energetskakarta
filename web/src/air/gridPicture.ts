@@ -30,6 +30,9 @@ export interface GridLegend {
   steps: readonly { name: string; color: string }[];
 }
 
+/** device pixels per CSS pixel of the picture: as sharp as the charts' (energy/charts.tsx, PICTURE_RATIO) */
+export const GRID_SCALE = 2;
+
 /** in CSS pixels; the painter multiplies by its scale */
 export const GRID = {
   width: 640,

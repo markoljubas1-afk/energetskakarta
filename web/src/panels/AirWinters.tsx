@@ -4,6 +4,8 @@
  * `__FEATURE_AIR__`). The pieces are shared with the air page (air/sections.tsx); this lays them out in the
  * narrow bar, under h4 headings.
  */
+import { useMemo } from "react";
+
 import {
   AirIntro,
   AirNotes,
@@ -58,6 +60,8 @@ export default function AirWinters({ city, dataBaseUrl, theme }: Props) {
 function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
   const i18n = useI18n();
   const { t } = i18n;
+  // one city, as a stable list: the chart redraws when its list changes
+  const one = useMemo(() => [patterns], [patterns]);
   return (
     <div className={styles.winters}>
       <AirIntro patterns={patterns} />
@@ -70,7 +74,7 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
       <StepLegend patterns={patterns} theme={theme} />
 
       <h4>{t("airMonthsTitle")}</h4>
-      <MonthsChart patterns={patterns} theme={theme} />
+      <MonthsChart cities={one} theme={theme} />
 
       <h4>{t("airWintersTitle")}</h4>
       <WintersTable patterns={patterns} />
@@ -87,7 +91,7 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
         <p className={styles.muted}>{t("airNoEpisode")}</p>
       )}
 
-      <AirNotes patterns={patterns} />
+      <AirNotes cities={one} />
     </div>
   );
 }

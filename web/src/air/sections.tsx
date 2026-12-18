@@ -24,30 +24,45 @@ import {
   type Group,
 } from "../data/airPatterns";
 import { useI18n, type I18n } from "../i18n";
+import type { Limit } from "../energy/charts";
 import { PALETTES, type Theme } from "../map/palette";
-import { bandNames } from "./tables";
+import { medianStep, stepNames, type MedianStep } from "./steps";
+import { bandNames, seasons } from "./tables";
 import styles from "./sections.module.css";
 
 const Lines = lazy(() => import("../energy/charts").then((m) => ({ default: m.LinesChart })));
 const Bars = lazy(() => import("../energy/charts").then((m) => ({ default: m.StackedChart })));
 
-/**
- * The medians' steps in µg/m³: fixed, so a colour means the same in every city and every winter. 25 is the
- * daily limit the file carries (`basis.dailyLimit`); the steps either side are round numbers.
- */
-export const MEDIAN_EDGES = [15, 25, 35, 50, 75] as const;
-export type MedianStep = 0 | 1 | 2 | 3 | 4 | 5;
-
-/** 0–5: which of the six steps a median falls in (an edge belongs to the step above it). */
-export function medianStep(median: number): MedianStep {
-  const index = MEDIAN_EDGES.findIndex((edge) => median < edge);
-  return (index === -1 ? MEDIAN_EDGES.length : index) as MedianStep;
-}
+export { MEDIAN_EDGES, medianStep, type MedianStep } from "./steps";
 
 /** A city's patterns, fetched again only when the data address or the city changes (or on retry). */
-export function useAirPatterns(dataBaseUrl: URL, city: string) {
-  return useAsync<AirPatternsLoad>(`air-patterns:${dataBaseUrl.href}:${city}`, (signal) =>
-    loadAirPatterns(dataBaseUrl, city, signal),
+export function useAirPatterns(dataBaseUrl: URL, city: string | null) {
+  return useAsync<AirPatternsLoad>(
+    city === null ? null : `air-patterns:${dataBaseUrl.href}:${city}`,
+    (signal) =>
+      city === null ? Promise.resolve({ kind: "none" }) : loadAirPatterns(dataBaseUrl, city, signal),
+  );
+}
+
+/**
+ * The colour of a city's series: one city in the blue of the medians, two in the two categorical hues
+ * (palette.air.cities), so the second city is never a paler first.
+ */
+export function cityColour(theme: Theme, index: number, count: number): string {
+  const palette = PALETTES[theme];
+  return count > 1 ? (palette.air.cities[index] ?? palette.air.cities[0]) : palette.air.medianSteps[2];
+}
+
+/** the EU daily limit as a chart's dashed line; stable per theme, language and value */
+export function useLimitLine(theme: Theme, limit: number): Limit {
+  const i18n = useI18n();
+  return useMemo(
+    () => ({
+      label: i18n.t("airLimitLine", { limit: i18n.number(limit) }),
+      value: limit,
+      color: PALETTES[theme].air.limit,
+    }),
+    [i18n, theme, limit],
   );
 }
 
@@ -207,17 +222,7 @@ export function StepLegend({ patterns, theme }: { patterns: AirPatterns; theme: 
   const i18n = useI18n();
   const { t } = i18n;
   const palette = PALETTES[theme];
-  const names = [
-    t("airBelow", { value: i18n.number(MEDIAN_EDGES[0]), unit: "" }).trim(),
-    ...MEDIAN_EDGES.slice(1).map((edge, index) =>
-      t("airBetween", {
-        from: i18n.number(MEDIAN_EDGES[index] ?? 0),
-        to: i18n.number(edge),
-        unit: "",
-      }).trim(),
-    ),
-    t("airAbove", { value: i18n.number(MEDIAN_EDGES[MEDIAN_EDGES.length - 1] ?? 0), unit: "" }).trim(),
-  ];
+  const names = stepNames(i18n);
   return (
     <>
       <ul className={styles.steps} aria-label={t("airStepsLegend")}>
@@ -240,18 +245,22 @@ export function StepLegend({ patterns, theme }: { patterns: AirPatterns; theme: 
 
 /** the median day of each month of the year, all years together */
 export function MonthsChart({
-  patterns,
+  cities,
   theme,
   tall,
+  withLimit,
 }: {
-  patterns: AirPatterns;
+  /** one city, or two side by side */
+  cities: readonly AirPatterns[];
   theme: Theme;
   tall?: boolean;
+  /** the EU daily limit as a dashed line (the page; the narrow bar leaves it to its note) */
+  withLimit?: boolean;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const palette = PALETTES[theme];
   const { ink, grid } = chartInk(theme);
+  const limit = useLimitLine(theme, cities[0]?.basis.dailyLimit ?? 25);
   // the chart redraws when these change, so they are built once per file and language
   const months = useMemo(
     () => ({
@@ -260,31 +269,98 @@ export function MonthsChart({
           Date.UTC(2001, index, 1),
         ),
       ),
-      bars: [
-        {
-          label: t("airMonthsBar"),
-          color: palette.air.medianSteps[2],
-          values: patterns.months.map((group) => (hasStats(group) ? group.median : null)),
-        },
-      ],
-      coverage: patterns.months.map(() => 1),
+      bars: cities.map((patterns, index) => ({
+        label: cities.length > 1 ? patterns.city.name : t("airMonthsBar"),
+        color: cityColour(theme, index, cities.length),
+        values: patterns.months.map((group) => (hasStats(group) ? group.median : null)),
+      })),
+      coverage: Array.from({ length: 12 }, () => 1),
       // a month with too few days has no bar; its tooltip still says how many there were
-      note: (index: number) => {
-        const group = patterns.months[index];
-        return group ? i18n.plural("airDays", group.days) : null;
-      },
+      note: (index: number) =>
+        cities
+          .map((patterns) => {
+            const group = patterns.months[index];
+            if (!group) return null;
+            const days = i18n.plural("airDays", group.days);
+            return cities.length > 1 ? `${patterns.city.name}: ${days}` : days;
+          })
+          .filter((line) => line !== null)
+          .join(" · ") || null,
     }),
-    [patterns, palette, t, i18n],
+    [cities, theme, t, i18n],
   );
   return (
     <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
       <div className={tall ? styles.chartTall : styles.chart}>
         <Bars
           {...months}
-          description={t("airMonthsChart", { city: patterns.city.name })}
+          description={t("airMonthsChart", { city: cities.map((patterns) => patterns.city.name).join(", ") })}
           format={(value: number) => `${i18n.number(value, 1)} µg/m³`}
           ink={ink}
           grid={grid}
+          grouped={cities.length > 1}
+          {...(withLimit ? { limit } : {})}
+        />
+      </div>
+    </Suspense>
+  );
+}
+
+export type WinterMeasure = "median" | "over";
+
+/**
+ * Each winter as a line, one per city: its median day, or how many of its days were over the daily limit. A
+ * winter with too few days has no median, so the median line breaks there rather than guess.
+ */
+export function WintersChart({
+  cities,
+  measure,
+  theme,
+}: {
+  cities: readonly AirPatterns[];
+  measure: WinterMeasure;
+  theme: Theme;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { ink, grid } = chartInk(theme);
+  const dailyLimit = cities[0]?.basis.dailyLimit ?? 25;
+  const limit = useLimitLine(theme, dailyLimit);
+  const chart = useMemo(() => {
+    const labels = seasons(cities);
+    return {
+      labels,
+      lines: cities.map((patterns, index) => ({
+        label: patterns.city.name,
+        color: cityColour(theme, index, cities.length),
+        values: labels.map((season) => {
+          const winter = patterns.winters.find((entry) => entry.season === season);
+          if (!winter) return null;
+          if (measure === "over") return winter.daysOver;
+          return hasStats(winter) ? winter.median : null;
+        }),
+      })),
+    };
+  }, [cities, measure, theme]);
+  const names = cities.map((patterns) => patterns.city.name).join(t("airAnd"));
+  return (
+    <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
+      <div className={styles.chartTall}>
+        <Lines
+          {...chart}
+          description={
+            measure === "median"
+              ? t("airWintersChartMedian", { cities: names })
+              : t("airWintersChartOver", { cities: names, limit: i18n.number(dailyLimit) })
+          }
+          format={
+            measure === "median"
+              ? (value: number) => `${i18n.number(value, 1)} µg/m³`
+              : (value: number) => i18n.plural("airDays", Math.round(value))
+          }
+          ink={ink}
+          grid={grid}
+          {...(measure === "median" ? { limit } : {})}
         />
       </div>
     </Suspense>
@@ -428,9 +504,12 @@ export function EpisodeCharts({
   );
 }
 
-/** what the figures cannot say, and where they come from */
-export function AirNotes({ patterns }: { patterns: AirPatterns }) {
+/** what the figures cannot say, and where they come from (each source once, for one city or two) */
+export function AirNotes({ cities }: { cities: readonly AirPatterns[] }) {
   const { t } = useI18n();
+  const sources = [
+    ...new Map(cities.flatMap((patterns) => patterns.sources).map((source) => [source.url, source])).values(),
+  ];
   return (
     <>
       <p className={styles.note}>{t("airNotCause")}</p>
@@ -438,7 +517,7 @@ export function AirNotes({ patterns }: { patterns: AirPatterns }) {
       <p className={styles.note}>{t("airWintersWeather")}</p>
       <p className={styles.note}>
         {t("airSources")}{" "}
-        {patterns.sources.map((source, index) => (
+        {sources.map((source, index) => (
           <span key={source.url}>
             {index > 0 && " · "}
             <a href={source.url} target="_blank" rel="noreferrer">
