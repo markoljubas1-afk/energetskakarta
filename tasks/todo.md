@@ -7462,6 +7462,17 @@ projekt je nekomercijalan.
   - `web/src/i18n/{hr,en}.ts`
   - `web/scripts/air-preview.mjs`
 
+  - **Ručni `air-update` run 2026-12-18** (vlasnik: „da, odobravam, spoji #153 i pokreni air-update”): run
+    50310287066 uspješan, 31 datoteka na R2 (`index.json`, `daily.json` Zagreb 360 KB i Slavonski Brod 207 KB,
+    satne datoteke 2013.–2026.), `now.json` netaknut. Objavljen je još format Z1 (bez najvišeg graničnog sloja
+    i bez `patterns.json`): nakon koraka 2 treba još jedan ručni run.
+  - **Korak 1 napravljen 2026-12-18** (vlasnik: „da, kreni s korakom 1”): `boundaryLayerMax` (`max`) u
+    `DAILY_WEATHER`, ista pravila (EEA dan, svih 24 sata). **Odstupanje od plana:** zajednički `VERSION` ostaje 1,
+    a samo `daily.json` dobiva `DAILY_VERSION = 2`. Isti `VERSION` nose `now.json` (web ga provjerava kao
+    `z.literal(1)`), `index.json` i satne datoteke; podizanje bi srušilo sloj iz Z2. Testovi u `test_air.py`
+    (najviši sloj dana = max 24 sata i veći od najnižeg; verzija dnevne datoteke). ruff i mypy čisti; air testovi
+    prolaze; dva `test_tiles.py` testa padaju lokalno na Windowsu jednako i na mainu (OSError pri pokretanju
+    binarne datoteke), nevezano.
   **Izvan opsega Z3:**
   - satne epizode PM2.5 (nema podataka);
   - NO2 režimi (promet, ne grijanje; moguće uz Z4);

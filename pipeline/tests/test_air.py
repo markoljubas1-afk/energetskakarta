@@ -24,6 +24,7 @@ from energymap.air.eea import Aggregation, AirDataError
 from energymap.air.publish import PREFIX, publish_air, validate
 from energymap.air.series import (
     CITIES,
+    DAILY_VERSION,
     MIN_HOURS_FOR_DAY,
     daily_document,
     daily_weather,
@@ -164,6 +165,9 @@ def test_the_weather_of_a_day_is_taken_over_the_eea_day(air: Path) -> None:
     assert len(window) == 24
     assert days["temperatureMean"][date(2025, 1, 5)] == pytest.approx(fmean(h.temperature_c for h in window))
     assert days["boundaryLayerMin"][date(2025, 1, 5)] == min(h.boundary_layer_m for h in window)
+    # the highest the layer got: how far the day mixed the air up (Z3 regimes; the lowest is the night's)
+    assert days["boundaryLayerMax"][date(2025, 1, 5)] == max(h.boundary_layer_m for h in window)
+    assert days["boundaryLayerMax"][date(2025, 1, 5)] > days["boundaryLayerMin"][date(2025, 1, 5)]
     # 4 January lacks its first hour (3 January 23:00): no value rather than a mean of 23 hours
     assert date(2025, 1, 4) not in days["temperatureMean"]
 
@@ -184,6 +188,9 @@ def test_the_daily_document_lines_up_pm_and_weather(air: Path) -> None:
     assert series["values"][0] == round(pm[0].value, 1)
     assert all(len(column) == 14 for column in doc["weather"].values())
     assert None not in doc["weather"]["boundaryLayerMin"]
+    assert None not in doc["weather"]["boundaryLayerMax"]
+    # the daily file has its own version: now.json and the hourly files stay at theirs
+    assert doc["version"] == DAILY_VERSION == 2
     validate({f"{PREFIX}/{city.id}/daily.json": doc for city in CITIES} | {f"{PREFIX}/index.json": {}})
 
 
