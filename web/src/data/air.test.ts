@@ -12,6 +12,7 @@ import {
   parseAirNow,
   STALE_AFTER_HOURS,
 } from "./air";
+import { EAQI_ORDER } from "../map/layers";
 import { DataError } from "./current";
 
 const air = parseAirNow(AIR_NOW_RAW);
@@ -40,8 +41,10 @@ describe("European Air Quality Index", () => {
     expect(eaqiBand("no2", -0.4)).toBe("good");
   });
 
-  it("has six bands, best first", () => {
+  it("has six bands, best first, in the order the map colours them", () => {
     expect(EAQI_BANDS).toEqual(["good", "fair", "moderate", "poor", "veryPoor", "extremelyPoor"]);
+    // map/layers.ts spells them out so that a build without the feature need not carry this module
+    expect(EAQI_ORDER).toEqual(EAQI_BANDS);
   });
 });
 

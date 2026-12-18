@@ -16,6 +16,7 @@ import {
   ThermometerSun,
   Spline,
   SunMedium,
+  Wind,
   Zap,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -41,6 +42,11 @@ interface Props {
   unpublished?: ReadonlySet<LayerKey>;
   /** per-country totals, for the line under the status switches; without it the line is left out */
   statsUrl?: string | null;
+  /**
+   * the air quality layer has a switch under "Uživo" (Faza Z): only in a build with that feature, which App.tsx
+   * asks (vite/features.ts); without it there is no switch
+   */
+  air?: boolean;
 }
 
 export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
@@ -168,6 +174,7 @@ export function FiltersPanel({
   emptyLayers = NO_LAYERS,
   unpublished = NO_LAYERS,
   statsUrl = null,
+  air = false,
 }: Props) {
   const [stats] = useAsync(statsUrl, (signal) => fetchJson(statsUrl ?? "", StatsSchema, signal));
   const byStatus = stats?.status === "ready" ? statusTotals(stats.value, state.countries) : null;
@@ -277,6 +284,20 @@ export function FiltersPanel({
               <ArrowLeftRight size={16} strokeWidth={1.75} aria-hidden="true" />
               <span>{t("layer_live")}</span>
             </label>
+            {air && (
+              <label className={styles.toggle}>
+                <input
+                  name="air"
+                  type="checkbox"
+                  checked={state.air}
+                  onChange={() => {
+                    update((s) => ({ air: !s.air }));
+                  }}
+                />
+                <Wind size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>{t("layer_air")}</span>
+              </label>
+            )}
           </div>
         </div>
       </Section>

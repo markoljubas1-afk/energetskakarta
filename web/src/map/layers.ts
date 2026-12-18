@@ -62,6 +62,8 @@ import type { Around } from "../data/nearby";
 import type { Palette } from "./palette";
 import { priceFill } from "./priceScale";
 import {
+  AIR_LAYER,
+  AIR_SOURCE,
   BOUNDARY_SOURCE,
   CAPACITY_LAYER,
   GAS_BORDER_HIT_LAYER,
@@ -105,6 +107,7 @@ import {
 
 // Everything other modules have always imported from here stays importable from here.
 export {
+  AIR_LAYER,
   BOUNDARY_SOURCE,
   CAPACITY_LAYER,
   CAPACITY_SOURCE,
@@ -178,12 +181,20 @@ export interface LayerOptions {
   around?: Around | null;
   /** the solar potential picture is declared as a source (layer on and published): draw it */
   solar?: boolean;
+  /** the air quality cities are declared as a source (Faza Z, layer on and published): draw them */
+  air?: boolean;
   /**
    * How green each country's electricity is right now (data/greenShare.ts): charging stations are
    * coloured by their country's band. Null or a country left out: the plain charger colour.
    */
   chargerBands?: Record<string, Band> | null;
 }
+
+/**
+ * The EAQI bands in the palette's order. Spelled out here rather than imported from data/air.ts, which only a
+ * build with the air feature may carry (vite/features.ts); air.test.ts checks the two agree.
+ */
+export const EAQI_ORDER = ["good", "fair", "moderate", "poor", "veryPoor", "extremelyPoor"] as const;
 
 /** From this zoom a plant's disc carries the sign of its type (where the disc is large enough). */
 export const SIGN_MIN_ZOOM = 7;
@@ -229,6 +240,7 @@ export function dataLayers({
   chargerOverviewBelow = null,
   around = null,
   solar = false,
+  air = false,
   chargerBands = null,
 }: LayerOptions): LayerSpecification[] {
   // the few words the style itself writes on the map
@@ -1523,6 +1535,49 @@ export function dataLayers({
         "text-halo-width": 2,
       },
     });
+  }
+
+  // Air quality "now" (Faza Z, data/air.ts): one disc per city in its EAQI band's colour, ringed so that EEA's
+  // pale and dark colours both stand out from the land, with the city's name. Only while the layer is on (its
+  // source is declared only then), so every other style is unchanged.
+  if (air) {
+    const band: ExpressionSpecification = [
+      "match",
+      ["get", "band"],
+      ...EAQI_ORDER.flatMap((key) => [key, palette.air.bands[key]]),
+      palette.air.none,
+    ] as unknown as ExpressionSpecification;
+    layers.push({
+      id: AIR_LAYER,
+      type: "circle",
+      source: AIR_SOURCE,
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 8, 10, 14],
+        "circle-color": band,
+        "circle-stroke-color": palette.air.ring,
+        "circle-stroke-width": 2,
+      },
+    });
+    if (labels) {
+      layers.push({
+        id: `${LAYER_PREFIX}air-labels`,
+        type: "symbol",
+        source: AIR_SOURCE,
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": labels,
+          "text-size": 12,
+          "text-offset": [0, 1.4],
+          "text-anchor": "top",
+          "text-max-width": 12,
+        },
+        paint: {
+          "text-color": palette.labelText,
+          "text-halo-color": palette.labelHalo,
+          "text-halo-width": 1.4,
+        },
+      });
+    }
   }
 
   // A guided story's point of light and the trail behind it (stories/travel.ts), above everything else.

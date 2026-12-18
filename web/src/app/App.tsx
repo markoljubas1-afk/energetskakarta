@@ -8,9 +8,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
+import type { FeatureCollection } from "geojson";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { AppConfig } from "../config";
+import type { AirNow } from "../data/air";
 import { gasOverlay, loadGas, type GasLoad } from "../data/gas";
 import {
   balance as gasBalance,
@@ -128,7 +130,7 @@ import { Intro } from "./Intro";
 import { ErrorScreen, LoadingScreen } from "./Screens";
 import { useShortcuts, type Shortcut } from "./shortcuts";
 import { useAsync } from "./useAsync";
-import { useOverlay } from "./useOverlay";
+import { useOverlay, type OverlayLoad } from "./useOverlay";
 import { useHourClock } from "./useHourClock";
 import { useIntro, type IntroControl } from "./useIntro";
 import { useTheme } from "./theme";
@@ -192,6 +194,21 @@ const gasFeaturesOf = (loaded: Ready<GasLoad>) => gasOverlay(loaded.gas);
 const geoFeaturesOf = (loaded: Ready<GeothermalLoad>) => geothermalFeatures(loaded.geothermal);
 const solarOf = (loaded: Ready<SolarLoad>) => loaded.solar;
 const capFeaturesOf = (loaded: Ready<HepLoad>) => capacityOverlay(loaded.release);
+
+/**
+ * The air quality layer (Faza Z), only in a build with that feature (vite/features.ts): there `__FEATURE_AIR__` is
+ * true and the data module is fetched when the layer is first switched on. In every other build the constant is
+ * false, so this branch, and with it data/air.ts, is left out of the bundle altogether.
+ */
+type AirLoad = OverlayLoad<{ air: AirNow; loadedAt: Date; features: FeatureCollection }>;
+const loadAir = __FEATURE_AIR__
+  ? async (base: URL, signal: AbortSignal): Promise<AirLoad> => {
+      const { airOverlay, loadAirNow } = await import("../data/air");
+      const loaded = await loadAirNow(base, signal);
+      return loaded.kind === "ready" ? { ...loaded, features: airOverlay(loaded) } : loaded;
+    }
+  : null;
+const airFeaturesOf = (loaded: Ready<AirLoad>) => loaded.features;
 
 const SIDE_FOLDED_KEY = "gridatlas-side-folded";
 
@@ -785,6 +802,13 @@ function Explorer({
     capFeaturesOf,
   );
   const [capStation, setCapStation] = useState<string | null>(null);
+  // the air quality layer (Faza Z): only a build with the feature acts on `zrak=1`
+  const airOn = __FEATURE_AIR__ && state.air;
+  const { features: airFeatures } = useOverlay(
+    airOn && loadAir ? "air" : null,
+    (signal) => (loadAir ? loadAir(config.dataBaseUrl, signal) : Promise.resolve<AirLoad>({ kind: "none" })),
+    airFeaturesOf,
+  );
   // The bars along the bottom can be folded away together, to see the map (on a phone they take up to
   // half of the screen). Remembered for the bars that were open: opening another one shows them again.
   const openBars = [
@@ -1237,6 +1261,7 @@ function Explorer({
             onCapacityStation={pickCapStation}
             gasStorage={gasOn ? storagePoints : null}
             lngTerminals={gasOn ? lngPoints : null}
+            air={airFeatures}
             gasFlow={flowPoints}
             gasBorder={borderArrows}
             gasLit={gasLit}
@@ -1358,6 +1383,7 @@ function Explorer({
                   timeMachine={current.timeline !== undefined}
                   emptyLayers={seen.emptyLayers}
                   unpublished={unpublished}
+                  air={__FEATURE_AIR__}
                   onSpotlight={setSpotlight}
                   plantGridUrl={current.plantGrid ? assetUrl(config.dataBaseUrl, current.plantGrid) : null}
                   viewBounds={seen.bounds}

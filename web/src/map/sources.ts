@@ -50,6 +50,12 @@ export const GAS_STORAGE_LAYER = `${LAYER_PREFIX}gas-storage`;
 /** LNG terminals (data/lngTerminals.ts), shown with the gas layer; a click opens them in their bar */
 export const LNG_SOURCE = "energymap-lng";
 export const LNG_LAYER = `${LAYER_PREFIX}lng`;
+/**
+ * Air quality "now" (Faza Z, data/air.ts), one point per city: declared only while the layer is on, which only a
+ * build with the feature can switch on, so the style of every other build is what it always was.
+ */
+export const AIR_SOURCE = "energymap-air";
+export const AIR_LAYER = `${LAYER_PREFIX}air`;
 /** the points of the gas system that are one place (data/gasFlows.ts), sized by the day's flow */
 export const GAS_FLOW_SOURCE = "energymap-gas-flow";
 export const GAS_FLOW_LAYER = `${LAYER_PREFIX}gas-flow`;
@@ -175,6 +181,8 @@ export interface Overlays {
   storyMarks?: FeatureCollection | null;
   /** the solar potential picture and its corners, while that layer is on */
   solar?: SolarImage | null;
+  /** the air quality cities, while that layer is on (Faza Z) */
+  air?: FeatureCollection | null;
 }
 
 export function dataSources(
@@ -192,6 +200,7 @@ export function dataSources(
     gasBorder = null,
     storyMarks = null,
     solar = null,
+    air = null,
   }: Overlays = {},
   optIn: OptIn = NOTHING_OPTED_IN,
 ): Record<string, SourceSpecification> {
@@ -229,6 +238,7 @@ export function dataSources(
       ],
     };
   }
+  if (air) optional[AIR_SOURCE] = { type: "geojson", data: air };
   return {
     // always present, so switching the live layer on or off is a plain data/visibility diff
     [LIVE_SOURCE]: { type: "geojson", data: live ?? EMPTY },

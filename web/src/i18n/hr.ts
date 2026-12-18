@@ -714,6 +714,7 @@ export const hr = {
   welcomeClose: "Zatvori dobrodošlicu",
   welcomePlants: "Prikaži elektrane",
   layer_live: "Tokovi i cijene struje uživo",
+  layer_air: "Kvaliteta zraka (pregled)",
   liveTitle: "Tokovi preko granica i cijene po satu",
   liveClose: "Isključi tokove i cijene uživo",
   liveHour: "Sat",

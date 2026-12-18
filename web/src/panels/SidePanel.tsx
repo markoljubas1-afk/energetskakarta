@@ -25,6 +25,8 @@ interface Props {
   emptyLayers?: ReadonlySet<LayerKey>;
   /** layers this build does not publish: they have no switch */
   unpublished?: ReadonlySet<LayerKey>;
+  /** the air quality layer has a switch (Faza Z): only in a build with that feature */
+  air?: boolean;
   /** a row of the overview is pointed at: the map lights that technology or voltage */
   onSpotlight?: (spotlight: Spotlight) => void;
   /** for "what is on the map" in the overview: the plant grid of this build and the map's current extent */
@@ -48,6 +50,7 @@ export function SidePanel({
   timeMachine = false,
   emptyLayers = NO_LAYERS,
   unpublished = NO_LAYERS,
+  air = false,
   onSpotlight,
   plantGridUrl = null,
   viewBounds = null,
@@ -111,6 +114,7 @@ export function SidePanel({
             emptyLayers={emptyLayers}
             unpublished={unpublished}
             statsUrl={statsUrl}
+            air={air}
           />
         )}
         {current === "overview" && (

@@ -2,6 +2,8 @@ import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 
+import { airOverlay, EAQI_BANDS, parseAirNow } from "../data/air";
+import { AIR_NOW_LOADED, AIR_NOW_RAW } from "../data/air.fixture";
 import { capacityOverlay } from "../data/hep";
 import { RELEASE } from "../data/hep.fixture";
 import { LAYER_KEYS, SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode } from "../domain";
@@ -31,7 +33,7 @@ import { introLayers, introStyle } from "./introStyle";
 import { fromProperties } from "./selection";
 import { PALETTES } from "./palette";
 import { MARK_SPACE_IMAGE } from "./plantIcons";
-import { MARKS_SOURCE } from "./sources";
+import { AIR_LAYER, AIR_SOURCE, MARKS_SOURCE } from "./sources";
 import { marksToFeatures } from "../stories/marks";
 import { overlay } from "../data/live";
 import { SAMPLE_LIVE } from "../data/live.fixture";
@@ -981,5 +983,43 @@ describe("story marks", () => {
       );
       expect(validateStyleMin(composed)).toEqual([]);
     }
+  });
+});
+
+describe("the air quality layer (Faza Z)", () => {
+  const state = defaultState("hr");
+  const optIn = optedIn(tiles, state.layers);
+  const cities = airOverlay({ air: parseAirNow(AIR_NOW_RAW), loadedAt: AIR_NOW_LOADED });
+
+  it("leaves the style as it always was while it is off", () => {
+    const off = composeStyle(
+      fallbackStyle(PALETTES.light),
+      dataSources(tiles, {}, optIn),
+      dataLayers({ state, palette: PALETTES.light, labels: null, maskOutside: false, optIn }),
+    );
+    expect(Object.keys(off.sources)).not.toContain(AIR_SOURCE);
+    expect(off.layers.map((layer) => layer.id).filter((id) => id.includes("air"))).toEqual([]);
+  });
+
+  it("draws one ringed disc per city in its band's colour, with the city's name", () => {
+    const labels = labelFonts(fallbackStyle(PALETTES.dark)) ?? ["Noto Sans Regular"];
+    const on = composeStyle(
+      { ...fallbackStyle(PALETTES.dark), glyphs: "https://fonts.test/{fontstack}/{range}.pbf" },
+      dataSources(tiles, { air: cities }, optIn),
+      dataLayers({ state, palette: PALETTES.dark, labels, maskOutside: false, optIn, air: true }),
+    );
+    expect(validateStyleMin(on)).toEqual([]);
+    expect(on.sources[AIR_SOURCE]).toEqual({ type: "geojson", data: cities });
+    const disc = on.layers.find((layer) => layer.id === AIR_LAYER);
+    expect(disc?.type).toBe("circle");
+    const paint = (disc as { paint: Record<string, unknown> }).paint;
+    expect(paint["circle-stroke-color"]).toBe(PALETTES.dark.air.ring);
+    expect(paint["circle-color"]).toEqual([
+      "match",
+      ["get", "band"],
+      ...EAQI_BANDS.flatMap((band) => [band, PALETTES.dark.air.bands[band]]),
+      PALETTES.dark.air.none,
+    ]);
+    expect(on.layers.some((layer) => layer.id.endsWith("air-labels"))).toBe(true);
   });
 });
