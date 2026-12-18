@@ -1674,6 +1674,7 @@ function Explorer({
                       onSelect={setAirCity}
                       onRetry={retryAir}
                       onClose={closeAir}
+                      dataBaseUrl={config.dataBaseUrl}
                     />
                   </Suspense>
                 </ErrorBoundary>

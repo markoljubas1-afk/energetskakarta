@@ -7497,6 +7497,28 @@ projekt je nekomercijalan.
     `episodeDay`). Skupina s premalo dana je u tipu `{days}` bez brojki, pa je prikaz ne može pokazati kao broj.
     Fixture je pravi `air/zagreb/patterns.json` s R2 (run 50355209321). 5 testova; tsc i eslint čisti. Modul još
     nitko ne uvozi (korak 5), pa ne ulazi ni u jedan build.
+  - **Korak 5 napravljen 2026-12-18** (vlasnik: „da, kreni s korakom 5”; prije oblikovanja učitan `dataviz`
+    skill): u kartici grada `AirBar` kartice „Sada” | „Zime” (tablist, strelice), `panels/AirWinters.tsx` se
+    učitava tek kad se kartica otvori (zaseban komad, 3,5 KB gzip).
+    - **Mreža režima i vjetar:** ćelije s medijanom i brojem dana; 90. percentil u nazivu ćelije (čitač zaslona,
+      title). Skupina s premalo dana: „premalo dana” i broj, isprekidani rub, bez boje.
+    - **Boje (moj izbor):** pet fiksnih koraka medijana 15 / 25 / 35 / 50 µg/m³ (25 je dnevna granica iz datoteke),
+      jedna plava nijansa, namjerno ne boje indeksa (dnevni medijan nije satni indeks). Svijetla i tamna tema
+      svaka svoja, `PALETTES.air.medianSteps` i `medianInk`; validator iz `dataviz` (ordinal) prolazi na
+      površini trake obje teme, tekst u ćeliji ≥ 4,5:1.
+    - **Mjeseci:** stupci (`StackedChart`), broj dana u opisu stupca. **Zime:** tablica (dana, medijan, p90, dana
+      iznad 25). **Radni dan / vikend:** tablica PM2.5 (zima) i NO2 (cijela godina).
+    - **Epizoda:** četiri mala grafa, jedan po jedinici (PM2.5, temperatura, granični sloj najviši i najniži,
+      vjetar), nikad dvije osi na jednom.
+    - Napomene (podudaranje nije uzrok, jedna točka, ERA5 model, validirano do datuma) i izvori iz
+      `patterns.json`; napomene i izvori satnih podataka sada se vide samo uz „Sada”.
+    - `shortPoint` premješten u `data/air.ts` (dijele ga obje kartice). `AirBar` dobiva `dataBaseUrl` iz `App`.
+    - Testovi: `AirWinters.test.tsx` (7: koraci i rubovi, mreža na pravom Zagrebu, premalo dana, mjeseci, zime,
+      radni dan, epizoda, engleski, 404, ponovni pokušaj) i kartice u `AirBar.test.tsx` (datoteka se ne čita dok
+      se „Zime” ne otvori; strelice). vitest 121/121 u dotaknutim dijelovima, tsc i eslint čisti.
+    - Lokalni build s `VITE_FEATURES=air` i Playwright snimke (svijetla, tamna, mobitel; Zagreb i Slavonski Brod):
+      bez grešaka u konzoli, bez vodoravnog prelijevanja, „Zime” vidljive za 2–3,5 s od klika. Popravljeno usput:
+      dvostruka točka iza hrvatskog datuma, grafovi epizode 120 → 140 px.
   **Izvan opsega Z3:**
   - satne epizode PM2.5 (nema podataka);
   - NO2 režimi (promet, ne grijanje; moguće uz Z4);

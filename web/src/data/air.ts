@@ -183,3 +183,9 @@ export function airOverlay(loaded: { air: AirNow; loadedAt: Date }): FeatureColl
   }));
   return { type: "FeatureCollection", features };
 }
+
+/** "HR/HR_DOC_TYPE_D_SPO_402" → "SPO 402": the reporting country's own number of the sampling point */
+export function shortPoint(samplingPoint: string): string {
+  const match = /SPO_(\w+)$/.exec(samplingPoint);
+  return match ? `SPO ${match[1] ?? ""}` : samplingPoint;
+}
