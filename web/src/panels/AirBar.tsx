@@ -187,6 +187,14 @@ function CityCard({
     minute: "2-digit",
     timeZone: "Europe/Zagreb",
   });
+  // the hour a value ends, without the year: values are from the last week, and the bar must fit a phone
+  const dayHour = new Intl.DateTimeFormat(i18n.locale, {
+    day: "numeric",
+    month: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Zagreb",
+  });
   const labels = Array.from({ length: air.hours }, (_, index) => hourLabel.format(hourStart(air, index + 1)));
   const lastWeather = city.weather.temperature.findLastIndex((value) => value !== null);
 
@@ -210,7 +218,7 @@ function CityCard({
               <tr key={reading.samplingPoint} data-fresh={reading.fresh}>
                 <th scope="row">
                   {POLLUTANT_NAMES[reading.pollutant]}{" "}
-                  <span className={styles.muted}>{shortPoint(reading.samplingPoint)}</span>
+                  <span className={styles.point}>{shortPoint(reading.samplingPoint)}</span>
                 </th>
                 <td>{`${i18n.number(reading.value, 1)} µg/m³`}</td>
                 <td>
@@ -222,7 +230,12 @@ function CityCard({
                   {bandName(reading.band)}
                 </td>
                 <td>
-                  {i18n.dateTime(reading.hourEnd.toISOString())}
+                  <time
+                    dateTime={reading.hourEnd.toISOString()}
+                    title={i18n.dateTime(reading.hourEnd.toISOString())}
+                  >
+                    {dayHour.format(reading.hourEnd)}
+                  </time>
                   {!reading.fresh && <span className={styles.stale}> · {t("airStale")}</span>}
                 </td>
               </tr>
