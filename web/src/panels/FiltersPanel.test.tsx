@@ -185,3 +185,36 @@ describe("FiltersPanel without a layer's data", () => {
     expect(screen.getByRole("checkbox", { name: /Projekti EU/ })).toBeInTheDocument();
   });
 });
+
+describe("the air quality switch (Faza Z)", () => {
+  it("is there only in a build with the feature, and switches zrak", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithI18n(
+      <FiltersPanel state={defaultState("hr")} theme="light" setState={vi.fn()} />,
+    );
+    expect(screen.queryByRole("checkbox", { name: /Kvaliteta zraka/ })).toBeNull();
+    unmount();
+    const onState = vi.fn();
+    renderWithI18n(<AirHarness onState={onState} />);
+    await user.click(screen.getByRole("checkbox", { name: /Kvaliteta zraka/ }));
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ air: true }));
+  });
+});
+
+function AirHarness({ onState }: { onState: (s: AppState) => void }) {
+  const [state, setState] = useState(defaultState("hr"));
+  return (
+    <FiltersPanel
+      state={state}
+      theme="light"
+      air
+      setState={(update) => {
+        setState((s) => {
+          const next = update(s);
+          onState(next);
+          return next;
+        });
+      }}
+    />
+  );
+}

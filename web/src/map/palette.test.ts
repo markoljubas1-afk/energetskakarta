@@ -79,6 +79,19 @@ describe.each(["light", "dark"] as const)(
       expect(d, pair).toBeGreaterThanOrEqual(0.09);
     });
 
+    it("keeps the air quality bands apart, and 'no recent measurement' apart from all of them", () => {
+      const { bands, none } = palette.air;
+      const [d, pair] = closest(bands, allPairs(Object.keys(bands)));
+      expect(d, pair).toBeGreaterThanOrEqual(0.09);
+      const [dNone, pairNone] = closest(
+        { ...bands, none },
+        Object.keys(bands).map((band): [string, string] => ["none", band]),
+      );
+      expect(dNone, pairNone).toBeGreaterThanOrEqual(0.09);
+      // EEA's colours are kept as they are; the ring round every disc is what stands out from the land
+      expect(contrast(palette.air.ring, palette.land)).toBeGreaterThanOrEqual(3);
+    });
+
     it("keeps the lines, plants and bands visible on the land", () => {
       const shown: [string, string][] = [
         ...Object.entries(palette.voltage).map(([k, v]): [string, string] => [`voltage.${k}`, v]),

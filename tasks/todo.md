@@ -7262,6 +7262,28 @@ projekt je nekomercijalan.
     učitavanja (`loadedAt`), pa je boja čista funkcija podataka; sloj se ponovno učita pri uključivanju.
     Na stvarnim podacima 17. 12. u 22:49: Zagreb „loše” (NO2 63,8 na SPO 402), Slavonski Brod „umjereno”
     (NO2 33,6). Modul još nitko ne uvozi (korak 5), pa ne ulazi ni u jedan build.
+  - **Korak 5 napravljen 2026-12-18** (vlasnik: „da, spoji #147 i kreni s korakom 5”):
+    - Boje: EEA-ine vlastite EAQI boje (`#50F0E6`, `#50CCAA`, `#F0E641`, `#FF5050`, `#960032`, `#7D2181`) na
+      obje teme, jer se tako čita svaka EAQI karta. Izmjereno `cvd` alatom: susjedni i svi razredi razmaknuti
+      ≥ 0,096 (OKLab) u normalnom vidu i sve tri vrste daltonizma; kontrast prema kopnu im je slab (svijetla
+      tema 1,2–8,1, tamna 1,1–7,4), pa krug dobiva prsten u boji teksta oznaka (13,9 : 1 svijetla, 7,8 : 1
+      tamna). „Nema svježeg mjerenja” `#8A9097`, ≥ 0,110 od svakog razreda. Test u `palette.test.ts`.
+    - Karta: `AIR_SOURCE`/`AIR_LAYER` (krug + ime grada) **samo dok je sloj uključen** (kao solarna slika), pa
+      je stil svih ostalih buildova nepromijenjen (test u `style.test.ts`). Klik kroz `overlayHit` →
+      `onAirCity(id)` (MapView prop; traka ga koristi u koraku 6).
+    - Stanje: `AppState.air`, adresa `zrak=1` (čita se i piše u svakom buildu, djeluje samo uz zastavicu:
+      `airOn = __FEATURE_AIR__ && state.air`). Prekidač „Kvaliteta zraka (pregled)” pod „Uživo” kroz prop
+      `air` (`SidePanel` → `FiltersPanel`), ikona `Wind`.
+    - Učitavanje: `loadAir` u `App.tsx` je `__FEATURE_AIR__ ? async … import("../data/air") … : null`. Build
+      bez zastavice: 0 datoteka s `air/now.json` (data modul izbačen); sa zastavicom: 2 (chunk + mapa). U
+      buildu bez zastavice ostaju samo neutralni dijelovi stila (nazivi razreda `EAQI_ORDER` u `layers.ts`,
+      boje u paleti, id sloja), bez podataka i bez učitavanja; tekst prekidača je u `hr.ts`/`en.ts` kako je
+      plan i predvidio.
+    - Greška učitavanja (EEA ili R2 nedostupni) zasad nema svoj prikaz: točaka jednostavno nema. Poruku i
+      „pokušaj ponovno” donosi traka u koraku 6.
+    - Testovi: stil (isključen / uključen, `validateStyleMin`), prekidač (bez propa nema ga, s propom
+      postavlja `air`), adresa `zrak=1`, paleta, `EAQI_ORDER` = `EAQI_BANDS`. Cijeli vitest 1274/1275 (pao
+      `EnergyView` pod opterećenjem, sam za sebe prolazi 17/17), tsc i eslint čisti.
   - Z2b (kad EEA metapodaci prorade, zasebno): imena, koordinate i tip postaja u `air/stations.json`, točke
     postaja umjesto/uz točku grada.
 

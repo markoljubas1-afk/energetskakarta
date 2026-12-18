@@ -719,6 +719,7 @@ export const en: Dictionary = {
   welcomeClose: "Close the welcome",
   welcomePlants: "Show the power plants",
   layer_live: "Electricity flows and prices (live)",
+  layer_air: "Air quality (preview)",
   liveTitle: "Hourly cross-border flows and prices",
   liveClose: "Turn off live flows",
   liveHour: "Hour",

@@ -40,6 +40,7 @@ import {
   GAS_DASH_LAYER,
   GAS_STORAGE_LAYER,
   LNG_LAYER,
+  AIR_LAYER,
   GEOTHERMAL_POTENTIAL_LAYER,
   GEOTHERMAL_SITES_LAYER,
   GEOTHERMAL_SPRINGS_LAYER,
@@ -176,6 +177,10 @@ interface Props {
   gasStorage?: FeatureCollection | null;
   /** LNG terminals as points, while the gas layer is on (data/lngTerminals.ts) */
   lngTerminals?: FeatureCollection | null;
+  /** the air quality cities (Faza Z, data/air.ts), only in a build with that feature and while it is on */
+  air?: FeatureCollection | null;
+  /** an air quality city was clicked: its bar opens it */
+  onAirCity?: (id: string) => void;
   /** the gas system's points with the shown day's flow, while the gas layer is on (data/gasFlows.ts) */
   gasFlow?: FeatureCollection | null;
   /** the net flow across each gas border crossing on that day, drawn as arrows (data/gasFlows.ts, gasArrows.ts) */
@@ -248,11 +253,12 @@ export function MapView(props: Props) {
   const capacity = props.capacity ?? null;
   const gasStorage = props.gasStorage ?? null;
   const lngTerminals = props.lngTerminals ?? null;
+  const air = props.air ?? null;
   const gasFlow = props.gasFlow ?? null;
   const storyMarks = props.storyMarks ?? null;
   const gasBorder = props.gasBorder ?? null;
   const gasLit = props.gasLit ?? null;
-  const { onGasStorage, onLng, onGasCrossing, onGasHover } = props;
+  const { onGasStorage, onLng, onGasCrossing, onGasHover, onAirCity } = props;
   const solar = props.solar ?? null;
   const { onViewChange, onSelect, onBasemap, onReady, onInView, onGeothermalSite, onCapacityStation } = props;
   const { onPoint, onSelectionMissing } = props;
@@ -287,6 +293,7 @@ export function MapView(props: Props) {
     onLng,
     onGasCrossing,
     onGasHover,
+    onAirCity,
     onPoint,
     onIntroReady,
     onIntroDone,
@@ -309,6 +316,7 @@ export function MapView(props: Props) {
       onLng,
       onGasCrossing,
       onGasHover,
+      onAirCity,
       onPoint,
       onIntroReady,
       onIntroDone,
@@ -408,6 +416,7 @@ export function MapView(props: Props) {
     // in the tiles); the first layer listed that has something under the pointer wins
     const overlayHit = (point: Point): { layer: string; id: string } | null => {
       const layers = [
+        AIR_LAYER,
         CAPACITY_LAYER,
         GEOTHERMAL_SITES_LAYER,
         LNG_LAYER,
@@ -448,15 +457,17 @@ export function MapView(props: Props) {
     map.on("click", (event) => {
       const overlay = overlayHit(event.point);
       const open =
-        overlay?.layer === CAPACITY_LAYER
-          ? callbacks.current.onCapacityStation
-          : overlay?.layer === GAS_STORAGE_LAYER
-            ? callbacks.current.onGasStorage
-            : overlay?.layer === LNG_LAYER
-              ? callbacks.current.onLng
-              : overlay?.layer === GAS_BORDER_HIT_LAYER
-                ? callbacks.current.onGasCrossing
-                : callbacks.current.onGeothermalSite;
+        overlay?.layer === AIR_LAYER
+          ? callbacks.current.onAirCity
+          : overlay?.layer === CAPACITY_LAYER
+            ? callbacks.current.onCapacityStation
+            : overlay?.layer === GAS_STORAGE_LAYER
+              ? callbacks.current.onGasStorage
+              : overlay?.layer === LNG_LAYER
+                ? callbacks.current.onLng
+                : overlay?.layer === GAS_BORDER_HIT_LAYER
+                  ? callbacks.current.onGasCrossing
+                  : callbacks.current.onGeothermalSite;
       if (overlay && open) {
         open(overlay.id);
         return;
@@ -886,6 +897,7 @@ export function MapView(props: Props) {
       around,
       chargerBands,
       solar: solar !== null,
+      air: air !== null,
       chargerOverviewBelow:
         tiles.chargerOverview !== undefined && tiles.chargers ? tiles.chargers.minZoom : null,
     });
@@ -907,6 +919,7 @@ export function MapView(props: Props) {
           gasBorder: null,
           storyMarks,
           solar,
+          air,
         },
         optIn,
       ),
@@ -942,6 +955,7 @@ export function MapView(props: Props) {
     gasFlow,
     storyMarks,
     solar,
+    air,
     reducedMotion,
     stage,
     flight,

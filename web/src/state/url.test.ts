@@ -178,6 +178,17 @@ describe("energy view state", () => {
   });
 });
 
+describe("air quality layer state (Faza Z)", () => {
+  it("is off by default, on with zrak=1, and only then written back", () => {
+    expect(parseState("", "hr").air).toBe(false);
+    const on = parseState("?zrak=1", "hr");
+    expect(on.air).toBe(true);
+    expect(serializeState(on, "hr")).toBe("?zrak=1");
+    expect(parseState("?zrak=yes", "hr").air).toBe(false);
+    expect(serializeState({ ...on, air: false }, "hr")).toBe("");
+  });
+});
+
 describe("live layer state", () => {
   it("keeps the hour only while the layer is on", () => {
     const on = parseState("?live=1&lt=2026-09-16T13", "hr");

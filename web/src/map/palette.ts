@@ -1,4 +1,5 @@
 /** Map colours. One source of truth for the map layers and the legend; tuned for both themes. */
+import type { EaqiBand } from "../data/air";
 import type { Band } from "../data/greenShare";
 import type { Medium, Substance, Technology, VoltageClass } from "../domain";
 
@@ -64,6 +65,12 @@ export interface Palette {
    * plant can connect, not a verdict, so no red and green. "none" is a muted ring.
    */
   capacity: Record<"none" | "A" | "B" | "C" | "D", string> & { ring: string; noneRing: string };
+  /**
+   * The European Air Quality Index (Faza Z): EEA's own six colours, so the map reads like every other EAQI map,
+   * on both themes. Several are pale or dark against the land, so each disc has a ring in the label colour that
+   * carries the contrast; "none" (no recent measurement) is a grey kept apart from every band.
+   */
+  air: { bands: Record<EaqiBand, string>; none: string; ring: string };
   /** Geothermal sites by phase: what runs is solid and strong, what is coming is lighter. */
   geoPhase: Record<
     "operating" | "project" | "potential_confirmed" | "exploration" | "local_project" | "stopped",
@@ -186,6 +193,18 @@ const light: Palette = {
     opacity: 0.5,
   },
   // no room is red, room is green and darker the more there is (decision 2026-11-16; "none" used to be grey)
+  air: {
+    bands: {
+      good: "#50F0E6",
+      fair: "#50CCAA",
+      moderate: "#F0E641",
+      poor: "#FF5050",
+      veryPoor: "#960032",
+      extremelyPoor: "#7D2181",
+    },
+    none: "#8A9097",
+    ring: "#1E262E",
+  },
   capacity: {
     none: "#C84029",
     A: "#CFE8DA",
@@ -285,6 +304,18 @@ const dark: Palette = {
       [120, "#FF8A6B"],
     ],
     opacity: 0.55,
+  },
+  air: {
+    bands: {
+      good: "#50F0E6",
+      fair: "#50CCAA",
+      moderate: "#F0E641",
+      poor: "#FF5050",
+      veryPoor: "#960032",
+      extremelyPoor: "#7D2181",
+    },
+    none: "#8A9097",
+    ring: "#E4E8EC",
   },
   capacity: {
     none: "#EE6838",

@@ -98,6 +98,11 @@ export interface AppState {
   compare: CompareState;
   /** live flows and prices layer */
   live: boolean;
+  /**
+   * the air quality layer under "Uživo" (Faza Z, "zrak=1"); read and written in every build, acted on only in a
+   * build with that feature (vite/features.ts), so elsewhere it is a word in the address and nothing more
+   */
+  air: boolean;
   /** "2026-09-16T13+02" (older links: without the offset); null = the current hour */
   liveHour: string | null;
   /** a record day shown in the live layer instead of today (data/live.ts); null: today */
@@ -137,6 +142,7 @@ export function defaultState(lang: Lang): AppState {
     },
     compare: { area: "HR", month: null, years: null, unit: "month", period: null },
     live: false,
+    air: false,
     liveHour: null,
     liveDay: null,
     embed: false,
@@ -213,6 +219,7 @@ export function parseState(search: string, fallbackLang: Lang): AppState {
     panel: isOneOf(PANELS, panel) ? panel : "filters",
     page: pick(PAGES, params.get("p"), defaults.page),
     live: params.get("live") === "1",
+    air: params.get("zrak") === "1",
     liveHour: /^\d{4}-\d{2}-\d{2}T\d{2}([+-]\d{2})?$/.test(params.get("lt") ?? "") ? params.get("lt") : null,
     liveDay: /^\d{4}-\d{2}-\d{2}$/.test(params.get("ld") ?? "") ? params.get("ld") : null,
     embed: params.get("embed") === "1",
@@ -300,6 +307,7 @@ export function serializeState(state: AppState, fallbackLang: Lang): string {
   if (state.panel !== defaults.panel) params.set("panel", state.panel);
   if (state.page !== defaults.page) params.set("p", state.page);
   if (state.live) params.set("live", "1");
+  if (state.air) params.set("zrak", "1");
   if (state.live && state.liveHour) params.set("lt", state.liveHour);
   if (state.live && state.liveDay) params.set("ld", state.liveDay);
   if (state.embed) params.set("embed", "1");
