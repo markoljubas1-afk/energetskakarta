@@ -19,6 +19,8 @@ from energymap.air.eea import EEA_OFFSET, Aggregation, AirDataError, Measurement
 from energymap.air.weather import WeatherHour
 
 VERSION = 1
+#: daily.json alone: 2 added the day's highest boundary layer (Z3); the other air files keep VERSION
+DAILY_VERSION = 2
 #: a day's mean of an hourly series needs 75 % of its hours (the EU rule for daily means)
 MIN_HOURS_FOR_DAY = 18
 HOUR = timedelta(hours=1)
@@ -72,6 +74,9 @@ DAILY_WEATHER: dict[str, tuple[str, Callable[[list[float]], float], int]] = {
     "windMean": ("wind_ms", fmean, 1),
     # the lowest the mixing layer got that day: how tightly the air was held near the ground
     "boundaryLayerMin": ("boundary_layer_m", min, 0),
+    # the highest it got: how far the day mixed the air up. The lowest is the night's inversion on almost
+    # every day, so it separates winter days poorly; the highest does (tasks/todo.md, Faza Z, Z3)
+    "boundaryLayerMax": ("boundary_layer_m", max, 0),
 }
 
 
@@ -166,7 +171,7 @@ def daily_document(
     days = _day_range(min(days_with_values), max(days_with_values))
     weather_days = daily_weather(weather)
     return {
-        "version": VERSION,
+        "version": DAILY_VERSION,
         "generatedAt": now.isoformat(),
         "city": _city_meta(city),
         "unit": "µg/m³",
