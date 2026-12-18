@@ -7118,7 +7118,129 @@ projekt je nekomercijalan.
   - Prvi pogled na podatke (provjera smislenosti, ne analiza Z3): zimski PM2.5 Slavonski Brod 59,2 µg/m³ prema
     ljetnih 12,1; Zagreb 30,0 prema 10,0. Zimi uz najniži granični sloj ispod 50 m Slavonski Brod 69,8 prema
     33,9 kad je sloj 200 m ili više; Zagreb 33,6 prema 22,3.
-- [ ] Z2 skriveni sloj na karti
+- [ ] Z2 skriveni sloj na karti — PLAN 2026-12-17 (vlasnik: „da, napiši plan za Z2”; čeka potvrdu)
+
+  **Cilj:** na preview gradnji (ne na gridatlas.eu) pod „Uživo” prekidač „Kvaliteta zraka”: točka po gradu obojena
+  europskim indeksom (EAQI) iz zadnjeg satnog mjerenja, klik otvara traku grada sa zadnjim vrijednostima po
+  mjernoj točki i grafom zadnjih 7 dana (zrak uz temperaturu, vjetar i granični sloj). Analiza zima je Z3, ne ovdje.
+
+  **Zatečeno stanje (2026-12-17):**
+  - Web: „Uživo” ima jedan prekidač (`live`, boolean u `AppState` i adresi `live=1`, `FiltersPanel.tsx`), nije
+    `LayerKey`. Dodatni slojevi idu kroz `useOverlay` (učitava se samo dok je sloj uključen), GeoJSON izvor u
+    `map/sources.ts`, klik kroz `overlayHit` u `MapView.tsx` → `onX(id)` → svoja traka (`GeothermalBar`,
+    `CapacityBar`, `LngBar`). Grafovi: `chart.js` (`energy/charts.tsx`).
+  - Zastavica pri gradnji već postoji kao obrazac: `VITE_SUPPORT` → `supportEnabled()` u `support.ts`, čita
+    `readConfig` (`config.ts`), postavlja `web.yml` iz varijable repozitorija za sve grane.
+  - Podaci (Z1): `air/<grad>/hourly-<godina>.json` nosi satne nizove, ali vrijeme iz ERA5 arhive kasni ~6 dana,
+    a cijeli dohvat traje ~36 s i ~10 MB; za „sada” prevelik i bez svježeg vremena. Satni NO2 kasni ~4 h (dohvat
+    19:24 UTC, zadnji sat 15:00–16:00 UTC). PM2.5 se u oba grada mjeri samo dnevno (Z0), PM10 satno samo u Zagrebu.
+  - **Koordinate postaja nema:** EEA metapodaci (discomap, CDR, airindex) i dalje 503 (17. 12. navečer); servis za
+    preuzimanje daje uz mjernu točku samo `pk` i `localid` (`/City/GetCountryCitySpos`), bez položaja i imena.
+
+  **Pristupi (položaj na karti):**
+  - **A (preporuka): točka po gradu** (središte grada iz `CITIES`, ista točka za koju se traži vrijeme). Iskreno
+    prema podacima: vrijeme je ionako po gradu, a postaje se zasad znaju samo po oznaci. Traka navodi mjerne točke
+    po oznaci (npr. „mjerna točka SPO 402, NO2”) uz rečenicu da položaj i ime postaje dolaze kasnije. Kad EEA
+    metapodaci prorade, Z2b dodaje postaje kao zasebne točke (ime, tip promet/pozadina) bez promjene ostatka.
+  - B: čekati EEA metapodatke i odmah crtati postaje. Točnije, ali nepoznat rok (EEA najavljuje „privremeni
+    prekid”) i blokira sve ostalo.
+  - C: koordinate iz OpenStreetMapa (`monitoring:air_quality`) ili hrvatskog portala. OSM je nepotpun i bez veze
+    na EEA oznaku; portal nema uvjete korištenja (odluka Z0). Odbačeno.
+
+  **Pristupi („sada”):**
+  - **A (preporuka): mala datoteka `air/now.json`** iz zasebnog satnog posla: samo E2a satne datoteke (bez E1a i
+    dnevnih), zadnjih 7 × 24 sata po mjernoj točki, i vrijeme za iste sate iz Open-Meteo **forecast** sučelja
+    (`past_days=7`, model fiksiran nakon provjere u koraku 1, označen kao „model analize”, ne ERA5; nikad se ne
+    miješa u dnevne nizove Z1/Z3). Veličina: ~2 grada × 3 niza × 168 sati, nekoliko KB.
+  - B: satno ponavljati cijeli Z1 dohvat. ~10 MB i ~30 poziva Open-Meteo svaki sat, a vrijeme i dalje 6 dana staro.
+    Odbačeno.
+
+  **Indeks (EAQI, revizija EEA 2024, usklađena sa smjernicama WHO 2021):** satne koncentracije za sve
+  onečišćivače (nema više 24-satnog prosjeka za PM). Granice u µg/m³ (dobro / prihvatljivo / umjereno / loše /
+  vrlo loše / iznimno loše):
+  - PM2.5: 0–5 / 6–15 / 16–50 / 51–90 / 91–140 / > 140
+  - PM10: 0–15 / 16–45 / 46–120 / 121–195 / 196–270 / > 270
+  - NO2: 0–10 / 11–25 / 26–60 / 61–100 / 101–150 / > 150
+  Izvor: EEA, „EEA's revision of the European air quality index bands” (ETC HE Report 2024/17) i stranica
+  airindex.eea.europa.eu. Obje su 17. 12. bile nedostupne (503), pa su brojke uzete iz dva neovisna prijepisa (Open-Meteo, PR #1166 na
+  open-meteo-website; zexy2/Hava81 #1730 koji citira EEA stranicu). **Prije Z5 provjeriti na izvoru EEA**;
+  dotad sloj ionako nije javan. Granice se uspoređuju nakon zaokruživanja na cijeli µg/m³ (kako ih EEA piše).
+  - Indeks grada = najlošiji razred među zadnjim satnim vrijednostima njegovih mjernih točaka, ako je kraj tog
+    sata mlađi od 8 h; inače siva točka „nema svježeg mjerenja” (nikad stara boja kao da je sada).
+  - Zašto 8 h: E2a se ne objavljuje svaki sat nego u serijama (17. 12.: `Last-Modified` svih četiriju satnih
+    datoteka 17:46 pa 20:33 UTC, ~3 h razmaka), a zadnji sat u seriji je ~2 h stariji od objave (dohvat 19:24
+    vidio zadnji sat 15:00–16:00 UTC u svim nizovima). Najveća očekivana starost ~5–6 h; 8 h je prag uz rezervu.
+    Satni posao u sažetku bilježi zadnji sat i `Last-Modified`, pa se prag nakon prvog tjedna potvrdi ili
+    pomakne brojkama.
+  - Rečenica u traci: indeks iz NO2 (i PM10 u Zagrebu); PM2.5 se ovdje mjeri samo dnevno pa nije u „sada”.
+
+  **Skrivanje:** `VITE_FEATURES` (popis odvojen zarezom, zasad samo `air`). Kod sloja ne smije ni ući u `dist/`
+  na mainu (inače je chunk javno dohvatljiv). Ni dinamički `import()` ni funkcija nad `import.meta.env` to ne
+  jamče: Rollup izbacuje samo granu čiji je uvjet doslovno `false`. Zato:
+  - `web/vite.config.ts` (Node, u trenutku gradnje) čita `VITE_FEATURES`, provjerava ga i ruši gradnju na
+    nepoznatoj riječi (tipfeler ne prolazi tiho), te izlaže `define: { __FEATURE_AIR__: JSON.stringify(on) }`;
+    deklaracija u `web/src/env.d.ts`.
+  - Aplikacija pita samo `if (__FEATURE_AIR__)` (u `App.tsx`), što postaje `if (false)`: grana i `import()`
+    trake i sloja nestaju. `App` dalje prosljeđuje zastavicu kao prop (`FiltersPanel`, `MapView`), pa testovi
+    komponenti pokrivaju oba stanja bez trikova s okolinom.
+  - `web.yml`, korak gradnje u `deploy`: `VITE_FEATURES: ${{ github.ref != 'refs/heads/main' &&
+    vars.FEATURES_PREVIEW || '' }}`, dakle na mainu (push i ponovna gradnja nakon podataka) uvijek prazno,
+    neovisno o varijabli. Nakon gradnje na mainu: `grep -rl "air/now.json" dist/` mora biti prazan, inače
+    gradnja pada (osigurač).
+  - Bez zastavice nema prekidača i `zrak=1` u adresi se ne čita. Vlasnik postavlja varijablu
+    `FEATURES_PREVIEW=air` (Settings → Variables).
+  - e2e posao gradi sam (Playwright `webServer`, bez `VITE_FEATURES`), pa postojeći e2e ostaje dokaz da sloja
+    bez zastavice nema; uključeno stanje pokrivaju vitest testovi preko propa. Druga e2e gradnja (+~15 min CI-ja)
+    ne isplati se.
+
+  **Koraci:**
+  1. Pipeline `air now`: `energymap/air/now.py`: E2a satne datoteke gradova (postojeći `eea.file_urls` +
+     `read_file`), zadnjih 168 sati; nizovi bez ijedne vrijednosti u tom prozoru se izostavljaju (Z1 ih u
+     godišnjim satnim datotekama nosi kao stupce samih `null`, npr. SPO 653 i SPO 414 u `hourly-2026.json`;
+     to je zasebna sitna dorada Z1, ne dio Z2). Open-Meteo forecast `past_days=7` s pet istih veličina; sati
+     nakon trenutka dohvata (prognoza) se režu, u `now.json` nikad ne ulazi prognoza. Prvo provjera
+     (bez koda u repou) koji model forecast sučelja daje `boundary_layer_height` za HR satno (kandidati
+     `ecmwf_ifs025`, `icon_eu`, `gfs_seamless`); fiksira se jedan, ako nijedan nema granični sloj, stupac ostaje
+     prazan i to piše u traci. Dokument `{version, generatedAt, cities[{id, name, country, point, latestHour,
+     series[{samplingPoint, pollutant, firstHour, values[168]}], weather{model, temperature, wind,
+     boundaryLayer}}], sources}`; validacija duljina; CLI `air now-fetch | now-publish-r2 | now-publish-dir`;
+     testovi na postojećem E2a isječku i jednom spremljenom forecast odgovoru.
+  2. Workflow `air-hourly.yml`: cron `25 * * * *`, uključen tek uz `vars.SCHEDULE_AIR == 'true'` (kao
+     `SCHEDULE_OSM`), plus `workflow_dispatch`; `air-update` dobiva tjedni cron pod istim uvjetom. Satno, iako
+     EEA objavljuje svaka ~3 h: faza serija nije poznata, a satni posao kasni najviše sat iza objave; trošak je
+     malen (2 grada × 24 = 48 poziva Open-Meteo dnevno + tjedni dohvat ~30, ~2 min Actionsa po runu).
+     **Uključivanje `SCHEDULE_AIR` je zasebna odluka vlasnika**: tada počinje satna objava na javni r2.dev put.
+  3. Web zastavica: `web/features.ts` (čista funkcija `parseFeatures`, koju zove `vite.config.ts`),
+     `define` `__FEATURE_AIR__` + `env.d.ts`, `web.yml` (varijabla i grep osigurač na mainu), testovi
+     `features.test.ts` (prazno, `air`, razmaci, nepoznato → greška).
+  4. Web podaci: `data/air.ts`: zod sheme `air/now.json`, `loadAirNow`, `AIR_NOW_KEY`, `eaqiBand(pollutant,
+     µg)`, `cityIndex(city, now)` (6 h pravilo), `airOverlay` (GeoJSON točke s razredom); `data/air.test.ts` s
+     granicama (5 → dobro, 6 → prihvatljivo, 140/141 za PM2.5 itd.), starim satom i gradom bez nizova.
+  5. Web karta: `AppState.air` + adresa `zrak=1` (čita se samo uz zastavicu), prekidač pod „Uživo”,
+     `AIR_SOURCE`/`AIR_LAYER` (krug + ime grada), boje razreda u `map/palette.ts` za svijetlu i tamnu temu
+     (EEA boje kao polazište, provjera kontrasta i CVD postojećim `cvd` alatom), klik kroz `overlayHit` →
+     `onAirCity(id)`.
+  6. `panels/AirBar.tsx` (lijeno učitan): zadnje vrijednosti po mjernoj točki (vrijednost, razred, sat u
+     lokalnom vremenu, „nevalidirano”), graf 7 dana (`chart.js`: onečišćivači na lijevoj osi, temperatura i
+     granični sloj kao drugi graf ispod, ista vremenska os), legenda razreda, izvori (EEA; „Weather data by
+     Open-Meteo.com”, CC BY 4.0) i napomene: postaja nije prosjek grada; točka je središte grada, ne položaj
+     postaje; vrijeme je model. Tekstovi u `hr.ts` i `en.ts`. Testovi trake (prazno, staro, oba grada).
+  7. Testovi uključenog stanja u vitestu (prop `air` u `FiltersPanel`, `AirBar` nad fixtureom `now.json`); e2e
+     ostaje bez zastavice i dokazuje da prekidača nema. Uključeno stanje u pravom pregledniku provjerava korak 8.
+  8. Provjera na preview adresi PR-a: snimke (Playwright) svijetla/tamna, mobitel; vrijeme od klika do trake.
+  - Z2b (kad EEA metapodaci prorade, zasebno): imena, koordinate i tip postaja u `air/stations.json`, točke
+    postaja umjesto/uz točku grada.
+
+  **Izvan opsega Z2:** povijesni grafovi i režimi (Z3), drugi gradovi (Z4), stranice za tražilice i `current.json`
+  (Z5), O3 i SO2 (EAQI ih ima, ali nisu u Z0/Z1; dodaju se uz Z4 ako ih EEA daje za gradove).
+
+  **Rizici:** forecast model nema granični sloj (tada prazan stupac, rečeno u traci); EEA E2a kasni ili zastane
+  (6 h pravilo daje sivu točku, ne laž); datoteke na javnom r2.dev putu su dostupne onome tko pogodi adresu (nisu
+  povezane nigdje; prihvaćeno u planu Faze Z); preview nema pravu podlogu dok vlasnik ne doda pages.dev domenu
+  u MapTiler (nije nužno); EAQI brojke iz prijepisa dok EEA ne proradi.
+
+  **Provjera:** pytest/ruff/mypy (pipeline), vitest/tsc/eslint (web), e2e na CI-ju; `dist/` s maina bez koda
+  sloja (grep teksta trake); ručni `air-hourly` run i preview snimke prije zatvaranja Z2.
 - [ ] Z3 analiza obrazaca
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika
