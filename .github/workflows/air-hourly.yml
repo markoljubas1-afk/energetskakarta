@@ -1,0 +1,53 @@
+# Air quality "now" (Faza Z, Z2): the last seven days of the pilot cities' hourly measurements (EEA E2a) and
+# weather (Open-Meteo, NOAA GFS) as air/now.json. EEA publishes about every three hours at hours of its own;
+# an hourly run is at most an hour behind it. A failed run leaves the last good file in place.
+name: air-hourly
+
+on:
+  schedule:
+    - cron: "25 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: air-now
+  cancel-in-progress: true # a newer run supersedes an older one
+
+jobs:
+  now:
+    # The schedule is opt-in (SCHEDULE_AIR=true under Settings → Variables): switching it on starts publishing
+    # to the public bucket every hour and spending Open-Meteo's free quota (owner's decision, tasks/todo.md Z2).
+    if: github.event_name != 'schedule' || vars.SCHEDULE_AIR == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check configuration
+        env:
+          HAS_R2: ${{ secrets.R2_ACCOUNT_ID != '' && secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.R2_BUCKET != '' }}
+        run: |
+          if [ "$HAS_R2" != "true" ]; then
+            echo "::error::Not configured: R2_* secrets are required (infra/README.md)"
+            exit 1
+          fi
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
+      - run: python -m pip install -e .
+      - name: Download the last seven days
+        # the summary keeps each city's newest hour and when EEA last published, to check the 8-hour rule
+        run: energymap air now-fetch --data-dir data >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the data bucket
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: energymap air now-publish-r2 --data-dir data

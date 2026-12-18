@@ -38,6 +38,8 @@ EXPECTED = {
     "capacity-monthly.yml": "SCHEDULE_ENTSOE",
     "projections.yml": "SCHEDULE_OSM",
     "exchange-monthly.yml": "SCHEDULE_ENTSOE",
+    "air-hourly.yml": "SCHEDULE_AIR",
+    "air-update.yml": "SCHEDULE_AIR",
 }
 # keepalive keeps every schedule alive, so it runs when any switch is on
 KEEPALIVE = "keepalive.yml"

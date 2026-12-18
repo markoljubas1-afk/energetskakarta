@@ -41,6 +41,7 @@ Varijabla (**isti izbornik → Variables**):
 | `SCHEDULE_ENTSOE` | `true` tek kad korak 5 prođe: uključuje dnevne podatke i tokove svaki sat |
 | `SCHEDULE_GAS` | `true` kad **Actions → gas-daily** jednom ručno prođe (ne treba ključ, samo R2): uključuje dnevnu proizvodnju plina (ENTSOG) |
 | `SCHEDULE_HEP` | `true` kad **Actions → hep-daily** jednom ručno prođe (ne treba ključ, samo R2): svaki dan provjerava ima li HEP ODS novu verziju podataka o slobodnim kapacitetima i objavljuje je |
+| `SCHEDULE_AIR` | `true` tek na odluku vlasnika (Faza Z), kad **Actions → air-update** i **air-hourly** jednom ručno prođu (samo R2): svaki sat zadnjih 7 dana kvalitete zraka, tjedno povijest |
 
 Dok prekidači `SCHEDULE_*` nisu uključeni, zakazani poslovi se preskaču i ništa nije crveno. Ručno pokretanje radi uvijek.
 

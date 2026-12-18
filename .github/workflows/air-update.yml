@@ -1,9 +1,11 @@
 # Air quality (Faza Z, Z1): the pilot cities' PM2.5, PM10 and NO2 from the EEA and their weather from
-# Open-Meteo (ERA5), published under air/. Nothing on the map reads these files yet, so the workflow runs by
-# hand only; a schedule comes with the hidden layer (Z2), not before (tasks/todo.md).
+# Open-Meteo (ERA5), published under air/. The verified year arrives once a year and ERA5 a week late, so a
+# weekly rebuild is plenty; "now" is air-hourly.yml.
 name: air-update
 
 on:
+  schedule:
+    - cron: "50 4 * * 1" # Mondays, 04:50 UTC
   workflow_dispatch:
 
 permissions:
@@ -15,6 +17,9 @@ concurrency:
 
 jobs:
   update:
+    # The schedule is opt-in (SCHEDULE_AIR=true under Settings → Variables): switching it on starts publishing
+    # to the public bucket and spending Open-Meteo's free quota (owner's decision, tasks/todo.md Z2).
+    if: github.event_name != 'schedule' || vars.SCHEDULE_AIR == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
