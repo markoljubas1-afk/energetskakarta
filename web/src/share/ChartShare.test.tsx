@@ -68,11 +68,11 @@ describe("ChartShare", () => {
     );
   });
 
-  it("frames a chart drawn again off the page in the page's theme, not the light default", async () => {
+  it("frames a canvas drawn off the page in the page's theme (not the light default), at the scale it was drawn", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     document.documentElement.style.setProperty("--surface", "#343b42");
     const drawn = document.createElement("canvas");
-    renderWithI18n(<ChartShare {...props({ canvas: () => drawn })} />);
+    renderWithI18n(<ChartShare {...props({ canvas: () => drawn, canvasScale: 2 })} />);
     openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Spremi sliku (PNG)" }));
     await vi.waitFor(() => {
@@ -82,7 +82,7 @@ describe("ChartShare", () => {
       drawn,
       expect.anything(),
       expect.objectContaining({ background: "#343b42" }),
-      expect.any(Number),
+      2,
     );
     document.documentElement.style.removeProperty("--surface");
   });
