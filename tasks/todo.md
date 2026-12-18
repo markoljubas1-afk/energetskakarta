@@ -7345,7 +7345,7 @@ projekt je nekomercijalan.
 
   **Provjera:** pytest/ruff/mypy (pipeline), vitest/tsc/eslint (web), e2e na CI-ju; `dist/` s maina bez koda
   sloja (grep teksta trake); ručni `air-hourly` run i preview snimke prije zatvaranja Z2.
-- [ ] Z3 analiza obrazaca — PLAN 2026-12-18 (vlasnik: „da, napiši plan za Z3”; čeka potvrdu)
+- [x] Z3 analiza obrazaca — PLAN 2026-12-18 (vlasnik: „da, napiši plan za Z3”), koraci 1–6 napravljeni
 
   **Cilj:** za grad pokazati u kojim vremenskim uvjetima je zimski zrak loš, iz 10+ prošlih zima. Prikaz je u
   istoj traci kao „sada” (Z2), samo na preview buildovima. Pipeline sve računa, web samo crta.
@@ -7519,6 +7519,15 @@ projekt je nekomercijalan.
     - Lokalni build s `VITE_FEATURES=air` i Playwright snimke (svijetla, tamna, mobitel; Zagreb i Slavonski Brod):
       bez grešaka u konzoli, bez vodoravnog prelijevanja, „Zime” vidljive za 2–3,5 s od klika. Popravljeno usput:
       dvostruka točka iza hrvatskog datuma, grafovi epizode 120 → 140 px.
+  - **Korak 6 napravljen 2026-12-18** (vlasnik: „kad #160 prođe spoji ga, pa kreni s korakom 6 za zrak”):
+    - `web/scripts/air-preview.mjs` nakon tjedna grada otvara karticu „Zime” i mjeri vrijeme do prvog
+      prikaza i do crtanja najgoreg tjedna (5 grafikona).
+    - Sprema snimku vrha kartice i po jednu snimku svakog odjeljka. Odjeljak se pomiče unutar okvira trake, a
+      ne cijele stranice, i snimka je obrezana na taj okvir: na mobitelu je traka viša od zaslona, pa bi
+      snimka same trake bila 6597 px visoka.
+    - Na previewu #158: svijetla, tamna i mobilna inačica bez grešaka; „Zime” za oko 0,9 s, najgori tjedan
+      za 0,9–1,2 s; 6 odjeljaka.
+
   **Izvan opsega Z3:**
   - satne epizode PM2.5 (nema podataka);
   - NO2 režimi (promet, ne grijanje; moguće uz Z4);
@@ -7700,6 +7709,104 @@ projekt je nekomercijalan.
   **Provjera:** vitest, tsc, eslint, e2e; snimke svake nove kartice (format × tema × jezik); brojke iz kartice
   uspoređene s neovisnim izračunom (kao u provjeri naslova 18. 12.: HR siječanj–studeni 2026. potrošnja
   16 867 GWh, proizvodnja 11 808 GWh).
+
+- [ ] Z3b Stranica „Zrak”: vođena priča i analiza — PLAN 2026-12-18 (čeka potvrdu)
+  **Vlasnik 2026-12-18:** „zasebna stranica da možemo to gledat, uspoređivati, imati lijepe grafikone za objave i
+  dijeljenje … novinarska kvaliteta analize i slika za dijeljenje”; „kreni po svom prijedlogu”; „imamo i vođenu
+  priču i analizu”. Pitanje „šta je granični sloj (m)” znači da stranica mora objasniti pojmove.
+
+  **Cilj:**
+  - Zasebna stranica o zimskom zraku u dva dijela:
+    - vođena priča od nekoliko koraka;
+    - analiza u kojoj čitatelj sam bira grad i uspoređuje.
+  - Svaki grafikon ima sliku za objavu novinarske kvalitete: naslov koji je nalaz, podnaslov s mjestom i
+    razdobljem, izvor, oznaku granice EU i napomene.
+  - Do Z5 stranica je samo iza zastavice `air`, dakle samo na previewu.
+
+  **Pristup (moj izbor):**
+  - **Stranica u aplikaciji** `?p=air`, kao `energy` i `compare`:
+    - `PAGES` dobiva `air` samo kad je zastavica uključena;
+    - gumb u zaglavlju postoji samo u buildu sa zastavicom.
+  - **Podaci:**
+    - samo objavljeni `air/<grad>/patterns.json`, bez novih preuzimanja;
+    - rečenice priče i naslovi kartica računaju se iz tih brojki u webu (predlošci u i18n), nikad ne pišu se
+      ručno;
+    - ako nalaz treba brojku koje nema (npr. omjer režima), dodaje se u pipeline (`air/patterns.py`, testovi).
+  - **Priča** (otprilike 6 koraka, isti grad za sve korake, zadano Slavonski Brod):
+    1. kroz godinu (mjeseci, s crtom od 25 µg/m³);
+    2. hladno i bez miješanja (režimi), s objašnjenjem graničnog sloja;
+    3. vjetar;
+    4. najgori tjedan, s oznakom vrha;
+    5. zima po zima: je li bolje nego prije;
+    6. dva grada jedan uz drugi.
+    Svaki korak ima jednu ključnu rečenicu s brojkom, jedan grafikon i gumb „Slika”. Priča se čita
+    pomicanjem stranice, bez automatskog listanja.
+  - **Analiza:**
+    - kartice kao na stranici energije (`energy/Card.tsx`): grafikon ili tablica, CSV, slika, citiranje;
+    - izbor grada i „usporedi s” (drugi grad u istom grafikonu: mjeseci, zima po zima, vjetar; režimi jedan uz
+      drugi);
+    - dijelovi kartice „Zime” prelaze u zajednički `air/` modul, pa traka i stranica crtaju isto.
+  - **Slike:**
+    - grafikoni idu kroz postojeći `ChartShare` (2×, iz #160);
+    - toplinska mreža režima dobiva crtanje na canvasu (uz pristupačnu tablicu), da može u sliku;
+    - nova vrsta kartice `airwinter` u `DayCardDialog` (1200×630 i 1080×1920): tri glavne brojke zime za grad;
+      `?pic=airwinter` samo sa zastavicom.
+  - **Objašnjenja u tri razine** (vlasnik 2026-12-18: „kako bi mogli stavit objašnjenja za granični sloj, za
+    čestice … da imamo i to”):
+    1. Uz pojam, kod prvog pojavljivanja: oznaka (i) otvara dvije rečenice (PM2.5, granični sloj, medijan,
+       90. percentil, validirano).
+    2. Prvi korak priče, „Što zapravo mjerimo”:
+       - što su čestice i odakle zimi dolaze;
+       - zašto su štetne;
+       - što je granični sloj, uz crtež „poklopca” (inverzija). Crtež je i zasebna slika za dijeljenje.
+    3. Pojmovnik na dnu stranice: PM2.5, PM10, granični sloj, inverzija, medijan, 90. percentil, validirana
+       mjerenja, granice EU i WHO, svaki s izvorom.
+    **Uvjet:** svaka zdravstvena tvrdnja i granica ima izvor (EEA, WHO, direktiva EU 2024/2881) provjeren
+    prije koraka 4. Ništa se ne piše napamet.
+  - **Obavezne napomene** na stranici i u slikama gdje stanu:
+    - korelacija nije uzrok;
+    - postaja nije prosjek grada;
+    - granični sloj je iz modela (Open-Meteo), ne mjerenje.
+
+  **Alternative:**
+  - Priča kao postojeća vođena priča na karti (`stories/`): odbačeno, jer ona pomiče kartu, a ovdje su nalazi u
+    grafikonima.
+  - Dvije odvojene stranice (priča, analiza): odbačeno. To je dvostruka navigacija za iste podatke, a priča
+    ionako vodi u analizu.
+  - Prerenderane stranice za tražilice (`/zrak/…`): uz Z5, kad stranica izlazi van.
+
+  **Koraci (svaki zaseban PR):**
+  1. Z3 korak 6, provjera kartice „Zime” na previewu (`air-preview.mjs`), već napravljeno lokalno.
+  2. Ljuska stranice: ruta `air` iza zastavice, gumb u zaglavlju, prazna stanja i greške, zajednički `air/`
+     modul.
+  3. Analiza: kartice, izbor i usporedba gradova, tablice, CSV, slike grafikona, toplinska mreža na canvasu.
+  4. Priča: koraci, rečenice iz podataka, objašnjenja u tri razine i crtež graničnog sloja (nakon provjere
+     izvora).
+  5. Kartica `airwinter` za preuzimanje.
+  6. Provjera na previewu: `air-preview.mjs` otvara i stranicu. Snimke svijetle, tamne i mobilne inačice, i
+     svih slika u oba jezika. Brojke iz rečenica uspoređene s neovisnim izračunom iz `daily.json`.
+
+  **Datoteke:**
+  - `web/src/air/*` (novo: stranica, priča, kartice, toplinska mreža);
+  - `web/src/panels/AirWinters.tsx` (koristi `air/`);
+  - `web/src/state/url.ts`, `web/src/app/App.tsx`;
+  - `web/src/i18n/{hr,en}.ts`;
+  - `web/src/share/{airWinterCard.ts,DayCardDialog.tsx}`;
+  - `web/scripts/air-preview.mjs`;
+  - po potrebi `pipeline/src/energymap/air/patterns.py` i testovi.
+
+  **Rizici:**
+  - Samo dva grada do Z4: usporedba je zasad usporedba dvaju gradova. Kod je pisan za N gradova.
+  - EAQI razredi i granica od 25 µg/m³ još nisu provjereni u izvorima (otvoreno prije Z5). Do tada slike nose
+    izvor uz svaku granicu.
+  - Rečenice iz predložaka mogu zvučati kruto. Svaki predložak se čita u oba jezika na stvarnim brojkama prije
+    PR-a.
+  - Slike stranice iza zastavice ne smiju procuriti u javni build. To provjerava test, kao za traku.
+
+  **Provjera:**
+  - vitest, tsc, eslint, e2e (stranica bez zastavice ne postoji, sa zastavicom se otvara iz linka);
+  - `dataviz` validator za nove boje;
+  - snimke na previewu i neovisna provjera brojki (korak 6).
 
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika
