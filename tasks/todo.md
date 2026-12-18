@@ -7311,6 +7311,21 @@ projekt je nekomercijalan.
     `playwright.config.ts` izričito postavlja `VITE_FEATURES: ""`, jer Playwright spaja okolinu procesa i
     lokalni `VITE_FEATURES=air` bi inače tiho promijenio što e2e dokazuje. Kontrola: isti test nad buildom sa
     zastavicom pada na tvrdnji o prekidaču (očekivano 0, nađen 1); usput L-122 (Git Bash i putevi u `VITE_*`).
+  - **Korak 8 napravljen 2026-12-18** (vlasnik: „da, postavi FEATURES_PREVIEW i kreni s korakom 8”):
+    - `FEATURES_PREVIEW=air` postavljen kao repository variable (`gh variable set`, uz vlasnikovo odobrenje).
+      Preview PR-a #151 (`feat-air-preview-check.energetska-karta-a70.pages.dev`) građen s `VITE_FEATURES: air`.
+    - `web/scripts/air-preview.mjs <url> <dir>`: uključuje sloj s popisa slojeva kao posjetitelj (svijetla i
+      tamna na desktopu, svijetla na mobitelu), mjeri vrijeme do trake, do gradova (`now.json` učitan) i do
+      tjedna grada nakon klika, sprema snimke, pada na grešci stranice ili konzole. Greške s `api.maptiler.com`
+      (preview domena nije na popisu ključa) i `cloudflareinsights.com` (Pages beacon izvan produkcije) broji
+      odvojeno i ne ruše provjeru. Tema se zadaje kroz `localStorage` (`energymap-theme`) i provjerava na
+      stranici: karta se uvijek otvara tamna, pa su „svijetle” snimke iz koraka 6 bile zapravo tamne.
+    - Na previewu (13:10 UTC): traka 0,33–0,61 s, gradovi 0,54–0,78 s, tjedan 0,42–0,45 s nakon klika; nijedna
+      greška aplikacije. Zagreb „loše” (NO2 76 na SPO 402), Slavonski Brod „umjereno”, zadnji sat 09:00.
+    - Nađeno i popravljeno: na mobitelu je tablica u traci lomila riječi. SPO je sad ispod onečišćivača, a sat
+      bez godine („18. 12. 09:00”; puni datum u `<time datetime>` i `title`); test na ćeliji sata.
+    - Imena gradova uz točke na previewu se ne crtaju: oznake dolaze samo uz podlogu s fontovima, a MapTiler
+      odbija preview domenu (isto za sve slojeve, već u rizicima). Na podlozi s ključem crtaju se.
   - Z2b (kad EEA metapodaci prorade, zasebno): imena, koordinate i tip postaja u `air/stations.json`, točke
     postaja umjesto/uz točku grada.
 
