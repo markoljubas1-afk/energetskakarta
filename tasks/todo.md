@@ -7245,6 +7245,15 @@ projekt je nekomercijalan.
       Brod 1 (NO2 SPO 651); mrtvi SPO 414 i 653 izostavljeni; vrijeme 168/168 sati u svim stupcima. EEA objava
       22:44 UTC (prethodne 17:46 i 20:33), zadnji sat 19:00–20:00 UTC: ~3 h između serija i ~3 h kašnjenja,
       u skladu s pravilom od 8 h.
+  - **Korak 3 napravljen 2026-12-18** (vlasnik: „da, spoji #144 i #145 pa kreni s korakom 3”):
+    - `web/vite/features.ts` (`parseFeatures`, `featureDefines`; odstupanje od plana: u `web/vite/` uz ostale
+      pomoćnike gradnje, ne u `web/`, jer se tamo već traže testovi `vite/**/*.test.ts`), `define` u
+      `vite.config.ts`, deklaracija `web/src/features.d.ts`, 3 testa u `vite/features.test.ts`.
+    - `web.yml`: `VITE_FEATURES` iz `vars.FEATURES_PREVIEW` samo kad `github.ref != 'refs/heads/main'`; na mainu
+      novi korak nakon gradnje pada ako `dist/` sadrži `air/now.json`.
+    - Dokaz izbacivanja (privremeni modul s oznakom iza `if (__FEATURE_AIR__) void import(...)`, nije u commitu):
+      `vite build` bez zastavice: 0 datoteka s oznakom, nema chunka; s `VITE_FEATURES=air`: chunk i njegova
+      mapa. `VITE_FEATURES=zrak` ruši gradnju („unknown features: zrak”).
   - Z2b (kad EEA metapodaci prorade, zasebno): imena, koordinate i tip postaja u `air/stations.json`, točke
     postaja umjesto/uz točku grada.
 
