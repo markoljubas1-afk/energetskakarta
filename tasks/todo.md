@@ -7118,7 +7118,13 @@ projekt je nekomercijalan.
   - Prvi pogled na podatke (provjera smislenosti, ne analiza Z3): zimski PM2.5 Slavonski Brod 59,2 µg/m³ prema
     ljetnih 12,1; Zagreb 30,0 prema 10,0. Zimi uz najniži granični sloj ispod 50 m Slavonski Brod 69,8 prema
     33,9 kad je sloj 200 m ili više; Zagreb 33,6 prema 22,3.
-- [ ] Z2 skriveni sloj na karti — PLAN 2026-12-17 (vlasnik: „da, napiši plan za Z2”; čeka potvrdu)
+- [x] Z2 skriveni sloj na karti — PLAN 2026-12-17 (vlasnik: „da, napiši plan za Z2”); **ZATVORENO 2026-12-18**
+  (vlasnik: „da, spoji #151 i zatvori Z2”). Koraci 1–8 spojeni kroz #145–#151; Z2b ostaje otvoren (ispod).
+  Stanje na zatvaranju: sloj postoji samo u preview buildovima (`FEATURES_PREVIEW=air`), main i gridatlas.eu
+  ga nemaju (grep osigurač u `web.yml`, e2e `air.spec.ts`). `SCHEDULE_AIR` je isključen: `air/now.json` se
+  osvježava samo ručnim `air-hourly` runom, pa preview nakon ~8 h od zadnjeg runa pokazuje sive točke
+  („nema svježeg mjerenja”), kako pravilo i predviđa. Uključivanje satne objave ostaje zasebna odluka vlasnika.
+  Otvoreno izvan Z2: provjera EAQI granica na izvoru EEA prije Z5; Z1 dorada (stupci samih `null` za mrtve nizove).
 
   **Cilj:** na preview gradnji (ne na gridatlas.eu) pod „Uživo” prekidač „Kvaliteta zraka”: točka po gradu obojena
   europskim indeksom (EAQI) iz zadnjeg satnog mjerenja, klik otvara traku grada sa zadnjim vrijednostima po
