@@ -7473,6 +7473,20 @@ projekt je nekomercijalan.
     (najviši sloj dana = max 24 sata i veći od najnižeg; verzija dnevne datoteke). ruff i mypy čisti; air testovi
     prolaze; dva `test_tiles.py` testa padaju lokalno na Windowsu jednako i na mainu (OSError pri pokretanju
     binarne datoteke), nevezano.
+  - **Korak 2 napravljen 2026-12-18** (vlasnik: „da, spoji #154 i kreni s korakom 2”): `air/patterns.py`
+    (`patterns_document(daily, now)`, sva pravila kao imenovane konstante), poziv iz `collect_city`, provjera
+    oblika u `validate` (3 × 3, 12 mjeseci, 3 vjetra, epizoda 21 dan). PM2.5 niz: dnevni s najviše validiranih
+    dana. 12 testova u `test_air_patterns.py` (rubovi pragova, inkluzivni p90 na 1–30 = 27,1, ćelija ispod 30
+    dana, ljeto izvan režima, rupa graničnog sloja, validirani rez, zime i dani iznad 25, radni dan / vikend,
+    epizoda i izjednačenje) + `test_air.py` (objava traži `patterns.json`).
+    - Pravi lokalni dohvat (37 s, ništa objavljeno), `patterns.json` 3,5–3,8 KB po gradu. Režimi se slažu s
+      izviđanjem: medijani isti ili ±0,5, dani po ćeliji ±2 (izviđanje je sate pridruživalo danu pomaknuto za
+      sat; vrijedi pravilo pipelinea). Zagreb: hladno i nizak sloj 53,9 (81 dan), toplo i visok 13,0 (181).
+    - Vjetar (zima): Zagreb < 2 m/s 32,2 (658), ≥ 4 m/s 11,4 (65); Slavonski Brod 60,3 (470) prema 18,3 (42).
+    - Radni dan / vikend: PM2.5 gotovo isti (Zagreb 25,3 / 24,5), NO2 pada vikendom (SPO 402 39,6 / 30,7):
+      grijanje prema prometu.
+    - Epizoda: siječanj 2016. u oba grada; Slavonski Brod tjedni prosjek 198,9 µg/m³ (od 6. 1.), do −9,3 °C.
+    - Zima 2025./26. ima zasad 31 validirani dan (prosinac); broj dana to pokazuje.
   **Izvan opsega Z3:**
   - satne epizode PM2.5 (nema podataka);
   - NO2 režimi (promet, ne grijanje; moguće uz Z4);

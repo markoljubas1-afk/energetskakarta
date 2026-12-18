@@ -21,6 +21,7 @@ import pytest
 
 from energymap.air import eea
 from energymap.air.eea import Aggregation, AirDataError
+from energymap.air.patterns import patterns_document
 from energymap.air.publish import PREFIX, publish_air, validate
 from energymap.air.series import (
     CITIES,
@@ -191,7 +192,7 @@ def test_the_daily_document_lines_up_pm_and_weather(air: Path) -> None:
     assert None not in doc["weather"]["boundaryLayerMax"]
     # the daily file has its own version: now.json and the hourly files stay at theirs
     assert doc["version"] == DAILY_VERSION == 2
-    validate({f"{PREFIX}/{city.id}/daily.json": doc for city in CITIES} | {f"{PREFIX}/index.json": {}})
+    validate(_city_files(doc) | {f"{PREFIX}/index.json": {}})
 
 
 def test_hourly_documents_follow_the_eea_year_and_pair_weather_with_the_hours_end(air: Path) -> None:
@@ -214,10 +215,19 @@ def test_hourly_documents_follow_the_eea_year_and_pair_weather_with_the_hours_en
     assert set(docs[2025]["weather"]["temperature"]) == {None}
 
 
+def _city_files(daily: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """One daily document and its patterns under every pilot city's keys."""
+    files: dict[str, dict[str, Any]] = {}
+    for city in CITIES:
+        files[f"{PREFIX}/{city.id}/daily.json"] = daily
+        files[f"{PREFIX}/{city.id}/patterns.json"] = patterns_document(daily, NOW)
+    return files
+
+
 def test_publishing_checks_first_and_puts_the_index_last(air: Path, tmp_path: Path) -> None:
     pm = eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.DAY).measurements
     doc = daily_document(BROD, group_series(pm), _weather(air), NOW)
-    files = {f"{PREFIX}/{city.id}/daily.json": doc for city in CITIES}
+    files = _city_files(doc)
     files[f"{PREFIX}/index.json"] = {"version": 1}
     broken = json.loads(json.dumps(files))
     broken[f"{PREFIX}/zagreb/daily.json"]["weather"]["windMean"].pop()
@@ -227,3 +237,8 @@ def test_publishing_checks_first_and_puts_the_index_last(air: Path, tmp_path: Pa
     publish_air(DirectoryStore(tmp_path), files)
     assert (tmp_path / PREFIX / "index.json").exists()
     assert (tmp_path / PREFIX / "zagreb" / "daily.json").exists()
+    assert (tmp_path / PREFIX / "zagreb" / "patterns.json").exists()
+    # a city without its patterns is not published
+    missing = {k: v for k, v in files.items() if k != f"{PREFIX}/zagreb/patterns.json"}
+    with pytest.raises(AirDataError, match="no patterns document"):
+        validate(missing)
