@@ -1,0 +1,185 @@
+/**
+ * Air quality "now" (tasks/todo.md, Faza Z, Z2): `air/now.json` from pipeline/src/energymap/air/now.py, the
+ * last seven days of each pilot city's hourly measurements (EEA up-to-date data, not verified) with the
+ * weather at the end of each hour (Open-Meteo, NOAA GFS), and the European Air Quality Index they fall in.
+ *
+ * What a city's colour is: the worst index band among the newest hourly values of its sampling points, when
+ * that hour ended at most STALE_AFTER_HOURS before the data was loaded; otherwise no colour at all ("no recent
+ * measurement"), never an old colour shown as if it were now. What it is not: the city's average air. The
+ * point is the city centre, not where the stations stand.
+ */
+import type { Feature, FeatureCollection, Point } from "geojson";
+import { z } from "zod";
+
+import { assetUrl, DataError } from "./current";
+
+export const AIR_NOW_KEY = "air/now.json";
+
+export const POLLUTANTS = ["pm25", "pm10", "no2"] as const;
+export type Pollutant = (typeof POLLUTANTS)[number];
+
+/** The European Air Quality Index bands, best first (EEA, 2024 revision). */
+export const EAQI_BANDS = ["good", "fair", "moderate", "poor", "veryPoor", "extremelyPoor"] as const;
+export type EaqiBand = (typeof EAQI_BANDS)[number];
+
+/**
+ * The highest value of each band but the last, in whole µg/m³, on hourly concentrations (EEA's 2024 revision,
+ * aligned with the WHO 2021 guidelines; ETC HE Report 2024/17). EEA's pages were down when this was written
+ * (17 December 2026), so the figures are from two independent copies of EEA's table; they are checked against
+ * EEA itself before the layer is released (Z5).
+ */
+export const EAQI_LIMITS: Record<Pollutant, readonly [number, number, number, number, number]> = {
+  pm25: [5, 15, 50, 90, 140],
+  pm10: [15, 45, 120, 195, 270],
+  no2: [10, 25, 60, 100, 150],
+};
+
+/** The band of an hourly value; EEA writes its bands in whole µg/m³, so the value is rounded first. */
+export function eaqiBand(pollutant: Pollutant, value: number): EaqiBand {
+  const whole = Math.round(value);
+  const index = EAQI_LIMITS[pollutant].findIndex((limit) => whole <= limit);
+  return EAQI_BANDS[index === -1 ? EAQI_BANDS.length - 1 : index] ?? "extremelyPoor";
+}
+
+const worse = (a: EaqiBand, b: EaqiBand): EaqiBand =>
+  EAQI_BANDS.indexOf(a) >= EAQI_BANDS.indexOf(b) ? a : b;
+
+/**
+ * EEA publishes its up-to-date data in batches about three hours apart, the newest hour some three hours
+ * before the batch (measured 17 December 2026): an hour that ended more than this long ago no longer says
+ * anything about now.
+ */
+export const STALE_AFTER_HOURS = 8;
+
+const HOUR_MS = 3_600_000;
+const Values = z.array(z.number().nullable());
+const IsoHour = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:00:00Z$/);
+
+export const AirNowSchema = z.object({
+  version: z.literal(1),
+  generatedAt: z.string(),
+  /** the start of the first hour, UTC */
+  firstHour: IsoHour,
+  hours: z.number().int().positive(),
+  unit: z.literal("µg/m³"),
+  weatherModel: z.string().min(1),
+  cities: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      country: z.string().length(2),
+      point: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
+      latestHour: IsoHour.nullable(),
+      series: z.array(
+        z.object({ samplingPoint: z.string().min(1), pollutant: z.enum(POLLUTANTS), values: Values }),
+      ),
+      weather: z.object({
+        temperature: Values,
+        humidity: Values,
+        pressure: Values,
+        wind: Values,
+        boundaryLayer: Values,
+      }),
+    }),
+  ),
+  sources: z
+    .array(z.object({ name: z.string().min(1), url: z.url(), license: z.string().optional() }))
+    .min(1),
+});
+export type AirNow = z.infer<typeof AirNowSchema>;
+export type AirCity = AirNow["cities"][number];
+
+export type AirNowLoad = { kind: "none" } | { kind: "ready"; air: AirNow; loadedAt: Date };
+
+export function parseAirNow(raw: unknown): AirNow {
+  const air = AirNowSchema.parse(raw);
+  for (const city of air.cities) {
+    const columns = [...city.series.map((s) => s.values), ...Object.values(city.weather)];
+    if (columns.some((column) => column.length !== air.hours)) {
+      throw new DataError(`Air quality: ${city.id} does not have one value per hour`);
+    }
+  }
+  return air;
+}
+
+export async function loadAirNow(base: URL, signal: AbortSignal, now = new Date()): Promise<AirNowLoad> {
+  // the file is rebuilt every hour and cached for five minutes; the query keeps a stale copy from lingering
+  const url = `${assetUrl(base, AIR_NOW_KEY)}?t=${String(Math.floor(now.getTime() / 300_000))}`;
+  const response = await fetch(url, { signal });
+  if (response.status === 404) return { kind: "none" };
+  if (!response.ok) throw new DataError(`Air quality returned HTTP ${String(response.status)}`);
+  return { kind: "ready", air: parseAirNow(await response.json()), loadedAt: now };
+}
+
+/** The start of the window's hour `index`. */
+export function hourStart(air: AirNow, index: number): Date {
+  return new Date(Date.parse(air.firstHour) + index * HOUR_MS);
+}
+
+export interface Reading {
+  samplingPoint: string;
+  pollutant: Pollutant;
+  value: number;
+  band: EaqiBand;
+  /** the end of the hour the value is the mean of */
+  hourEnd: Date;
+  /** that hour ended within STALE_AFTER_HOURS of now */
+  fresh: boolean;
+}
+
+export interface CityNow {
+  city: AirCity;
+  /** the newest value of each sampling point that has one, in the file's order */
+  readings: Reading[];
+  /** the worst band among the fresh readings; null when none is fresh */
+  band: EaqiBand | null;
+  /** the end of the newest measured hour; null when nothing was measured in the window */
+  latest: Date | null;
+}
+
+export function cityNow(air: AirNow, city: AirCity, now: Date): CityNow {
+  const readings: Reading[] = [];
+  for (const series of city.series) {
+    const index = series.values.findLastIndex((value) => value !== null);
+    const value = series.values[index];
+    if (index === -1 || value == null) continue;
+    const hourEnd = hourStart(air, index + 1);
+    readings.push({
+      samplingPoint: series.samplingPoint,
+      pollutant: series.pollutant,
+      value,
+      band: eaqiBand(series.pollutant, value),
+      hourEnd,
+      fresh: now.getTime() - hourEnd.getTime() <= STALE_AFTER_HOURS * HOUR_MS,
+    });
+  }
+  const band = readings
+    .filter((reading) => reading.fresh)
+    .reduce<EaqiBand | null>((worst, reading) => (worst ? worse(worst, reading.band) : reading.band), null);
+  const latest = readings.reduce<Date | null>(
+    (newest, reading) => (newest && newest >= reading.hourEnd ? newest : reading.hourEnd),
+    null,
+  );
+  return { city, readings, band, latest };
+}
+
+export interface AirProperties {
+  id: string;
+  name: string;
+  /** the index band, or "none" for a city without a recent measurement (drawn grey) */
+  band: EaqiBand | "none";
+}
+
+/** One point per city, at its centre, coloured by the band it is in at the moment the data was loaded. */
+export function airOverlay(loaded: { air: AirNow; loadedAt: Date }): FeatureCollection<Point, AirProperties> {
+  const features = loaded.air.cities.map<Feature<Point, AirProperties>>((city) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [...city.point] },
+    properties: {
+      id: city.id,
+      name: city.name,
+      band: cityNow(loaded.air, city, loaded.loadedAt).band ?? "none",
+    },
+  }));
+  return { type: "FeatureCollection", features };
+}

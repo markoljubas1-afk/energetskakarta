@@ -1,0 +1,153 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AIR_NOW_LOADED, AIR_NOW_RAW } from "./air.fixture";
+import {
+  AIR_NOW_KEY,
+  airOverlay,
+  cityNow,
+  EAQI_BANDS,
+  eaqiBand,
+  hourStart,
+  loadAirNow,
+  parseAirNow,
+  STALE_AFTER_HOURS,
+} from "./air";
+import { DataError } from "./current";
+
+const air = parseAirNow(AIR_NOW_RAW);
+const [zagreb, brod] = air.cities;
+const HOUR = 3_600_000;
+
+describe("European Air Quality Index", () => {
+  it("puts each value in its band at the edges EEA writes", () => {
+    expect(eaqiBand("pm25", 5)).toBe("good");
+    expect(eaqiBand("pm25", 6)).toBe("fair");
+    expect(eaqiBand("pm25", 140)).toBe("veryPoor");
+    expect(eaqiBand("pm25", 141)).toBe("extremelyPoor");
+    expect(eaqiBand("pm10", 45)).toBe("fair");
+    expect(eaqiBand("pm10", 46)).toBe("moderate");
+    expect(eaqiBand("no2", 10)).toBe("good");
+    expect(eaqiBand("no2", 25)).toBe("fair");
+    expect(eaqiBand("no2", 60)).toBe("moderate");
+    expect(eaqiBand("no2", 100)).toBe("poor");
+    expect(eaqiBand("no2", 1000)).toBe("extremelyPoor");
+  });
+
+  it("rounds to whole µg/m³ before comparing, as the bands are written", () => {
+    expect(eaqiBand("pm25", 5.4)).toBe("good");
+    expect(eaqiBand("pm25", 5.5)).toBe("fair");
+    // EEA reports values below the detection limit as they are measured, sometimes just under zero
+    expect(eaqiBand("no2", -0.4)).toBe("good");
+  });
+
+  it("has six bands, best first", () => {
+    expect(EAQI_BANDS).toEqual(["good", "fair", "moderate", "poor", "veryPoor", "extremelyPoor"]);
+  });
+});
+
+describe("air quality now", () => {
+  it("reads the published file", () => {
+    expect(air.cities.map((city) => city.id)).toEqual(["zagreb", "slavonski-brod"]);
+    expect(hourStart(air, 3).toISOString()).toBe("2026-12-17T19:00:00.000Z");
+  });
+
+  it("refuses a file whose columns do not match its hours", () => {
+    const broken = structuredClone(AIR_NOW_RAW);
+    broken.cities[0]?.weather.wind.pop();
+    expect(() => parseAirNow(broken)).toThrow(DataError);
+    expect(() => parseAirNow({ ...AIR_NOW_RAW, firstHour: "2026-12-17T16:30:00Z" })).toThrow();
+  });
+
+  it("colours a city by its worst newest hour", () => {
+    if (!zagreb) throw new Error("fixture");
+    const now = cityNow(air, zagreb, AIR_NOW_LOADED);
+    // 19:00-20:00 UTC: PM10 14.9 (good), NO2 63.8 (poor) and 59.7 (moderate)
+    expect(now.readings.map((r) => [r.pollutant, r.value, r.band])).toEqual([
+      ["pm10", 14.9, "good"],
+      ["no2", 63.8, "poor"],
+      ["no2", 59.7, "moderate"],
+    ]);
+    expect(now.band).toBe("poor");
+    expect(now.latest?.toISOString()).toBe("2026-12-17T20:00:00.000Z");
+  });
+
+  it("stops colouring a city once its newest hour is too old", () => {
+    if (!brod) throw new Error("fixture");
+    const end = Date.parse("2026-12-17T20:00:00Z");
+    const edge = cityNow(air, brod, new Date(end + STALE_AFTER_HOURS * HOUR));
+    expect(edge.band).toBe("moderate");
+    const later = cityNow(air, brod, new Date(end + STALE_AFTER_HOURS * HOUR + 60_000));
+    expect(later.band).toBeNull();
+    // the value is still there to read, marked as old; only the colour goes
+    expect(later.readings[0]?.fresh).toBe(false);
+  });
+
+  it("leaves a station that is late out of the colour, not the city", () => {
+    const raw = structuredClone(AIR_NOW_RAW);
+    const series = raw.cities[0]?.series[1];
+    if (!series) throw new Error("fixture");
+    // NO2 at SPO 402 last reported a day earlier than the others: its 63.8 must not colour the city now
+    series.values = [63.8, null, null, null, null, null];
+    const late = parseAirNow({ ...raw, hours: 6 });
+    const city = late.cities[0];
+    if (!city) throw new Error("fixture");
+    const now = cityNow(late, city, new Date(Date.parse("2026-12-17T17:00:00Z") + 9 * HOUR));
+    expect(now.readings.find((r) => r.samplingPoint.endsWith("402"))?.fresh).toBe(false);
+    expect(now.band).toBe("moderate");
+  });
+
+  it("gives a city with nothing measured no colour and no hour", () => {
+    if (!zagreb) throw new Error("fixture");
+    const empty = cityNow(air, { ...zagreb, series: [] }, AIR_NOW_LOADED);
+    expect(empty).toMatchObject({ readings: [], band: null, latest: null });
+  });
+
+  it("draws one point per city at its centre", () => {
+    const overlay = airOverlay({ air, loadedAt: AIR_NOW_LOADED });
+    expect(overlay.features.map((f) => [f.properties.id, f.properties.band, f.geometry.coordinates])).toEqual(
+      [
+        ["zagreb", "poor", [15.977, 45.813]],
+        ["slavonski-brod", "moderate", [18.016, 45.16]],
+      ],
+    );
+    const days = airOverlay({ air, loadedAt: new Date(Date.parse("2026-12-19T00:00:00Z")) });
+    expect(days.features.map((f) => f.properties.band)).toEqual(["none", "none"]);
+  });
+});
+
+describe("loading", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("asks for the file under air/ and keeps the moment it was loaded", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(AIR_NOW_RAW)));
+    vi.stubGlobal("fetch", fetchMock);
+    const loaded = await loadAirNow(
+      new URL("https://data.test/"),
+      new AbortController().signal,
+      AIR_NOW_LOADED,
+    );
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
+      new RegExp(`^https://data\\.test/${AIR_NOW_KEY}\\?t=\\d+$`),
+    );
+    expect(loaded).toMatchObject({ kind: "ready", loadedAt: AIR_NOW_LOADED });
+  });
+
+  it("treats a file not published yet as no layer, and other failures as errors", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("", { status: 404 }))),
+    );
+    await expect(loadAirNow(new URL("https://data.test/"), new AbortController().signal)).resolves.toEqual({
+      kind: "none",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("", { status: 503 }))),
+    );
+    await expect(loadAirNow(new URL("https://data.test/"), new AbortController().signal)).rejects.toThrow(
+      "HTTP 503",
+    );
+  });
+});
