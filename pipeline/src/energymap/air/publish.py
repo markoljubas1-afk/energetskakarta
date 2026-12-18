@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 
 from energymap.air import eea, weather
+from energymap.air.patterns import EPISODE_DAYS, EPISODE_PAD, patterns_document
 from energymap.air.series import CITIES, VERSION, City, daily_document, group_series, hourly_documents
 from energymap.files import read_json, write_json_atomic
 from energymap.publish import ObjectMeta, ObjectStore
@@ -51,7 +52,11 @@ def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, d
     # the first EEA day starts at 23:00 UTC the day before
     first = min(m.start for m in measurements).date() - timedelta(days=1)
     hours = weather.fetch_weather(client, city.lon, city.lat, first, now.date())
-    files = {f"{PREFIX}/{city.id}/daily.json": daily_document(city, series, hours, now)}
+    daily = daily_document(city, series, hours, now)
+    files = {
+        f"{PREFIX}/{city.id}/daily.json": daily,
+        f"{PREFIX}/{city.id}/patterns.json": patterns_document(daily, now),
+    }
     for year, doc in hourly_documents(city, series, hours, now).items():
         files[f"{PREFIX}/{city.id}/hourly-{year}.json"] = doc
     log.info(
@@ -93,7 +98,7 @@ def collect(client: httpx.Client, now: datetime | None = None) -> dict[str, dict
 
 
 def validate(files: dict[str, dict[str, Any]]) -> None:
-    """Every city has a daily document with at least one series of the right length."""
+    """Every city has a daily document with at least one series of the right length, and its patterns."""
     for city in CITIES:
         daily = files.get(f"{PREFIX}/{city.id}/daily.json")
         if daily is None or not daily.get("series"):
@@ -102,8 +107,23 @@ def validate(files: dict[str, dict[str, Any]]) -> None:
         lengths = {len(s["values"]) for s in daily["series"]} | {len(v) for v in daily["weather"].values()}
         if lengths != {length}:
             raise eea.AirDataError(f"{city.name}: daily columns of different lengths {sorted(lengths)}")
+        _validate_patterns(city.name, files.get(f"{PREFIX}/{city.id}/patterns.json"))
     if f"{PREFIX}/index.json" not in files:
         raise eea.AirDataError("no air/index.json")
+
+
+def _validate_patterns(name: str, patterns: dict[str, Any] | None) -> None:
+    if patterns is None:
+        raise eea.AirDataError(f"{name}: no patterns document")
+    regimes = patterns["regimes"]
+    if len(regimes) != 3 or any(len(row) != 3 for row in regimes):
+        raise eea.AirDataError(f"{name}: the regimes are not 3 x 3")
+    if len(patterns["months"]) != 12 or len(patterns["wind"]) != 3:
+        raise eea.AirDataError(f"{name}: months or wind of the wrong length")
+    episode = patterns["episode"]
+    length = EPISODE_DAYS + 2 * EPISODE_PAD
+    if episode is not None and {len(v) for k, v in episode.items() if isinstance(v, list)} != {length}:
+        raise eea.AirDataError(f"{name}: episode columns are not {length} days")
 
 
 def write_local(directory: Path, files: dict[str, dict[str, Any]]) -> None:
