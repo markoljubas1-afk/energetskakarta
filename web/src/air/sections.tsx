@@ -25,6 +25,7 @@ import {
 } from "../data/airPatterns";
 import { useI18n, type I18n } from "../i18n";
 import { PALETTES, type Theme } from "../map/palette";
+import { bandNames } from "./tables";
 import styles from "./sections.module.css";
 
 const Lines = lazy(() => import("../energy/charts").then((m) => ({ default: m.LinesChart })));
@@ -56,20 +57,6 @@ function chartInk(theme: Theme): { ink: string; grid: string } {
     ink: PALETTES[theme].labelText,
     grid: theme === "dark" ? "rgba(163,174,184,0.18)" : "rgba(94,106,117,0.16)",
   };
-}
-
-/** "< 0 °C", "0–5 °C", "≥ 5 °C" from a pair of edges */
-function bandNames(
-  i18n: I18n,
-  [low, high]: readonly [number, number],
-  unit: string,
-): [string, string, string] {
-  const n = (value: number) => i18n.number(value);
-  return [
-    i18n.t("airBelow", { value: n(low), unit }),
-    i18n.t("airBetween", { from: n(low), to: n(high), unit }),
-    i18n.t("airAbove", { value: n(high), unit }),
-  ];
 }
 
 /** One group of days as a cell: its median on its blue step and the days under it, or "too few days". */

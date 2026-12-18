@@ -44,6 +44,32 @@ export interface BarSeries {
   values: (number | null)[];
 }
 
+/**
+ * A level the values are read against (the EU daily limit for PM2.5): a dashed horizontal line with its name in
+ * the legend, so it is never mistaken for data. Pass a stable object (memoized): the chart redraws on change.
+ */
+export interface Limit {
+  label: string;
+  value: number;
+  color: string;
+}
+
+/** the limit as a line dataset across every label */
+function limitLine(limit: Limit, length: number) {
+  return {
+    type: "line" as const,
+    label: limit.label,
+    data: Array.from({ length }, () => limit.value),
+    borderColor: limit.color,
+    backgroundColor: limit.color,
+    borderWidth: 1.5,
+    borderDash: [6, 4],
+    pointRadius: 0,
+    pointHitRadius: 0,
+    tension: 0,
+  };
+}
+
 interface Common {
   labels: string[];
   /** accessible summary of what the chart shows */
@@ -64,6 +90,9 @@ export interface StackedProps extends Common {
   note: (index: number) => string | null;
   /** the top of the value axis, when it is known (100 for shares that add up to 100 %) */
   max?: number;
+  /** the series side by side instead of stacked (two cities' months); default stacked */
+  grouped?: boolean;
+  limit?: Limit;
 }
 
 /** The column (period) chosen by a click or a tap; null when none is. */
@@ -183,7 +212,20 @@ function alpha(hex: string, value: number): string {
 const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function StackedChart(props: StackedProps) {
-  const { labels, bars, line, coverage, note, description, format, ink, grid, max } = props;
+  const {
+    labels,
+    bars,
+    line,
+    coverage,
+    note,
+    description,
+    format,
+    ink,
+    grid,
+    max,
+    grouped = false,
+    limit,
+  } = props;
   const canvas = useChart(
     (chosen) => ({
       type: "bar",
@@ -194,7 +236,7 @@ export function StackedChart(props: StackedProps) {
             type: "bar" as const,
             label: bar.label,
             data: bar.values,
-            stack: "generation",
+            stack: grouped ? bar.label : "generation",
             // incomplete periods are paler, so a short bar is never mistaken for low generation; while a
             // column is chosen, the others fade
             backgroundColor: (ctx: ScriptableContext<"bar">) => {
@@ -235,6 +277,7 @@ export function StackedChart(props: StackedProps) {
                 },
               ]
             : []),
+          ...(limit ? [limitLine(limit, labels.length)] : []),
         ],
       },
       options: {
@@ -244,12 +287,12 @@ export function StackedChart(props: StackedProps) {
         interaction: { mode: "index", intersect: false },
         scales: {
           x: {
-            stacked: true,
+            stacked: !grouped,
             grid: { display: false },
             ticks: { color: ink, maxRotation: 0, autoSkipPadding: 8 },
           },
           y: {
-            stacked: true,
+            stacked: !grouped,
             beginAtZero: true,
             ...(max === undefined ? {} : { max }),
             grid: { color: grid },
@@ -274,7 +317,7 @@ export function StackedChart(props: StackedProps) {
       },
     }),
     ink,
-    [labels, bars, line, coverage, note, format, ink, grid, max],
+    [labels, bars, line, coverage, note, format, ink, grid, max, grouped, limit],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
 }
@@ -285,6 +328,7 @@ export interface LinesProps extends Common {
   points?: boolean;
   /** the top of the value axis, when it is known (100 for a fill in %) */
   max?: number;
+  limit?: Limit;
 }
 
 export function LinesChart({
@@ -296,32 +340,38 @@ export function LinesChart({
   grid,
   points = true,
   max,
+  limit,
 }: LinesProps) {
   const canvas = useChart(
     (chosen) => ({
       type: "line",
       data: {
         labels,
-        datasets: lines.map((line) => ({
-          label: line.label,
-          data: line.values,
-          borderColor: line.color,
-          backgroundColor: line.color,
-          borderWidth: 2,
-          // the chosen column's points are larger; the rest fade
-          pointRadius: points ? (ctx: ScriptableContext<"line">) => (columnOf(ctx) === chosen() ? 6 : 3) : 0,
-          pointHitRadius: points ? 3 : 6,
-          pointBackgroundColor: (ctx: ScriptableContext<"line">) => {
-            const at = columnOf(ctx);
-            return at === undefined ? line.color : alpha(line.color, emphasis(at, chosen()));
-          },
-          pointBorderColor: (ctx: ScriptableContext<"line">) => {
-            const at = columnOf(ctx);
-            return at === undefined ? line.color : alpha(line.color, emphasis(at, chosen()));
-          },
-          spanGaps: false,
-          tension: 0.25,
-        })),
+        datasets: [
+          ...lines.map((line) => ({
+            label: line.label,
+            data: line.values,
+            borderColor: line.color,
+            backgroundColor: line.color,
+            borderWidth: 2,
+            // the chosen column's points are larger; the rest fade
+            pointRadius: points
+              ? (ctx: ScriptableContext<"line">) => (columnOf(ctx) === chosen() ? 6 : 3)
+              : 0,
+            pointHitRadius: points ? 3 : 6,
+            pointBackgroundColor: (ctx: ScriptableContext<"line">) => {
+              const at = columnOf(ctx);
+              return at === undefined ? line.color : alpha(line.color, emphasis(at, chosen()));
+            },
+            pointBorderColor: (ctx: ScriptableContext<"line">) => {
+              const at = columnOf(ctx);
+              return at === undefined ? line.color : alpha(line.color, emphasis(at, chosen()));
+            },
+            spanGaps: false,
+            tension: 0.25,
+          })),
+          ...(limit ? [limitLine(limit, labels.length)] : []),
+        ],
       },
       options: {
         responsive: true,
@@ -354,7 +404,7 @@ export function LinesChart({
       },
     }),
     ink,
-    [labels, lines, format, ink, grid, points, max],
+    [labels, lines, format, ink, grid, points, max, limit],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
 }

@@ -759,6 +759,14 @@ export const hr = {
   airPageNone: "Podaci o kvaliteti zraka trenutno nisu objavljeni.",
   airPageFailed: "Popis gradova nije se učitao.",
   airOpenPage: "Cijela analiza na stranici „Zrak”",
+  airCsvCity: "Grad",
+  airCsvTemperature: "Srednja dnevna temperatura",
+  airCsvLayer: "Najviši dnevni granični sloj",
+  airCsvWind: "Srednja dnevna brzina vjetra",
+  airCsvMonth: "Mjesec",
+  airCsvDay: "Dan",
+  airCsvMedian: "Medijan PM2.5 (µg/m³)",
+  airCsvP90: "90. percentil PM2.5 (µg/m³)",
   // no full stop at the end: a Croatian date ends with one
   airWintersIntro:
     "Zima je prosinac–veljača. Dnevni PM2.5 na mjernoj točki {point}, validirana mjerenja od {from} do {through}",

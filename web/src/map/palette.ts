@@ -82,6 +82,14 @@ export interface Palette {
      */
     medianSteps: readonly [string, string, string, string, string, string];
     medianInk: readonly [string, string, string, string, string, string];
+    /**
+     * Two cities side by side on the air page (Z3b): identity, so two categorical hues (the dataviz reference's
+     * first two slots), validated together in each theme. The light orange is under 3:1 on the card, so every
+     * chart that uses it has a legend and a table beside it.
+     */
+    cities: readonly [string, string];
+    /** the dashed line of a limit (EU daily PM2.5): neutral, so it never reads as a third series */
+    limit: string;
   };
   /** Geothermal sites by phase: what runs is solid and strong, what is coming is lighter. */
   geoPhase: Record<
@@ -218,6 +226,8 @@ const light: Palette = {
     ring: "#1E262E",
     medianSteps: ["#6AABF1", "#3F92EA", "#2370CD", "#1A5AAE", "#124590", "#0A2D63"],
     medianInk: ["#1E262E", "#1E262E", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+    cities: ["#257DE0", "#F47230"],
+    limit: "#5E6A75",
   },
   capacity: {
     none: "#C84029",
@@ -332,6 +342,8 @@ const dark: Palette = {
     ring: "#E4E8EC",
     medianSteps: ["#2370CD", "#4A93E6", "#74B0F0", "#9FC9F6", "#C6DFFA", "#E8F2FE"],
     medianInk: ["#FFFFFF", "#1E262E", "#1E262E", "#1E262E", "#1E262E", "#1E262E"],
+    cities: ["#338CED", "#E76624"],
+    limit: "#A3AEB8",
   },
   capacity: {
     none: "#EE6838",
