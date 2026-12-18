@@ -7254,6 +7254,14 @@ projekt je nekomercijalan.
     - Dokaz izbacivanja (privremeni modul s oznakom iza `if (__FEATURE_AIR__) void import(...)`, nije u commitu):
       `vite build` bez zastavice: 0 datoteka s oznakom, nema chunka; s `VITE_FEATURES=air`: chunk i njegova
       mapa. `VITE_FEATURES=zrak` ruši gradnju („unknown features: zrak”).
+  - **Korak 4 napravljen 2026-12-18** (vlasnik: „da, spoji #146 i kreni s korakom 4”): `web/src/data/air.ts`
+    (`AirNowSchema`/`parseAirNow` uz provjeru duljina, `loadAirNow` s `loadedAt`, `EAQI_LIMITS`, `eaqiBand` nakon
+    zaokruživanja na cijeli µg/m³, `cityNow`, `airOverlay`), fixture iz pravog `now.json` (zadnjih 6 sati
+    17. 12.), 12 testova. Pravilo 8 h primijenjeno **po mjernoj točki**, ne po gradu: točka koja kasni (npr.
+    zadnji sat jučer) ostaje u traci označena kao stara, ali ne boji grad. Trenutak „sada” je trenutak
+    učitavanja (`loadedAt`), pa je boja čista funkcija podataka; sloj se ponovno učita pri uključivanju.
+    Na stvarnim podacima 17. 12. u 22:49: Zagreb „loše” (NO2 63,8 na SPO 402), Slavonski Brod „umjereno”
+    (NO2 33,6). Modul još nitko ne uvozi (korak 5), pa ne ulazi ni u jedan build.
   - Z2b (kad EEA metapodaci prorade, zasebno): imena, koordinate i tip postaja u `air/stations.json`, točke
     postaja umjesto/uz točku grada.
 
