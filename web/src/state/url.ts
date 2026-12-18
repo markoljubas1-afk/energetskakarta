@@ -32,7 +32,11 @@ export const LANGS = ["hr", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 export const PANELS = ["filters", "overview", "changes"] as const;
 export type Panel = (typeof PANELS)[number];
-export const PAGES = ["map", "energy", "compare"] as const;
+/**
+ * "air" is the air page (Faza Z, Z3b): like `air` below, read and written in every build and shown only in a
+ * build with the air feature; elsewhere the map opens.
+ */
+export const PAGES = ["map", "energy", "compare", "air"] as const;
 export type Page = (typeof PAGES)[number];
 export const ENERGY_UNITS = ["month", "year"] as const;
 export type EnergyUnit = (typeof ENERGY_UNITS)[number];
@@ -103,6 +107,8 @@ export interface AppState {
    * build with that feature (vite/features.ts), so elsewhere it is a word in the address and nothing more
    */
   air: boolean;
+  /** the air page's city ("grad=slavonski-brod"); null: the page's first city. Checked against the data there. */
+  airCity: string | null;
   /** "2026-09-16T13+02" (older links: without the offset); null = the current hour */
   liveHour: string | null;
   /** a record day shown in the live layer instead of today (data/live.ts); null: today */
@@ -114,6 +120,9 @@ export interface AppState {
   /** a guided story is playing (stories/stories.ts); its step is not part of the address */
   story: StoryKey | null;
 }
+
+/** an air city's id as the pipeline writes it: lower-case words joined by hyphens */
+const CITY_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export const DEFAULT_VIEW: View = { lng: 16.2, lat: 44.6, zoom: 5.2 };
 
@@ -143,6 +152,7 @@ export function defaultState(lang: Lang): AppState {
     compare: { area: "HR", month: null, years: null, unit: "month", period: null },
     live: false,
     air: false,
+    airCity: null,
     liveHour: null,
     liveDay: null,
     embed: false,
@@ -220,6 +230,7 @@ export function parseState(search: string, fallbackLang: Lang): AppState {
     page: pick(PAGES, params.get("p"), defaults.page),
     live: params.get("live") === "1",
     air: params.get("zrak") === "1",
+    airCity: CITY_ID.test(params.get("grad") ?? "") ? params.get("grad") : null,
     liveHour: /^\d{4}-\d{2}-\d{2}T\d{2}([+-]\d{2})?$/.test(params.get("lt") ?? "") ? params.get("lt") : null,
     liveDay: /^\d{4}-\d{2}-\d{2}$/.test(params.get("ld") ?? "") ? params.get("ld") : null,
     embed: params.get("embed") === "1",
@@ -308,6 +319,7 @@ export function serializeState(state: AppState, fallbackLang: Lang): string {
   if (state.page !== defaults.page) params.set("p", state.page);
   if (state.live) params.set("live", "1");
   if (state.air) params.set("zrak", "1");
+  if (state.page === "air" && state.airCity) params.set("grad", state.airCity);
   if (state.live && state.liveHour) params.set("lt", state.liveHour);
   if (state.live && state.liveDay) params.set("ld", state.liveDay);
   if (state.embed) params.set("embed", "1");

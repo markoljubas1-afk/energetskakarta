@@ -545,6 +545,7 @@ export const hr = {
   pageMap: "Karta",
   pageEnergy: "Proizvodnja kroz vrijeme",
   pageCompare: "Usporedbe",
+  pageAir: "Zrak",
   compareTitle: "Usporedbe: mjeseci, godine, zemlje",
   compareIntro:
     "Odaberite zemlju, mjesec, dvije godine ili razdoblje. Svaki prikaz možete podijeliti kao poveznicu, sliku, tablicu (CSV) ili citat. Brojke su iste kao u mjesečnim izvještajima, iz podataka ENTSO-E. Sunčana proizvodnja iz ENTSO-E-a većinom ne uključuje krovne elektrane za vlastitu potrošnju, pa je manja od Eurostatove godišnje brojke za istu zemlju.",
@@ -750,6 +751,14 @@ export const hr = {
   airTabWinters: "Zime",
   airWintersFailed: "Zimski obrasci nisu se učitali.",
   airWintersNone: "Za ovaj grad zimski obrasci još nisu objavljeni.",
+  airPageTitle: "Zimski zrak",
+  airPageIntro:
+    "Kad je zrak u gradu loš i zašto: validirana mjerenja sitnih čestica PM2.5 uz vrijeme iz meteorološkog modela, zima po zima.",
+  airPagePreview: "Stranica je u izradi i vidi se samo u pregledu.",
+  airPageCity: "Grad",
+  airPageNone: "Podaci o kvaliteti zraka trenutno nisu objavljeni.",
+  airPageFailed: "Popis gradova nije se učitao.",
+  airOpenPage: "Cijela analiza na stranici „Zrak”",
   // no full stop at the end: a Croatian date ends with one
   airWintersIntro:
     "Zima je prosinac–veljača. Dnevni PM2.5 na mjernoj točki {point}, validirana mjerenja od {from} do {through}",

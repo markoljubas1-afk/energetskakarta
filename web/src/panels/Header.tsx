@@ -9,27 +9,37 @@ import {
   Map as MapIcon,
   Moon,
   Sun,
+  Wind,
 } from "lucide-react";
 
 import { useI18n } from "../i18n";
 import { PATHS } from "../seo/pages";
 import type { Theme } from "../map/palette";
-import { PAGES, type Page } from "../state/url";
+import type { Page } from "../state/url";
 import styles from "./Header.module.css";
 
 interface Props {
   theme: Theme;
   page: Page;
+  /** the pages this build has, in order: the air page only with the air feature (App.tsx asks) */
+  pages: readonly Page[];
   onPage: (page: Page) => void;
   onToggleTheme: () => void;
   onToggleLang: () => void;
   children: React.ReactNode;
 }
 
-const PAGE_ICONS = { map: MapIcon, energy: ChartColumnStacked, compare: GitCompareArrows } as const;
-const PAGE_LABELS = { map: "pageMap", energy: "pageEnergy", compare: "pageCompare" } as const;
+const PAGE_ICONS = {
+  map: MapIcon,
+  energy: ChartColumnStacked,
+  compare: GitCompareArrows,
+  air: Wind,
+} as const;
+const PAGE_LABELS = { map: "pageMap", energy: "pageEnergy", compare: "pageCompare", air: "pageAir" } as const;
+/** on a phone the row has room for two buttons; the other pages are reached from links */
+const WIDE_ONLY: ReadonlySet<Page> = new Set(["compare", "air"]);
 
-export function Header({ theme, page, onPage, onToggleTheme, onToggleLang, children }: Props) {
+export function Header({ theme, page, pages, onPage, onToggleTheme, onToggleLang, children }: Props) {
   const { t, lang } = useI18n();
   return (
     <header className={styles.header}>
@@ -46,7 +56,7 @@ export function Header({ theme, page, onPage, onToggleTheme, onToggleLang, child
       </div>
       <div className={styles.search}>{page === "map" ? children : null}</div>
       <div className={styles.pages} role="group" aria-label={t("pageLabel")}>
-        {PAGES.map((option) => {
+        {pages.map((option) => {
           const Icon = PAGE_ICONS[option];
           return (
             <button
@@ -57,7 +67,7 @@ export function Header({ theme, page, onPage, onToggleTheme, onToggleLang, child
               title={t(PAGE_LABELS[option])}
               // on a phone the comparisons are reached from the reports: the row has no room for a third
               // button, not even on the comparisons page itself, where it would run into the name
-              className={option === "compare" ? styles.widePage : undefined}
+              className={WIDE_ONLY.has(option) ? styles.widePage : undefined}
               onClick={() => {
                 onPage(option);
               }}

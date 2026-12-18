@@ -46,6 +46,8 @@ interface Props {
   onClose: () => void;
   /** where the published data lives (the winter patterns are read from there) */
   dataBaseUrl: URL;
+  /** opens the air page at a city (Z3b) */
+  onOpenPage: (city: string) => void;
 }
 
 const BAND_KEYS = {
@@ -59,7 +61,16 @@ const BAND_KEYS = {
 
 const POLLUTANT_NAMES = { pm25: "PM2.5", pm10: "PM10", no2: "NO₂" } as const;
 
-export function AirBar({ data, theme, selected, onSelect, onRetry, onClose, dataBaseUrl }: Props) {
+export function AirBar({
+  data,
+  theme,
+  selected,
+  onSelect,
+  onRetry,
+  onClose,
+  dataBaseUrl,
+  onOpenPage,
+}: Props) {
   const i18n = useI18n();
   const { t } = i18n;
   const palette = PALETTES[theme];
@@ -157,6 +168,15 @@ export function AirBar({ data, theme, selected, onSelect, onRetry, onClose, data
             ) : (
               <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
                 <Winters city={city} dataBaseUrl={dataBaseUrl} theme={theme} />
+                <button
+                  type="button"
+                  className={styles.link}
+                  onClick={() => {
+                    onOpenPage(city.id);
+                  }}
+                >
+                  {t("airOpenPage")}
+                </button>
               </Suspense>
             )}
           </CityTabs>

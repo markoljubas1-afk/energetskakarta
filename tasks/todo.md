@@ -7710,7 +7710,7 @@ projekt je nekomercijalan.
   uspoređene s neovisnim izračunom (kao u provjeri naslova 18. 12.: HR siječanj–studeni 2026. potrošnja
   16 867 GWh, proizvodnja 11 808 GWh).
 
-- [ ] Z3b Stranica „Zrak”: vođena priča i analiza — PLAN 2026-12-18 (čeka potvrdu)
+- [ ] Z3b Stranica „Zrak”: vođena priča i analiza — PLAN 2026-12-18, potvrđen („da, potvrđujem plan, kreni”)
   **Vlasnik 2026-12-18:** „zasebna stranica da možemo to gledat, uspoređivati, imati lijepe grafikone za objave i
   dijeljenje … novinarska kvaliteta analize i slika za dijeljenje”; „kreni po svom prijedlogu”; „imamo i vođenu
   priču i analizu”. Pitanje „šta je granični sloj (m)” znači da stranica mora objasniti pojmove.
@@ -7802,6 +7802,31 @@ projekt je nekomercijalan.
   - Rečenice iz predložaka mogu zvučati kruto. Svaki predložak se čita u oba jezika na stvarnim brojkama prije
     PR-a.
   - Slike stranice iza zastavice ne smiju procuriti u javni build. To provjerava test, kao za traku.
+
+  **Korak 2 napravljen 2026-12-18** (vlasnik: „da, potvrđujem plan, kreni”):
+  - `web/src/air/sections.tsx` (+ `.module.css`): dijelovi kartice „Zime” premješteni bez promjene ponašanja.
+    To su mreža režima, vjetar, legenda koraka, mjeseci, zima po zima, radni dan i vikend, najgori tjedan,
+    napomene i `useAirPatterns`. `panels/AirWinters.tsx` ih slaže pod h4, a stranica pod h3.
+  - `web/src/air/AirView.tsx` (+ `.module.css`), lijeno učitan iza `__FEATURE_AIR__`:
+    - gradovi iz `air/now.json`;
+    - grad u adresi (`?p=air&grad=slavonski-brod`); nepoznat grad daje prvi;
+    - kartice u mreži koja se na mobitelu slaže u jedan stupac;
+    - stanja učitavanja, „nije objavljeno” i greške s „Pokušaj ponovno”.
+  - `state/url.ts`: stranica `air` i `airCity`. Kao i `zrak=1`, čitaju se u svakom buildu, a bez zastavice
+    se otvara karta.
+  - `Header`: popis stranica dolazi iz App.tsx (`BUILD_PAGES`). „Zrak” ima ikonu vjetra, a na mobitelu je
+    skriven kao „Usporedbe”. Na mobitelu se do stranice dolazi gumbom „Cijela analiza na stranici „Zrak””
+    u kartici „Zime” trake.
+  - Testovi: `air/AirView.test.tsx` (4), adresa, gumb u traci, e2e bez zastavice (`?p=air` daje kartu, bez
+    gumba i bez zahtjeva za podatke o zraku).
+  - Lokalni build sa zastavicom: svijetla, tamna i mobilna inačica bez grešaka.
+  - **Za korak 3, viđeno na Slavonskom Brodu:**
+    - Gotovo cijela mreža režima je u najtamnijem koraku (≥ 50; do 83,9 µg/m³), pa boja tamo ne razlikuje
+      ćelije. Treba razmotriti korak iznad 50, uz validator.
+    - Na ≥ 5 °C i < 400 m medijan je 71,7, više nego na 0–5 °C (59,5). To je nalaz koji tekst treba
+      objasniti, a ne sakriti.
+    - Kartica vjetra je poluprazna uz visoku mrežu režima, pa raspored treba drukčije.
+    - Najgori tjedan počinje prazninom u PM2.5 (dani bez mjerenja). Slika mora to pokazati jasno.
 
   **Provjera:**
   - vitest, tsc, eslint, e2e (stranica bez zastavice ne postoji, sa zastavicom se otvara iz linka);
