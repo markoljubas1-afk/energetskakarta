@@ -136,7 +136,8 @@ export function ChartShare(props: ChartShareProps) {
           link: link(),
           note: props.note ?? null,
         },
-        pictureTheme(chart),
+        // the redrawn chart is a canvas off the page, with no theme of its own: the page's is the one it shows
+        pictureTheme(chart.isConnected ? chart : document.documentElement),
         scale,
       );
     } catch (error) {

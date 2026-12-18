@@ -897,3 +897,13 @@
   veličini.
 - Rule going forward: nalaz o rasporedu ili izgledu upisujem tek kad ga potvrdim na slici u punoj veličini i u
   kodu koji je crta. Zbirna slika služi da nađem što treba pogledati, ne kao dokaz.
+
+### L-124 — Slika grafikona u tamnoj temi dobila svijetlu podlogu (2026-12-19)
+- What happened: #160 je slike grafikona počeo crtati na kopiji grafikona izvan stranice (`pictureOfChart`).
+  `ChartShare` je temu slike i dalje čitao s tog canvasa (`pictureTheme(chart)`). Canvas izvan DOM-a nema CSS
+  varijabli (provjereno u Chromeu: `--surface` je prazan), pa je slika u tamnoj temi dobila svijetlu zadanu
+  podlogu uz svijetla slova grafikona. Lokalno sam pregledao samo slike u svijetloj temi.
+- Root cause: promijenio sam odakle dolazi canvas, a nisam provjerio što još čita svojstva s njega. Provjera
+  slika pokrila je samo jednu temu.
+- Rule going forward: kad se mijenja izvor elementa (u DOM-u ili izvan njega), provjerim svako čitanje stila s
+  tog elementa. Slike za dijeljenje uvijek pregledam u obje teme.

@@ -68,6 +68,25 @@ describe("ChartShare", () => {
     );
   });
 
+  it("frames a chart drawn again off the page in the page's theme, not the light default", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    document.documentElement.style.setProperty("--surface", "#343b42");
+    const drawn = document.createElement("canvas");
+    renderWithI18n(<ChartShare {...props({ canvas: () => drawn })} />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Spremi sliku (PNG)" }));
+    await vi.waitFor(() => {
+      expect(vi.mocked(composeChartPicture)).toHaveBeenCalled();
+    });
+    expect(vi.mocked(composeChartPicture)).toHaveBeenLastCalledWith(
+      drawn,
+      expect.anything(),
+      expect.objectContaining({ background: "#343b42" }),
+      expect.any(Number),
+    );
+    document.documentElement.style.removeProperty("--surface");
+  });
+
   it("copies a link to the card and offers three ready citations", async () => {
     const writeClipboard = vi.fn(() => Promise.resolve());
     renderWithI18n(<ChartShare {...props({ writeClipboard })} />);
