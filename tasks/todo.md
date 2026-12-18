@@ -7518,5 +7518,99 @@ projekt je nekomercijalan.
   - brojke iz `patterns.json` uspoređene s ovim izviđanjem (moraju se slagati na ±1 dan po ćeliji, jer se
     računaju istim pravilom);
   - snimke na previewu.
+- [ ] Slike za dijeljenje: provjera postojećih i godišnja kartica — PLAN 2026-12-18 (vlasnik: „da, napravi
+  godišnju karticu za preuzimanje i provjeri postojeće slike”)
+
+  **Cilj:**
+  - (P) Provjeriti svaku sliku koju stranica daje za dijeljenje: brojke, tekst, izvore, izgled i rezanje.
+  - (G) Dodati sliku „Godina u brojkama” (npr. „Hrvatska energija u brojkama 2026.”, usporedba s prošlom
+    godinom) koju posjetitelj preuzme kao i ostale slike.
+
+  **Odluka vlasnika (2026-12-18):** godišnja slika je kartica za preuzimanje, način (a). Slike uz poveznicu
+  ostaju bez brojki (odluka 2026-11-16 vrijedi).
+
+  **Što postoji (izviđanje 2026-12-18):**
+  - **Slike uz poveznicu**, statične i bez brojki: `public/og-gridatlas.png`, `og-plin` / `og-gas`,
+    `og-tranzicija` / `og-transition`, `og-izvjestaj` / `og-report` (`seo/ogImages.ts`,
+    `scripts/og-image.mjs`, `scripts/og-topics.mjs`).
+  - **Kartice u `DayCardDialog`**, crtane u pregledniku u dva formata (`wide`, `story`), u dvije teme i na dva
+    jezika: `figures` (dan u tri brojke), `day`, `month` (od čega je struja), `gas`, `gasflow`, `gasuse`,
+    `lng`, `solarhead`.
+  - **Slike grafova** iz izbornika „Podijeli” (`share/chartImage.ts`) i **slika karte** (`ShareMenu`).
+
+  **P: provjera postojećih slika (prvo):**
+  1. **Popis:** svaka slika, gdje se nudi i iz kojih podataka nastaje.
+  2. **Generiranje:**
+     - Playwright skripta u scratchpadu, nad gridatlas.eu (pravi podaci, samo čitanje);
+     - svaka kartica × format × tema × jezik, uz zemlje HR i jednu susjednu;
+     - nekoliko slika grafova i karte.
+  3. **Pregled svake slike:**
+     - prelijevanje i rezanje teksta, hrvatski znakovi;
+     - datum i razdoblje;
+     - izvor i licenca (GIE, ENTSO-E, Eurostat, ENTSOG traže navođenje);
+     - kontrast u obje teme.
+  4. **Brojke:** neovisno preračunate iz objavljenih JSON datoteka (zasebna skripta, ne kod stranice) i
+     uspoređene sa slikom.
+  5. **Slike uz poveznicu:**
+     - svaka stranica ima `og:image`, širinu, visinu, `og:image:alt` i `twitter:card`;
+     - datoteke postoje, 1200 × 630, razumna veličina (WhatsApp preferira manje od ~300 KB);
+     - jezik slike odgovara jeziku stranice.
+     Facebook Sharing Debugger traži prijavu, pa njega pokreće vlasnik.
+  6. **Nalazi:**
+     - popis u todo;
+     - popravci u zasebnom PR-u, svaki s testom gdje se može;
+     - lekcija u `lessons.md` za svaku pravu grešku.
+
+  **G: godišnja kartica (nakon P, da koristi iste provjere):**
+  - **Gdje:** nova vrsta `year` u `DayCardDialog` („Godina u brojkama”), formati `wide` i `story`, obje teme i
+    jezika. Otvara se i poveznicom `?pic=year`, pa je stranice izvještaja mogu ponuditi.
+  - **Razdoblje:**
+    - samo mjeseci koje je ENTSO-E prijavio u cijelosti (`COMPLETE_COVERAGE`) u obje godine;
+    - nedovršena godina piše „siječanj–studeni 2026. prema istim mjesecima 2025.”;
+    - cijela godina piše samo godinu.
+  - **Brojke**, svaka s promjenom prema prošloj godini (% ili postotni bodovi za udio):
+    1. potrošnja;
+    2. proizvodnja u zemlji;
+    3. udio obnovljivih u proizvodnji;
+    4. sunce;
+    5. vjetar;
+    6. razlika potrošnje i proizvodnje (kao na kartici `month`, ne „fizički uvoz”); za HR i SI uz rečenicu
+       koliko je od toga polovica Krškog (`data/krsko.ts`);
+    7. prosječna cijena dan unaprijed, samo za domaću zonu i samo mjeseci sa svim satima (`priceMonths`);
+    8. plin (Eurostat, `trade`), sa svojim razdobljem jer kasni: uvoz LNG-a i izvoz plina prema istim
+       mjesecima prošle godine.
+    Brojka bez podataka se izostavlja, nikad ne izmišlja (kao `figures`). Ako je bez nje premalo brojki
+    (manje od 3), zemlja ne dobiva karticu.
+  - **Kod:**
+    - `share/yearCard.ts`: čista funkcija `yearCard(periods, prices, trade, country)` → podaci ili null, i
+      `yearCardText`;
+    - crtanje istim `paintCard` / `figureFonts` kao ostale kartice;
+    - podaci: `loadSources` (već učitava mjesečne zbrojeve), plus `priceMonths` i `eurostat/trade.json`,
+      lijeno, tek kad se odabere ova vrsta.
+  - **Testovi:**
+    - nedovršena i cijela godina;
+    - mjesec nepotpun u jednoj godini ispada iz obje;
+    - postotni bodovi za udio;
+    - Krško samo za HR/SI;
+    - nema cijene → bez cijene;
+    - plin sa svojim razdobljem;
+    - premalo brojki → nema kartice;
+    - tekst na oba jezika.
+    Plus e2e: otvori `?pic=year` i preuzmi sliku.
+
+  **Alternative:**
+  - Godišnja slika kao slika uz poveznicu izvještaja (b): odbijeno 2026-12-18 (brojke bi zastarijevale).
+  - Slika generirana na serveru: odbačeno, stranica je statična i sve se crta u pregledniku.
+
+  **Rizici:**
+  - ENTSO-E vjerojatno podbrojava male krovne sunčane elektrane; kartica navodi ENTSO-E kao izvor, a rast sunca
+    je rast onoga što ENTSO-E vidi.
+  - Plin kasni (Eurostat, trenutno do listopada), pa dva razdoblja na jednoj slici; svako mora biti napisano.
+  - Razlika potrošnje i proizvodnje nije fizički tok; tekst to kaže kao na kartici `month`.
+
+  **Provjera:** vitest, tsc, eslint, e2e; snimke svake nove kartice (format × tema × jezik); brojke iz kartice
+  uspoređene s neovisnim izračunom (kao u provjeri naslova 18. 12.: HR siječanj–studeni 2026. potrošnja
+  16 867 GWh, proizvodnja 11 808 GWh).
+
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika
