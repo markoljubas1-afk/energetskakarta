@@ -1,0 +1,110 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import type { AsyncState } from "../app/useAsync";
+import { parseAirNow } from "../data/air";
+import { AIR_NOW_LOADED, AIR_NOW_RAW } from "../data/air.fixture";
+import { renderWithI18n } from "../test/render";
+import { AirBar, shortPoint, type AirBarLoad } from "./AirBar";
+
+vi.mock("../energy/charts", () => ({
+  LinesChart: (props: { lines: { label: string }[]; description: string }) => (
+    <div role="img" aria-label={props.description} data-lines={props.lines.map((l) => l.label).join("|")} />
+  ),
+}));
+
+const ready = (loadedAt = AIR_NOW_LOADED): AsyncState<AirBarLoad> => ({
+  status: "ready",
+  value: { kind: "ready", air: parseAirNow(AIR_NOW_RAW), loadedAt },
+});
+
+function bar(data: AsyncState<AirBarLoad> | null, selected: string | null = null) {
+  const handlers = { onSelect: vi.fn(), onRetry: vi.fn(), onClose: vi.fn() };
+  renderWithI18n(<AirBar data={data} theme="light" selected={selected} {...handlers} />);
+  return handlers;
+}
+
+describe("AirBar", () => {
+  it("names a sampling point by the reporting country's own number", () => {
+    expect(shortPoint("HR/HR_DOC_TYPE_D_SPO_402")).toBe("SPO 402");
+    expect(shortPoint("AT/odd")).toBe("AT/odd");
+  });
+
+  it("shows the bands and each city in its colour, and opens a city", async () => {
+    const user = userEvent.setup();
+    const { onSelect } = bar(ready());
+    const legend = screen.getByRole("list", { name: "Europski indeks kvalitete zraka (EEA)" });
+    expect(
+      within(legend)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "Dobro",
+      "Prihvatljivo",
+      "Umjereno",
+      "Loše",
+      "Vrlo loše",
+      "Iznimno loše",
+      "Nema svježeg mjerenja",
+    ]);
+    const zagreb = screen.getByRole("button", { name: /Zagreb/ });
+    expect(zagreb).toHaveTextContent("Loše");
+    expect(screen.getByRole("button", { name: /Slavonski Brod/ })).toHaveTextContent("Umjereno");
+    expect(screen.getByText("Odaberite grad na karti ili ovdje.")).toBeInTheDocument();
+    await user.click(zagreb);
+    expect(onSelect).toHaveBeenCalledWith("zagreb");
+  });
+
+  it("lists a city's newest value per sampling point with its band and hour, and draws the week", async () => {
+    bar(ready(), "zagreb");
+    const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual([
+      "PM10 SPO 1077",
+      "NO₂ SPO 402",
+      "NO₂ SPO 412",
+    ]);
+    expect(rows[1]).toHaveTextContent("63,8 µg/m³");
+    expect(rows[1]).toHaveTextContent("Loše");
+    expect(screen.queryByText(/starije od 8 h/)).toBeNull();
+    expect(await screen.findByRole("img", { name: /onečišćenja u zadnjih 7 dana, Zagreb/ })).toHaveAttribute(
+      "data-lines",
+      "PM10 SPO 1077|NO₂ SPO 402|NO₂ SPO 412",
+    );
+    expect(screen.getByRole("img", { name: /graničnog sloja/ })).toBeInTheDocument();
+    expect(screen.getByText(/granični sloj 320 m/)).toBeInTheDocument();
+    expect(screen.getByText(/PM2.5 se u ovim gradovima mjeri samo dnevno/)).toBeInTheDocument();
+  });
+
+  it("marks values too old to colour the city, and greys the city", () => {
+    bar(ready(new Date("2026-12-18T12:00:00Z")), "slavonski-brod");
+    expect(screen.getByRole("button", { name: /Slavonski Brod/ })).toHaveTextContent("Nema svježeg mjerenja");
+    expect(screen.getByText(/starije od 8 h, ne boji grad/)).toBeInTheDocument();
+  });
+
+  it("says what is wrong, and offers to try again only when it can help", async () => {
+    const user = userEvent.setup();
+    const { onRetry } = bar({ status: "error", error: new Error("HTTP 503") });
+    expect(screen.getByRole("alert")).toHaveTextContent("Podaci o kvaliteti zraka nisu se učitali.");
+    await user.click(screen.getByRole("button", { name: "Pokušaj ponovno" }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it("says when nothing is published yet, and closes the layer", async () => {
+    const user = userEvent.setup();
+    const { onClose } = bar({ status: "ready", value: { kind: "none" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("još nisu objavljeni");
+    expect(screen.queryByRole("button", { name: "Pokušaj ponovno" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Zatvori kvalitetu zraka" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("names the sources with their licence", () => {
+    bar(ready());
+    expect(screen.getByRole("link", { name: "Weather data by Open-Meteo.com (NOAA GFS)" })).toHaveAttribute(
+      "href",
+      "https://open-meteo.com/",
+    );
+    expect(screen.getByText(/CC-BY-4.0/)).toBeInTheDocument();
+  });
+});
