@@ -7345,6 +7345,143 @@ projekt je nekomercijalan.
 
   **Provjera:** pytest/ruff/mypy (pipeline), vitest/tsc/eslint (web), e2e na CI-ju; `dist/` s maina bez koda
   sloja (grep teksta trake); ručni `air-hourly` run i preview snimke prije zatvaranja Z2.
-- [ ] Z3 analiza obrazaca
+- [ ] Z3 analiza obrazaca — PLAN 2026-12-18 (vlasnik: „da, napiši plan za Z3”; čeka potvrdu)
+
+  **Cilj:** za grad pokazati u kojim vremenskim uvjetima je zimski zrak loš, iz 10+ prošlih zima. Prikaz je u
+  istoj traci kao „sada” (Z2), samo na preview buildovima. Pipeline sve računa, web samo crta.
+
+  **Izviđanje (2026-12-18, lokalni Z1 podaci; brojke su preliminarne, ponovno se računaju u koraku 2):**
+  - **Najniži dnevni granični sloj (`boundaryLayerMin`) gotovo ništa ne razlikuje:** zbog noćne inverzije je
+    ispod 200 m na ~94 % dana (Zagreb 4256 od 4545). Os iz skice Z3 gore (< 200 / 200–800 / > 800 m) zato
+    otpada.
+  - **Najviši dnevni granični sloj (dnevno miješanje) jasno razdvaja dane.** Zimski PM2.5, medijan:
+    - Zagreb: < 300 m 35,8; ≥ 1000 m 15,3 µg/m³;
+    - Slavonski Brod: < 300 m 74,2; ≥ 1000 m 33,7 µg/m³.
+  - **Mreža temperatura × najviši granični sloj**, samo zima XII–II, samo validirani dani (E1a do 31. 12. 2025.),
+    medijan PM2.5 (dana):
+
+    | grad | temperatura | < 400 m | 400–800 m | ≥ 800 m |
+    |---|---|---|---|---|
+    | Zagreb | < 0 °C | 53,9 (79) | 43,6 (70) | 30,3 (48) |
+    | Zagreb | 0–5 °C | 31,7 (214) | 26,5 (202) | 20,5 (134) |
+    | Zagreb | ≥ 5 °C | 24,1 (56) | 20,5 (120) | 13,0 (181) |
+    | Slavonski Brod | < 0 °C | 83,9 (55) | 54,1 (58) | 46,5 (37) |
+    | Slavonski Brod | 0–5 °C | 59,5 (141) | 40,8 (174) | 37,4 (116) |
+    | Slavonski Brod | ≥ 5 °C | 69,5 (83) | 56,3 (108) | 33,7 (137) |
+
+    Svih 9 ćelija ima ≥ 37 dana u oba grada.
+  - **Satnog PM2.5 nema ni u jednom gradu** (Slavonski Brod samo 2013.–2014.). Epizoda se zato crta **dnevno**.
+  - **Na R2 još ništa iz Z1 nije objavljeno:** `air/zagreb/daily.json` i `air/slavonski-brod/daily.json` daju 404,
+    jer `air-update` nikad nije pokrenut s objavom.
+
+  **Pristupi:**
+  - **Gdje se računa:**
+    - **(a) pipeline, `air/<grad>/patterns.json` (izbor):** mala datoteka (desetak KB) i ista logika testirana
+      u Pythonu.
+    - (b) web iz `daily.json` (~300 KB po gradu): veći prijenos i statistika u pregledniku. Odbačeno.
+  - **Gdje se prikazuje:**
+    - **(A) kartica „Zime” uz „Sada” u traci grada (izbor):** isti grad i isti sloj, bez nove navigacije, lijeno
+      učitano.
+    - (B) zasebna stranica u zaglavlju: tek uz Z5, kad ide van i za tražilice.
+    - (C) vođena priča: nakon Z5.
+  - **Režimi:**
+    - **dvije osi (temperatura × najviši granični sloj), a vjetar kao zaseban prikaz (izbor);**
+    - križanje 3 × 3 × 2 (18 ćelija) daje ćelije s 1–5 dana. Odbačeno.
+
+  **Odluke (moji prijedlozi, potvrđuje vlasnik):**
+  - **Zima je XII–II** (kao u Z0). Režimi se računaju samo unutar zime. Zima prema ljetu je zaseban prikaz, da
+    režim ne bude samo razlika godišnjih doba.
+  - **Fiksni okrugli pragovi za oba grada:** temperatura 0 i 5 °C, najviši granični sloj 400 i 800 m, vjetar
+    (srednji dnevni) 2 i 4 m/s. Ne računaju se iznova pri svakom buildu (tercili bi pomicali značenje grafa).
+  - **Najmanje 30 dana po ćeliji;** ispod toga ćelija piše „premalo dana” bez brojke. Broj dana uvijek se vidi.
+  - **Statistika:**
+    - medijan i 90. percentil, `statistics.quantiles(values, n=10, method="inclusive")[-1]`;
+    - test na malom poznatom uzorku (probni izračun s indeksom `int(0.9·(n−1))` davao je p90 manji od medijana
+      za n = 2).
+  - **Samo validirani dani** (dan prije `unverifiedFrom` niza; E1a sada do 31. 12. 2025.). Nevalidirani dnevni PM
+    (E2a) ionako je stao 3. 7. 2026. Datoteka nosi `validatedThrough`, traka to piše.
+  - **Rupa u ERA5 graničnom sloju za I–VI 2024.:** ti dani nemaju najviši granični sloj, pa ne ulaze u režime
+    graničnog sloja, ali ulaze u mjesece, zime i radni dan / vikend. Broj dana u svakom prikazu to pokazuje.
+  - **Epizoda:**
+    - prozor je zimski 7-dnevni niz s najvišim prosjekom PM2.5 (najmanje 6 valjanih dana; kod izjednačenja
+      raniji);
+    - crta se 21 dan oko njega: PM2.5, srednja temperatura, najviši i najniži granični sloj, vjetar.
+  - **Prag dana:** broj dana iznad 25 µg/m³ po zimi. To je dnevna granična vrijednost za PM2.5 iz nove EU
+    direktive (2024/2881, od 2030.); brojka iz prijepisa, provjerava se na izvoru prije Z5, kao i EAQI.
+
+  **Koraci:**
+  1. **Pipeline, `series.py`:**
+     - u `DAILY_WEATHER` dodati `boundaryLayerMax` (`max`, ista pravila: EEA dan i svih 24 sata);
+     - `boundaryLayerMin` ostaje;
+     - `VERSION` 1 → 2 (`daily.json` još nitko ne čita);
+     - testovi.
+  2. **Pipeline, `air/patterns.py`:**
+     - čista funkcija `patterns_document(daily: dict) -> dict` nad gotovim dnevnim dokumentom;
+     - sadržaj: `{version, generatedAt, city, basis{pollutant: "pm25", samplingPoint, validatedThrough,
+       winterMonths, minDays, thresholds}, regimes[3×3 {days, median, p90} ili {days}], wind[3],
+       months[12], winters[{season "2013/14", days, median, p90, daysOver}], weekdays{pm25Winter, no2}
+       {weekday, weekend}, episode{firstDay, peakFirstDay, pm25[], temperatureMean[], boundaryLayerMax[],
+       boundaryLayerMin[], windMean[]}, sources}`;
+     - NO2 (radni dan / vikend) je dnevna srednja vrijednost satnih nizova; vikend se gleda po EEA danu
+       (UTC+1);
+     - poziv iz `collect_city`, provjera u `validate`;
+     - testovi na sintetičkom dnevnom dokumentu s točno izračunatim medijanima i p90, ćelija ispod 30 dana,
+       granice pragova, validirani rez i epizoda.
+  3. **Objava (odluka vlasnika):**
+     - jedan ručni `air-update` run objavljuje `air/index.json`, `daily.json`, `hourly-*.json` i `patterns.json`
+       na javni r2.dev put (nigdje povezano, kao `now.json`);
+     - otprilike 30 poziva Open-Meteo arhive;
+     - tjedni cron ostaje iza `SCHEDULE_AIR`.
+  4. **Web podaci:** `data/airPatterns.ts` (zod shema, `loadAirPatterns(base, city, signal)` s 404 → „nema”),
+     uvozi se samo iz lijeno učitanog dijela iza `__FEATURE_AIR__`; testovi na fixtureu iz pravog
+     `patterns.json`.
+  5. **Web prikaz:**
+     - **prije oblikovanja grafova učitati `dataviz` skill;**
+     - u kartici grada `AirBar` dobiva kartice „Sada” | „Zime”;
+     - `panels/AirWinters.tsx` (lijeno) prikazuje:
+       - mrežu režima 3 × 3 (tablica s ćelijama obojenim po medijanu, broj dana u ćeliji);
+       - vjetar;
+       - mjesece (medijan po mjesecu);
+       - zime jednu po jednu (medijan i dani iznad praga);
+       - radni dan / vikend;
+       - epizodu (`LinesChart`).
+     - napomene:
+       - podudaranje nije uzrok;
+       - jedna mjerna točka nije prosjek grada;
+       - vrijeme je ERA5 model;
+       - samo validirani dani do datuma.
+     - tekstovi u `hr.ts` i `en.ts`; testovi.
+  6. **Provjera na previewu:** `scripts/air-preview.mjs` otvara i karticu „Zime” (vrijeme do prikaza, snimke
+     svijetla, tamna i mobitel).
+
+  **Datoteke:**
+  - `pipeline/src/energymap/air/{series,patterns,publish}.py`
+  - `pipeline/tests/test_air_patterns.py` (+ postojeći testovi serija)
+  - `web/src/data/airPatterns.ts` (+ test, fixture)
+  - `web/src/panels/{AirBar,AirWinters}.tsx` (+ CSS, testovi)
+  - `web/src/i18n/{hr,en}.ts`
+  - `web/scripts/air-preview.mjs`
+
+  **Izvan opsega Z3:**
+  - satne epizode PM2.5 (nema podataka);
+  - NO2 režimi (promet, ne grijanje; moguće uz Z4);
+  - ostali gradovi (Z4);
+  - stranice za tražilice (Z5);
+  - tvrdnje o udjelu izvora.
+
+  **Rizici:**
+  - **Jedna PM2.5 točka po gradu:** Zagreb SPO 676, Slavonski Brod SPO 749. Lokalni utjecaj postaje može
+    obojiti sve; to se kaže.
+  - **ERA5 granični sloj je model na ćeliji ~25 km;** u kotlini (Slavonski Brod) može odstupati.
+  - **Zima 2025./26. još nije validirana**, pa je zadnja cijela zima 2024./25.
+  - **Pragovi su moj izbor;** promjena znači novu verziju datoteke.
+
+  **Provjera:**
+  - pytest, ruff i mypy u pipelineu;
+  - vitest, tsc i eslint u webu;
+  - main bez zastavice i dalje bez koda sloja (e2e `air.spec.ts`, grep u `web.yml`);
+  - brojke iz `patterns.json` uspoređene s ovim izviđanjem (moraju se slagati na ±1 dan po ćeliji, jer se
+    računaju istim pravilom);
+  - snimke na previewu.
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika
