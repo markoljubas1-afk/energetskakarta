@@ -7561,6 +7561,55 @@ projekt je nekomercijalan.
      - popravci u zasebnom PR-u, svaki s testom gdje se može;
      - lekcija u `lessons.md` za svaku pravu grešku.
 
+  **P napravljen 2026-12-18 (koraci 1–5, samo čitanje gridatlas.eu i objavljenih JSON datoteka):**
+  - **Opseg:**
+    - 8 vrsta kartica × 2 oblika × 2 jezika × HR i SI (svijetla i tamna tema daju istu sliku: kartice su
+      namjerno uvijek tamne), 64 slike;
+    - slike grafova sa stranice energije (3 × 2 jezika × 2 teme);
+    - slika karte (2 × 2);
+    - 7 slika uz poveznicu i njihove oznake na 130 stranica (120 nasumično iz sitemapa od 8650, plus naslovna i
+      tematske).
+  - **Brojke se slažu s izvorom:**
+    - HR studeni 2026.: proizvodnja 1 362,7 GWh, potrošnja 1 604,0 GWh, razlika 241,3 GWh, ½ Krškog 251,4 GWh,
+      obnovljivi 63 %;
+    - SI studeni 2026.: 1 259,9 / 1 233,3 GWh, višak 26,6 GWh;
+    - skladište Okoli 53,26 % (prije 7 dana 59,6 %), 2,54 TWh;
+    - Krk LNG 95,5 GWh/d (93 % od 102,4), lani 97,8 GWh.
+  - **Bez grešaka:** u konzoli, bez prelijevanja teksta u oba oblika i jezika, hrvatski znakovi ispravni. Slike
+    uz poveznicu su 1200 × 630, 152–162 KB, jezik slike = jezik stranice.
+  - **Nalazi (za popravak):**
+    1. **Brojke jedna uz drugu s različitim brojem decimala**, jer `i18n.number` briše završne nule
+       (`minimumFractionDigits: 0`):
+       - kartica `month`: „1,36 TWh” uz „1,6 TWh” (1 604 GWh);
+       - `gasflow`: „45 GWh” uz „18,2 GWh”;
+       - slika grafa udjela: „5 %” uz „33,8 %”;
+       - nova kartica „Zime” (#158): „13” uz „20,4”.
+       Prijedlog: formatter s fiksnim decimalama za brojke koje stoje zajedno (kartice, tablice, legende);
+       prozu ne dirati.
+    2. **Nijedna stranica nema `og:image:alt`** (ni `twitter:image:alt`): opis slike uz poveznicu za čitače
+       zaslona. Prijedlog: opis po slici (7 slika, 2 jezika) u `seo/ogImages.ts` i u `head`.
+    3. **Kartica `gasflow` za Sloveniju:** granične točke nose zemlju dvaput i različite razmake:
+       - „Murfeld (AT) / Ceršak (SI) (Austria)”;
+       - „Gorizia (IT)/Šempeter (SI) (Italy)”.
+       Prijedlog: ne dodavati zemlju kad je ime već nosi i ujednačiti „ / ”.
+    4. **Slike grafova su sitne:**
+       - široki grafovi izlaze 1374 × 544, s naslovom i legendom oko 12 px, nečitljivo na mobitelu;
+       - prsten (752 × 520) je čitljiv.
+       Prijedlog: crtati sliku u 2× razlučivosti (ili veća slova u slici).
+    5. **Slike uz poveznicu: sadržaj je u gornjoj polovici**, a donja je prazna. U kvadratnom isječku (mala
+       pretpregled-slika u WhatsAppu) duži naslovi („Energy transition”) ispadnu sa strane. Prijedlog: centrirati
+       okomito i držati naslov unutar srednjih 630 px.
+    6. **`solarhead`:** „6. od 9” u regiji od 10 zemalja. Kosovo vjerojatno nema podatke Eurostata. Prijedlog:
+       „od 9 s podacima”.
+  - **Nije greška, ali vrijedi znati:**
+    - LNG s Krka 16. 12. je 95,5 GWh na kartici `lng` (GIE ALSI, izvještaj terminala) i 96,7 GWh na kartici
+      `gasflow` (ENTSOG, ulazna točka). Dva izvora, oba navedena.
+    - Graf udjela na stranici energije za „sve zemlje” stoji na rujnu 2026., jer čeka da sve zemlje prijave
+      mjesec.
+  - **Važno za G:** ENTSO-E za HR u siječnju–studenom 2025. ima 519 GWh sunčane struje, a Eurostat za cijelu
+    2024. 820 GWh. ENTSO-E očito ne vidi većinu krovnih elektrana, pa sunce u GWh iz ENTSO-E na godišnjoj
+    kartici treba jasnu napomenu ili drugi izvor.
+
   **G: godišnja kartica (nakon P, da koristi iste provjere):**
   - **Gdje:** nova vrsta `year` u `DayCardDialog` („Godina u brojkama”), formati `wide` i `story`, obje teme i
     jezika. Otvara se i poveznicom `?pic=year`, pa je stranice izvještaja mogu ponuditi.
