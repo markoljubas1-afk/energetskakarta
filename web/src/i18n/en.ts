@@ -549,6 +549,7 @@ export const en: Dictionary = {
   pageMap: "Map",
   pageEnergy: "Generation over time",
   pageCompare: "Compare",
+  pageAir: "Air",
   compareTitle: "Comparisons: months, years, countries",
   compareIntro:
     "Choose a country, a month, two years or a period. Every view can be shared as a link, a picture, a table (CSV) or a citation. The figures are those of the monthly reports, from ENTSO-E data. Solar generation from ENTSO-E mostly leaves out rooftop systems that power their own building, so it is lower than Eurostat's yearly figure for the same country.",
@@ -756,6 +757,14 @@ export const en: Dictionary = {
   airTabWinters: "Winters",
   airWintersFailed: "The winter patterns did not load.",
   airWintersNone: "Winter patterns for this city are not published yet.",
+  airPageTitle: "Winter air",
+  airPageIntro:
+    "When a city's air is bad, and why: validated measurements of fine particles (PM2.5) beside the weather from a forecast model, winter by winter.",
+  airPagePreview: "This page is being built and is shown only in previews.",
+  airPageCity: "City",
+  airPageNone: "No air quality data is published at the moment.",
+  airPageFailed: "The list of cities did not load.",
+  airOpenPage: "The full analysis on the Air page",
   airWintersIntro:
     "Winter is December–February. Daily PM2.5 at sampling point {point}, validated measurements from {from} to {through}.",
   airDays_one: "{count} day",

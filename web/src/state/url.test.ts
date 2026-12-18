@@ -187,6 +187,16 @@ describe("air quality layer state (Faza Z)", () => {
     expect(parseState("?zrak=yes", "hr").air).toBe(false);
     expect(serializeState({ ...on, air: false }, "hr")).toBe("");
   });
+
+  it("opens the air page with its city, and writes the city only while the page is open (Z3b)", () => {
+    const page = parseState("?p=air&grad=slavonski-brod", "hr");
+    expect([page.page, page.airCity]).toEqual(["air", "slavonski-brod"]);
+    expect(serializeState(page, "hr")).toBe("?p=air&grad=slavonski-brod");
+    expect(serializeState({ ...page, page: "map" }, "hr")).toBe("");
+    // only an id the pipeline could have written
+    expect(parseState("?p=air&grad=Slavonski%20Brod", "hr").airCity).toBeNull();
+    expect(parseState("?p=air&grad=-zagreb", "hr").airCity).toBeNull();
+  });
 });
 
 describe("live layer state", () => {

@@ -25,3 +25,23 @@ test("without the build flag, zrak=1 shows no air switch or bar and fetches no a
   await expect(page.getByRole("region", { name: "Kvaliteta zraka (pregled)" })).toHaveCount(0);
   expect(airRequests).toEqual([]);
 });
+
+test("without the build flag, the air page's link opens the map and the header offers no air page", async ({
+  page,
+}) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+  const airRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("air/")) airRequests.push(request.url());
+  });
+  await page.route("https://api.maptiler.com/**", (route) => route.abort());
+  await page.goto("/?p=air&grad=zagreb");
+  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
+  const pages = page.getByRole("group", { name: "Prikaz" });
+  await expect(pages.getByRole("button", { name: "Karta" })).toBeVisible();
+  await expect(pages.getByRole("button", { name: "Zrak" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Zimski zrak" })).toHaveCount(0);
+  expect(airRequests).toEqual([]);
+});

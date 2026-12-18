@@ -113,6 +113,7 @@ import { TimeBar } from "../panels/TimeBar";
 import { useWelcome, Welcome, type WelcomeEntries } from "../panels/Welcome";
 import {
   askedSunPoint,
+  PAGES,
   pathForLang,
   TIME_MACHINE_START,
   serializeState,
@@ -213,6 +214,10 @@ const airFeaturesOf = (loaded: Ready<AirLoad>) => loaded.features;
 const AirBar = __FEATURE_AIR__
   ? lazy(() => import("../panels/AirBar").then((m) => ({ default: m.AirBar })))
   : null;
+/** the air page (Z3b), from the same feature: without it "?p=air" opens the map */
+const AirView = __FEATURE_AIR__ ? lazy(() => import("../air/AirView")) : null;
+/** the pages this build offers in the header */
+const BUILD_PAGES: readonly Page[] = PAGES.filter((page) => page !== "air" || __FEATURE_AIR__);
 
 const SIDE_FOLDED_KEY = "gridatlas-side-folded";
 
@@ -358,6 +363,7 @@ function Shell({ config, state, setState }: ShellProps) {
         <Header
           theme={theme}
           page={state.page}
+          pages={BUILD_PAGES}
           onPage={setPage}
           onToggleTheme={toggleTheme}
           onToggleLang={toggleLang}
@@ -819,6 +825,12 @@ function Explorer({
   );
   // the city whose card is open; a moment, not a view: not in the URL
   const [airCity, setAirCity] = useState<string | null>(null);
+  const openAirPage = useCallback(
+    (city: string) => {
+      setState((s) => ({ ...s, page: "air", airCity: city }));
+    },
+    [setState],
+  );
   // The bars along the bottom can be folded away together, to see the map (on a phone they take up to
   // half of the screen). Remembered for the bars that were open: opening another one shows them again.
   const openBars = [
@@ -1321,6 +1333,17 @@ function Explorer({
             />
           </Suspense>
         </ErrorBoundary>
+      ) : state.page === "air" && AirView ? (
+        <ErrorBoundary area="air page" fallback={panelFallback}>
+          <Suspense fallback={<LoadingScreen label={t("loadingData")} />}>
+            <AirView
+              dataBaseUrl={config.dataBaseUrl}
+              city={state.airCity}
+              setState={setState}
+              theme={theme}
+            />
+          </Suspense>
+        </ErrorBoundary>
       ) : state.page === "energy" ? (
         <ErrorBoundary area="energy" fallback={panelFallback}>
           <Suspense fallback={<LoadingScreen label={t("loadingData")} />}>
@@ -1675,6 +1698,7 @@ function Explorer({
                       onRetry={retryAir}
                       onClose={closeAir}
                       dataBaseUrl={config.dataBaseUrl}
+                      onOpenPage={openAirPage}
                     />
                   </Suspense>
                 </ErrorBoundary>

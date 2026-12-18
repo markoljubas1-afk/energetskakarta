@@ -23,7 +23,7 @@ const ready = (loadedAt = AIR_NOW_LOADED): AsyncState<AirBarLoad> => ({
 });
 
 function bar(data: AsyncState<AirBarLoad> | null, selected: string | null = null) {
-  const handlers = { onSelect: vi.fn(), onRetry: vi.fn(), onClose: vi.fn() };
+  const handlers = { onSelect: vi.fn(), onRetry: vi.fn(), onClose: vi.fn(), onOpenPage: vi.fn() };
   renderWithI18n(
     <AirBar
       data={data}
@@ -45,7 +45,7 @@ describe("AirBar", () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(routeFetch({ [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW }));
     vi.stubGlobal("fetch", fetchMock);
-    bar(ready(), "zagreb");
+    const handlers = bar(ready(), "zagreb");
     const now = screen.getByRole("tab", { name: "Sada" });
     expect(now).toHaveAttribute("aria-selected", "true");
     expect(fetchMock).not.toHaveBeenCalled();
@@ -62,6 +62,9 @@ describe("AirBar", () => {
     expect(screen.queryByText(/Satni podaci EEA-e još nisu validirani/)).toBeNull();
     expect(screen.queryByRole("link", { name: /NOAA GFS/ })).toBeNull();
     expect(screen.getByRole("link", { name: /ERA5 reanalysis/ })).toBeInTheDocument();
+    // the whole analysis is a page of its own, opened at this city
+    await user.click(screen.getByRole("button", { name: "Cijela analiza na stranici „Zrak”" }));
+    expect(handlers.onOpenPage).toHaveBeenCalledWith("zagreb");
     // the arrow keys move between the tabs
     screen.getByRole("tab", { name: "Zime" }).focus();
     await user.keyboard("{ArrowLeft}");

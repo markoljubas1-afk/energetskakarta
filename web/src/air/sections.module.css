@@ -1,0 +1,161 @@
+/* The pieces of a city's winter air (air/sections.tsx), in the air bar and on the air page. */
+.muted {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* the weather grids: a cell per group, its median on a blue step, the days under it */
+.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 12px;
+  table-layout: fixed;
+}
+
+.grid caption {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.grid th {
+  padding: 2px 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 400;
+  text-align: center;
+}
+
+.grid tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.grid .corner {
+  text-align: left;
+  font-size: 10.5px;
+}
+
+.cell,
+.cellFew {
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-family: var(--font-num);
+}
+
+.cellFew {
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+
+.cellValue {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cellFew .cellValue {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.cellDays {
+  display: block;
+  font-size: 10.5px;
+  opacity: 0.85;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  font-family: var(--font-num);
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepsTitle {
+  color: var(--muted);
+  font-family: inherit;
+}
+
+.stepSwatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.readings {
+  width: 100%;
+  margin: 6px 0 0;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.readings th,
+.readings td {
+  padding: 3px 8px 3px 0;
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.readings thead th {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.readings td {
+  font-family: var(--font-num);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.chart {
+  position: relative;
+  height: 150px;
+  margin-top: 8px;
+}
+
+/* on the page, where there is room */
+.chartTall {
+  position: relative;
+  height: clamp(220px, 32vh, 320px);
+  margin-top: 8px;
+}
+
+.chartSmall {
+  position: relative;
+  height: 140px;
+  margin-top: 6px;
+}
+
+.chartMedium {
+  position: relative;
+  height: 170px;
+  margin-top: 8px;
+}

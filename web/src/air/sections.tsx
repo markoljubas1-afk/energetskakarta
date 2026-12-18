@@ -1,0 +1,465 @@
+/**
+ * The pieces a city's winter air is shown with (Faza Z, Z3 and Z3b), shared by the air bar's "Winters" tab and
+ * the air page, so both draw the same thing from the same file (`air/<city>/patterns.json`).
+ *
+ * Every number comes from the pipeline (pipeline/src/energymap/air/patterns.py); these only lay them out:
+ * - the weather grids: median daily PM2.5 by temperature and the day's highest boundary layer, and by wind;
+ * - the months of the year; each winter; weekdays against weekends;
+ * - the worst winter week with the weeks either side, one small chart per unit (never two scales on one chart).
+ * A group with too few days has no figures in its type, so it can only be shown as "too few days".
+ *
+ * A piece carries no heading: the bar and the page put their own, at the level their outline needs.
+ */
+import { lazy, Suspense, useMemo } from "react";
+
+import { useAsync } from "../app/useAsync";
+import { shortPoint } from "../data/air";
+import {
+  episodeDay,
+  hasStats,
+  loadAirPatterns,
+  type AirEpisode,
+  type AirPatterns,
+  type AirPatternsLoad,
+  type Group,
+} from "../data/airPatterns";
+import { useI18n, type I18n } from "../i18n";
+import { PALETTES, type Theme } from "../map/palette";
+import styles from "./sections.module.css";
+
+const Lines = lazy(() => import("../energy/charts").then((m) => ({ default: m.LinesChart })));
+const Bars = lazy(() => import("../energy/charts").then((m) => ({ default: m.StackedChart })));
+
+/**
+ * The medians' steps in µg/m³: fixed, so a colour means the same in every city and every winter. 25 is the
+ * daily limit the file carries (`basis.dailyLimit`); the steps either side are round numbers.
+ */
+export const MEDIAN_EDGES = [15, 25, 35, 50] as const;
+
+/** 0–4: which of the five steps a median falls in (an edge belongs to the step above it). */
+export function medianStep(median: number): 0 | 1 | 2 | 3 | 4 {
+  const index = MEDIAN_EDGES.findIndex((edge) => median < edge);
+  return (index === -1 ? 4 : index) as 0 | 1 | 2 | 3 | 4;
+}
+
+/** A city's patterns, fetched again only when the data address or the city changes (or on retry). */
+export function useAirPatterns(dataBaseUrl: URL, city: string) {
+  return useAsync<AirPatternsLoad>(`air-patterns:${dataBaseUrl.href}:${city}`, (signal) =>
+    loadAirPatterns(dataBaseUrl, city, signal),
+  );
+}
+
+/** the chart colours of a theme: text, and a grid that recedes behind the data */
+function chartInk(theme: Theme): { ink: string; grid: string } {
+  return {
+    ink: PALETTES[theme].labelText,
+    grid: theme === "dark" ? "rgba(163,174,184,0.18)" : "rgba(94,106,117,0.16)",
+  };
+}
+
+/** "< 0 °C", "0–5 °C", "≥ 5 °C" from a pair of edges */
+function bandNames(
+  i18n: I18n,
+  [low, high]: readonly [number, number],
+  unit: string,
+): [string, string, string] {
+  const n = (value: number) => i18n.number(value);
+  return [
+    i18n.t("airBelow", { value: n(low), unit }),
+    i18n.t("airBetween", { from: n(low), to: n(high), unit }),
+    i18n.t("airAbove", { value: n(high), unit }),
+  ];
+}
+
+/** One group of days as a cell: its median on its blue step and the days under it, or "too few days". */
+function GroupCell({
+  group,
+  row,
+  column,
+  theme,
+}: {
+  group: Group;
+  row: string;
+  column: string;
+  theme: Theme;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const palette = PALETTES[theme];
+  const days = i18n.plural("airDays", group.days);
+  if (!hasStats(group)) {
+    return (
+      <td
+        className={styles.cellFew}
+        aria-label={t("airCellTooFew", { row, column, days })}
+        title={t("airCellTooFew", { row, column, days })}
+      >
+        <span className={styles.cellValue}>{t("airTooFew")}</span>
+        <span className={styles.cellDays}>{days}</span>
+      </td>
+    );
+  }
+  const step = medianStep(group.median);
+  const label = t("airCellLabel", {
+    row,
+    column,
+    median: i18n.fixed(group.median, 1),
+    p90: i18n.fixed(group.p90, 1),
+    days,
+  });
+  return (
+    <td
+      className={styles.cell}
+      style={{ background: palette.air.medianSteps[step], color: palette.air.medianInk[step] }}
+      data-step={step}
+      aria-label={label}
+      title={label}
+    >
+      <span className={styles.cellValue}>{i18n.fixed(group.median, 1)}</span>
+      <span className={styles.cellDays}>{days}</span>
+    </td>
+  );
+}
+
+/** the line under the title: which point, and which days the figures are made of */
+export function AirIntro({ patterns }: { patterns: AirPatterns }) {
+  const i18n = useI18n();
+  const { basis } = patterns;
+  return (
+    <p className={styles.muted}>
+      {i18n.t("airWintersIntro", {
+        point: shortPoint(basis.samplingPoint),
+        from: i18n.date(`${basis.firstDay}T12:00:00Z`),
+        through: i18n.date(`${basis.validatedThrough}T12:00:00Z`),
+      })}
+    </p>
+  );
+}
+
+/** temperature (rows) by the day's highest boundary layer (columns) */
+export function RegimeGrid({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const temperatures = bandNames(i18n, patterns.basis.thresholds.temperatureMean, "°C");
+  const layers = bandNames(i18n, patterns.basis.thresholds.boundaryLayerMax, "m");
+  return (
+    <table className={styles.grid}>
+      <caption>{t("airRegimesCaption")}</caption>
+      <thead>
+        <tr>
+          <th scope="col" className={styles.corner}>
+            {t("airRegimesCorner")}
+          </th>
+          {layers.map((name) => (
+            <th key={name} scope="col">
+              {name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {patterns.regimes.map((row, index) => {
+          const rowName = temperatures[index] ?? "";
+          return (
+            <tr key={rowName}>
+              <th scope="row">{rowName}</th>
+              {row.map((group, column) => (
+                <GroupCell
+                  key={layers[column] ?? column}
+                  group={group}
+                  row={rowName}
+                  column={layers[column] ?? ""}
+                  theme={theme}
+                />
+              ))}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/** the day's mean wind in three groups */
+export function WindGrid({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const winds = bandNames(i18n, patterns.basis.thresholds.windMean, "m/s");
+  return (
+    <table className={styles.grid}>
+      <caption>{t("airWindCaption")}</caption>
+      <thead>
+        <tr>
+          {winds.map((name) => (
+            <th key={name} scope="col">
+              {name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          {patterns.wind.map((group, index) => (
+            <GroupCell
+              key={winds[index] ?? index}
+              group={group}
+              row={t("airLineWind")}
+              column={winds[index] ?? ""}
+              theme={theme}
+            />
+          ))}
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+/** what the grids' blue steps mean, and the limit the middle edge is */
+export function StepLegend({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const palette = PALETTES[theme];
+  const names = [
+    t("airBelow", { value: i18n.number(MEDIAN_EDGES[0]), unit: "" }).trim(),
+    ...MEDIAN_EDGES.slice(1).map((edge, index) =>
+      t("airBetween", {
+        from: i18n.number(MEDIAN_EDGES[index] ?? 0),
+        to: i18n.number(edge),
+        unit: "",
+      }).trim(),
+    ),
+    t("airAbove", { value: i18n.number(MEDIAN_EDGES[MEDIAN_EDGES.length - 1] ?? 0), unit: "" }).trim(),
+  ];
+  return (
+    <>
+      <ul className={styles.steps} aria-label={t("airStepsLegend")}>
+        <li className={styles.stepsTitle}>{t("airStepsLegend")}</li>
+        {names.map((name, index) => (
+          <li key={name}>
+            <i
+              className={styles.stepSwatch}
+              style={{ background: palette.air.medianSteps[index as 0 | 1 | 2 | 3 | 4] }}
+              aria-hidden="true"
+            />
+            {name}
+          </li>
+        ))}
+      </ul>
+      <p className={styles.note}>{t("airLimitNote", { limit: i18n.number(patterns.basis.dailyLimit) })}</p>
+    </>
+  );
+}
+
+/** the median day of each month of the year, all years together */
+export function MonthsChart({
+  patterns,
+  theme,
+  tall,
+}: {
+  patterns: AirPatterns;
+  theme: Theme;
+  tall?: boolean;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const palette = PALETTES[theme];
+  const { ink, grid } = chartInk(theme);
+  // the chart redraws when these change, so they are built once per file and language
+  const months = useMemo(
+    () => ({
+      labels: Array.from({ length: 12 }, (_, index) =>
+        new Intl.DateTimeFormat(i18n.locale, { month: "short", timeZone: "UTC" }).format(
+          Date.UTC(2001, index, 1),
+        ),
+      ),
+      bars: [
+        {
+          label: t("airMonthsBar"),
+          color: palette.air.medianSteps[2],
+          values: patterns.months.map((group) => (hasStats(group) ? group.median : null)),
+        },
+      ],
+      coverage: patterns.months.map(() => 1),
+      // a month with too few days has no bar; its tooltip still says how many there were
+      note: (index: number) => {
+        const group = patterns.months[index];
+        return group ? i18n.plural("airDays", group.days) : null;
+      },
+    }),
+    [patterns, palette, t, i18n],
+  );
+  return (
+    <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
+      <div className={tall ? styles.chartTall : styles.chart}>
+        <Bars
+          {...months}
+          description={t("airMonthsChart", { city: patterns.city.name })}
+          format={(value: number) => `${i18n.number(value, 1)} µg/m³`}
+          ink={ink}
+          grid={grid}
+        />
+      </div>
+    </Suspense>
+  );
+}
+
+/** each winter: its days, median, 90th percentile and days over the daily limit */
+export function WintersTable({ patterns }: { patterns: AirPatterns }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const limit = i18n.number(patterns.basis.dailyLimit);
+  return (
+    <>
+      <div className={styles.scroll}>
+        <table className={styles.readings}>
+          <thead>
+            <tr>
+              <th scope="col">{t("airWinterSeason")}</th>
+              <th scope="col">{t("airWinterDays")}</th>
+              <th scope="col">{t("airWinterMedian")}</th>
+              <th scope="col">{t("airWinterP90")}</th>
+              <th scope="col">{t("airWinterOver", { limit })}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {patterns.winters.map((winter) => (
+              <tr key={winter.season}>
+                <th scope="row">{winter.season}</th>
+                <td>{i18n.number(winter.days)}</td>
+                <td>{hasStats(winter) ? i18n.fixed(winter.median, 1) : "–"}</td>
+                <td>{hasStats(winter) ? i18n.fixed(winter.p90, 1) : "–"}</td>
+                <td>{i18n.number(winter.daysOver)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={styles.note}>{t("airWinterPartial", { min: i18n.number(patterns.basis.minDays) })}</p>
+    </>
+  );
+}
+
+/** weekdays against weekends: winter PM2.5, and NO2 where the city measures it */
+export function WeekTable({ patterns }: { patterns: AirPatterns }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const point = shortPoint(patterns.basis.samplingPoint);
+  return (
+    <>
+      <table className={styles.readings}>
+        <thead>
+          <tr>
+            <th scope="col">{t("airWeekSeries")}</th>
+            <th scope="col">{t("airWeekday")}</th>
+            <th scope="col">{t("airWeekend")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            { name: t("airWeekPm25", { point }), split: patterns.weekdays.pm25Winter },
+            ...patterns.weekdays.no2.map((series) => ({
+              name: t("airWeekNo2", { point: shortPoint(series.samplingPoint) }),
+              split: series,
+            })),
+          ].map(({ name, split }) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              {[split.weekday, split.weekend].map((group, index) => (
+                <td key={index} title={i18n.plural("airDays", group.days)}>
+                  {hasStats(group) ? i18n.fixed(group.median, 1) : t("airTooFew")}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className={styles.note}>{t("airWeekNote")}</p>
+    </>
+  );
+}
+
+/** the worst week's title, from its first day */
+export function episodeTitle(i18n: I18n, episode: AirEpisode): string {
+  return i18n.t("airEpisodeTitle", { from: i18n.date(`${episode.peakFirstDay}T12:00:00Z`) });
+}
+
+/** the worst winter week with the weeks either side: PM2.5, temperature, boundary layer and wind */
+export function EpisodeCharts({
+  episode,
+  city,
+  theme,
+  tall,
+}: {
+  episode: AirEpisode;
+  city: string;
+  theme: Theme;
+  tall?: boolean;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const palette = PALETTES[theme];
+  const { ink, grid } = chartInk(theme);
+  const day = new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "numeric", timeZone: "UTC" });
+  const labels = episode.pm25.map((_, index) => day.format(episodeDay(episode, index)));
+  const charts = [
+    {
+      description: t("airEpisodePm25", { city }),
+      format: (value: number) => `${i18n.number(value, 1)} µg/m³`,
+      lines: [{ label: t("airLinePm25"), color: palette.air.medianSteps[3], values: episode.pm25 }],
+    },
+    {
+      description: t("airEpisodeTemperature", { city }),
+      format: (value: number) => `${i18n.number(value, 1)} °C`,
+      lines: [{ label: t("airLineTemperature"), color: palette.gas, values: episode.temperatureMean }],
+    },
+    {
+      description: t("airEpisodeLayer", { city }),
+      format: (value: number) => `${i18n.number(value)} m`,
+      lines: [
+        { label: t("airLineLayerMax"), color: palette.traveller, values: episode.boundaryLayerMax },
+        { label: t("airLineLayerMin"), color: palette.charger, values: episode.boundaryLayerMin },
+      ],
+    },
+    {
+      description: t("airEpisodeWind", { city }),
+      format: (value: number) => `${i18n.number(value, 1)} m/s`,
+      lines: [{ label: t("airLineWind"), color: palette.flow, values: episode.windMean }],
+    },
+  ];
+  return (
+    <>
+      <p className={styles.muted}>{t("airEpisodeLead", { mean: i18n.number(episode.peakMean, 1) })}</p>
+      <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
+        {charts.map((chart) => (
+          <div key={chart.description} className={tall ? styles.chartMedium : styles.chartSmall}>
+            <Lines labels={labels} ink={ink} grid={grid} points={false} {...chart} />
+          </div>
+        ))}
+      </Suspense>
+    </>
+  );
+}
+
+/** what the figures cannot say, and where they come from */
+export function AirNotes({ patterns }: { patterns: AirPatterns }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <p className={styles.note}>{t("airNotCause")}</p>
+      <p className={styles.note}>{t("airOnePoint")}</p>
+      <p className={styles.note}>{t("airWintersWeather")}</p>
+      <p className={styles.note}>
+        {t("airSources")}{" "}
+        {patterns.sources.map((source, index) => (
+          <span key={source.url}>
+            {index > 0 && " · "}
+            <a href={source.url} target="_blank" rel="noreferrer">
+              {source.name}
+            </a>
+            {source.license && ` (${source.license})`}
+          </span>
+        ))}
+      </p>
+    </>
+  );
+}
