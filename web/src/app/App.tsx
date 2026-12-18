@@ -209,6 +209,10 @@ const loadAir = __FEATURE_AIR__
     }
   : null;
 const airFeaturesOf = (loaded: Ready<AirLoad>) => loaded.features;
+/** its bar, from the same feature's chunk */
+const AirBar = __FEATURE_AIR__
+  ? lazy(() => import("../panels/AirBar").then((m) => ({ default: m.AirBar })))
+  : null;
 
 const SIDE_FOLDED_KEY = "gridatlas-side-folded";
 
@@ -804,11 +808,17 @@ function Explorer({
   const [capStation, setCapStation] = useState<string | null>(null);
   // the air quality layer (Faza Z): only a build with the feature acts on `zrak=1`
   const airOn = __FEATURE_AIR__ && state.air;
-  const { features: airFeatures } = useOverlay(
+  const {
+    data: airData,
+    retry: retryAir,
+    features: airFeatures,
+  } = useOverlay(
     airOn && loadAir ? "air" : null,
     (signal) => (loadAir ? loadAir(config.dataBaseUrl, signal) : Promise.resolve<AirLoad>({ kind: "none" })),
     airFeaturesOf,
   );
+  // the city whose card is open; a moment, not a view: not in the URL
+  const [airCity, setAirCity] = useState<string | null>(null);
   // The bars along the bottom can be folded away together, to see the map (on a phone they take up to
   // half of the screen). Remembered for the bars that were open: opening another one shows them again.
   const openBars = [
@@ -818,6 +828,7 @@ function Explorer({
     (storageShown || flowsShown || lngShown) && "gas",
     state.year !== null && "time",
     state.live && "live",
+    airOn && "air",
   ]
     .filter(Boolean)
     .join(",");
@@ -863,6 +874,13 @@ function Explorer({
       setFoldedBars(null);
     },
     [setStoragePick, setFoldedBars],
+  );
+  const pickAirCity = useCallback(
+    (id: string) => {
+      setAirCity(id);
+      setFoldedBars(null);
+    },
+    [setAirCity, setFoldedBars],
   );
   const pickLng = useCallback(
     (id: string) => {
@@ -1204,6 +1222,11 @@ function Explorer({
     setState((s) => ({ ...s, layers: new Set([...s.layers].filter((layer) => layer !== "gas")) }));
   }, [setState]);
 
+  const closeAir = useCallback(() => {
+    setAirCity(null);
+    setState((s) => ({ ...s, air: false }));
+  }, [setState, setAirCity]);
+
   const closeGeothermal = useCallback(() => {
     setGeoSite(null);
     setGeoPoint(null);
@@ -1267,6 +1290,7 @@ function Explorer({
             gasLit={gasLit}
             onGasStorage={pickStorage}
             onLng={pickLng}
+            onAirCity={pickAirCity}
             onGasCrossing={pickCrossing}
             onGasHover={setGasHover}
             onGeothermalSite={pickGeoSite}
@@ -1636,6 +1660,22 @@ function Explorer({
               <div className={styles.liveSlot}>
                 <ErrorBoundary area="LNG terminals" fallback={panelFallback}>
                   <LngBar data={lngData} onClose={closeGas} picked={lngPick} />
+                </ErrorBoundary>
+              </div>
+            )}
+            {airOn && AirBar && (
+              <div className={styles.liveSlot}>
+                <ErrorBoundary area="air quality" fallback={panelFallback}>
+                  <Suspense fallback={null}>
+                    <AirBar
+                      data={airData}
+                      theme={theme}
+                      selected={airCity}
+                      onSelect={setAirCity}
+                      onRetry={retryAir}
+                      onClose={closeAir}
+                    />
+                  </Suspense>
                 </ErrorBoundary>
               </div>
             )}

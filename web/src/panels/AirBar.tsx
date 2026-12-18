@@ -1,0 +1,282 @@
+/**
+ * The air quality layer's bar (Faza Z, Z2), only in a build with that feature: App.tsx loads this module behind
+ * `__FEATURE_AIR__`, so no other build carries it.
+ *
+ * What it shows: the index bands (the map's legend), each city with its colour, and for the picked city the
+ * newest hourly value of every sampling point with its band and hour, then the last seven days of those values
+ * and of the boundary layer height on one time axis. What it says plainly: the data is EEA's up-to-date data,
+ * not yet verified; a point on the map is the city centre, and a station is not the city's average; the weather
+ * is a model (NOAA GFS through Open-Meteo), not a measurement.
+ */
+import { X } from "lucide-react";
+import { lazy, Suspense } from "react";
+
+import type { AsyncState } from "../app/useAsync";
+import type { OverlayLoad } from "../app/useOverlay";
+import { cityNow, EAQI_BANDS, hourStart, type AirCity, type AirNow, type EaqiBand } from "../data/air";
+import { useI18n } from "../i18n";
+import { PALETTES, type Theme } from "../map/palette";
+import styles from "./AirBar.module.css";
+
+const Lines = lazy(() => import("../energy/charts").then((m) => ({ default: m.LinesChart })));
+
+export type AirBarLoad = OverlayLoad<{ air: AirNow; loadedAt: Date }>;
+
+interface Props {
+  data: AsyncState<AirBarLoad> | null;
+  theme: Theme;
+  /** the city picked on the map or in the bar; null: none */
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  onRetry: () => void;
+  /** switches the layer off */
+  onClose: () => void;
+}
+
+/** "HR/HR_DOC_TYPE_D_SPO_402" → "SPO 402": the reporting country's own number of the sampling point */
+export function shortPoint(samplingPoint: string): string {
+  const match = /SPO_(\w+)$/.exec(samplingPoint);
+  return match ? `SPO ${match[1] ?? ""}` : samplingPoint;
+}
+
+const BAND_KEYS = {
+  good: "airBand_good",
+  fair: "airBand_fair",
+  moderate: "airBand_moderate",
+  poor: "airBand_poor",
+  veryPoor: "airBand_veryPoor",
+  extremelyPoor: "airBand_extremelyPoor",
+} as const satisfies Record<EaqiBand, string>;
+
+const POLLUTANT_NAMES = { pm25: "PM2.5", pm10: "PM10", no2: "NO₂" } as const;
+
+export function AirBar({ data, theme, selected, onSelect, onRetry, onClose }: Props) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const palette = PALETTES[theme];
+  const head = (
+    <div className={styles.head}>
+      <h2>{t("airTitle")}</h2>
+      <button type="button" className={styles.close} onClick={onClose} aria-label={t("airClose")}>
+        <X size={16} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
+  );
+  if (!data || data.status === "loading") {
+    return (
+      <section className={styles.bar} aria-label={t("airTitle")}>
+        {head}
+        <p className={styles.muted} role="status">
+          {t("loadingData")}
+        </p>
+      </section>
+    );
+  }
+  if (data.status === "error" || data.value.kind === "none") {
+    return (
+      <section className={styles.bar} aria-label={t("airTitle")}>
+        {head}
+        <p className={styles.muted} role="alert">
+          {data.status === "error" ? t("airFailed") : t("airNone")}{" "}
+          {data.status === "error" && (
+            <button type="button" className={styles.link} onClick={onRetry}>
+              {t("retry")}
+            </button>
+          )}
+        </p>
+      </section>
+    );
+  }
+  const { air, loadedAt } = data.value;
+  const bandName = (band: EaqiBand | null) => (band ? t(BAND_KEYS[band]) : t("airBand_none"));
+  const swatch = (band: EaqiBand | null) => (
+    <i
+      className={styles.swatch}
+      style={{ background: band ? palette.air.bands[band] : palette.air.none, borderColor: palette.air.ring }}
+      aria-hidden="true"
+    />
+  );
+  const city = air.cities.find((candidate) => candidate.id === selected) ?? null;
+
+  return (
+    <section className={styles.bar} aria-label={t("airTitle")}>
+      {head}
+      <ul className={styles.legend} aria-label={t("airBands")}>
+        {EAQI_BANDS.map((band) => (
+          <li key={band}>
+            {swatch(band)}
+            <span>{bandName(band)}</span>
+          </li>
+        ))}
+        <li>
+          {swatch(null)}
+          <span>{bandName(null)}</span>
+        </li>
+      </ul>
+      <ul className={styles.cities}>
+        {air.cities.map((candidate) => {
+          const now = cityNow(air, candidate, loadedAt);
+          return (
+            <li key={candidate.id}>
+              <button
+                type="button"
+                className={styles.city}
+                aria-pressed={candidate.id === selected}
+                onClick={() => {
+                  onSelect(candidate.id === selected ? null : candidate.id);
+                }}
+              >
+                {swatch(now.band)}
+                <strong>{candidate.name}</strong>
+                <span>{bandName(now.band)}</span>
+                {now.latest && (
+                  <span className={styles.muted}>{i18n.dateTime(now.latest.toISOString())}</span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {city ? (
+        <CityCard air={air} city={city} loadedAt={loadedAt} theme={theme} bandName={bandName} />
+      ) : (
+        <p className={styles.muted}>{t("airPick")}</p>
+      )}
+      <p className={styles.note}>{t("airUnverified")}</p>
+      <p className={styles.note}>{t("airWhere")}</p>
+      <p className={styles.note}>
+        {t("airSources")}{" "}
+        {air.sources.map((source, index) => (
+          <span key={source.url}>
+            {index > 0 && " · "}
+            <a href={source.url} target="_blank" rel="noreferrer">
+              {source.name}
+            </a>
+            {source.license && ` (${source.license})`}
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
+function CityCard({
+  air,
+  city,
+  loadedAt,
+  theme,
+  bandName,
+}: {
+  air: AirNow;
+  city: AirCity;
+  loadedAt: Date;
+  theme: Theme;
+  bandName: (band: EaqiBand | null) => string;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const palette = PALETTES[theme];
+  const now = cityNow(air, city, loadedAt);
+  const ink = palette.labelText;
+  const grid = theme === "dark" ? "rgba(163,174,184,0.18)" : "rgba(94,106,117,0.16)";
+  const lineColours = [palette.flow, palette.gas, palette.charger, palette.traveller];
+  // the axis is the end of each hour, as the hour is read ("20:00" is the mean from 19:00 to 20:00)
+  const hourLabel = new Intl.DateTimeFormat(i18n.locale, {
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Zagreb",
+  });
+  const labels = Array.from({ length: air.hours }, (_, index) => hourLabel.format(hourStart(air, index + 1)));
+  const lastWeather = city.weather.temperature.findLastIndex((value) => value !== null);
+
+  return (
+    <div className={styles.card}>
+      <h3>{city.name}</h3>
+      {now.readings.length === 0 ? (
+        <p className={styles.muted}>{t("airNoReadings")}</p>
+      ) : (
+        <table className={styles.readings}>
+          <thead>
+            <tr>
+              <th scope="col">{t("airPoint")}</th>
+              <th scope="col">{t("airValue")}</th>
+              <th scope="col">{t("airBand")}</th>
+              <th scope="col">{t("airHour")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {now.readings.map((reading) => (
+              <tr key={reading.samplingPoint} data-fresh={reading.fresh}>
+                <th scope="row">
+                  {POLLUTANT_NAMES[reading.pollutant]}{" "}
+                  <span className={styles.muted}>{shortPoint(reading.samplingPoint)}</span>
+                </th>
+                <td>{`${i18n.number(reading.value, 1)} µg/m³`}</td>
+                <td>
+                  <i
+                    className={styles.swatch}
+                    style={{ background: palette.air.bands[reading.band], borderColor: palette.air.ring }}
+                    aria-hidden="true"
+                  />{" "}
+                  {bandName(reading.band)}
+                </td>
+                <td>
+                  {i18n.dateTime(reading.hourEnd.toISOString())}
+                  {!reading.fresh && <span className={styles.stale}> · {t("airStale")}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className={styles.muted}>{t("airNoPm25")}</p>
+      {lastWeather !== -1 && (
+        <p className={styles.muted}>
+          {t("airWeatherNow", {
+            time: i18n.dateTime(hourStart(air, lastWeather + 1).toISOString()),
+            temperature: i18n.number(city.weather.temperature[lastWeather] ?? 0, 1),
+            wind: i18n.number(city.weather.wind[lastWeather] ?? 0, 1),
+            layer:
+              city.weather.boundaryLayer[lastWeather] == null
+                ? "–"
+                : i18n.number(city.weather.boundaryLayer[lastWeather] ?? 0),
+          })}
+        </p>
+      )}
+      {city.series.length > 0 && (
+        <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
+          <div className={styles.chart}>
+            <Lines
+              labels={labels}
+              lines={city.series.map((series, index) => ({
+                label: `${POLLUTANT_NAMES[series.pollutant]} ${shortPoint(series.samplingPoint)}`,
+                color: lineColours[index % lineColours.length] ?? palette.flow,
+                values: series.values,
+              }))}
+              description={t("airChartAir", { city: city.name })}
+              format={(value) => `${i18n.number(value, 1)} µg/m³`}
+              ink={ink}
+              grid={grid}
+              points={false}
+            />
+          </div>
+          <div className={styles.chart}>
+            <Lines
+              labels={labels}
+              lines={[
+                { label: t("airLayerLine"), color: palette.traveller, values: city.weather.boundaryLayer },
+              ]}
+              description={t("airChartLayer", { city: city.name })}
+              format={(value) => `${i18n.number(value)} m`}
+              ink={ink}
+              grid={grid}
+              points={false}
+            />
+          </div>
+        </Suspense>
+      )}
+      <p className={styles.note}>{t("airWeatherModel")}</p>
+    </div>
+  );
+}

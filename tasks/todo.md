@@ -7284,6 +7284,26 @@ projekt je nekomercijalan.
     - Testovi: stil (isključen / uključen, `validateStyleMin`), prekidač (bez propa nema ga, s propom
       postavlja `air`), adresa `zrak=1`, paleta, `EAQI_ORDER` = `EAQI_BANDS`. Cijeli vitest 1274/1275 (pao
       `EnergyView` pod opterećenjem, sam za sebe prolazi 17/17), tsc i eslint čisti.
+  - **Ručni `air-hourly` run 2026-12-18** (vlasnik: „da, spoji #148, pokreni air-hourly i kreni s korakom 6”):
+    run 50280355073 uspješan, `air/now.json` na R2 (Zagreb 3 niza, Slavonski Brod 1). `SCHEDULE_AIR` i dalje
+    isključen.
+  - **Korak 6 napravljen 2026-12-18:** `panels/AirBar.tsx` (+ `.module.css`), lijeno učitan u `App.tsx` iza
+    `__FEATURE_AIR__ ? lazy(...) : null`, u istom utoru trake kao ostale trake (`liveSlot`, `ErrorBoundary`,
+    `openBars`). Sadržaj: legenda 6 razreda + „nema svježeg mjerenja”; gumbi gradova (razred i zadnji sat);
+    kartica grada s tablicom po mjernoj točki (onečišćivač + SPO, vrijednost, razred, sat do, oznaka „staro”
+    prema pravilu 8 h); napomena da se PM2.5 u ova dva grada mjeri samo dnevno; rečenica sa zadnjim vremenom;
+    napomene (model, nevalidirani E2a, EAQI revizija 2024, točka = središte grada) i izvori s licencama.
+    Stanja učitavanje / greška s „pokušaj ponovno” / nema datoteke (404). Zatvaranje gasi sloj (`zrak=1` nestaje).
+    **Odstupanja od plana:** (1) drugi graf crta samo granični sloj, a temperatura i vjetar idu u rečenicu
+    „Vrijeme u …”: temperatura u °C i granični sloj u m na istoj osi bili bi nečitljivi, a dvije osi u traci
+    od 150 px su gužva; (2) traka ima vlastiti popis gradova, pa se grad bira i bez klika na kartu (tipkovnica,
+    čitač ekrana). Klik na točku na karti bira isti grad.
+    - Build bez zastavice: 0 datoteka s `air/now.json`, 0 AirBar chunkova, 0 pojava `SPO_`; sa zastavicom
+      AirBar js/css chunk. Snimke (Playwright, `vite preview` buildom sa zastavicom i pravim R2 podacima,
+      svijetla i tamna): traka, tablica i oba grafa ispravni; razmak točke razreda u tablici popravljen.
+    - Testovi: 7 u `AirBar.test.tsx` (kratki naziv točke, legenda i odabir grada, tablica i
+      graf, stara točka i sivi grad, greška + ponovno, nema datoteke + zatvaranje, izvori i licence). Cijeli vitest 1273/1282: palo 9 testova u `seo/report` i
+      `seo/indexnow` na 5 s timeoutu pod opterećenjem, same za sebe prolaze 24/24; tsc i eslint čisti.
   - Z2b (kad EEA metapodaci prorade, zasebno): imena, koordinate i tip postaja u `air/stations.json`, točke
     postaja umjesto/uz točku grada.
 
