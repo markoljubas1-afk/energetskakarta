@@ -7304,6 +7304,13 @@ projekt je nekomercijalan.
     - Testovi: 7 u `AirBar.test.tsx` (kratki naziv točke, legenda i odabir grada, tablica i
       graf, stara točka i sivi grad, greška + ponovno, nema datoteke + zatvaranje, izvori i licence). Cijeli vitest 1273/1282: palo 9 testova u `seo/report` i
       `seo/indexnow` na 5 s timeoutu pod opterećenjem, same za sebe prolaze 24/24; tsc i eslint čisti.
+  - **Korak 7 napravljen 2026-12-18** (vlasnik: „da, spoji #149 i kreni s korakom 7”): uključeno stanje već
+    pokrivaju vitest testovi iz koraka 5 (`FiltersPanel` prop `air`, stil, adresa) i 6 (`AirBar.test.tsx` nad
+    fixtureom). Novo: `e2e/air.spec.ts` (desktop i mobitel): build bez zastavice s `/?zrak=1` nema prekidača
+    ni trake i ne traži ništa pod `air/`; susjedni prekidač „Tokovi” mora biti vidljiv, da odsutnost nešto znači.
+    `playwright.config.ts` izričito postavlja `VITE_FEATURES: ""`, jer Playwright spaja okolinu procesa i
+    lokalni `VITE_FEATURES=air` bi inače tiho promijenio što e2e dokazuje. Kontrola: isti test nad buildom sa
+    zastavicom pada na tvrdnji o prekidaču (očekivano 0, nađen 1); usput L-122 (Git Bash i putevi u `VITE_*`).
   - Z2b (kad EEA metapodaci prorade, zasebno): imena, koordinate i tip postaja u `air/stations.json`, točke
     postaja umjesto/uz točku grada.
 
