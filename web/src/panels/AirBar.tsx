@@ -9,16 +9,29 @@
  * is a model (NOAA GFS through Open-Meteo), not a measurement.
  */
 import { X } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import type { AsyncState } from "../app/useAsync";
 import type { OverlayLoad } from "../app/useOverlay";
-import { cityNow, EAQI_BANDS, hourStart, type AirCity, type AirNow, type EaqiBand } from "../data/air";
+import {
+  cityNow,
+  EAQI_BANDS,
+  hourStart,
+  shortPoint,
+  type AirCity,
+  type AirNow,
+  type EaqiBand,
+} from "../data/air";
 import { useI18n } from "../i18n";
 import { PALETTES, type Theme } from "../map/palette";
 import styles from "./AirBar.module.css";
 
 const Lines = lazy(() => import("../energy/charts").then((m) => ({ default: m.LinesChart })));
+// the winter patterns (Z3): loaded when the tab is first opened
+const Winters = lazy(() => import("./AirWinters"));
+
+type Tab = "now" | "winters";
+const TABS: readonly Tab[] = ["now", "winters"];
 
 export type AirBarLoad = OverlayLoad<{ air: AirNow; loadedAt: Date }>;
 
@@ -31,12 +44,8 @@ interface Props {
   onRetry: () => void;
   /** switches the layer off */
   onClose: () => void;
-}
-
-/** "HR/HR_DOC_TYPE_D_SPO_402" → "SPO 402": the reporting country's own number of the sampling point */
-export function shortPoint(samplingPoint: string): string {
-  const match = /SPO_(\w+)$/.exec(samplingPoint);
-  return match ? `SPO ${match[1] ?? ""}` : samplingPoint;
+  /** where the published data lives (the winter patterns are read from there) */
+  dataBaseUrl: URL;
 }
 
 const BAND_KEYS = {
@@ -50,10 +59,12 @@ const BAND_KEYS = {
 
 const POLLUTANT_NAMES = { pm25: "PM2.5", pm10: "PM10", no2: "NO₂" } as const;
 
-export function AirBar({ data, theme, selected, onSelect, onRetry, onClose }: Props) {
+export function AirBar({ data, theme, selected, onSelect, onRetry, onClose, dataBaseUrl }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
   const palette = PALETTES[theme];
+  // the tab stays when another city is picked: comparing two cities' winters is one click
+  const [tab, setTab] = useState<Tab>("now");
   const head = (
     <div className={styles.head}>
       <h2>{t("airTitle")}</h2>
@@ -138,29 +149,84 @@ export function AirBar({ data, theme, selected, onSelect, onRetry, onClose }: Pr
         })}
       </ul>
       {city ? (
-        <CityCard air={air} city={city} loadedAt={loadedAt} theme={theme} bandName={bandName} />
+        <div className={styles.card}>
+          <h3>{city.name}</h3>
+          <CityTabs tab={tab} onTab={setTab}>
+            {tab === "now" ? (
+              <CityNow air={air} city={city} loadedAt={loadedAt} theme={theme} bandName={bandName} />
+            ) : (
+              <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
+                <Winters city={city} dataBaseUrl={dataBaseUrl} theme={theme} />
+              </Suspense>
+            )}
+          </CityTabs>
+        </div>
       ) : (
         <p className={styles.muted}>{t("airPick")}</p>
       )}
-      <p className={styles.note}>{t("airUnverified")}</p>
-      <p className={styles.note}>{t("airWhere")}</p>
-      <p className={styles.note}>
-        {t("airSources")}{" "}
-        {air.sources.map((source, index) => (
-          <span key={source.url}>
-            {index > 0 && " · "}
-            <a href={source.url} target="_blank" rel="noreferrer">
-              {source.name}
-            </a>
-            {source.license && ` (${source.license})`}
-          </span>
-        ))}
-      </p>
+      {/* what the hourly data is and where it comes from; the winters tab names its own (validated, ERA5) */}
+      {(!city || tab === "now") && (
+        <>
+          <p className={styles.note}>{t("airUnverified")}</p>
+          <p className={styles.note}>{t("airWhere")}</p>
+          <p className={styles.note}>
+            {t("airSources")}{" "}
+            {air.sources.map((source, index) => (
+              <span key={source.url}>
+                {index > 0 && " · "}
+                <a href={source.url} target="_blank" rel="noreferrer">
+                  {source.name}
+                </a>
+                {source.license && ` (${source.license})`}
+              </span>
+            ))}
+          </p>
+        </>
+      )}
     </section>
   );
 }
 
-function CityCard({
+function CityTabs({ tab, onTab, children }: { tab: Tab; onTab: (tab: Tab) => void; children: ReactNode }) {
+  const { t } = useI18n();
+  const id = useId();
+  const names = { now: t("airTabNow"), winters: t("airTabWinters") } as const satisfies Record<Tab, string>;
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const next = TABS[(TABS.indexOf(tab) + 1) % TABS.length] ?? "now";
+    onTab(next);
+    document.getElementById(`${id}-tab-${next}`)?.focus();
+  };
+  return (
+    <>
+      <div role="tablist" aria-label={t("airTabs")} className={styles.tabs}>
+        {TABS.map((candidate) => (
+          <button
+            key={candidate}
+            id={`${id}-tab-${candidate}`}
+            type="button"
+            role="tab"
+            aria-selected={candidate === tab}
+            aria-controls={`${id}-panel`}
+            tabIndex={candidate === tab ? 0 : -1}
+            className={styles.tab}
+            onClick={() => {
+              onTab(candidate);
+            }}
+            onKeyDown={onKeyDown}
+          >
+            {names[candidate]}
+          </button>
+        ))}
+      </div>
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`}>
+        {children}
+      </div>
+    </>
+  );
+}
+
+function CityNow({
   air,
   city,
   loadedAt,
@@ -199,8 +265,7 @@ function CityCard({
   const lastWeather = city.weather.temperature.findLastIndex((value) => value !== null);
 
   return (
-    <div className={styles.card}>
-      <h3>{city.name}</h3>
+    <>
       {now.readings.length === 0 ? (
         <p className={styles.muted}>{t("airNoReadings")}</p>
       ) : (
@@ -290,6 +355,6 @@ function CityCard({
         </Suspense>
       )}
       <p className={styles.note}>{t("airWeatherModel")}</p>
-    </div>
+    </>
   );
 }

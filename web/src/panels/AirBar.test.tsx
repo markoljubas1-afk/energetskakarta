@@ -1,14 +1,17 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AsyncState } from "../app/useAsync";
-import { parseAirNow } from "../data/air";
+import { parseAirNow, shortPoint } from "../data/air";
 import { AIR_NOW_LOADED, AIR_NOW_RAW } from "../data/air.fixture";
-import { renderWithI18n } from "../test/render";
-import { AirBar, shortPoint, type AirBarLoad } from "./AirBar";
+import { airPatternsKey } from "../data/airPatterns";
+import { AIR_PATTERNS_RAW } from "../data/airPatterns.fixture";
+import { renderWithI18n, routeFetch } from "../test/render";
+import { AirBar, type AirBarLoad } from "./AirBar";
 
 vi.mock("../energy/charts", () => ({
+  StackedChart: (props: { description: string }) => <div role="img" aria-label={props.description} />,
   LinesChart: (props: { lines: { label: string }[]; description: string }) => (
     <div role="img" aria-label={props.description} data-lines={props.lines.map((l) => l.label).join("|")} />
   ),
@@ -21,11 +24,51 @@ const ready = (loadedAt = AIR_NOW_LOADED): AsyncState<AirBarLoad> => ({
 
 function bar(data: AsyncState<AirBarLoad> | null, selected: string | null = null) {
   const handlers = { onSelect: vi.fn(), onRetry: vi.fn(), onClose: vi.fn() };
-  renderWithI18n(<AirBar data={data} theme="light" selected={selected} {...handlers} />);
+  renderWithI18n(
+    <AirBar
+      data={data}
+      theme="light"
+      selected={selected}
+      dataBaseUrl={new URL("https://data.test/")}
+      {...handlers}
+    />,
+  );
   return handlers;
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("AirBar", () => {
+  it("opens a city's winters in a tab of its own, read from the published file", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(routeFetch({ [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW }));
+    vi.stubGlobal("fetch", fetchMock);
+    bar(ready(), "zagreb");
+    const now = screen.getByRole("tab", { name: "Sada" });
+    expect(now).toHaveAttribute("aria-selected", "true");
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("tab", { name: "Zime" }));
+    expect(
+      await screen.findByRole("table", { name: /prema srednjoj dnevnoj temperaturi/ }),
+    ).toBeInTheDocument();
+    // the bar asks for the file by its address, made from the data base
+    expect(fetchMock.mock.calls[0]?.[0] as string | undefined).toBe(
+      `https://data.test/${airPatternsKey("zagreb")}`,
+    );
+    expect(screen.queryByText(/PM2.5 se u ovim gradovima mjeri samo dnevno/)).toBeNull();
+    // the hourly data's notes and sources belong to "now"; the winters name their own
+    expect(screen.queryByText(/Satni podaci EEA-e još nisu validirani/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /NOAA GFS/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /ERA5 reanalysis/ })).toBeInTheDocument();
+    // the arrow keys move between the tabs
+    screen.getByRole("tab", { name: "Zime" }).focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "Sada" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(/PM2.5 se u ovim gradovima mjeri samo dnevno/)).toBeInTheDocument();
+  });
+
   it("names a sampling point by the reporting country's own number", () => {
     expect(shortPoint("HR/HR_DOC_TYPE_D_SPO_402")).toBe("SPO 402");
     expect(shortPoint("AT/odd")).toBe("AT/odd");

@@ -70,7 +70,18 @@ export interface Palette {
    * on both themes. Several are pale or dark against the land, so each disc has a ring in the label colour that
    * carries the contrast; "none" (no recent measurement) is a grey kept apart from every band.
    */
-  air: { bands: Record<EaqiBand, string>; none: string; ring: string };
+  air: {
+    bands: Record<EaqiBand, string>;
+    none: string;
+    ring: string;
+    /**
+     * The winter tab's median PM2.5 (Z3): one blue hue, low to high, five steps, each with the text drawn on it.
+     * Deliberately not the index colours: a daily median is not the hourly index. Checked with the dataviz
+     * validator (ordinal; the lowest step clears 2:1 on the bar) and every text clears 4.5:1 on its step.
+     */
+    medianSteps: readonly [string, string, string, string, string];
+    medianInk: readonly [string, string, string, string, string];
+  };
   /** Geothermal sites by phase: what runs is solid and strong, what is coming is lighter. */
   geoPhase: Record<
     "operating" | "project" | "potential_confirmed" | "exploration" | "local_project" | "stopped",
@@ -204,6 +215,8 @@ const light: Palette = {
     },
     none: "#8A9097",
     ring: "#1E262E",
+    medianSteps: ["#6AABF1", "#338CED", "#2370CD", "#1757AC", "#0E3D7E"],
+    medianInk: ["#1E262E", "#1E262E", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
   },
   capacity: {
     none: "#C84029",
@@ -316,6 +329,8 @@ const dark: Palette = {
     },
     none: "#8A9097",
     ring: "#E4E8EC",
+    medianSteps: ["#2370CD", "#519CED", "#84B9F3", "#B6D5F8", "#E0EEFE"],
+    medianInk: ["#FFFFFF", "#1E262E", "#1E262E", "#1E262E", "#1E262E"],
   },
   capacity: {
     none: "#EE6838",

@@ -189,3 +189,145 @@
   font-size: 13px;
   cursor: pointer;
 }
+
+/* Now | Winters under the city's name (Z3) */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .tab {
+    min-height: 44px;
+  }
+}
+
+.winters h4 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* the weather grids: a cell per group, its median on a blue step, the days under it */
+.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 12px;
+  table-layout: fixed;
+}
+
+.grid caption {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.grid th {
+  padding: 2px 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 400;
+  text-align: center;
+}
+
+.grid tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.grid .corner {
+  text-align: left;
+  font-size: 10.5px;
+}
+
+.cell,
+.cellFew {
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-family: var(--font-num);
+}
+
+.cellFew {
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+
+.cellValue {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cellFew .cellValue {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.cellDays {
+  display: block;
+  font-size: 10.5px;
+  opacity: 0.85;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  font-family: var(--font-num);
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepsTitle {
+  color: var(--muted);
+  font-family: inherit;
+}
+
+.stepSwatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.chartSmall {
+  position: relative;
+  height: 140px;
+  margin-top: 6px;
+}
