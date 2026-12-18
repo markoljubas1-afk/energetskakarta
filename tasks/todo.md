@@ -7491,6 +7491,12 @@ projekt je nekomercijalan.
     uspješan, 33 datoteke na R2: `daily.json` verzije 2 s `boundaryLayerMax`, `patterns.json` Zagreb 3,8 KB i
     Slavonski Brod 3,5 KB (Zagreb hladno i nizak sloj: 53,9 µg/m³, 81 dan; validirano do 31. 12. 2025.).
     `now.json` netaknut, `SCHEDULE_AIR` i dalje isključen.
+  - **Korak 4 napravljen 2026-12-18** (vlasnik: „da, spoji #156 i kreni s korakom 4”): `web/src/data/airPatterns.ts`
+    (`AirPatternsSchema` uz 3 × 3 režima, 3 vjetra i 12 mjeseci kao tuple/duljinu, `parsePatterns` provjerava
+    grad i jednake duljine stupaca epizode, `loadAirPatterns(base, city, signal)` s 404 → „nema”, `hasStats`,
+    `episodeDay`). Skupina s premalo dana je u tipu `{days}` bez brojki, pa je prikaz ne može pokazati kao broj.
+    Fixture je pravi `air/zagreb/patterns.json` s R2 (run 50355209321). 5 testova; tsc i eslint čisti. Modul još
+    nitko ne uvozi (korak 5), pa ne ulazi ni u jedan build.
   **Izvan opsega Z3:**
   - satne epizode PM2.5 (nema podataka);
   - NO2 režimi (promet, ne grijanje; moguće uz Z4);
