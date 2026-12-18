@@ -60,7 +60,7 @@ test("the picture of solar electricity per inhabitant opens from its link and ca
   expect(file.suggestedFilename()).toMatch(/^gridatlas-sunce-po-stanovniku-hr-2024-\d{4}-\d{2}-\d{2}\.png$/);
   await file.saveAs(testInfo.outputPath("solar-head-card.png"));
   // the other country of the document
-  await dialog.getByLabel("Zemlja").selectOption("HU");
+  await dialog.getByRole("combobox", { name: "Zemlja", exact: true }).selectOption("HU");
   await expect(picture).toHaveAccessibleName(
     /Mađarska · 2024\.: 962 kWh .* 1\. od 2 mjesto među zemljama regije s podacima \(najviše u regiji\)/,
   );
