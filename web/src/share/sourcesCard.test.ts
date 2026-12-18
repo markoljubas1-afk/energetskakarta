@@ -145,7 +145,8 @@ describe("the sources of a complete day or month", () => {
     const text = sourcesText(month, hr);
     expect(text.subtitle).toBe("Hrvatska · listopad 2026.");
     expect(text.figures.map((f) => `${f.value} ${f.unit} ${f.label}`)).toEqual([
-      "1 TWh Proizvodnja",
+      // the decimals stay, so "1,00 TWh" next to "950 GWh" reads as the same precision
+      "1,00 TWh Proizvodnja",
       "950 GWh Potrošnja",
       "≈ 160 g/kWh Ugljični otisak (izračun)",
     ]);

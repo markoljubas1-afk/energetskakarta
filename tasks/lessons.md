@@ -888,3 +888,12 @@
   `MSYS2_ENV_CONV_EXCL='*'` (i `MSYS_NO_PATHCONV=1`). Kad provjera pada, prvo istim postupkom pokrenem i
   poznato ispravnu varijantu: ako i ona pada, kriv je postupak, ne promjena. Neuspjeh se računa kao dokaz tek
   kad padne na tvrdnji koju test stvarno provjerava.
+
+### L-123 — Nalaz iz zbirne slike koji izvor ne potvrđuje (2026-12-18)
+- What happened: u provjeri slika za dijeljenje (#159) upisao sam nalaz 5: „sadržaj slika uz poveznicu je u
+  gornjoj polovici”. To nije točno. Oba crtača (`og-image.mjs`, `og-topics.mjs`) centriraju sadržaj okomito.
+  Krivo sam pročitao umanjenu zbirnu sliku (contact sheet), a nalaz je ušao u plan spojen na main.
+- Root cause: vizualni dojam s umanjene slike nisam provjerio ni u kodu koji sliku crta ni na slici u punoj
+  veličini.
+- Rule going forward: nalaz o rasporedu ili izgledu upisujem tek kad ga potvrdim na slici u punoj veličini i u
+  kodu koji je crta. Zbirna slika služi da nađem što treba pogledati, ne kao dokaz.

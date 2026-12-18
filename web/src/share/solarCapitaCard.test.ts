@@ -78,14 +78,14 @@ describe("solar electricity per inhabitant", () => {
     expect(summary).toBe(
       "GridAtlas: sunčana struja po stanovniku. Hrvatska · 2024.: " +
         "212 kWh sunčane struje po stanovniku (820 GWh iz fotonaponskih elektrana na 3,87 mil. stanovnika); " +
-        "5. od 8 mjesto u regiji (prva: Mađarska, 962 kWh); " +
+        "5. od 8 mjesto među zemljama regije s podacima (prva: Mađarska, 962 kWh); " +
         "+98 % u odnosu na 2023. (tada 107 kWh po stanovniku). " +
         "Izračun GridAtlasa iz podataka Eurostata (nrg_bal_peh, demo_gind) · gridatlas.eu",
     );
     expect(presentable(summary)).toBe(true);
     const english = cardSummary(solarCapitaCardText(card, en));
     expect(english).toContain("212 kWh of solar electricity per inhabitant");
-    expect(english).toContain("No. 5 of 8 place in the region (first: Hungary, 962 kWh)");
+    expect(english).toContain("No. 5 of 8 among the region's countries with data (first: Hungary, 962 kWh)");
   });
 
   it("says so for the country in first place, and marks provisional figures", () => {
@@ -93,7 +93,7 @@ describe("solar electricity per inhabitant", () => {
     const bosnia = solarCapitaCard(SAMPLE_SOLAR_CAPITA, "BA");
     if (!first || !bosnia) throw new Error("no card");
     expect(cardSummary(solarCapitaCardText(first, hr))).toContain(
-      "1. od 8 mjesto u regiji (najviše u regiji)",
+      "1. od 8 mjesto među zemljama regije s podacima (najviše u regiji)",
     );
     expect(solarCapitaCardText(bosnia, hr).footer).toContain("dio podataka je privremen");
     // Serbia had 7.0 kWh the year before: a whole number says it

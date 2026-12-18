@@ -84,8 +84,9 @@ export function sourcesText(card: SourcesCard, i18n: I18n): SourcesText {
       colour: REST_COLOUR,
     });
   }
-  const figures = [{ ...split(i18n.energy(card.totalMwh)), label: t("sourcesProduced") }];
-  if (card.loadMwh !== null) figures.push({ ...split(i18n.energy(card.loadMwh)), label: t("sourcesLoad") });
+  const figures = [{ ...split(i18n.energy(card.totalMwh, true)), label: t("sourcesProduced") }];
+  if (card.loadMwh !== null)
+    figures.push({ ...split(i18n.energy(card.loadMwh, true)), label: t("sourcesLoad") });
   if (card.co2 !== null) {
     figures.push({
       value: `≈ ${i18n.number(Math.round(card.co2 / 10) * 10)}`,

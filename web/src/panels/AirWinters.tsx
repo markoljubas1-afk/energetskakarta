@@ -144,8 +144,8 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
     const label = t("airCellLabel", {
       row,
       column,
-      median: i18n.number(group.median, 1),
-      p90: i18n.number(group.p90, 1),
+      median: i18n.fixed(group.median, 1),
+      p90: i18n.fixed(group.p90, 1),
       days,
     });
     return (
@@ -157,7 +157,7 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
         aria-label={label}
         title={label}
       >
-        <span className={styles.cellValue}>{i18n.number(group.median, 1)}</span>
+        <span className={styles.cellValue}>{i18n.fixed(group.median, 1)}</span>
         <span className={styles.cellDays}>{days}</span>
       </td>
     );
@@ -275,8 +275,8 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
               <tr key={winter.season}>
                 <th scope="row">{winter.season}</th>
                 <td>{i18n.number(winter.days)}</td>
-                <td>{hasStats(winter) ? i18n.number(winter.median, 1) : "–"}</td>
-                <td>{hasStats(winter) ? i18n.number(winter.p90, 1) : "–"}</td>
+                <td>{hasStats(winter) ? i18n.fixed(winter.median, 1) : "–"}</td>
+                <td>{hasStats(winter) ? i18n.fixed(winter.p90, 1) : "–"}</td>
                 <td>{i18n.number(winter.daysOver)}</td>
               </tr>
             ))}
@@ -306,7 +306,7 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
               <th scope="row">{name}</th>
               {[split.weekday, split.weekend].map((group, index) => (
                 <td key={index} title={i18n.plural("airDays", group.days)}>
-                  {hasStats(group) ? i18n.number(group.median, 1) : t("airTooFew")}
+                  {hasStats(group) ? i18n.fixed(group.median, 1) : t("airTooFew")}
                 </td>
               ))}
             </tr>

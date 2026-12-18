@@ -24,8 +24,8 @@ import { createI18n } from "../i18n";
 import { LANGS } from "../state/url";
 import { AUTHOR, COPY } from "./copy";
 import { FEED_PATHS, hasFeed } from "./feed";
-import { jsonLdScript, OG_IMAGE } from "./home";
-import { OG_SIZE } from "./ogImages";
+import { jsonLdScript } from "./home";
+import { OG_SITE_IMAGES, ogImageTags } from "./ogImages";
 import { pageCitation } from "./citation";
 import { supportLinks } from "./support";
 import { markdownPath } from "./markdown";
@@ -43,6 +43,7 @@ function head(page: StaticPage, site: SiteData): string {
   const xDefault = site.siteUrl
     ? `<link rel="alternate" hreflang="x-default" href="${e(site.siteUrl + (page.lang === "hr" ? page.path : page.alternatePath))}">`
     : "";
+  const image = page.image ?? OG_SITE_IMAGES[page.lang];
   const og = [
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="${e(copy.siteTitle)}">`,
@@ -50,14 +51,7 @@ function head(page: StaticPage, site: SiteData): string {
     `<meta property="og:description" content="${e(page.description)}">`,
     `<meta property="og:locale" content="${page.lang === "hr" ? "hr_HR" : "en_GB"}">`,
     ...(canonical ? [`<meta property="og:url" content="${e(canonical)}">`] : []),
-    ...(site.siteUrl
-      ? [
-          `<meta property="og:image" content="${e(site.siteUrl + (page.image ?? OG_IMAGE))}">`,
-          // every picture of the site is drawn at this size (scripts/og-image.mjs, og-topics.mjs)
-          `<meta property="og:image:width" content="${String(OG_SIZE.width)}">`,
-          `<meta property="og:image:height" content="${String(OG_SIZE.height)}">`,
-        ]
-      : []),
+    ...(site.siteUrl ? ogImageTags(site.siteUrl + image, image, e) : []),
     `<meta name="twitter:card" content="summary_large_image">`,
   ];
   const breadcrumbLd = breadcrumbJsonLd(page, site);

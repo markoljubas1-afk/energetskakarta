@@ -52,7 +52,7 @@ test("the picture of solar electricity per inhabitant opens from its link and ca
   await expect(dialog.getByLabel("Što je na slici")).toHaveValue("solarhead");
   const picture = dialog.getByRole("img");
   await expect(picture).toHaveAccessibleName(
-    "GridAtlas: sunčana struja po stanovniku. Hrvatska · 2024.: 212 kWh sunčane struje po stanovniku (820 GWh iz fotonaponskih elektrana na 3,87 mil. stanovnika); 2. od 2 mjesto u regiji (prva: Mađarska, 962 kWh); +98 % u odnosu na 2023. (tada 107 kWh po stanovniku). Izračun GridAtlasa iz podataka Eurostata (nrg_bal_peh, demo_gind) · gridatlas.eu",
+    "GridAtlas: sunčana struja po stanovniku. Hrvatska · 2024.: 212 kWh sunčane struje po stanovniku (820 GWh iz fotonaponskih elektrana na 3,87 mil. stanovnika); 2. od 2 mjesto među zemljama regije s podacima (prva: Mađarska, 962 kWh); +98 % u odnosu na 2023. (tada 107 kWh po stanovniku). Izračun GridAtlasa iz podataka Eurostata (nrg_bal_peh, demo_gind) · gridatlas.eu",
   );
   const downloading = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Preuzmi sliku (PNG)" }).click();
@@ -60,8 +60,8 @@ test("the picture of solar electricity per inhabitant opens from its link and ca
   expect(file.suggestedFilename()).toMatch(/^gridatlas-sunce-po-stanovniku-hr-2024-\d{4}-\d{2}-\d{2}\.png$/);
   await file.saveAs(testInfo.outputPath("solar-head-card.png"));
   // the other country of the document
-  await dialog.getByLabel("Zemlja").selectOption("HU");
+  await dialog.getByRole("combobox", { name: "Zemlja", exact: true }).selectOption("HU");
   await expect(picture).toHaveAccessibleName(
-    /Mađarska · 2024\.: 962 kWh .* 1\. od 2 mjesto u regiji \(najviše u regiji\)/,
+    /Mađarska · 2024\.: 962 kWh .* 1\. od 2 mjesto među zemljama regije s podacima \(najviše u regiji\)/,
   );
 });

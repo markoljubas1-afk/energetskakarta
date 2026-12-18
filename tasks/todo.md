@@ -7618,11 +7618,29 @@ projekt je nekomercijalan.
        - široki grafovi izlaze 1374 × 544, s naslovom i legendom oko 12 px, nečitljivo na mobitelu;
        - prsten (752 × 520) je čitljiv.
        Prijedlog: crtati sliku u 2× razlučivosti (ili veća slova u slici).
-    5. **Slike uz poveznicu: sadržaj je u gornjoj polovici**, a donja je prazna. U kvadratnom isječku (mala
-       pretpregled-slika u WhatsAppu) duži naslovi („Energy transition”) ispadnu sa strane. Prijedlog: centrirati
-       okomito i držati naslov unutar srednjih 630 px.
-    6. **`solarhead`:** „6. od 9” u regiji od 10 zemalja. Kosovo vjerojatno nema podatke Eurostata. Prijedlog:
+    5. ~~Slike uz poveznicu: sadržaj je u gornjoj polovici~~ **Povučeno 2026-12-18:** netočno. Oba crtača
+       (`og-image.mjs`, `og-topics.mjs`) centriraju sadržaj; krivo sam pročitao zbirnu sliku (L-123).
+    6. **`solarhead`:** „6. od 9” u regiji od 10 zemalja. Kosovo nema podatke Eurostata. Prijedlog:
        „od 9 s podacima”.
+    7. **Engleske stranice nose hrvatsku sliku uz poveznicu** („Regionalna energetska karta”) kad stranica nema
+       svoju. Prijedlog: engleska inačica `og-gridatlas-en.png`.
+
+  **Popravci P napravljeni 2026-12-18 (grana `fix/share-pictures`):**
+  - 1: `i18n.fixed(value, digits)`, a `energy` i `percent` dobivaju zastavicu za fiksne decimale. Koriste ih
+    kartice `month`/`figures` (`sourcesText`), `gasflow`/`gasuse` (samo tekst kartice, `cardGwh`), prsten na
+    stranici energije (legenda i tablica) i tablice „Zime”. Proza (stranice plina, trake) ostaje bez završnih
+    nula.
+  - 2: `og:image:alt` i `twitter:image:alt` za svih 8 slika, oba jezika (`seo/ogImages.ts`, `ogImageTags`), na
+    prerenderanim stranicama i na naslovnoj.
+  - 3: `borderName` u `gasFlowCard.ts`: zemlja se dodaje samo kad ime nema oznaku „(XX)”, a „/” uvijek
+    „ / ”.
+  - 4: slike grafova crta `pictureOfChart` (`energy/charts.tsx`): kopija grafa izvan zaslona, širine najviše
+    900 px, u 2× razlučivosti (1864 × 1088 umjesto 1374 × 544). Kartica s prstenom ostaje 752 × 520.
+  - 6: natpis „mjesto među zemljama regije s podacima” („among the region's countries with data”).
+  - 7: `og-gridatlas-en.png` („Regional energy map”) iz `og-image.mjs`. Hrvatska slika nije mijenjana.
+  - Provjera: tsc, eslint, svi testovi (1297; tri testa koji pod punim opterećenjem prekorače čekanje od 1 s
+    prolaze kad se pokrenu sami). Lokalni prerender: oznake na `/`, `/en/`, `/plin/`, `/en/gas/` i
+    `/zemlja/si/trafostanice/`. Lokalne slike pregledane: `month`, `gasflow`, `gasuse`, `solarhead`, grafovi.
   - **Nije greška, ali vrijedi znati:**
     - LNG s Krka 16. 12. je 95,5 GWh na kartici `lng` (GIE ALSI, izvještaj terminala) i 96,7 GWh na kartici
       `gasflow` (ENTSOG, ulazna točka). Dva izvora, oba navedena.
