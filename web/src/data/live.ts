@@ -246,26 +246,11 @@ export const flowPair = (lang: Lang, from: CountryCode, to: CountryCode): string
 
 /**
  * Countries with no day-ahead power exchange: Bosnia and Herzegovina has none, so ENTSO-E has no price for it
- * (the pipeline lists it in `missing.prices`). Any other country without a price has one that has not arrived.
+ * (the pipeline lists it in `missing.prices`). The map hatches them and says so. A country whose price has only
+ * not arrived is left uncoloured and unnamed on the map (owner, 2026-12-19: it may be a passing gap upstream);
+ * the live bar's note names it.
  */
 export const NO_EXCHANGE: readonly CountryCode[] = ["BA"];
-
-/** Why a country has no price at an hour: it has no exchange, or its price has not arrived (yet). */
-export type NoPriceReason = "noExchange" | "noPrice";
-
-/** The countries without a price at an hour, and why; drawn hatched and named, never as a zero price. */
-export interface Unpriced {
-  country: CountryCode;
-  reason: NoPriceReason;
-}
-
-export function unpricedAt(live: Live, index: number): Unpriced[] {
-  return SCOPE_COUNTRIES.flatMap((country): Unpriced[] => {
-    if (NO_EXCHANGE.includes(country)) return [{ country, reason: "noExchange" }];
-    const value = live.prices[COUNTRY_PRICE_ZONE[country]]?.eurPerMwh[index];
-    return value === null || value === undefined ? [{ country, reason: "noPrice" }] : [];
-  });
-}
 
 /** Which price zone stands for a country on the map; Italy's northern zone borders the region. */
 export const COUNTRY_PRICE_ZONE: Record<CountryCode, string> = {
@@ -350,9 +335,7 @@ export interface LiveLabel {
   key: string;
   lng: number;
   lat: number;
-  kind: "flow" | "price" | "noPrice";
-  /** for "noPrice": no exchange at all, or a price that has not arrived */
-  reason?: NoPriceReason;
+  kind: "flow" | "price" | "noExchange";
   mw?: number;
   eur?: number;
   from?: CountryCode;
@@ -365,8 +348,8 @@ export interface LiveOverlay {
   labels: LiveLabel[];
   /** EUR/MWh at the hour, only for countries that have a price then (the map fills those; Faza 18-2) */
   prices: Partial<Record<CountryCode, number>>;
-  /** countries without a price at the hour: the map hatches them */
-  unpriced: CountryCode[];
+  /** countries with no exchange: the map hatches them */
+  noExchange: readonly CountryCode[];
 }
 
 export interface FlowRow {
@@ -446,16 +429,15 @@ export function overlay(live: Live, index: number): LiveOverlay {
       country: price.country,
     });
   }
-  const unpriced = unpricedAt(live, index);
-  for (const { country, reason } of unpriced) {
+  for (const country of NO_EXCHANGE) {
     const [lng, lat] = PRICE_AT[country];
-    labels.push({ key: `noprice-${country}`, lng, lat, kind: "noPrice", reason, country });
+    labels.push({ key: `noexchange-${country}`, lng, lat, kind: "noExchange", country });
   }
   return {
     features: { type: "FeatureCollection", features },
     labels,
     prices,
-    unpriced: unpriced.map((each) => each.country),
+    noExchange: NO_EXCHANGE,
   };
 }
 

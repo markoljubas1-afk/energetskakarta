@@ -892,7 +892,7 @@ export function MapView(props: Props) {
       maskOutside: value.kind === "maptiler",
       optIn,
       livePrices: live?.prices ?? null,
-      liveUnpriced: live?.unpriced ?? [],
+      liveNoExchange: live?.noExchange ?? [],
       spotlight,
       gasLit,
       around,
@@ -1272,10 +1272,10 @@ export function MapView(props: Props) {
         pair.className = styles.flowPair ?? "";
         pair.textContent = label.from && label.to ? flowPair(i18n.lang, label.from, label.to) : "";
         element.append(`${i18n.number(label.mw ?? 0)} ${i18n.t("unitMw")}`, pair);
-      } else if (label.kind === "noPrice") {
-        // the hatched country says why it has no colour: no exchange at all, or a price not in yet
+      } else if (label.kind === "noExchange") {
+        // the hatched country says why it has no colour: it has no power exchange
         element.className = styles.noPriceLabel ?? "";
-        element.textContent = i18n.t(label.reason === "noExchange" ? "liveMapNoExchange" : "liveMapNoPrice");
+        element.textContent = i18n.t("liveMapNoExchange");
       } else {
         element.textContent = `${i18n.number(label.eur ?? 0)} ${i18n.t("unitEurMwh")}`;
       }

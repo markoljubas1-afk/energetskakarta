@@ -73,7 +73,7 @@ export const TIMELINE_SOURCE = "energymap-timeline";
 export const LINE_GLOW_LAYER = `${LAYER_PREFIX}lines-glow`;
 /** Countries filled by the day-ahead price at the live layer's hour. */
 export const PRICE_FILL_LAYER = `${LAYER_PREFIX}live-price-fill`;
-/** Countries without a price at that hour (no exchange, or not arrived), hatched over the price fill. */
+/** Countries with no power exchange, hatched over the price fill. */
 export const PRICE_NONE_LAYER = `${LAYER_PREFIX}live-price-none`;
 /** The hatch image drawn by plantIcons.provideImages. */
 export const PRICE_NONE_HATCH = "live-price-none-hatch";

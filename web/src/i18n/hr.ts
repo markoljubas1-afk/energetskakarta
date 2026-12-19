@@ -957,7 +957,6 @@ export const hr = {
   liveZone: "Zona",
   liveNoMarket: "Bez burze: {list}.",
   liveMapNoExchange: "bez burze",
-  liveMapNoPrice: "još nema cijene",
   liveUnpriced: "Za ovaj sat ENTSO-E još nema cijenu: {list}.",
   liveUnpricedAll: "Za ovaj sat ENTSO-E još nema cijena.",
   liveNoFlows: "Bez podataka o tokovima: {list}.",

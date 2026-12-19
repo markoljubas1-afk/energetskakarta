@@ -13,7 +13,6 @@ import {
   overlay,
   pickHour,
   pricesAt,
-  unpricedAt,
 } from "./live";
 import { SAMPLE_LIVE } from "./live.fixture";
 
@@ -85,18 +84,16 @@ describe("overlay", () => {
     expect(overlay(SAMPLE_LIVE, 2).prices).toEqual({ IT: 117 });
   });
 
-  it("names the countries without a price: no exchange, or a price not in yet", () => {
+  it("names only the country with no exchange; a price not in yet is left unnamed", () => {
     // hour 0: HR and Italy have prices; Bosnia and Herzegovina has no exchange; the others no price yet
     const first = overlay(SAMPLE_LIVE, 0);
-    expect(first.unpriced).toContain("BA");
-    expect(first.unpriced).not.toContain("HR");
-    expect(first.labels.find((l) => l.key === "noprice-BA")?.reason).toBe("noExchange");
-    expect(first.labels.find((l) => l.key === "noprice-SI")?.reason).toBe("noPrice");
-    // hour 2: HR's price has not arrived, so HR is hatched and named too
+    expect(first.noExchange).toEqual(["BA"]);
+    expect(first.labels.find((l) => l.key === "noexchange-BA")?.kind).toBe("noExchange");
+    expect(first.labels.filter((l) => l.kind === "noExchange").map((l) => l.key)).toEqual(["noexchange-BA"]);
+    // hour 2: HR's price has not arrived: no price label, and neither hatched nor named
     const last = overlay(SAMPLE_LIVE, 2);
-    expect(last.labels.find((l) => l.key === "noprice-HR")?.reason).toBe("noPrice");
-    expect(last.labels.some((l) => l.key === "price-HR")).toBe(false);
-    expect(unpricedAt(SAMPLE_LIVE, 2).map((each) => each.country)).toEqual(last.unpriced);
+    expect(last.labels.some((l) => l.key.endsWith("-HR") && l.kind !== "flow")).toBe(false);
+    expect(last.noExchange).toEqual(["BA"]);
   });
 
   it("gives a zero flow a line but no head", () => {
