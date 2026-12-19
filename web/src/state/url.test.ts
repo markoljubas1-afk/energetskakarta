@@ -196,6 +196,10 @@ describe("air quality layer state (Faza Z)", () => {
     // only an id the pipeline could have written
     expect(parseState("?p=air&grad=Slavonski%20Brod", "hr").airCity).toBeNull();
     expect(parseState("?p=air&grad=-zagreb", "hr").airCity).toBeNull();
+    // a second city to compare with, in the same way
+    const both = parseState("?p=air&grad=slavonski-brod&uz=zagreb", "hr");
+    expect(both.airVs).toBe("zagreb");
+    expect(serializeState(both, "hr")).toBe("?p=air&grad=slavonski-brod&uz=zagreb");
   });
 });
 

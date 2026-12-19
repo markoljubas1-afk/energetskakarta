@@ -75,12 +75,21 @@ export interface Palette {
     none: string;
     ring: string;
     /**
-     * The winter tab's median PM2.5 (Z3): one blue hue, low to high, five steps, each with the text drawn on it.
+     * The winter tab's median PM2.5 (Z3): one blue hue, low to high, six steps, each with the text drawn on it
+     * (a sixth, ≥ 75, since 2026-12-18: Slavonski Brod's grid was nearly all in "≥ 50").
      * Deliberately not the index colours: a daily median is not the hourly index. Checked with the dataviz
      * validator (ordinal; the lowest step clears 2:1 on the bar) and every text clears 4.5:1 on its step.
      */
-    medianSteps: readonly [string, string, string, string, string];
-    medianInk: readonly [string, string, string, string, string];
+    medianSteps: readonly [string, string, string, string, string, string];
+    medianInk: readonly [string, string, string, string, string, string];
+    /**
+     * Two cities side by side on the air page (Z3b): identity, so two categorical hues (the dataviz reference's
+     * first two slots), validated together in each theme. The light orange is under 3:1 on the card, so every
+     * chart that uses it has a legend and a table beside it.
+     */
+    cities: readonly [string, string];
+    /** the dashed line of a limit (EU daily PM2.5): neutral, so it never reads as a third series */
+    limit: string;
   };
   /** Geothermal sites by phase: what runs is solid and strong, what is coming is lighter. */
   geoPhase: Record<
@@ -215,8 +224,10 @@ const light: Palette = {
     },
     none: "#8A9097",
     ring: "#1E262E",
-    medianSteps: ["#6AABF1", "#338CED", "#2370CD", "#1757AC", "#0E3D7E"],
-    medianInk: ["#1E262E", "#1E262E", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+    medianSteps: ["#6AABF1", "#3F92EA", "#2370CD", "#1A5AAE", "#124590", "#0A2D63"],
+    medianInk: ["#1E262E", "#1E262E", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+    cities: ["#257DE0", "#F47230"],
+    limit: "#5E6A75",
   },
   capacity: {
     none: "#C84029",
@@ -329,8 +340,10 @@ const dark: Palette = {
     },
     none: "#8A9097",
     ring: "#E4E8EC",
-    medianSteps: ["#2370CD", "#519CED", "#84B9F3", "#B6D5F8", "#E0EEFE"],
-    medianInk: ["#FFFFFF", "#1E262E", "#1E262E", "#1E262E", "#1E262E"],
+    medianSteps: ["#2370CD", "#4A93E6", "#74B0F0", "#9FC9F6", "#C6DFFA", "#E8F2FE"],
+    medianInk: ["#FFFFFF", "#1E262E", "#1E262E", "#1E262E", "#1E262E", "#1E262E"],
+    cities: ["#338CED", "#E76624"],
+    limit: "#A3AEB8",
   },
   capacity: {
     none: "#EE6838",

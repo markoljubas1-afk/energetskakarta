@@ -109,6 +109,8 @@ export interface AppState {
   air: boolean;
   /** the air page's city ("grad=slavonski-brod"); null: the page's first city. Checked against the data there. */
   airCity: string | null;
+  /** a second city beside it ("uz=zagreb"); null: none. Ignored there when it is the same city or unknown. */
+  airVs: string | null;
   /** "2026-09-16T13+02" (older links: without the offset); null = the current hour */
   liveHour: string | null;
   /** a record day shown in the live layer instead of today (data/live.ts); null: today */
@@ -153,6 +155,7 @@ export function defaultState(lang: Lang): AppState {
     live: false,
     air: false,
     airCity: null,
+    airVs: null,
     liveHour: null,
     liveDay: null,
     embed: false,
@@ -231,6 +234,7 @@ export function parseState(search: string, fallbackLang: Lang): AppState {
     live: params.get("live") === "1",
     air: params.get("zrak") === "1",
     airCity: CITY_ID.test(params.get("grad") ?? "") ? params.get("grad") : null,
+    airVs: CITY_ID.test(params.get("uz") ?? "") ? params.get("uz") : null,
     liveHour: /^\d{4}-\d{2}-\d{2}T\d{2}([+-]\d{2})?$/.test(params.get("lt") ?? "") ? params.get("lt") : null,
     liveDay: /^\d{4}-\d{2}-\d{2}$/.test(params.get("ld") ?? "") ? params.get("ld") : null,
     embed: params.get("embed") === "1",
@@ -320,6 +324,7 @@ export function serializeState(state: AppState, fallbackLang: Lang): string {
   if (state.live) params.set("live", "1");
   if (state.air) params.set("zrak", "1");
   if (state.page === "air" && state.airCity) params.set("grad", state.airCity);
+  if (state.page === "air" && state.airVs) params.set("uz", state.airVs);
   if (state.live && state.liveHour) params.set("lt", state.liveHour);
   if (state.live && state.liveDay) params.set("ld", state.liveDay);
   if (state.embed) params.set("embed", "1");

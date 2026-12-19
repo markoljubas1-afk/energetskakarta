@@ -31,11 +31,36 @@
   font-style: italic;
 }
 
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 20px;
+  margin: 18px 0 4px;
+}
+
 .cities {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 18px 0 4px;
+}
+
+.select {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.select select {
+  min-width: 180px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
 }
 
 .cities button {
@@ -76,10 +101,48 @@
   background: var(--surface);
 }
 
-.card h3 {
-  margin: 0 0 6px;
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 6px;
+}
+
+.cardHead h3 {
+  margin: 0;
   font-size: 16px;
   font-weight: 600;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cityName {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.blockTitle {
+  margin: 10px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.details {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.details summary {
+  color: var(--accent);
+  cursor: pointer;
 }
 
 .wide {

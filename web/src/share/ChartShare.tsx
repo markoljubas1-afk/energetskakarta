@@ -34,6 +34,11 @@ export interface ChartShareProps {
   note?: string | null;
   /** the card's chart (null while it shows a table); without it there is no picture to save */
   canvas?: () => HTMLCanvasElement | null;
+  /**
+   * Device pixels per CSS pixel of a canvas drawn for the picture alone, off the page (the air page's grids);
+   * without it the scale is read from the canvas on the page.
+   */
+  canvasScale?: number;
   /** the value of `ec` that embeds this card alone; without it there is nothing to embed */
   embed?: string | null;
   /** bars at the bottom of the map open the menu upwards */
@@ -122,9 +127,8 @@ export function ChartShare(props: ChartShareProps) {
     const chart = redrawn ?? shown;
     const scale = redrawn
       ? PICTURE_RATIO
-      : shown.clientWidth > 0
-        ? shown.width / shown.clientWidth
-        : window.devicePixelRatio || 1;
+      : (props.canvasScale ??
+        (shown.clientWidth > 0 ? shown.width / shown.clientWidth : window.devicePixelRatio || 1));
     let picture: HTMLCanvasElement;
     try {
       picture = composeChartPicture(

@@ -7828,10 +7828,39 @@ projekt je nekomercijalan.
     - Kartica vjetra je poluprazna uz visoku mrežu režima, pa raspored treba drukčije.
     - Najgori tjedan počinje prazninom u PM2.5 (dani bez mjerenja). Slika mora to pokazati jasno.
 
+  **Korak 3, odluke (2026-12-18, vlasnik: „da, spoji #161 i #162 kad prođu i kreni s korakom 3”):**
+  - **Dijeljenje:** svaka kartica ima postojeći `ChartShare`: poveznicu, sliku, CSV i citiranje.
+    - Izvor je ono što datoteka navodi (EEA, Open-Meteo), a datum je `generatedAt`.
+    - Tablice za CSV grade čiste funkcije u `air/tables.ts` (testirane).
+    - Bez ugrađivanja (embed) dok stranica nije javna.
+  - **Slika toplinske mreže:** crta se na zasebnom canvasu iz istih brojki (`air/gridPicture.ts`), u 2×
+    razlučivosti. Na stranici ostaje HTML tablica (pristupačnost). `ChartShare` dobiva `canvasScale` za
+    canvas koji nije Chart.js.
+  - **Usporedba:** „Usporedi s” drugim gradom, u adresi `uz=`.
+    - Mjeseci: stupci jedan uz drugi. `StackedChart` dobiva `grouped`, jer naslagani stupci dvaju gradova
+      bili bi krivi.
+    - Zima po zima: grafikon po zimama, s izborom „Medijan” ili „Dana iznad 25”, a tablica ostaje ispod.
+    - Vjetar i radni dan: redak po gradu. Režimi: druga mreža uz prvu.
+    - Najgori tjedan ostaje samo za odabrani grad.
+    - Boje gradova su kategorijske (identitet), provjerene validatorom u obje teme.
+  - **Granica 25 µg/m³** na grafikonu mjeseci i zima kao vodoravna crta s imenom u legendi.
+  - **Ljestvica boja mreže:** dodaje se šesti korak (≥ 75), jer je Slavonski Brod gotovo sav u „≥ 50”. Novi
+    koraci prolaze validator u obje teme.
+
   **Provjera:**
   - vitest, tsc, eslint, e2e (stranica bez zastavice ne postoji, sa zastavicom se otvara iz linka);
   - `dataviz` validator za nove boje;
   - snimke na previewu i neovisna provjera brojki (korak 6).
+
+  - **Korak 3 napravljen 2026-12-19.**
+    - Kartice sa `ChartShare`: režimi i vjetar (slika mreže), mjeseci (stupci uz crtu 25), zima po zima
+      (grafikon „Medijan”/„Dana iznad 25” i tablica), radni dan, najgori tjedan, bilješke.
+    - Usporedba `uz=`. Ako drugi grad ne učita, javlja se poruka, a prvi grad ostaje.
+    - Lokalni build sa zastavicom pregledan: svijetla i tamna tema, mobitel. Slike svih kartica preuzete i
+      pregledane, bez grešaka u konzoli.
+    - Jednom je u tamnoj temi preuzimanje slike isteklo pod opterećenjem. Ponovljeno samo i u nizu, prošlo je.
+    - Ostaje za korak 4: praznina na početku najgoreg tjedna i Brodski nalaz (≥ 5 °C, < 400 m) trebaju
+      objašnjenje u tekstu.
 
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika
