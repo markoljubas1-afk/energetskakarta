@@ -28,6 +28,28 @@ import { lngCountries, lngTotal, type Lng } from "../data/lngTerminals";
 import { lngCardText } from "../share/lngCard";
 import styles from "./DayCardDialog.module.css";
 
+/** A city the winter air picture can be drawn for. */
+export interface AirWinterPlace {
+  id: string;
+  name: string;
+}
+
+/** A city's winter air picture, ready to word in the reader's language. */
+export interface AirWinterPicture {
+  text: (i18n: I18n) => CardText;
+  slug: string;
+}
+
+/**
+ * Where the winter air picture's figures come from. Only a build with the air feature hands one over
+ * (App.tsx, from a module it loads on demand): without it the dialog offers no such picture, and carries none
+ * of its code.
+ */
+export interface AirWinterSource {
+  places: (base: URL, signal: AbortSignal) => Promise<AirWinterPlace[]>;
+  picture: (base: URL, city: string, signal: AbortSignal) => Promise<AirWinterPicture | null>;
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -55,6 +77,10 @@ interface Props {
   month?: string | null;
   /** the picture the dialog opens on ("?pic=gas"); a month given takes precedence */
   start?: CardKind;
+  /** the winter air picture's figures; absent in a build without the air feature */
+  airWinter?: AirWinterSource | null;
+  /** the city the winter air picture opens with (the air page's `grad=`); absent: the first one listed */
+  airCity?: string | null;
 }
 
 /**
@@ -62,7 +88,8 @@ interface Props {
  * day or month was made of (Faza 41), the gas in storage on the last gas day, where the gas that
  * entered the system that day came in, how much of it was delivered to consumers (Faza 44), or a
  * year's solar electricity per inhabitant against the region (Faza 46), or what a country's LNG terminals sent
- * into the grid on their last gas day (plan "LNG", step LNG-4).
+ * into the grid on their last gas day (plan "LNG", step LNG-4), or a city's last whole winter of air (Z3b,
+ * step 5; only in a build with the air feature).
  */
 export const CARD_KINDS = [
   "figures",
@@ -73,6 +100,7 @@ export const CARD_KINDS = [
   "gasuse",
   "lng",
   "solarhead",
+  "airwinter",
 ] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
@@ -153,7 +181,9 @@ export function DayCardDialog(props: Props) {
     lng = null,
     lngWaiting = false,
   } = props;
-  const { solar = null, solarWaiting = false } = props;
+  const { solar = null, solarWaiting = false, airWinter = null, airCity = null } = props;
+  // the winter air picture is offered only where its figures can be read
+  const kinds = CARD_KINDS.filter((each) => each !== "airwinter" || airWinter !== null);
   const usesSources = (each: CardKind): boolean => each === "day" || each === "month";
   const i18n = useI18n();
   const { t } = i18n;
@@ -162,13 +192,28 @@ export function DayCardDialog(props: Props) {
   const [chosen, setChosen] = useState(home);
   const [failed, setFailed] = useState(false);
   const [format, setFormat] = useState<CardFormat>("wide");
-  const [kind, setKind] = useState<CardKind>(month === null ? start : "month");
+  const [kind, setKind] = useState<CardKind>(
+    month !== null ? "month" : kinds.includes(start) ? start : "figures",
+  );
   // the totals are read when a "sources" picture is first asked for, and kept after that
   const [wantSources, setWantSources] = useState(month !== null);
   const [sources] = useAsync(wantSources ? `sources:${dataBaseUrl.href}` : null, (signal) =>
     loadSources(dataBaseUrl, signal),
   );
   const totals = sources?.status === "ready" && sources.value.kind === "ready" ? sources.value : null;
+  // the air cities, and the chosen one's winter, are read only once that picture is asked for
+  const airOn = kind === "airwinter" && airWinter !== null;
+  const [places] = useAsync(airOn ? `air-places:${dataBaseUrl.href}` : null, (signal) =>
+    airWinter ? airWinter.places(dataBaseUrl, signal) : Promise.resolve([]),
+  );
+  const placeList = places?.status === "ready" ? places.value : [];
+  const [chosenCity, setChosenCity] = useState(airCity);
+  const city = placeList.find((each) => each.id === chosenCity)?.id ?? placeList[0]?.id ?? null;
+  const [winter] = useAsync(
+    airOn && city !== null ? `air-winter:${dataBaseUrl.href}:${city}` : null,
+    (signal) =>
+      airWinter && city !== null ? airWinter.picture(dataBaseUrl, city, signal) : Promise.resolve(null),
+  );
 
   const countries =
     kind === "figures"
@@ -268,6 +313,18 @@ export function DayCardDialog(props: Props) {
         slug: `gridatlas-sunce-po-stanovniku-${country}-${String(card.row.year)}`,
       };
     }
+  } else if (kind === "airwinter") {
+    const ready = winter?.status === "ready" ? winter.value : null;
+    if (ready) {
+      const text = ready.text(i18n);
+      picture = {
+        summary: cardSummary(text),
+        draw: (ctx, font, shape) => {
+          drawDayCard(ctx, text, font, shape);
+        },
+        slug: ready.slug,
+      };
+    }
   } else if (totals) {
     const card =
       kind === "day" ? latestDay(totals.days, country) : latestMonth(totals.periods, country, month);
@@ -300,7 +357,12 @@ export function DayCardDialog(props: Props) {
             ? lng === null && lngWaiting
             : kind === "solarhead"
               ? solar === null && solarWaiting
-              : sources === null || sources.status === "loading";
+              : kind === "airwinter"
+                ? places === null ||
+                  places.status === "loading" ||
+                  (city !== null && (winter === null || winter.status === "loading"))
+                : sources === null || sources.status === "loading";
+  const airFailed = kind === "airwinter" && (places?.status === "error" || winter?.status === "error");
   const failedToLoad = usesSources(kind) && sources?.status === "error";
 
   useEffect(() => {
@@ -353,12 +415,12 @@ export function DayCardDialog(props: Props) {
           name="picture-kind"
           value={kind}
           onChange={(event) => {
-            const next = CARD_KINDS.find((each) => each === event.currentTarget.value) ?? "figures";
+            const next = kinds.find((each) => each === event.currentTarget.value) ?? "figures";
             setKind(next);
             if (usesSources(next)) setWantSources(true);
           }}
         >
-          {CARD_KINDS.map((each) => (
+          {kinds.map((each) => (
             <option key={each} value={each}>
               {each === "month" && month !== null
                 ? t("dayCardKind_monthOf", { month: periodName({ unit: "month", period: month }, i18n) })
@@ -367,7 +429,25 @@ export function DayCardDialog(props: Props) {
           ))}
         </select>
       </label>
-      {countries.length > 0 && (
+      {kind === "airwinter" && placeList.length > 0 && city !== null && (
+        <label className={styles.country}>
+          {t("dayCardCity")}
+          <select
+            name="picture-city"
+            value={city}
+            onChange={(event) => {
+              setChosenCity(event.currentTarget.value);
+            }}
+          >
+            {placeList.map((each) => (
+              <option key={each.id} value={each.id}>
+                {each.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {kind !== "airwinter" && countries.length > 0 && (
         <label className={styles.country}>
           {t("dayCardCountry")}
           <select
@@ -429,21 +509,25 @@ export function DayCardDialog(props: Props) {
           {t(
             failedToLoad
               ? "sourcesFailed"
-              : waiting
-                ? "dayCardLoading"
-                : kind === "figures"
-                  ? "dayCardNone"
-                  : kind === "gas"
-                    ? "gasCardNone"
-                    : kind === "gasflow"
-                      ? "gasFlowCardNone"
-                      : kind === "gasuse"
-                        ? "gasUseCardNone"
-                        : kind === "lng"
-                          ? "lngCardNone"
-                          : kind === "solarhead"
-                            ? "solarHeadCardNone"
-                            : "sourcesNone",
+              : airFailed
+                ? "airWinterCardFailed"
+                : waiting
+                  ? "dayCardLoading"
+                  : kind === "figures"
+                    ? "dayCardNone"
+                    : kind === "gas"
+                      ? "gasCardNone"
+                      : kind === "gasflow"
+                        ? "gasFlowCardNone"
+                        : kind === "gasuse"
+                          ? "gasUseCardNone"
+                          : kind === "lng"
+                            ? "lngCardNone"
+                            : kind === "solarhead"
+                              ? "solarHeadCardNone"
+                              : kind === "airwinter"
+                                ? "airWinterCardNone"
+                                : "sourcesNone",
           )}
         </p>
       )}

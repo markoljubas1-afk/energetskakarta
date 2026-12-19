@@ -7947,6 +7947,48 @@ projekt je nekomercijalan.
       build sa zastavicom: svijetla, tamna, mobitel, engleski, bez grešaka u konzoli; slike kartica pregledane.
     - Ostaje: korak 5 (kartica `airwinter` u `DayCardDialog`), korak 6 (provjera na previewu, brojke neovisno
       iz daily.json).
+    - Spojeno kao #166.
+
+  **Korak 5, plan (2026-12-19, vlasnik: „da, spoji #166 i kreni s korakom 5”):**
+  - **Cilj:** slika „zima u tri brojke” za grad (1200×630 i 1080×1920, obje kao ostale kartice), u prozoru
+    slika (`DayCardDialog`), samo u buildu sa zastavicom `air`.
+  - **Tri brojke (moja odluka, iste kao nalaz kartice „Zima po zima” na stranici, iz `storyFacts().winters`):**
+    1. medijan PM2.5 zadnje cjelovite zime (µg/m³);
+    2. dana iznad 25 µg/m³ te zime, „od N dana s mjerenjem” (broj dana, nikad „prekršila granicu”);
+    3. promjena medijana prema prvoj cjelovitoj zimi (%), s imenom te zime i njezinim medijanom.
+    Nepotpuna zima se nikad ne uzima (L-126): za Brod i Zagreb je zadnja 2024/25, ne 2025/26. Manje od dvije
+    cjelovite zime: kartice nema, poruka „nema dovoljno cjelovitih zima”.
+  - **Podnožje:** izvor EEA, „validirano do <datum>”, jedna postaja (nije prosjek grada), gridatlas.eu.
+  - **Bez curenja u javni build:**
+    - `__FEATURE_AIR__` se pita samo u `App.tsx`. On daje prozoru prop `airWinter` (učitavanje preko
+      dinamičkog `import("../share/airWinterCard")`). Bez propa prozor nema vrstu `airwinter`, pa javni
+      build nema ni opciju ni kod (zod shema obrazaca ostaje u svom chunku).
+    - `?pic=airwinter` otvara prozor na toj slici samo sa zastavicom; grad iz `grad=`.
+    - e2e (`air.spec.ts`, build bez zastavice): `/?pic=airwinter` ne otvara prozor, nema opcije, nema zahtjeva
+      prema `air/`.
+  - **Grad umjesto zemlje:** za `airwinter` drugi izbornik je grad (popis iz `air/now.json`, kao stranica).
+  - **Gdje se nudi:** prozor se iz grane karte premješta ispod svih stranica, a kartica „Zima po zima” na
+    stranici o zraku dobiva gumb „Slika zime u tri brojke” koji ga otvara na tom gradu.
+  - **Datoteke:** `share/airWinterCard.ts` (+ test), `panels/DayCardDialog.tsx` (+ test), `app/App.tsx`,
+    `air/AirView.tsx`, `air/story.ts` (`Winter` dobiva `days`), i18n, `e2e/air.spec.ts`.
+  - **Testovi:** kartica na stvarnim brojkama Broda i Zagreba (2024/25, ne 2025/26; usporedba imenuje sezonu);
+    prozor bez `airWinter` nema opciju; s njim crta karticu za odabrani grad; e2e bez zastavice.
+  - **Alternative:** zaseban prozor na stranici o zraku (odbačeno: dvostruki kod za formate i spremanje);
+    statična import (odbačeno: shema obrazaca bi ušla u javni bundle).
+  - **Korak 5 napravljen 2026-12-19:**
+    - `share/airWinterCard.ts`: kartica iz `storyFacts().winters` (`Winter` dobio `days`), riječi na
+      `drawDayCard`, slug `gridatlas-zrak-zima-<grad>-<sezona>`. `DayCardDialog`: vrsta `airwinter` samo uz prop
+      `airWinter`, izbornik „Grad”, poruke za učitavanje, grešku i premalo zima. `App.tsx`: `AIR_WINTER` iza
+      `__FEATURE_AIR__` (dinamički import), `?pic=airwinter`, prozor premješten ispod svih stranica, gumb na
+      kartici „Zima po zima” otvara ga na tom gradu.
+    - Brojke (provjereno prema objavljenim datotekama): Brod 2024/25 41,1 µg/m³, 77 od 90 dana, −33 % prema
+      2015/16 (61,5); Zagreb 2024/25 20,4, 35 od 90, −27 % prema 2013/14 (27,8).
+    - Javni build bez zastavice: nema `airWinterCard` chunka ni sheme; u glavnom bundleu ostaje samo neaktivna
+      grana prozora. Build sa zastavicom: obje veličine, oba jezika, mobitel, bez grešaka u konzoli.
+    - Ispravak prije spajanja: natpis „iznad 25 µg/m³, dnevne granice EU” kao da je granica vrijedila 2024/25.
+      Sad piše „od 2030.”, a bilješka navodi Direktivu (EU) 2024/2881, kao na stranici (L-129).
+    - [ ] Otvoreno (nije dio koraka): stara poveznica s `?lang=en&pic=…` preusmjerava na `/en/` i gubi `pic`
+      (i za `solarhead`). Poveznice koje stranica sama gradi (`mapLink`) koriste put `/en/?pic=…` i rade.
 
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika

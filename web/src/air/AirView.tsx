@@ -65,9 +65,11 @@ interface Props {
   vs: string | null;
   setState: (update: (state: AppState) => AppState) => void;
   theme: Theme;
+  /** opens the picture "winter in three figures" on a city; absent: the page offers none */
+  onWinterPicture?: (city: string) => void;
 }
 
-export default function AirView({ dataBaseUrl, city, vs, setState, theme }: Props) {
+export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWinterPicture }: Props) {
   const { t } = useI18n();
   const [cities, retry] = useAsync<AirNowLoad>(`air-now:${dataBaseUrl.href}`, (signal) =>
     loadAirNow(dataBaseUrl, signal),
@@ -145,6 +147,7 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme }: Prop
           vs={second?.id ?? null}
           dataBaseUrl={dataBaseUrl}
           theme={theme}
+          {...(onWinterPicture ? { onWinterPicture } : {})}
         />
       </>
     ) : (
@@ -172,11 +175,13 @@ function Cities({
   vs,
   dataBaseUrl,
   theme,
+  onWinterPicture,
 }: {
   main: string;
   vs: string | null;
   dataBaseUrl: URL;
   theme: Theme;
+  onWinterPicture?: (city: string) => void;
 }) {
   const { t } = useI18n();
   const [first, retry] = useAirPatterns(dataBaseUrl, main);
@@ -208,7 +213,12 @@ function Cities({
           {t("airCompareFailed")}
         </p>
       )}
-      <Analysis main={first.value.patterns} other={other} theme={theme} />
+      <Analysis
+        main={first.value.patterns}
+        other={other}
+        theme={theme}
+        {...(onWinterPicture ? { onWinterPicture } : {})}
+      />
     </>
   );
 }
@@ -317,7 +327,17 @@ function AirCard(props: {
   );
 }
 
-function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPatterns | null; theme: Theme }) {
+function Analysis({
+  main,
+  other,
+  theme,
+  onWinterPicture,
+}: {
+  main: AirPatterns;
+  other: AirPatterns | null;
+  theme: Theme;
+  onWinterPicture?: (city: string) => void;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
   const cities = useMemo(() => (other ? [main, other] : [main]), [main, other]);
@@ -472,6 +492,17 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
           wide
         >
           <WintersChart cities={cities} measure={measure} theme={theme} />
+          {onWinterPicture && (
+            <button
+              type="button"
+              className={styles.link}
+              onClick={() => {
+                onWinterPicture(main.city.id);
+              }}
+            >
+              {t("airWintersPicture")}
+            </button>
+          )}
           <details className={styles.details}>
             <summary>{t("airShowTable")}</summary>
             {cities.map((patterns) => (

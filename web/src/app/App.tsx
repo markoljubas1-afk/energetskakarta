@@ -94,7 +94,7 @@ import type { MapApi } from "../map/MapView";
 import type { Selection } from "../map/selection";
 import type { Locate } from "../panels/ChangesPanel";
 import { AlertBanner } from "../panels/AlertBanner";
-import { DayCardDialog } from "../panels/DayCardDialog";
+import { DayCardDialog, type AirWinterSource } from "../panels/DayCardDialog";
 import { askedGasPicture } from "../share/gasCard";
 import { askedSolarPicture } from "../share/solarCapitaCard";
 import { borderFlowDetail, flowPointText } from "../share/gasFlowCard";
@@ -216,6 +216,20 @@ const AirBar = __FEATURE_AIR__
   : null;
 /** the air page (Z3b), from the same feature: without it "?p=air" opens the map */
 const AirView = __FEATURE_AIR__ ? lazy(() => import("../air/AirView")) : null;
+/**
+ * the winter air picture's figures (Z3b, step 5), from the same feature: its module, with the air data's schemas,
+ * is fetched only when that picture is asked for
+ */
+const AIR_WINTER: AirWinterSource | null = __FEATURE_AIR__
+  ? {
+      places: async (base, signal) => (await import("../share/airWinterCard")).airWinterPlaces(base, signal),
+      picture: async (base, city, signal) =>
+        (await import("../share/airWinterCard")).airWinterPicture(base, city, signal),
+    }
+  : null;
+/** "?pic=airwinter": a constant, so that the public build carries no air module for it */
+const askedAirWinterPicture = (search: string): "airwinter" | null =>
+  new URLSearchParams(search).get("pic") === "airwinter" ? "airwinter" : null;
 /** the pages this build offers in the header */
 const BUILD_PAGES: readonly Page[] = PAGES.filter((page) => page !== "air" || __FEATURE_AIR__);
 
@@ -648,8 +662,14 @@ function Explorer({
   const [gasPicture, setGasPicture] = useState(() => askedGasPicture(window.location.search));
   // "?pic=solarhead" opens it on solar electricity per inhabitant (the transition page links to it)
   const [capitaPicture, setCapitaPicture] = useState(() => askedSolarPicture(window.location.search));
+  // "?pic=airwinter" opens it on a city's winter air, only in a build with the air feature
+  const [airPicture, setAirPicture] = useState(() =>
+    AIR_WINTER ? askedAirWinterPicture(window.location.search) : null,
+  );
+  // the city the air page asked the picture for; without it, the address's
+  const [airPictureCity, setAirPictureCity] = useState<string | null>(null);
   const [dayCardOpen, setDayCardOpen] = useState(
-    pictureMonth !== null || gasPicture !== null || capitaPicture !== null,
+    pictureMonth !== null || gasPicture !== null || capitaPicture !== null || airPicture !== null,
   );
   // a yearly figure for one picture: read only once the pictures are opened
   const [solarCapita] = useAsync(dayCardOpen ? SOLAR_CAPITA_KEY : null, (signal) =>
@@ -1342,6 +1362,11 @@ function Explorer({
               vs={state.airVs}
               setState={setState}
               theme={theme}
+              onWinterPicture={(id) => {
+                setAirPictureCity(id);
+                setAirPicture("airwinter");
+                setDayCardOpen(true);
+              }}
             />
           </Suspense>
         </ErrorBoundary>
@@ -1757,42 +1782,6 @@ function Explorer({
                 </ErrorBoundary>
               </div>
             )}
-            {dayCardOpen && !state.embed && (
-              <ErrorBoundary area="day-card" fallback={() => null}>
-                <DayCardDialog
-                  open
-                  onClose={() => {
-                    setDayCardOpen(false);
-                    setPictureMonth(null);
-                    setGasPicture(null);
-                    setCapitaPicture(null);
-                  }}
-                  month={pictureMonth}
-                  {...(gasPicture ? { start: gasPicture } : capitaPicture ? { start: capitaPicture } : {})}
-                  solar={solarCapita?.status === "ready" ? solarCapita.value : null}
-                  solarWaiting={solarCapita === null || solarCapita.status === "loading"}
-                  flows={
-                    flowData?.status === "ready" && flowData.value.kind === "ready"
-                      ? flowData.value.flows
-                      : null
-                  }
-                  flowsWaiting={flowData === null || flowData.status === "loading"}
-                  lng={
-                    lngData?.status === "ready" && lngData.value.kind === "ready" ? lngData.value.lng : null
-                  }
-                  lngWaiting={lngData === null || lngData.status === "loading"}
-                  storageWaiting={storageData === null || storageData.status === "loading"}
-                  live={liveDoc}
-                  storage={
-                    storageData?.status === "ready" && storageData.value.kind === "ready"
-                      ? storageData.value.storage
-                      : null
-                  }
-                  now={liveNow}
-                  dataBaseUrl={config.dataBaseUrl}
-                />
-              </ErrorBoundary>
-            )}
             <StatusBar
               current={current}
               dataBaseUrl={config.dataBaseUrl}
@@ -1828,6 +1817,49 @@ function Explorer({
             </StatusBar>
           </div>
         </>
+      )}
+      {/* the pictures open over any page: the air page offers its winter's */}
+      {dayCardOpen && !state.embed && (
+        <ErrorBoundary area="day-card" fallback={() => null}>
+          <DayCardDialog
+            open
+            onClose={() => {
+              setDayCardOpen(false);
+              setPictureMonth(null);
+              setGasPicture(null);
+              setCapitaPicture(null);
+              setAirPicture(null);
+              setAirPictureCity(null);
+            }}
+            month={pictureMonth}
+            {...(gasPicture
+              ? { start: gasPicture }
+              : capitaPicture
+                ? { start: capitaPicture }
+                : airPicture
+                  ? { start: airPicture }
+                  : {})}
+            airWinter={AIR_WINTER}
+            airCity={airPictureCity ?? state.airCity}
+            solar={solarCapita?.status === "ready" ? solarCapita.value : null}
+            solarWaiting={solarCapita === null || solarCapita.status === "loading"}
+            flows={
+              flowData?.status === "ready" && flowData.value.kind === "ready" ? flowData.value.flows : null
+            }
+            flowsWaiting={flowData === null || flowData.status === "loading"}
+            lng={lngData?.status === "ready" && lngData.value.kind === "ready" ? lngData.value.lng : null}
+            lngWaiting={lngData === null || lngData.status === "loading"}
+            storageWaiting={storageData === null || storageData.status === "loading"}
+            live={liveDoc}
+            storage={
+              storageData?.status === "ready" && storageData.value.kind === "ready"
+                ? storageData.value.storage
+                : null
+            }
+            now={liveNow}
+            dataBaseUrl={config.dataBaseUrl}
+          />
+        </ErrorBoundary>
       )}
     </>
   );

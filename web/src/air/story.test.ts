@@ -48,9 +48,9 @@ describe("the figures behind the story (Z3b, step 4)", () => {
   it("compares whole winters only: the first and last whole one, and the worst", () => {
     const winters = storyFacts(zagreb).winters;
     // 2012/13 was measured on 60 of its 90 days, so the series' first whole winter is 2013/14
-    expect(winters?.first).toEqual({ season: "2013/14", median: 27.8, daysOver: 51 });
+    expect(winters?.first).toEqual({ season: "2013/14", days: 90, median: 27.8, daysOver: 51 });
     expect(winters?.last.season).toBe("2024/25");
-    expect(winters?.worst).toEqual({ season: "2016/17", median: 39.8, daysOver: 66 });
+    expect(winters?.worst).toEqual({ season: "2016/17", days: 89, median: 39.8, daysOver: 66 });
   });
 
   it("points out warm days with a low layer when they were worse than mild ones (as in Slavonski Brod)", () => {
