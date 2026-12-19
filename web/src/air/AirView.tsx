@@ -272,7 +272,8 @@ function yearSpan(kit: Kit, i18n: I18n): string {
 
 /**
  * A titled card with its share menu. `picture` draws a canvas for the picture alone (the grids, the drawing);
- * without it the card's own chart is used, and a card with only a table has none. `lead` is the card's finding
+ * without it the card's own chart is used. A card with only a table says `noImage`: its menu then offers no
+ * picture, rather than one that cannot be made. `lead` is the card's finding
  * (air/story.ts): the page reads as a story from card to card, and the picture carries the finding too.
  */
 function AirCard(props: {
@@ -285,11 +286,13 @@ function AirCard(props: {
   terms?: readonly TermId[];
   note?: string;
   picture?: () => HTMLCanvasElement;
+  noImage?: boolean;
   wide?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const { id, title, subtitle, kit, table, lead, terms, note, picture, wide, actions, children } = props;
+  const { id, title, subtitle, kit, table, lead, terms, note, picture, noImage, wide, actions, children } =
+    props;
   const ref = useRef<HTMLElement>(null);
   const shown = (): HTMLCanvasElement | null => ref.current?.querySelector("canvas") ?? null;
   const pictureNote = [lead, note]
@@ -315,7 +318,7 @@ function AirCard(props: {
             sourceLine={kit.sourceLine}
             {...(table ? { table } : {})}
             note={pictureNote || null}
-            canvas={picture ?? shown}
+            {...(noImage ? {} : { canvas: picture ?? shown })}
             {...(picture ? { canvasScale: GRID_SCALE } : {})}
           />
         </div>
@@ -444,6 +447,7 @@ function Analysis({
           subtitle={`${kit.names} · ${yearSpan(kit, i18n)}`}
           kit={kit}
           table={() => weekTable(cities, i18n)}
+          noImage
         >
           {cities.map((patterns) => (
             <div key={patterns.city.id}>

@@ -7989,6 +7989,38 @@ projekt je nekomercijalan.
       Sad piše „od 2030.”, a bilješka navodi Direktivu (EU) 2024/2881, kao na stranici (L-129).
     - [ ] Otvoreno (nije dio koraka): stara poveznica s `?lang=en&pic=…` preusmjerava na `/en/` i gubi `pic`
       (i za `solarhead`). Poveznice koje stranica sama gradi (`mapLink`) koriste put `/en/?pic=…` i rade.
+    - Spojeno kao #167.
+
+  **Korak 6, plan (2026-12-19, vlasnik: „da, spoji #167 i kreni s korakom 6”):**
+  - `web/scripts/air-preview.mjs` nakon trake otvara i stranicu (`?p=air&grad=slavonski-brod&uz=zagreb`):
+    vrijeme do prve kartice i do svih grafikona, snimka svake kartice (svijetla, tamna, mobitel), a u svijetloj
+    inačici na oba jezika preuzima sliku svake kartice i sliku „zima u tri brojke” u oba oblika. Greška u
+    konzoli ili korak koji se ne dogodi ruši provjeru, kao i dosad.
+  - Neovisni izračun (skripta u scratchpadu, ne kod stranice ni pipelinea): iz objavljenih
+    `air/<grad>/daily.json` preračunati sve brojke koje rečenice i slika navode (mjeseci, režimi, vjetar,
+    najgori tjedan i dan, zime) po pravilima kako ih stranica opisuje, i usporediti s rečenicama skinutima s
+    previewa. Svako odstupanje se istraži prije spajanja.
+  - Pregled svih snimki i slika (prelijevanje, hrvatski znakovi, kontrast, izvori i godina granice).
+  - **Lokalno napravljeno 2026-12-19** (build sa zastavicom, stvarni podaci s R2):
+    - `air-preview.mjs`: 7 kartica, prva za 1,3–1,9 s, zadnji grafikon za 1,4–2,1 s; svijetla, tamna, mobitel
+      bez grešaka; 6 slika kartica i slika zime u oba oblika, na oba jezika.
+    - **Neovisni izračun** (`scratchpad/checks/air_recompute.py`, `air_week.py`, samo iz objavljenih
+      `daily.json`, bez koda pipelinea): mjeseci, zime (dani, medijan, dani iznad 25, cijela ili nepotpuna),
+      režimi 3×3, vjetar, radni dan i vikend (PM2.5 i svi NO₂), najgori tjedan i dani bez mjerenja, za oba grada:
+      sve jednako objavljenim obrascima. Omjeri u rečenicama (5,3; 2,5; 20,8) i „42 od 970” preračunati iz toga.
+    - **Nađeno i ispravljeno:**
+      - Kartica „Radni dan i vikend” (samo tablica) nudila je „Spremi sliku”, koja nije davala ništa osim
+        napomene. Sad je bez te stavke (`AirCard noImage`), uz test (L-130).
+      - „Najgori dan, …” zvučalo je kao najgori dan uopće, a to je najgori dan u tri prikazana tjedna (Zagreb:
+        najgori zimski dan je 23. 1. 2017., 147,4 µg/m³, izvan tog tjedna; u testu čak prije početka tjedna).
+        Sad na oba jezika piše „najgori dan u tri prikazana tjedna” (L-130).
+      - Skripta je prvo šutke preskakala slike kad se izbornik ne bi otvorio. Sad broji stavku i kad je
+        skrivena, a neuspjelo preuzimanje ruši provjeru.
+  - **Na previewu PR-a #168 (`4b2f8026.energetska-karta-a70.pages.dev`, 2026-12-19):** svijetla, tamna i
+    mobilna inačica bez grešaka (osim poznatih MapTiler i Cloudflare zapisa); 7 kartica, prva za 0,6–1,8 s,
+    zadnji grafikon za 1,2–2,1 s; 16 slika (6 kartica i slika zime u 2 oblika, × 2 jezika). Riječi svih kartica
+    i slike zime jednake su lokalnom prolazu koji je provjeren neovisnim izračunom. **Z3b je time gotov**;
+    ostaju Z4 (Hrvatska i regija) i Z5 (objava, na zahtjev vlasnika).
 
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika

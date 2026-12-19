@@ -836,9 +836,9 @@ export const en: Dictionary = {
     "On days with a mean wind below {calm} m/s the median is {calmValue} µg/m³; with {windy} m/s or more, {windyValue} µg/m³.",
   airLeadWindFew: "Such windy winter days are few: {windyDays} out of {allDays}.",
   airLeadEpisode:
-    "The worst week began on {from}, averaging {mean} µg/m³. Its worst day, {day}, had {value} µg/m³, {times} times the EU daily limit value for 2030.",
+    "The worst week began on {from}, averaging {mean} µg/m³. The worst day of the three weeks shown, {day}, had {value} µg/m³, {times} times the EU daily limit value for 2030.",
   airLeadEpisodeUnder:
-    "The worst week began on {from}, averaging {mean} µg/m³. Its worst day was {day}, with {value} µg/m³.",
+    "The worst week began on {from}, averaging {mean} µg/m³. The worst day of the three weeks shown was {day}, with {value} µg/m³.",
   airLeadEpisodeMissing: "Days without a measurement in the three weeks shown: {days}.",
   airLeadWinters:
     "The first whole winter in the series, {first}, had a median day of {firstMedian} µg/m³ and {firstOver} above {limit} µg/m³. The last whole one, {last}, had {lastMedian} µg/m³ and {lastOver}.",
