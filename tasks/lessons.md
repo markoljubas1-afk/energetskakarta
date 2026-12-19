@@ -944,3 +944,14 @@
 - Rule going forward: svaki canvas s tekstom na stranici provjeri se na snimci mobitela. Kad bi se tekst smanjio
   ispod ~10 px, painter dobiva uži raspored (ovdje `layout: "column"`), a ne manji font; slika za dijeljenje
   zadržava svoj raspored.
+
+### L-129 — Slika je granicu od 2030. predstavila kao da vrijedi danas (2026-12-19)
+- What happened: kartica „zima u tri brojke” pisala je „77 dana iznad 25 µg/m³, dnevne granice EU” za zimu
+  2024/25. Dnevna granica PM2.5 od 25 µg/m³ vrijedi tek od 1. 1. 2030. (Direktiva 2024/2881, Prilog I, Tablica 1),
+  pa bi čitatelj dijeljene slike pročitao 77 prekršaja. Stranica je to već govorila ispravno („od 2030.”), a
+  slika nije. Uočio savjetnik pri pregledu, prije spajanja.
+- Root cause: tekst slike napisan je iznova, a ne preuzet iz provjerenih izraza stranice (`airLimitLine`,
+  `airLimitNote`). Testovi su provjeravali tekst koji sam napisao, ne njegovu točnost.
+- Rule going forward: svaka granica na slici za dijeljenje nosi godinu od koje vrijedi i svoj izvor na samoj
+  slici, istim riječima kao provjereni tekst stranice. Prije PR-a usporedi svaku tvrdnju slike s bilješkom
+  izvora u todo.

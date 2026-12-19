@@ -869,8 +869,8 @@ export const hr = {
   airWinterCardDays_one: "dan",
   airWinterCardDays_few: "dana",
   airWinterCardDays_other: "dana",
-  airWinterCardOver: "iznad {limit} µg/m³, dnevne granice EU",
-  airWinterCardOverNote: "od {days} dana s mjerenjem",
+  airWinterCardOver: "iznad {limit} µg/m³, dnevne granice EU od 2030.",
+  airWinterCardOverNote: "od {days} dana s mjerenjem; granica: Direktiva (EU) 2024/2881",
   airWinterCardChange: "medijan prema zimi {season}",
   airWinterCardChangeNote: "tada {median} µg/m³ i {over} iznad {limit}",
   airWinterCardFooter:

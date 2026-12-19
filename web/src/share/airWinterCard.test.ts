@@ -48,10 +48,10 @@ describe("the winter air picture (Z3b, step 5)", () => {
     expect(text.subtitle).toBe("Zagreb · zima 2024/25 (prosinac–veljača)");
     expect(text.figures.map((figure) => [figure.value, figure.unit, figure.label])).toEqual([
       ["20,4", "µg/m³", "medijan zime"],
-      ["35", "dana", "iznad 25 µg/m³, dnevne granice EU"],
+      ["35", "dana", "iznad 25 µg/m³, dnevne granice EU od 2030."],
       ["−27", "%", "medijan prema zimi 2013/14"],
     ]);
-    expect(text.figures[1]?.note).toBe("od 90 dana s mjerenjem");
+    expect(text.figures[1]?.note).toBe("od 90 dana s mjerenjem; granica: Direktiva (EU) 2024/2881");
     expect(text.figures[2]?.note).toBe("tada 27,8 µg/m³ i 51 dan iznad 25");
     expect(text.footer).toContain("validirana mjerenja do 31. prosinca 2025.");
     expect(text.footer).toContain("nije prosjek grada");

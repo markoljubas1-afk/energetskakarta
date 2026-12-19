@@ -874,8 +874,8 @@ export const en: Dictionary = {
   airWinterCardDays_one: "day",
   airWinterCardDays_few: "days",
   airWinterCardDays_other: "days",
-  airWinterCardOver: "above {limit} µg/m³, the EU daily limit",
-  airWinterCardOverNote: "of {days} days measured",
+  airWinterCardOver: "above {limit} µg/m³, the EU daily limit from 2030",
+  airWinterCardOverNote: "of {days} days measured; limit: Directive (EU) 2024/2881",
   airWinterCardChange: "median against winter {season}",
   airWinterCardChangeNote: "then {median} µg/m³ and {over} above {limit}",
   airWinterCardFooter:

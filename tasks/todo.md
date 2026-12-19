@@ -7985,8 +7985,10 @@ projekt je nekomercijalan.
       2015/16 (61,5); Zagreb 2024/25 20,4, 35 od 90, −27 % prema 2013/14 (27,8).
     - Javni build bez zastavice: nema `airWinterCard` chunka ni sheme; u glavnom bundleu ostaje samo neaktivna
       grana prozora. Build sa zastavicom: obje veličine, oba jezika, mobitel, bez grešaka u konzoli.
-    - Uočeno, nije dio koraka: `?lang=en` preusmjerava na `/en/` i gubi `?pic=` (vrijedi i za `solarhead`);
-      dijeljene poveznice ionako koriste put `/en/`.
+    - Ispravak prije spajanja: natpis „iznad 25 µg/m³, dnevne granice EU” kao da je granica vrijedila 2024/25.
+      Sad piše „od 2030.”, a bilješka navodi Direktivu (EU) 2024/2881, kao na stranici (L-129).
+    - [ ] Otvoreno (nije dio koraka): stara poveznica s `?lang=en&pic=…` preusmjerava na `/en/` i gubi `pic`
+      (i za `solarhead`). Poveznice koje stranica sama gradi (`mapLink`) koriste put `/en/?pic=…` i rade.
 
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika
