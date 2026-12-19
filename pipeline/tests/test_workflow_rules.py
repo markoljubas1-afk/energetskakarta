@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
 # the switch alone, or in brackets as the first condition of a longer one
 GATE = re.compile(
-    r"^(\()?github\.event_name != 'schedule' \|\| vars\.(?P<switch>SCHEDULE_[A-Z]+(?:_[A-Z]+)*) == 'true'(?(1)\) && .+)$"
+    r"^(\()?github\.event_name != 'schedule' \|\| "
+    r"vars\.(?P<switch>SCHEDULE_[A-Z]+(?:_[A-Z]+)*) == 'true'(?(1)\) && .+)$"
 )
 # which switch a workflow belongs to: the secrets it needs arrive together
 EXPECTED = {
