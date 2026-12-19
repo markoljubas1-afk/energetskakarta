@@ -81,7 +81,8 @@ preuzimanje → build uz usporedbu s objavljenim → izvještaj o promjenama →
 | `SCHEDULE_ENTSOE` | `energy-daily` (dnevno), `live-hourly` (svaki sat), `prices-daily` (dnevno, nakon dražbe dan unaprijed), `capacity-monthly` (mjesečno, instalirana snaga) | nakon uspješnog `energy-backfill` (dio D) |
 | `SCHEDULE_GAS` | `gas-daily` (dnevno, 07:40 UTC; ENTSOG, bez ključa) | nakon prvog uspješnog ručnog `gas-daily` (treba samo R2) |
 | `SCHEDULE_HEP` | `hep-daily` (dnevno; HEP ODS slobodni kapaciteti) | nakon prvog uspješnog ručnog `hep-daily` |
-| `SCHEDULE_AIR` | `air-hourly` (svaki sat, `air/now.json`) i `air-update` (tjedno, povijest) — kvaliteta zraka, sloj još nije javan (Faza Z) | odluka vlasnika: tada počinje satna objava na javni R2 put i trošenje Open-Meteo kvote (~80 poziva dnevno); prije toga oba jednom ručno |
+| `SCHEDULE_AIR` | `air-update` (tjedno, ponedjeljkom 04:50 UTC, povijest) — kvaliteta zraka (Faza Z) | uključeno 2026-12-19 (vlasnik); ~23 min po runu, ~4 000 Open-Meteo poziva |
+| `SCHEDULE_AIR_HOURLY` | `air-hourly` (svaki sat, `air/now.json`) — kvaliteta zraka sada | odluka vlasnika: tada počinje satna objava na javni R2 put i trošenje Open-Meteo kvote (~80 poziva dnevno) |
 
 `keepalive` (1. i 15. u mjesecu) radi kad je uključen bilo koji od prekidača: ponovno uključuje sve zakazane
 workflowe, da ih GitHub ne isključi nakon 60 dana bez aktivnosti.

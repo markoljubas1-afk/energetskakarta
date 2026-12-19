@@ -17,9 +17,10 @@ concurrency:
 
 jobs:
   now:
-    # The schedule is opt-in (SCHEDULE_AIR=true under Settings → Variables): switching it on starts publishing
-    # to the public bucket every hour and spending Open-Meteo's free quota (owner's decision, tasks/todo.md Z2).
-    if: github.event_name != 'schedule' || vars.SCHEDULE_AIR == 'true'
+    # The schedule is opt-in (SCHEDULE_AIR_HOURLY=true under Settings → Variables): switching it on starts
+    # publishing to the public bucket every hour and spending Open-Meteo's free quota (owner's decision, tasks/todo.md
+    # Z2). It is apart from SCHEDULE_AIR, the weekly air-update (owner, 2026-12-19).
+    if: github.event_name != 'schedule' || vars.SCHEDULE_AIR_HOURLY == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:

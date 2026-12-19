@@ -20,7 +20,8 @@ jobs:
     # schedules were disabled after 60 quiet days); manual runs always run.
     if: >-
       github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true' || vars.SCHEDULE_ENTSOE == 'true' ||
-      vars.SCHEDULE_GAS == 'true' || vars.SCHEDULE_HEP == 'true' || vars.SCHEDULE_AIR == 'true'
+      vars.SCHEDULE_GAS == 'true' || vars.SCHEDULE_HEP == 'true' || vars.SCHEDULE_AIR == 'true' ||
+      vars.SCHEDULE_AIR_HOURLY == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
