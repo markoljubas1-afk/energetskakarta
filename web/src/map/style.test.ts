@@ -25,11 +25,13 @@ import {
   NOTHING_OPTED_IN,
   optedIn,
   PRICE_FILL_LAYER,
+  PRICE_NONE_LAYER,
   SELECTABLE,
   type OptIn,
   type OptInArchive,
 } from "./layers";
 import { introLayers, introStyle } from "./introStyle";
+import { PRICE_NONE_HATCH } from "./sources";
 import { fromProperties } from "./selection";
 import { PALETTES } from "./palette";
 import { MARK_SPACE_IMAGE } from "./plantIcons";
@@ -479,6 +481,27 @@ describe("live layer", () => {
     expect(off.find((layer) => layer.id === PRICE_FILL_LAYER)?.layout?.visibility).toBe("none");
     const empty = dataLayers({ state: parseState("?live=1", "hr"), ...options, livePrices: {} });
     expect(empty.find((layer) => layer.id === PRICE_FILL_LAYER)?.layout?.visibility).toBe("none");
+  });
+
+  it("hatches the countries without a price, and asks for no pattern when there are none", () => {
+    const { features, prices, unpriced } = overlay(SAMPLE_LIVE, 0);
+    const options = { palette: PALETTES.dark, labels: null, maskOutside: false, optIn: NOTHING_OPTED_IN };
+    const live = parseState("?live=1", "hr");
+    const on = composeStyle(
+      fallbackStyle(PALETTES.dark),
+      dataSources(tiles, { live: features }),
+      dataLayers({ state: live, ...options, livePrices: prices, liveUnpriced: unpriced }),
+    );
+    expect(validateStyleMin(on).map((e) => e.message)).toEqual([]);
+    const hatch = on.layers.find((layer) => layer.id === PRICE_NONE_LAYER);
+    expect(hatch?.layout?.visibility).toBe("visible");
+    expect((hatch?.paint as Record<string, unknown> | undefined)?.["fill-pattern"]).toBe(PRICE_NONE_HATCH);
+    expect(JSON.stringify((hatch as { filter?: unknown } | undefined)?.filter)).toContain('"BA"');
+    // nothing to hatch: the layer hides and carries no pattern, so no icon sheet is fetched for it
+    const none = dataLayers({ state: live, ...options, livePrices: prices, liveUnpriced: [] });
+    const quiet = none.find((layer) => layer.id === PRICE_NONE_LAYER);
+    expect(quiet?.layout?.visibility).toBe("none");
+    expect((quiet?.paint as Record<string, unknown> | undefined)?.["fill-pattern"]).toBeUndefined();
   });
 });
 

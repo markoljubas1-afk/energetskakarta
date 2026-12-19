@@ -244,6 +244,29 @@ const COUNTRY_SHORT: Record<Lang, Record<CountryCode, string>> = {
 export const flowPair = (lang: Lang, from: CountryCode, to: CountryCode): string =>
   `${COUNTRY_SHORT[lang][from]} → ${COUNTRY_SHORT[lang][to]}`;
 
+/**
+ * Countries with no day-ahead power exchange: Bosnia and Herzegovina has none, so ENTSO-E has no price for it
+ * (the pipeline lists it in `missing.prices`). Any other country without a price has one that has not arrived.
+ */
+export const NO_EXCHANGE: readonly CountryCode[] = ["BA"];
+
+/** Why a country has no price at an hour: it has no exchange, or its price has not arrived (yet). */
+export type NoPriceReason = "noExchange" | "noPrice";
+
+/** The countries without a price at an hour, and why; drawn hatched and named, never as a zero price. */
+export interface Unpriced {
+  country: CountryCode;
+  reason: NoPriceReason;
+}
+
+export function unpricedAt(live: Live, index: number): Unpriced[] {
+  return SCOPE_COUNTRIES.flatMap((country): Unpriced[] => {
+    if (NO_EXCHANGE.includes(country)) return [{ country, reason: "noExchange" }];
+    const value = live.prices[COUNTRY_PRICE_ZONE[country]]?.eurPerMwh[index];
+    return value === null || value === undefined ? [{ country, reason: "noPrice" }] : [];
+  });
+}
+
 /** Which price zone stands for a country on the map; Italy's northern zone borders the region. */
 export const COUNTRY_PRICE_ZONE: Record<CountryCode, string> = {
   HR: "HR",
@@ -327,7 +350,9 @@ export interface LiveLabel {
   key: string;
   lng: number;
   lat: number;
-  kind: "flow" | "price";
+  kind: "flow" | "price" | "noPrice";
+  /** for "noPrice": no exchange at all, or a price that has not arrived */
+  reason?: NoPriceReason;
   mw?: number;
   eur?: number;
   from?: CountryCode;
@@ -340,6 +365,8 @@ export interface LiveOverlay {
   labels: LiveLabel[];
   /** EUR/MWh at the hour, only for countries that have a price then (the map fills those; Faza 18-2) */
   prices: Partial<Record<CountryCode, number>>;
+  /** countries without a price at the hour: the map hatches them */
+  unpriced: CountryCode[];
 }
 
 export interface FlowRow {
@@ -419,7 +446,17 @@ export function overlay(live: Live, index: number): LiveOverlay {
       country: price.country,
     });
   }
-  return { features: { type: "FeatureCollection", features }, labels, prices };
+  const unpriced = unpricedAt(live, index);
+  for (const { country, reason } of unpriced) {
+    const [lng, lat] = PRICE_AT[country];
+    labels.push({ key: `noprice-${country}`, lng, lat, kind: "noPrice", reason, country });
+  }
+  return {
+    features: { type: "FeatureCollection", features },
+    labels,
+    prices,
+    unpriced: unpriced.map((each) => each.country),
+  };
 }
 
 /** First and last index of the calendar day (in the document's local time) that `index` falls on. */

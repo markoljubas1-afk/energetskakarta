@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { TECHNOLOGIES } from "../domain";
 import {
   distanceField,
+  HATCH_PIXELS,
+  hatchImage,
   MARK_SPACE_IMAGE,
   MARK_SPACE_PIXELS,
   markSpaceImage,
@@ -13,6 +15,7 @@ import {
   SIGNS,
   signId,
 } from "./plantIcons";
+import { PRICE_NONE_HATCH } from "./sources";
 
 describe("signs of plant types", () => {
   it("has a sign for every type, each with at least one part, named as the style asks", () => {
@@ -77,6 +80,21 @@ describe("images the style asks for", () => {
     expect(MARK_SPACE_PIXELS).toBe(28);
     expect(image.data.length).toBe(28 * 28 * 4);
     expect(image.data.every((value) => value === 0)).toBe(true);
+  });
+
+  it("draws the no-price hatch: thin half-clear stripes that join from tile to tile", () => {
+    const { map, ask } = fakeMap();
+    provideImages(map as unknown as MapLibreMap);
+    ask(PRICE_NONE_HATCH);
+    expect(map.addImage).toHaveBeenCalledWith(PRICE_NONE_HATCH, hatchImage(), { pixelRatio: 2 });
+    const { width, height, data } = hatchImage();
+    expect([width, height]).toEqual([HATCH_PIXELS, HATCH_PIXELS]);
+    const alpha = (x: number, y: number): number => data[(y * width + x) * 4 + 3] ?? -1;
+    // a stripe pixel is half clear, a gap pixel fully clear
+    expect(alpha(0, 0)).toBe(150);
+    expect(alpha(8, 0)).toBe(0);
+    // the stripe leaving the right edge comes back on the left one row down: no seam between tiles
+    expect(alpha(HATCH_PIXELS - 1, 1)).toBe(alpha(0, 0));
   });
 
   it("adds nothing the map already has, nor an image it does not know", () => {

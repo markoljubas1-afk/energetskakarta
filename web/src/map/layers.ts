@@ -96,6 +96,8 @@ import {
   LIVE_SOURCE,
   MARKS_SOURCE,
   PRICE_FILL_LAYER,
+  PRICE_NONE_HATCH,
+  PRICE_NONE_LAYER,
   SOLAR_SOURCE,
   TIMELINE_SOURCE,
   TRAVEL_SOURCE,
@@ -144,6 +146,7 @@ export {
   OPT_IN_ARCHIVES,
   optedIn,
   PRICE_FILL_LAYER,
+  PRICE_NONE_LAYER,
   SELECTABLE,
   SOLAR_SOURCE,
   TIMELINE_SOURCE,
@@ -168,6 +171,8 @@ export interface LayerOptions {
   optIn: OptIn;
   /** Day-ahead prices at the live layer's hour (EUR/MWh per country); the countries are filled by them. */
   livePrices?: Partial<Record<CountryCode, number>> | null;
+  /** Countries without a price at the live layer's hour; hatched, never coloured as a price. */
+  liveUnpriced?: readonly CountryCode[];
   /** one technology or voltage lit, the rest receding (spotlight.ts); null: everything as it is */
   spotlight?: Spotlight;
   /** one gas border crossing lit (pointed at on the map or in the gas bar), the others receding */
@@ -235,6 +240,7 @@ export function dataLayers({
   maskOutside,
   optIn,
   livePrices = null,
+  liveUnpriced = [],
   spotlight = null,
   gasLit = null,
   chargerOverviewBelow = null,
@@ -304,6 +310,18 @@ export function dataLayers({
     filter: ["get", "inScope"],
     layout: { visibility: visible(fill !== null) },
     paint: { "fill-color": fill ?? "rgba(0, 0, 0, 0)", "fill-opacity": palette.price.opacity },
+  });
+  // Countries without a price at that hour: hatched, so a missing price never reads as a colour. The pattern
+  // is set only when something is hatched: a pattern in the style would otherwise fetch the icon sheet.
+  const hatched = state.live && livePrices !== null && liveUnpriced.length > 0;
+  layers.push({
+    id: PRICE_NONE_LAYER,
+    type: "fill",
+    source: BOUNDARY_SOURCE,
+    "source-layer": "countries",
+    filter: ["all", ["get", "inScope"], ["in", ["get", "code"], ["literal", [...liveUnpriced]]]],
+    layout: { visibility: visible(hatched) },
+    paint: hatched ? { "fill-pattern": PRICE_NONE_HATCH } : { "fill-color": "rgba(0, 0, 0, 0)" },
   });
   // Geothermal potential (Faza 21): heat-flow cells under the grid, translucent, only near measurements.
   const heatStops = palette.heatFlow.stops.flatMap(([q, color]) => [q, color]);

@@ -17,7 +17,7 @@ import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 
 import type { CountryCode } from "../domain";
 import { voltageClassExpr } from "./filters";
-import { GRID_SOURCE, LAYER_PREFIX, LINE_GLOW_LAYER, PRICE_FILL_LAYER } from "./layers";
+import { GRID_SOURCE, LAYER_PREFIX, LINE_GLOW_LAYER, PRICE_FILL_LAYER, PRICE_NONE_LAYER } from "./layers";
 import type { Palette } from "./palette";
 
 export type IntroStage = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -70,7 +70,8 @@ const OPACITY: Partial<Record<LayerSpecification["type"], readonly string[]>> = 
 function shownBetween(layer: LayerSpecification): { from: number; until: number } {
   if (ALWAYS.has(layer.id)) return { from: 0, until: Infinity };
   // the price fill would colour whole countries for a moment only: kept out of the intro
-  if (layer.id === PRICE_FILL_LAYER) return { from: Infinity, until: Infinity };
+  if (layer.id === PRICE_FILL_LAYER || layer.id === PRICE_NONE_LAYER)
+    return { from: Infinity, until: Infinity };
   if (layer.id.startsWith(`${LAYER_PREFIX}live-`)) return { from: 5, until: INTRO_SETTLE };
   // the theme's own glow returns when the intro's glows calm down
   if (layer.id === LINE_GLOW_LAYER) return { from: INTRO_SETTLE, until: Infinity };
