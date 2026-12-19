@@ -8023,4 +8023,94 @@ projekt je nekomercijalan.
     ostaju Z4 (Hrvatska i regija) i Z5 (objava, na zahtjev vlasnika).
 
 - [ ] Z4 Hrvatska i regija
+  **Izviđanje 2026-12-19** (vlasnik: „kreni sa Z4”; samo čitanje EEA sučelja `/City` i `/ParquetFile/urls`):
+  - Gradovi s EEA oznakom: HR Osijek, Rijeka, Zagreb, Slavonski Brod, Split, Pula-Pola; SI Ljubljana, Maribor;
+    HU 13 gradova (Budimpešta, Pečuh …); AT Beč, Graz, Klagenfurt, Linz, Salzburg, Innsbruck; IT mnogi (Trst,
+    Udine, Rim …). **RS, BA, ME, AL i XK nemaju nijedan grad s oznakom.**
+  - Broj PM2.5 datoteka (E1a dnevno / E1a satno / E2a satno): Rijeka 1/1/1, Split 1/0/0, **Osijek i Pula 0**;
+    Ljubljana 2/2/3, Maribor 2/1/2, Budimpešta 2/0/2, Pečuh 0; Beč 12/13/12, Graz 3/4/4, Klagenfurt 2/2/2.
+  - Zemlje bez oznake grada šalju PM2.5 uglavnom satno: RS 13, BA 20, ME 10 (+10 dnevnih, samo E2a), AL 8
+    satnih datoteka; XK samo E2a (12). Analiza bi trebala dnevne prosjeke iz satnih (≥ 18 sati), a svaku točku
+    smjestiti u grad po koordinatama. Stari EEA metapodaci (`discomap…/PanEuropean_metadata.csv`) vraćaju 403;
+    `/City/GetCountryCitySpos` daje samo kodove točaka (npr. `SPO-RS0040A_06001_100`), bez koordinata.
+    Mogući izvor metapodataka: Zenodo „EEA Air Quality In-Situ Measurement Station Data” (17085064), nije
+    provjeren (licenca, svježina).
+  - Broj datoteka nije pokrivenost: godine i rupe po točki tek treba izbrojiti prije odluke o gradu.
+  - Vlasnik izabrao opseg (2026-12-19): **Z4a = HR + EU susjedi**; zapadni Balkan kao zaseban Z4b nakon provjere
+    izvora koordinata.
+
+### Z4a — HR + EU susjedi (PLAN 2026-12-19, vlasnik: „Z4a: HR + EU susjedi (preporuka)”; čeka odluku o seriji)
+
+**Pokrivenost izbrojena 2026-12-19** (samo čitanje; validirani E1a do 31. 12. 2025; „cijela zima” = ≥ 85 % dana
+XII–II, kao `WHOLE_WINTER_SHARE` u `web/src/air/facts.ts`):
+
+| Grad | Najbolja dnevna (referentna) PM2.5 serija | Cijele zime | Satna serija (dnevni prosjek, ≥ 18 h) |
+|---|---|---|---|
+| Split | HR SPO_921, 2015–2025 | 2015/16–2024/25 (10) | nema |
+| Rijeka | HR SPO_794, **samo 2015–2021** | 2015/16–2020/21 (6), zadnja davno | SPO_1018, 2022–2025, 3 cijele |
+| Ljubljana | SI0003A, 2018–2025 | 7 | dvije, 2022–2025, 3 cijele |
+| Maribor | SI0059A, 2013–2025 | 11 (2024/25 samo 57 dana) | SI0002A, 2022–2025, 3 cijele |
+| Budimpešta | HU0056A, 2013–2025 | 2019/20–2024/25 (6) | nema |
+| Beč | 12 dnevnih; TAB 56396 i AKC 55371, 2015–2025 | 10 | 13 satnih, KEND/STAD 2013–2025, 12 cijelih |
+| Graz | 3 dnevne; 138.63507, 2015–2025 | 10 | 170.68436, 2022–2025 |
+| Klagenfurt | **samo KA71 siječanj–lipanj 2021 (165 dana)** | 0 | KA21 i KA71, 2013–2025, 12 cijelih |
+| Trst | IT2263A (od 2019), 2019–2025 | 6 | nema |
+| Udine | IT0966A, 2013–2025 | 2015/16, 2019/20–2024/25 (7) | samo od 10/2025 |
+
+Talijanske točke nose datum u kodu (IT2263A u dva komada, 2018. i 2019–2025.); E2a koristi isti kod kao tekući
+E1a komad, pa `merge()` spaja svježi rep s validiranim nizom (provjereno za Trst i Udine).
+
+**Četiri nalaza koja mijenjaju plan:**
+1. **Blokira: dva grada ruše cijeli tjedni run.** `read_file` s pravom odbija datoteku čija agregacija nije
+   tražena, a `collect()` ide kroz sve gradove bez izolacije. Maribor na upit „hour” dobiva datoteku agregacije
+   `var` (SI0002A_00008, NO₂); Trst dobiva datoteku IT1475A_5 (PM10) s `day` u satnom i `hour` u dnevnom upitu.
+   Pravim `collect_city` lokalno potvrđeno: oba padaju s `AirDataError`. Nijedna od tih datoteka nije PM2.5.
+2. **Blokira: `patterns._pm25` čita samo `kind == "day"`.** Klagenfurt tada dobiva jednu djelomičnu zimu
+   (2020/21, 59 dana), a Rijeka analizu koja staje 2021. Ostali gradovi imaju dobru dnevnu seriju.
+3. **Pravilo „najviše validiranih dana” bira krivu točku.** Budimpešta: HU0022A (2941 dan) pobjeđuje HU0056A
+   (2740), a HU0022A zadnjih zima ima 47, 53 i 23 dana; HU0056A ima 87–91 svake zime od 2019/20.
+4. **Trajanje i veličina** (pravi `collect_city` lokalno, bez objave): Zagreb 44 s i 7 MB svih datoteka, Beč
+   241 s i 36 MB (69 serija), Klagenfurt 119 s i 20 MB. Procjena za 12 gradova ≈ 15–17 min uz ograničenje
+   `air-update` od 30 min. Stranica čita samo `patterns.json` (mali), pa veličina `daily.json` i `hourly-*`
+   opterećuje samo R2 i run, ne posjetitelja. `air-hourly` (15 min) također ide kroz sve gradove; trajanje E2a
+   satnih datoteka za 12 gradova tek treba izmjeriti.
+
+**Cilj:** analiza zime za Rijeku, Split, Ljubljanu, Maribor, Budimpeštu, Beč, Graz, Klagenfurt, Trst i Udine uz
+Zagreb i Slavonski Brod, bez promjene brojki za Zagreb i Slavonski Brod (osim ako ih promijeni pravilo iz 3 —
+to se provjerava i javlja).
+
+**Pristup (prijedlog):**
+- **Čitanje datoteka (nalaz 1):** datoteka čija agregacija nije tražena (`var`, ili `day` u satnom upitu) se
+  preskače cijela, broji (`wrongAggregation`) i bilježi u JSON zapisniku s kodom točke, kao `notValid`. Nepoznat
+  onečišćivač, jedinica i oznake i dalje ruše run. Datoteka miješanih redaka ruši run (to nije viđeno).
+- **Izolacija po gradu:** grad koji padne ne ruši ostale; njegove datoteke se ne objavljuju (ostaje zadnja dobra
+  verzija na R2), run završava s greškom da se vidi. `now.json` provjera gradova (`now.py:165`) mora to podnijeti.
+- **Odabir PM2.5 serije (nalazi 2 i 3), odluka vlasnika:** vidi pitanje ispod. Prijedlog B: prednost dnevnoj
+  (referentnoj) seriji; uzima se ona s najviše cijelih zima među serijama čija je zadnja cijela zima u zadnje
+  dvije validirane sezone; ako takve dnevne nema, isto pravilo nad satnim prosjecima (`hourMean`). Ishod:
+  Klagenfurt → KA21 satna (12 zima), Rijeka → SPO_1018 satna (3 zime), Budimpešta → HU0056A, ostali dnevna kao
+  u tablici. `patterns.json` dobiva `pm25Kind` (`day`/`hourMean`), a kartica „Što zapravo mjerimo” i izvor slike
+  kažu „dnevni prosjek satnih mjerenja” kad je tako.
+- **Gradovi:** `CITIES` dobiva 10 gradova s koordinatama središta grada (iz OSM-a/Wikipodataka, provjereno);
+  za Rijeku, Split i Trst provjeriti da ćelija ERA5 koju vrati Open-Meteo nije pretežno more (lat/lon i
+  nadmorska visina odgovora).
+- **Atribucija:** podaci nacionalnih agencija (ARSO, Umweltbundesamt/pokrajine, OKIR, ARPA FVG) dolaze preko
+  EEA; izvor na stranici i slici imenuje EEA i agenciju grada.
+- **Web:** gumbi gradova i usporedba već čitaju `now.json`; provjeriti 12 gumba na mobitelu i odabir „usporedi
+  s”, te slike `airwinter` za grad s `hourMean`.
+
+**Alternative:** (A) samo dnevne serije — izbacuje Klagenfurt i ostavlja Rijeku na 2021.; (C) spajanje dviju
+točaka u jedan niz (Rijeka 794 + 1018) — dulji niz, ali dvije postaje i dvije metode u jednoj crti, odbačeno.
+
+**Datoteke:** `pipeline/src/energymap/air/{eea,publish,patterns,series,now}.py` i njihovi testovi;
+`web/src/data/airPatterns.ts` (zod: `pm25Kind`), `web/src/air/*` (tekst o metodi), i18n; `tasks/todo.md`.
+
+**Rizici:** trajanje runa (mjeri se u CI-u prije uključivanja svih gradova; ako prijeđe ~20 min, gradovi se dijele
+u dva posla); Open-Meteo arhiva 13 godina × 12 gradova tjedno (procjena kvote prije prvog runa); promjena
+pravila odabira mijenja Zagreb/Slavonski Brod (testovi na pravim podacima to hvataju).
+
+**Provjera:** testovi za preskakanje krive agregacije, izolaciju grada i pravilo odabira (na izbrojenim
+slučajevima Budimpešte, Rijeke, Klagenfurta); lokalni pravi `collect` za svih 12 gradova u scratchpad s
+mjerenjem vremena; neovisni ponovni izračun zima za 3 nova grada; pregled stranice (12 gradova, HR/EN, mobitel).
+Ručni `air-update` run tek uz odobrenje vlasnika.
 - [ ] Z5 objava na zahtjev vlasnika
