@@ -26,6 +26,7 @@ import {
 import { useI18n, type I18n } from "../i18n";
 import type { Limit } from "../energy/charts";
 import { PALETTES, type Theme } from "../map/palette";
+import { isPartialWinter, partialWinters, WHOLE_WINTER_SHARE, worstDay } from "./facts";
 import { medianStep, stepNames, type MedianStep } from "./steps";
 import { bandNames, seasons } from "./tables";
 import styles from "./sections.module.css";
@@ -308,6 +309,33 @@ export function MonthsChart({
 
 export type WinterMeasure = "median" | "over";
 
+/** a winter's name, with "*" when it is partial in any of the cities shown */
+export function seasonMark(cities: readonly AirPatterns[], season: string): string {
+  const partial = cities.some((patterns) =>
+    patterns.winters.some((winter) => winter.season === season && isPartialWinter(winter, patterns.basis)),
+  );
+  return partial ? `${season}*` : season;
+}
+
+/** what the "*" means, naming each partial winter and its days; null when every winter shown is whole */
+export function incompleteNote(cities: readonly AirPatterns[], i18n: I18n): string | null {
+  const list = partialWinters(cities);
+  if (list.length === 0) return null;
+  return i18n.t("airWinterIncomplete", {
+    share: i18n.number(WHOLE_WINTER_SHARE * 100),
+    list: list
+      .map((entry) => {
+        const item = i18n.t("airWinterIncompleteItem", {
+          season: entry.season,
+          days: i18n.number(entry.days),
+          total: i18n.number(entry.length),
+        });
+        return cities.length > 1 ? `${entry.city} ${item}` : item;
+      })
+      .join("; "),
+  });
+}
+
 /**
  * Each winter as a line, one per city: its median day, or how many of its days were over the daily limit. A
  * winter with too few days has no median, so the median line breaks there rather than guess.
@@ -329,7 +357,8 @@ export function WintersChart({
   const chart = useMemo(() => {
     const labels = seasons(cities);
     return {
-      labels,
+      // a partial winter is drawn, but marked: its figures are not those of a whole winter
+      labels: labels.map((season) => seasonMark(cities, season)),
       lines: cities.map((patterns, index) => ({
         label: patterns.city.name,
         color: cityColour(theme, index, cities.length),
@@ -343,6 +372,7 @@ export function WintersChart({
     };
   }, [cities, measure, theme]);
   const names = cities.map((patterns) => patterns.city.name).join(t("airAnd"));
+  const incomplete = incompleteNote(cities, i18n);
   return (
     <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
       <div className={styles.chartTall}>
@@ -363,6 +393,7 @@ export function WintersChart({
           {...(measure === "median" ? { limit } : {})}
         />
       </div>
+      {incomplete && <p className={styles.note}>{incomplete}</p>}
     </Suspense>
   );
 }
@@ -371,6 +402,7 @@ export function WintersChart({
 export function WintersTable({ patterns }: { patterns: AirPatterns }) {
   const i18n = useI18n();
   const { t } = i18n;
+  const incomplete = incompleteNote([patterns], i18n);
   const limit = i18n.number(patterns.basis.dailyLimit);
   return (
     <>
@@ -388,7 +420,7 @@ export function WintersTable({ patterns }: { patterns: AirPatterns }) {
           <tbody>
             {patterns.winters.map((winter) => (
               <tr key={winter.season}>
-                <th scope="row">{winter.season}</th>
+                <th scope="row">{seasonMark([patterns], winter.season)}</th>
                 <td>{i18n.number(winter.days)}</td>
                 <td>{hasStats(winter) ? i18n.fixed(winter.median, 1) : "–"}</td>
                 <td>{hasStats(winter) ? i18n.fixed(winter.p90, 1) : "–"}</td>
@@ -399,6 +431,7 @@ export function WintersTable({ patterns }: { patterns: AirPatterns }) {
         </table>
       </div>
       <p className={styles.note}>{t("airWinterPartial", { min: i18n.number(patterns.basis.minDays) })}</p>
+      {incomplete && <p className={styles.note}>{incomplete}</p>}
     </>
   );
 }
@@ -465,11 +498,14 @@ export function EpisodeCharts({
   const { ink, grid } = chartInk(theme);
   const day = new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "numeric", timeZone: "UTC" });
   const labels = episode.pm25.map((_, index) => day.format(episodeDay(episode, index)));
+  const worst = worstDay(episode);
   const charts = [
     {
       description: t("airEpisodePm25", { city }),
       format: (value: number) => `${i18n.number(value, 1)} µg/m³`,
       lines: [{ label: t("airLinePm25"), color: palette.air.medianSteps[3], values: episode.pm25 }],
+      // the worst day carries a dot, so the sentence above it can be found on the line
+      ...(worst ? { mark: worst.index } : {}),
     },
     {
       description: t("airEpisodeTemperature", { city }),

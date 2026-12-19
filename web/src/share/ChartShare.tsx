@@ -214,6 +214,8 @@ export function ChartShare(props: ChartShareProps) {
           type="button"
           className={styles.action}
           onClick={() => {
+            // a picture under way: one is enough
+            if (busy) return;
             onPicture().catch((error: unknown) => {
               // the chart module could not be loaded (a dropped connection): say so, as for any failed picture
               console.error("[share] chart picture failed", error);
@@ -221,7 +223,9 @@ export function ChartShare(props: ChartShareProps) {
               setStatus({ kind: "note", text: t("shareImageFailed") });
             });
           }}
-          disabled={busy}
+          // not `disabled`: a disabled button drops the focus to the page, and the menu then no longer closes on
+          // Escape nor gives the focus back to its button
+          aria-disabled={busy}
         >
           <Image size={14} strokeWidth={1.75} aria-hidden="true" />
           {busy ? t("shareImageBusy") : t("chartImage")}

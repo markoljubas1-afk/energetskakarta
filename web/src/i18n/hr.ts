@@ -810,6 +810,10 @@ export const hr = {
   airWinterP90: "90. perc.",
   airWinterOver: "Dana > {limit}",
   airWinterPartial: "Zima s manje od {min} izmjerenih dana nema medijan.",
+  airWinterIncomplete:
+    "* Nepotpuna zima, mjereno manje od {share} % njezinih dana: {list}. Njezine brojke nisu usporedive s cijelim zimama. Prag je po uzoru na najmanju pokrivenost podacima iz EU direktive 2024/2881 (Prilog V).",
+  airWinterIncompleteItem: "{season} ({days} od {total} dana)",
+  airCsvWinterLength: "Dana u zimi",
   airWeekTitle: "Radni dan i vikend",
   airWeekSeries: "Niz",
   airWeekday: "Radni dan",

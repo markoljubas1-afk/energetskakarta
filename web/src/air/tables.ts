@@ -6,6 +6,7 @@
 import { episodeDay, hasStats, type AirEpisode, type AirPatterns, type Group } from "../data/airPatterns";
 import type { I18n } from "../i18n";
 import type { Cell, Table } from "../share/csv";
+import { winterLength } from "./facts";
 
 /** "< 0 °C", "0–5 °C", "≥ 5 °C" from a pair of edges */
 export function bandNames(
@@ -92,12 +93,15 @@ export function wintersTable(cities: readonly AirPatterns[], i18n: I18n): Table 
   return {
     header: [
       t("airWinterSeason"),
+      t("airCsvWinterLength"),
       ...cities.flatMap((patterns) =>
         [...statsHeader(i18n), over(patterns)].map((column) => `${patterns.city.name}: ${column}`),
       ),
     ],
     rows: seasons(cities).map((season) => [
       season,
+      // the winter's calendar days beside each city's measured ones, so a partial winter shows as one
+      cities[0] ? winterLength(season, cities[0].basis.winterMonths) : null,
       ...cities.flatMap((patterns): Cell[] => {
         const winter = patterns.winters.find((entry) => entry.season === season);
         return winter ? [...stats(winter), winter.daysOver] : [null, null, null, null];

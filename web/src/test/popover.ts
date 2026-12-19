@@ -1,16 +1,21 @@
 /**
  * The Popover API for jsdom, which hides `[popover]` elements but cannot open them (no showPopover, no
  * `:popover-open`, no `popovertarget`). Only what the app relies on (share/PopoverMenu.tsx): a button opens
- * and closes its menu, an open "auto" menu closes on Escape, on a click outside and when another opens, and
- * the menu hears `toggle`. Placement in the top layer is the browser's work and is covered by e2e.
+ * and closes its menu, an open "auto" menu closes on Escape (unless the page prevented it), on a click outside
+ * and when another opens, and the menu hears `toggle`. Placement in the top layer is the browser's work and is covered by e2e.
  */
 const open = new Set<HTMLElement>();
+
+/** an "auto" menu, read from its attribute: jsdom has no `popover` property ("" is "auto" too) */
+const isAuto = (element: HTMLElement): boolean => {
+  const kind = element.getAttribute("popover");
+  return kind === "auto" || kind === "";
+};
 
 function setOpen(element: HTMLElement, next: boolean): void {
   if (open.has(element) === next) return;
   if (next) {
-    for (const other of [...open])
-      if (other.popover === "auto" && !other.contains(element)) setOpen(other, false);
+    for (const other of [...open]) if (isAuto(other) && !other.contains(element)) setOpen(other, false);
     open.add(element);
     element.style.display = "block"; // jsdom's own stylesheet keeps every popover at display: none
   } else {
@@ -55,12 +60,14 @@ export function installPopover(): void {
     }
     // light dismiss: a click outside every open menu closes them
     for (const element of [...open]) {
-      if (element.popover === "auto" && !(target && element.contains(target))) setOpen(element, false);
+      if (isAuto(element) && !(target && element.contains(target))) setOpen(element, false);
     }
   });
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    for (const element of [...open]) if (element.popover === "auto") setOpen(element, false);
+  // on the window, after the document's own listeners: as in a browser, an Escape the page prevented closes
+  // nothing (the app's shortcuts once did, and every share menu stayed open)
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    for (const element of [...open]) if (isAuto(element)) setOpen(element, false);
   });
 }
 

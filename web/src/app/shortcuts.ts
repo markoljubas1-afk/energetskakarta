@@ -66,12 +66,21 @@ export function routeShortcut(event: KeyLike, singleKeys = true): Shortcut | nul
   return match === "escape" || singleKeys ? match : null;
 }
 
+/**
+ * An open menu (share/PopoverMenu.tsx) is closed by the browser on Escape, unless the key press is prevented: so
+ * while one is open, Escape is left to it, and closes the menu alone rather than the panel behind it too.
+ */
+function menuOpen(): boolean {
+  return [...document.querySelectorAll("[popover]")].some((element) => element.matches(":popover-open"));
+}
+
 /** Listen on the document; `handlers` may leave an action out, in which case the key does nothing. */
 export function useShortcuts(handlers: Partial<Record<Shortcut, () => void>>): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       // a modal dialog owns the keyboard while it is open (Escape closes it natively)
       if (document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape" && menuOpen()) return;
       const action = routeShortcut(event, singleKeysOn());
       if (!action) return;
       const handler = handlers[action];

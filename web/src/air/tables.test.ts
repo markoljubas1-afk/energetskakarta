@@ -59,11 +59,13 @@ describe("the air page's tables (Z3b)", () => {
     expect(seasons([zagreb, other]).at(0)).toBe("2012/13");
     expect(seasons([zagreb, other]).at(-1)).toBe("2026/27");
     const table = wintersTable([zagreb, other], hr);
-    expect(table.header[1]).toBe("Zagreb: Dana");
-    expect(table.header[4]).toBe("Zagreb: Dana > 25");
-    expect(table.rows[0]).toEqual(["2012/13", 60, 36.9, 69.5, 45, null, null, null, null]);
+    expect(table.header[1]).toBe("Dana u zimi");
+    expect(table.header[2]).toBe("Zagreb: Dana");
+    expect(table.header[5]).toBe("Zagreb: Dana > 25");
+    // 60 measured days of a 90-day winter: a partial one, readable as such from the two columns
+    expect(table.rows[0]).toEqual(["2012/13", 90, 60, 36.9, 69.5, 45, null, null, null, null]);
     // a winter with too few days: its days and days over the limit, no median or percentile
-    expect(table.rows.at(-1)?.slice(5)).toEqual([12, null, null, 9]);
+    expect(table.rows.at(-1)?.slice(6)).toEqual([12, null, null, 9]);
   });
 
   it("names each weekday series by its sampling point", () => {

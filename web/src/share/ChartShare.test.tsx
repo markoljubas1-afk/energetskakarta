@@ -87,6 +87,30 @@ describe("ChartShare", () => {
     document.documentElement.style.removeProperty("--surface");
   });
 
+  it("keeps the picture button in reach while a picture is made, and makes one picture for a double click", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(composeChartPicture).mockClear();
+    const chart = document.createElement("canvas");
+    renderWithI18n(<ChartShare {...props({ canvas: () => chart })} />);
+    openMenu();
+    const button = screen.getByRole("button", { name: "Spremi sliku (PNG)" });
+    button.focus();
+    fireEvent.click(button);
+    // not `disabled`, which would drop the focus to the page and leave the menu deaf to Escape
+    const busy = screen.getByRole("button", { name: "Izrada slike…" });
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(busy).not.toBeDisabled();
+    expect(busy).toHaveFocus();
+    fireEvent.click(busy);
+    await vi.waitFor(() => {
+      expect(screen.getByRole("button", { name: "Spremi sliku (PNG)" })).toHaveAttribute(
+        "aria-disabled",
+        "false",
+      );
+    });
+    expect(vi.mocked(composeChartPicture)).toHaveBeenCalledTimes(1);
+  });
+
   it("copies a link to the card and offers three ready citations", async () => {
     const writeClipboard = vi.fn(() => Promise.resolve());
     renderWithI18n(<ChartShare {...props({ writeClipboard })} />);
