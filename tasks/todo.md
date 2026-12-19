@@ -8238,7 +8238,16 @@ prije koda).
 - [x] **Usput nađeno:** `DirectoryStore._path` je na Windowsu (Python 3.14) za usporedno pisanje ponekad dobio
   `\\?\C:\...` iz `resolve()` i odbio ključ kao „izvan mape”. Provjera sada normalizira ključ kao tekst (samo
   postojeći korijen ide kroz `resolve()`); test potvrđuje da `..` i apsolutni ključevi i dalje padaju (L-134).
-- [ ] Prvi ručni `air-update` u CI-u (vlasnikovo odobrenje): stvarno vrijeme po gradu i objave.
+- [x] Prvi ručni `air-update` u CI-u (vlasnik: „pokreni prvi ručni air-update kad spojiš”), run 50531265136,
+  2026-12-19: uspješan, ukupno 23,5 min (ograničenje 45). Preuzimanje 22,4 min, objava 199 datoteka / 139,7 MB za
+  34 s (prije slijedno, procjena ~8 min). Po gradu (s): Beč 212, Graz 194, Klagenfurt 164, Trst 151, Ljubljana 145,
+  Budimpešta 145, Udine 141, Split 134, Zagreb 21, Slavonski Brod 18, Maribor 17. Split s 3 serije traje kao
+  gradovi s puno više serija: vjerojatno najviše vremena uzima vrijeme (Open-Meteo), ne EEA; tamo prvo gledati ako
+  run treba skratiti. `air/index.json` na R2 ima svih 11 gradova.
+- [x] Prekidači razdvojeni (vlasnik: „da, razdvoji i uključi samo tjedni”): `SCHEDULE_AIR` = tjedni `air-update`,
+  novi `SCHEDULE_AIR_HOURLY` = satni `air-hourly`. `keepalive`, `test_workflow_rules.py` i `infra/README.md` znaju
+  oba. Nakon spajanja uključen samo `SCHEDULE_AIR`; satni ostaje isključen do vlasnikove odluke.
+  (Prije razdvajanja `SCHEDULE_AIR` je bio uključen ~2 min i vraćen jer bi pokrenuo i satni; satni se nije pokrenuo.)
 
 ## Brojke i grafikoni za dijeljenje, po uzoru na Lider (ČEKA, vlasnik 2026-12-19: „A naše za sad … stavi A na čekanje nakon ovoga”)
 

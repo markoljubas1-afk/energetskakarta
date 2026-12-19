@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
 # the switch alone, or in brackets as the first condition of a longer one
 GATE = re.compile(
-    r"^(\()?github\.event_name != 'schedule' \|\| vars\.(?P<switch>SCHEDULE_[A-Z]+) == 'true'(?(1)\) && .+)$"
+    r"^(\()?github\.event_name != 'schedule' \|\| "
+    r"vars\.(?P<switch>SCHEDULE_[A-Z]+(?:_[A-Z]+)*) == 'true'(?(1)\) && .+)$"
 )
 # which switch a workflow belongs to: the secrets it needs arrive together
 EXPECTED = {
@@ -38,7 +39,8 @@ EXPECTED = {
     "capacity-monthly.yml": "SCHEDULE_ENTSOE",
     "projections.yml": "SCHEDULE_OSM",
     "exchange-monthly.yml": "SCHEDULE_ENTSOE",
-    "air-hourly.yml": "SCHEDULE_AIR",
+    # the hourly "now" is its own decision: the weekly history can run without publishing every hour
+    "air-hourly.yml": "SCHEDULE_AIR_HOURLY",
     "air-update.yml": "SCHEDULE_AIR",
 }
 # keepalive keeps every schedule alive, so it runs when any switch is on
