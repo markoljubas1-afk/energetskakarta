@@ -32,6 +32,9 @@ NOT_VALID = frozenset({-1, -99})
 #: EEA verification flags: 1 verified, 2 preliminary verified, 3 not verified
 VERIFIED = frozenset({1, 2})
 NOT_VERIFIED = frozenset({3})
+#: EEA aggregation types seen in the files (2026-12-19). One sampling point's file can mix them: hourly rows
+#: with "var" rows in Maribor, hourly and daily rows in Trieste; such a file comes back for both queries
+AGGREGATION_TYPES = frozenset({"hour", "day", "var"})
 EEA_OFFSET = timedelta(hours=1)
 COLUMNS = (
     "Samplingpoint",
@@ -78,6 +81,8 @@ class FileRead:
     measurements: list[Measurement]
     #: rows the reporting country marked as not valid (left out: a gap, never a value)
     not_valid: int
+    #: rows of another aggregation than the one asked for (left out: read by that aggregation's query, if any)
+    other_aggregation: int = 0
 
 
 def file_urls(
@@ -110,22 +115,24 @@ def _utc(local: datetime) -> datetime:
 
 
 def read_file(data: bytes, aggregation: Aggregation) -> FileRead:
-    """Read one sampling point's file. Fails loudly on anything unknown: a column, a pollutant, a unit, an
-    aggregation or a flag the module does not know would otherwise drop or misread data silently."""
+    """Read one sampling point's rows of ``aggregation``. Fails loudly on anything unknown: a column, a
+    pollutant, a unit, an aggregation type or a flag the module does not know would otherwise drop or misread
+    data silently. Rows of another known aggregation type are left out and counted."""
     table = pq.read_table(io.BytesIO(data))
     missing = [column for column in COLUMNS if column not in table.column_names]
     if missing:
         raise AirDataError(f"EEA file lacks columns {missing}")
     measurements: list[Measurement] = []
-    not_valid = 0
+    not_valid = other_aggregation = 0
     for row in table.select(list(COLUMNS)).to_pylist():
         pollutant = POLLUTANTS.get(row["Pollutant"])
         if pollutant is None:
             raise AirDataError(f"unknown pollutant code {row['Pollutant']} in {row['Samplingpoint']}")
+        if row["AggType"] not in AGGREGATION_TYPES:
+            raise AirDataError(f"{row['Samplingpoint']}: unknown aggregation {row['AggType']!r}")
         if row["AggType"] != aggregation.value:
-            raise AirDataError(
-                f"{row['Samplingpoint']}: aggregation {row['AggType']!r}, expected {aggregation}"
-            )
+            other_aggregation += 1
+            continue
         validity, verification = row["Validity"], row["Verification"]
         if validity not in VALID | NOT_VALID:
             raise AirDataError(f"unknown validity flag {validity} in {row['Samplingpoint']}")
@@ -150,7 +157,7 @@ def read_file(data: bytes, aggregation: Aggregation) -> FileRead:
                 verified=verification in VERIFIED,
             )
         )
-    return FileRead(measurements, not_valid)
+    return FileRead(measurements, not_valid, other_aggregation)
 
 
 def merge(verified: Iterable[Measurement], up_to_date: Iterable[Measurement]) -> list[Measurement]:

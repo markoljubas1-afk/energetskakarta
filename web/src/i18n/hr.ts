@@ -737,7 +737,7 @@ export const hr = {
   airHour: "Sat do",
   airStale: "starije od 8 h, ne boji grad",
   airNoReadings: "U zadnjih 7 dana nema satnih mjerenja.",
-  airNoPm25: "PM2.5 se u ovim gradovima mjeri samo dnevno, pa nije u satnom indeksu.",
+  airNoPm25: "Ovdje nema satnih mjerenja PM2.5, pa PM2.5 nije u satnom indeksu.",
   airWeatherNow: "Vrijeme u {time}: {temperature} °C, vjetar {wind} m/s, granični sloj {layer} m.",
   airChartAir: "Satne vrijednosti onečišćenja u zadnjih 7 dana, {city}",
   airChartLayer: "Visina graničnog sloja u zadnjih 7 dana, {city}",
@@ -785,6 +785,8 @@ export const hr = {
   // no full stop at the end: a Croatian date ends with one
   airWintersIntro:
     "Zima je prosinac–veljača. Dnevni PM2.5 na mjernoj točki {point}, validirana mjerenja od {from} do {through}",
+  airWintersIntroHourMean:
+    "Zima je prosinac–veljača. Dnevni prosjek satnih mjerenja PM2.5 (dan s barem 18 izmjerenih sati) na mjernoj točki {point}, validirana mjerenja od {from} do {through}",
   airDays_one: "{count} dan",
   airDays_few: "{count} dana",
   airDays_other: "{count} dana",
@@ -875,6 +877,9 @@ export const hr = {
   airWinterCardChangeNote: "tada {median} µg/m³ i {over} iznad {limit}",
   airWinterCardFooter:
     "Izvor: EEA, validirana mjerenja do {date} · jedna postaja, nije prosjek grada · gridatlas.eu",
+  airSourceHourMean: "PM2.5 za {cities}: dnevni prosjeci satnih mjerenja",
+  airWinterCardFooterHourMean:
+    "Izvor: EEA, satna mjerenja, validirano do {date} · jedna postaja, nije prosjek grada · gridatlas.eu",
   airWinterCardNone: "Za ovaj grad nema dviju cijelih zima s mjerenjima.",
   airWinterCardFailed: "Brojke zraka nisu se učitale. Pokušaj ponovno kasnije.",
   airWintersPicture: "Slika zime u tri brojke",
@@ -918,7 +923,7 @@ export const hr = {
   airWeekend: "Vikend",
   airWeekPm25: "PM2.5 {point}, zima",
   airWeekNo2: "NO₂ {point}, cijela godina",
-  airWeekNote: "Medijan dnevne vrijednosti (µg/m³). Vikend je subota i nedjelja po hrvatskom vremenu.",
+  airWeekNote: "Medijan dnevne vrijednosti (µg/m³). Vikend je subota i nedjelja po srednjoeuropskom vremenu.",
   airEpisodeTitle: "Najgori tjedan: od {from}",
   airEpisodeLead:
     "Prosjek PM2.5 u tom tjednu bio je {mean} µg/m³. Prikazana su tri tjedna: tjedan prije, taj tjedan i tjedan poslije.",

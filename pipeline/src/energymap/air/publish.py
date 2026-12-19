@@ -32,7 +32,7 @@ AIR_META = ObjectMeta("application/json; charset=utf-8", "public, max-age=3600, 
 def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, dict[str, Any]]:
     """Every file of one city, by its key under ``air/``."""
     measurements: list[eea.Measurement] = []
-    not_valid = 0
+    not_valid = other_aggregation = 0
     for aggregation in eea.Aggregation:
         reads: dict[eea.Dataset, list[eea.Measurement]] = {}
         for dataset in eea.Dataset:
@@ -45,6 +45,7 @@ def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, d
                 read = eea.read_file(response.content, aggregation)
                 reads[dataset].extend(read.measurements)
                 not_valid += read.not_valid
+                other_aggregation += read.other_aggregation
         measurements.extend(eea.merge(reads[eea.Dataset.VERIFIED], reads[eea.Dataset.UP_TO_DATE]))
     series = group_series(measurements)
     if not series:
@@ -61,7 +62,14 @@ def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, d
         files[f"{PREFIX}/{city.id}/hourly-{year}.json"] = doc
     log.info(
         "collected air quality",
-        extra={"city": city.id, "series": len(series), "values": len(measurements), "notValid": not_valid},
+        extra={
+            "city": city.id,
+            "series": len(series),
+            "values": len(measurements),
+            "notValid": not_valid,
+            "otherAggregation": other_aggregation,
+            "verifiedAfterBoundary": sum(s.verified_after_boundary for s in series),
+        },
     )
     return files
 

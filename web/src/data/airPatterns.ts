@@ -35,6 +35,9 @@ export const AirPatternsSchema = z.object({
   basis: z.object({
     pollutant: z.literal("pm25"),
     samplingPoint: z.string().min(1),
+    /** a daily (reference) measurement, or the daily mean of an hourly monitor (Z4a); files from before carry
+     * no kind and were all daily */
+    kind: z.enum(["day", "hourMean"]).default("day"),
     firstDay: Day,
     validatedThrough: Day,
     winterMonths: z.array(z.number().int().min(1).max(12)).min(1),

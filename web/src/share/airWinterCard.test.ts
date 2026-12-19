@@ -34,6 +34,20 @@ function brod(winters: unknown[] = BROD_WINTERS) {
 }
 
 describe("the winter air picture (Z3b, step 5)", () => {
+  it("says when its figures are daily means of an hourly monitor, and names Vienna in the reader's language", () => {
+    const raw = JSON.parse(JSON.stringify(AIR_PATTERNS_RAW)) as Record<string, Record<string, unknown>>;
+    raw.city = { ...raw.city, id: "wien", name: "Wien" };
+    raw.basis = { ...raw.basis, kind: "hourMean" };
+    const card = airWinterCard(parsePatterns(raw, "wien"));
+    if (!card) throw new Error("no card");
+    const words = airWinterCardText(card, hr);
+    expect(words.subtitle).toBe("Beč · zima 2024/25 (prosinac–veljača)");
+    expect(words.footer).toContain("satna mjerenja, validirano do 31. prosinca 2025.");
+    expect(airWinterCardText(card, en).footer).toContain("hourly measurements, validated to");
+    expect(airWinterCardText(card, en).subtitle).toMatch(/^Vienna · /);
+    expect(airWinterCardText(airWinterCard(zagreb) ?? card, hr).footer).not.toContain("satnih");
+  });
+
   it("shows Zagreb's last whole winter, 2024/25, not the partial 2025/26, against its first whole one", () => {
     const card = airWinterCard(zagreb);
     expect(card).toMatchObject({

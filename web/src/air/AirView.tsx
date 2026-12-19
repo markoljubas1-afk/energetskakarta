@@ -16,6 +16,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useAsync } from "../app/useAsync";
 import { loadAirNow, type AirNowLoad } from "../data/air";
+import { localAirNow } from "../data/airCityNames";
 import type { AirPatterns } from "../data/airPatterns";
 import { Segmented } from "../energy/Card";
 import { useI18n, type I18n } from "../i18n";
@@ -70,9 +71,9 @@ interface Props {
 }
 
 export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWinterPicture }: Props) {
-  const { t } = useI18n();
-  const [cities, retry] = useAsync<AirNowLoad>(`air-now:${dataBaseUrl.href}`, (signal) =>
-    loadAirNow(dataBaseUrl, signal),
+  const { t, lang } = useI18n();
+  const [cities, retry] = useAsync<AirNowLoad>(`air-now:${dataBaseUrl.href}:${lang}`, async (signal) =>
+    localAirNow(await loadAirNow(dataBaseUrl, signal), lang),
   );
 
   let body: ReactNode;
@@ -241,16 +242,21 @@ function makeKit(cities: readonly AirPatterns[], i18n: I18n): Kit {
       .map((patterns) => patterns.generatedAt)
       .sort()
       .at(-1) ?? "";
+  const hourly = cities.filter((p) => p.basis.kind === "hourMean").map((p) => p.city.name);
   return {
     cities,
     names: cities.map((patterns) => patterns.city.name).join(t("airAnd")),
     sources,
     dataDate,
-    sourceLine: t("chartSourceLine", {
-      source: sources.join("; "),
-      date: dataDate ? i18n.date(dataDate) : "",
-      site: window.location.host,
-    }),
+    sourceLine: [
+      t("chartSourceLine", {
+        source: sources.join("; "),
+        date: dataDate ? i18n.date(dataDate) : "",
+        site: window.location.host,
+      }),
+      // a picture of an hourly monitor's city says so, as the page does above its cards (Z4a)
+      ...(hourly.length > 0 ? [t("airSourceHourMean", { cities: hourly.join(t("airAnd")) })] : []),
+    ].join(" · "),
   };
 }
 

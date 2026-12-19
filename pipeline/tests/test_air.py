@@ -38,7 +38,7 @@ from energymap.air.weather import read_weather
 from energymap.publish import DirectoryStore
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
-ZAGREB, BROD = CITIES
+ZAGREB, BROD = CITIES[:2]
 
 
 @pytest.fixture
@@ -105,9 +105,17 @@ def test_anything_unknown_fails_loudly(air: Path, column: str, value: Any, messa
         eea.read_file(data, Aggregation.HOUR)
 
 
-def test_the_wrong_aggregation_fails(air: Path) -> None:
-    with pytest.raises(AirDataError, match="aggregation 'day', expected hour"):
-        eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.HOUR)
+def test_rows_of_another_aggregation_are_left_out_and_counted(air: Path) -> None:
+    # Maribor's hourly NO2 file carries "var" rows, Trieste's PM10 file hourly and daily rows (2026-12-19)
+    mixed = eea.read_file(_with_column(air / "e1a_hour_no2.parquet", "AggType", 5, "var"), Aggregation.HOUR)
+    assert mixed.other_aggregation == 1 and len(mixed.measurements) == 47
+    whole = eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.HOUR)
+    assert whole.other_aggregation == 14 and whole.measurements == []
+
+
+def test_an_unknown_aggregation_fails_loudly(air: Path) -> None:
+    with pytest.raises(AirDataError, match="unknown aggregation 'dymax'"):
+        eea.read_file(_with_column(air / "e1a_hour_no2.parquet", "AggType", 0, "dymax"), Aggregation.HOUR)
 
 
 def test_verified_values_win_where_both_datasets_have_the_hour(air: Path) -> None:
@@ -126,11 +134,12 @@ def test_one_series_runs_from_verified_into_unverified(air: Path) -> None:
     [series] = group_series(measurements)
     assert len(series.values) == 96
     assert series.unverified_from == datetime(2025, 12, 31, 23, tzinfo=UTC)
-    # a verified value after the unverified ones begin would break the one-boundary promise
+    assert series.verified_after_boundary == 0
+    # a value flagged verified after the unverified ones begin does not move the boundary (Ljubljana, 2026)
     late = max(series.values)
     series.values[late] = replace(series.values[late], verified=True)
-    with pytest.raises(AirDataError, match="verified values after"):
-        _ = series.unverified_from
+    assert series.unverified_from == datetime(2025, 12, 31, 23, tzinfo=UTC)
+    assert series.verified_after_boundary == 1
 
 
 def test_a_day_of_an_hourly_series_needs_three_quarters_of_its_hours(air: Path) -> None:

@@ -10,7 +10,9 @@ whole city, a measured weather.
 
 from __future__ import annotations
 
+import calendar
 import statistics
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -25,6 +27,11 @@ WINTER_MONTHS = (12, 1, 2)
 TEMPERATURE_EDGES = (0.0, 5.0)  # °C, the day's mean
 BOUNDARY_LAYER_EDGES = (400.0, 800.0)  # m, the day's highest
 WIND_EDGES = (2.0, 4.0)  # m/s, the day's mean
+#: a winter measured on at least this share of its days is whole (WHOLE_WINTER_SHARE in web/src/air/facts.ts:
+#: the page compares whole winters only)
+WHOLE_WINTER_SHARE = 0.85
+#: a PM2.5 series is current when its last whole winter is at most this many seasons before the city's latest
+CURRENT_SEASONS = 1
 #: fewer days than this say nothing about a group; it shows its count only
 MIN_DAYS = 30
 #: the EU daily limit value for PM2.5 from 2030 (Directive (EU) 2024/2881), µg/m³;
@@ -51,6 +58,8 @@ def summary(values: Sequence[float]) -> dict[str, Any]:
 @dataclass(frozen=True, slots=True)
 class _Column:
     sampling_point: str
+    #: "day" (a daily, reference measurement) or "hourMean" (the daily mean of an hourly monitor)
+    kind: str
     #: validated values by day
     values: dict[date, float]
 
@@ -69,18 +78,43 @@ def _validated(series: Mapping[str, Any], days: Sequence[date]) -> _Column:
         for day, value in zip(days, series["values"], strict=True)
         if value is not None and (first_unverified is None or day < first_unverified)
     }
-    return _Column(series["samplingPoint"], values)
+    return _Column(series["samplingPoint"], series["kind"], values)
 
 
 def _pm25(daily: Mapping[str, Any], days: Sequence[date]) -> _Column:
-    """The daily (gravimetric) PM2.5 series with the most validated days."""
+    """The PM2.5 series the patterns are drawn from (tasks/todo.md, Z4a, owner 2026-12-19: proposal B).
+
+    Only current series take part: those whose last whole winter is at most CURRENT_SEASONS before the latest
+    whole winter of any of the city's PM2.5 series (all of them, when no series has a whole winter). A daily
+    series comes before the daily mean of an hourly one; among the same kind, the most whole winters win, then
+    the most validated days. Two sampling points are never joined into one line."""
     columns = [
-        _validated(s, days) for s in daily["series"] if s["pollutant"] == "pm25" and s["kind"] == "day"
+        column
+        for s in daily["series"]
+        if s["pollutant"] == "pm25"
+        for column in [_validated(s, days)]
+        if column.values
     ]
-    columns = [c for c in columns if c.values]
     if not columns:
-        raise AirDataError(f"{daily['city']['name']}: no validated daily PM2.5 series")
-    return max(columns, key=lambda c: (len(c.values), c.sampling_point))
+        raise AirDataError(f"{daily['city']['name']}: no validated PM2.5 series")
+    whole = [_whole_winters(c) for c in columns]
+    lasts = [seasons[-1] for seasons in whole if seasons]
+    ranked = list(zip(columns, whole, strict=True))
+    if lasts:
+        ranked = [(c, w) for c, w in ranked if w and w[-1] >= max(lasts) - CURRENT_SEASONS]
+    pool = [(c, w) for c, w in ranked if c.kind == "day"] or ranked
+    return max(pool, key=lambda cw: (len(cw[1]), len(cw[0].values), cw[0].sampling_point))[0]
+
+
+def _whole_winters(column: _Column) -> list[int]:
+    """The first years of the column's whole winters, oldest first."""
+    counts = Counter(_season_start(day) for day in column.values if _winter(day))
+    return sorted(start for start, n in counts.items() if n >= WHOLE_WINTER_SHARE * _winter_length(start))
+
+
+def _winter_length(start: int) -> int:
+    """The calendar days of the winter that opens in ``start``: months from July on are in ``start``."""
+    return sum(calendar.monthrange(start if m >= 7 else start + 1, m)[1] for m in WINTER_MONTHS)
 
 
 def _weather(daily: Mapping[str, Any], days: Sequence[date], column: str) -> dict[date, float]:
@@ -93,8 +127,12 @@ def _winter(day: date) -> bool:
 
 def _season(day: date) -> str:
     """December opens the winter that ends in February: 2024-12-05 and 2025-02-01 are both "2024/25"."""
-    start = day.year if day.month == 12 else day.year - 1
+    start = _season_start(day)
     return f"{start}/{(start + 1) % 100:02d}"
+
+
+def _season_start(day: date) -> int:
+    return day.year if day.month == 12 else day.year - 1
 
 
 def _weekend(day: date) -> bool:
@@ -199,6 +237,7 @@ def patterns_document(daily: Mapping[str, Any], now: datetime) -> dict[str, Any]
         "basis": {
             "pollutant": "pm25",
             "samplingPoint": pm.sampling_point,
+            "kind": pm.kind,
             "firstDay": min(pm.values).isoformat(),
             "validatedThrough": max(pm.values).isoformat(),
             "winterMonths": list(WINTER_MONTHS),

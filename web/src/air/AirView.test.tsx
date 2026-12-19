@@ -90,6 +90,14 @@ describe("the air page (Z3b)", () => {
     ).toBeInTheDocument();
   });
 
+  it("says when a city's PM2.5 is the daily mean of an hourly monitor (Z4a)", async () => {
+    page("slavonski-brod", {
+      [AIR_NOW_KEY]: AIR_NOW_RAW,
+      [airPatternsKey("slavonski-brod")]: { ...BROD_RAW, basis: { ...BROD_RAW.basis, kind: "hourMean" } },
+    });
+    expect(await screen.findByText(/Dnevni prosjek satnih mjerenja PM2\.5/)).toBeInTheDocument();
+  });
+
   it("opens the city the link names, and the first one for a city it does not know", async () => {
     page("slavonski-brod", { [AIR_NOW_KEY]: AIR_NOW_RAW });
     expect(await screen.findByRole("button", { name: "Slavonski Brod" })).toHaveAttribute(

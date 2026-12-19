@@ -145,8 +145,79 @@ def test_only_validated_days_count() -> None:
 
 def test_no_validated_pm25_fails_loudly() -> None:
     doc = _daily(date(2025, 12, 1), 10, unverified_from="2025-11-30T23:00:00Z")
-    with pytest.raises(AirDataError, match=r"no validated daily PM2\.5"):
+    with pytest.raises(AirDataError, match=r"no validated PM2\.5"):
         patterns_document(doc, NOW)
+
+
+def _pm25_series(
+    doc: dict[str, Any], point: str, kind: str, measured: Callable[[date], bool]
+) -> dict[str, Any]:
+    """``doc`` with one more PM2.5 series of ``kind``, measured (20 µg/m³) on the days ``measured`` says."""
+    first = date.fromisoformat(doc["firstDay"])
+    days = [first + timedelta(days=i) for i in range(doc["days"])]
+    values = [20.0 if measured(d) else None for d in days]
+    series = {
+        "samplingPoint": point,
+        "pollutant": "pm25",
+        "kind": kind,
+        "unverifiedFrom": None,
+        "values": values,
+    }
+    return {**doc, "series": [*doc["series"], series]}
+
+
+#: five winters, 2020/21 to 2024/25, with the summers between them
+FIVE_WINTERS = (date(2020, 12, 1), (date(2025, 3, 1) - date(2020, 12, 1)).days)
+
+
+def _only(doc: dict[str, Any], measured: Callable[[date], bool]) -> dict[str, Any]:
+    """``doc`` whose own PM2.5 series is measured only on the days ``measured`` says."""
+    first = date.fromisoformat(doc["firstDay"])
+    pm = doc["series"][0]
+    values = [v if measured(first + timedelta(days=i)) else None for i, v in enumerate(pm["values"])]
+    return {**doc, "series": [{**pm, "values": values}, *doc["series"][1:]]}
+
+
+def test_a_current_daily_series_comes_before_an_hourly_one_with_more_winters() -> None:
+    # Wien: the daily series has the last four winters, an hourly monitor all five
+    doc = _only(_daily(*FIVE_WINTERS), lambda d: d >= date(2021, 12, 1))
+    doc = _pm25_series(doc, "AT/HOURLY", "hourMean", lambda _: True)
+    basis = patterns_document(doc, NOW)["basis"]
+    assert (basis["samplingPoint"], basis["kind"]) == (POINT, "day")
+
+
+def test_an_outdated_daily_series_gives_way_to_a_current_hourly_one() -> None:
+    # Rijeka: the daily series stops after 2021/22, an hourly monitor carries on from 2022/23
+    doc = _only(_daily(*FIVE_WINTERS), lambda d: d < date(2022, 3, 1))
+    doc = _pm25_series(doc, "HR/HOURLY", "hourMean", lambda d: d >= date(2022, 12, 1))
+    patterns = patterns_document(doc, NOW)
+    assert (patterns["basis"]["samplingPoint"], patterns["basis"]["kind"]) == ("HR/HOURLY", "hourMean")
+    assert [w["season"] for w in patterns["winters"]] == ["2022/23", "2023/24", "2024/25"]
+
+
+def test_the_last_whole_winter_one_season_back_is_still_current() -> None:
+    # Maribor: the daily series misses most of 2024/25 but has every winter before it
+    doc = _only(_daily(*FIVE_WINTERS), lambda d: d < date(2025, 1, 1))
+    doc = _pm25_series(doc, "SI/HOURLY", "hourMean", lambda d: d >= date(2022, 12, 1))
+    assert patterns_document(doc, NOW)["basis"]["samplingPoint"] == POINT
+
+
+def test_more_whole_winters_beat_more_days() -> None:
+    # Budapest: both are current, but one has more days (its summers) and only the last two winters whole
+    doc = _only(
+        _daily(*FIVE_WINTERS), lambda d: d.month not in (12, 1, 2) or d >= date(2023, 12, 1) or d.day <= 10
+    )
+    doc = _pm25_series(doc, "HU/WHOLE", "day", lambda d: d.month in (12, 1, 2))
+    pm = [v for v in doc["series"][0]["values"] if v is not None]
+    assert len(pm) > sum(v is not None for v in doc["series"][1]["values"])
+    assert patterns_document(doc, NOW)["basis"]["samplingPoint"] == "HU/WHOLE"
+
+
+def test_without_a_whole_winter_the_daily_series_with_the_most_days_is_taken() -> None:
+    doc = _daily(date(2025, 3, 1), 200)
+    doc = _pm25_series(doc, "HR/HOURLY", "hourMean", lambda _: True)
+    doc = _pm25_series(doc, "HR/SHORT", "day", lambda d: d.month == 3)
+    assert patterns_document(doc, NOW)["basis"]["samplingPoint"] == POINT
 
 
 def test_winters_are_named_by_their_december_and_count_days_over_the_limit() -> None:

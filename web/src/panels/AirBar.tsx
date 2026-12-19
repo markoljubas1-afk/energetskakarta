@@ -328,7 +328,9 @@ function CityNow({
           </tbody>
         </table>
       )}
-      <p className={styles.muted}>{t("airNoPm25")}</p>
+      {!city.series.some((series) => series.pollutant === "pm25") && (
+        <p className={styles.muted}>{t("airNoPm25")}</p>
+      )}
       {lastWeather !== -1 && (
         <p className={styles.muted}>
           {t("airWeatherNow", {

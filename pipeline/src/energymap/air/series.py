@@ -38,10 +38,23 @@ class City:
     lat: float
 
 
-#: the pilot (tasks/todo.md, Faza Z, owner 2026-12-17: Zagreb with EEA data plus Slavonski Brod)
+#: the pilot (tasks/todo.md, Faza Z, owner 2026-12-17: Zagreb with EEA data plus Slavonski Brod), then Z4a
+#: (owner 2026-12-19: Croatia and its EU neighbours, each with a current PM2.5 series counted beforehand). The
+#: name is the city's own (the page puts it in the reader's language); the point is the city's Wikidata
+#: coordinate (P625), checked 2026-12-19. Rijeka is left out: its only current PM2.5 series (an hourly
+#: monitor, SPO_1018) has negative daily means on 137 of 1713 days and winter medians of 3-6 µg/m³ (Z4a).
 CITIES: tuple[City, ...] = (
     City("zagreb", "Zagreb", "Zagreb", "HR", 15.977, 45.813),
     City("slavonski-brod", "Slavonski Brod", "Slavonski Brod", "HR", 18.016, 45.160),
+    City("split", "Split", "Split", "HR", 16.440, 43.510),
+    City("ljubljana", "Ljubljana", "Ljubljana", "SI", 14.506, 46.051),
+    City("maribor", "Maribor", "Maribor", "SI", 15.633, 46.550),
+    City("wien", "Wien", "Wien", "AT", 16.373, 48.208),
+    City("graz", "Graz", "Graz", "AT", 15.439, 47.071),
+    City("klagenfurt", "Klagenfurt", "Klagenfurt", "AT", 14.300, 46.617),
+    City("budapest", "Budapest", "Budapest", "HU", 19.041, 47.498),
+    City("trieste", "Trieste", "Trieste", "IT", 13.770, 45.650),
+    City("udine", "Udine", "Udine", "IT", 13.233, 46.067),
 )
 
 SOURCES = (
@@ -107,17 +120,18 @@ class Series:
 
     @property
     def unverified_from(self) -> datetime | None:
-        """The first unverified value. After it every value is unverified: E1a ends where E2a begins."""
+        """The first unverified value; from it on every value counts as unverified. E1a ends where E2a
+        begins, but E2a can flag a stretch "preliminary verified" after unverified hours (Ljubljana, 6-7
+        February 2026): those are not counted as validated either, so the series keeps one boundary."""
         unverified = [m.start for m in self.values.values() if not m.verified]
-        if not unverified:
-            return None
-        first = min(unverified)
-        late = [m for m in self.values.values() if m.verified and m.start > first]
-        if late:
-            raise AirDataError(
-                f"{self.sampling_point}: verified values after the first unverified one ({late[0].start})"
-            )
-        return first
+        return min(unverified) if unverified else None
+
+    @property
+    def verified_after_boundary(self) -> int:
+        """Values flagged verified after ``unverified_from``: counted as unverified, and logged, so that a
+        boundary moving back into a validated year is seen rather than silent."""
+        first = self.unverified_from
+        return 0 if first is None else sum(1 for m in self.values.values() if m.verified and m.start > first)
 
 
 def group_series(measurements: Iterable[Measurement]) -> list[Series]:

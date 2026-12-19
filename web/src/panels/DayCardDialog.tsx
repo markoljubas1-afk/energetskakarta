@@ -2,6 +2,7 @@ import { Download, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useAsync } from "../app/useAsync";
+import { airCityName } from "../data/airCityNames";
 import { balance, flowCountries, type GasFlows } from "../data/gasFlows";
 import type { GasStorage } from "../data/gasStorage";
 import { greenCountries } from "../data/greenShare";
@@ -441,7 +442,7 @@ export function DayCardDialog(props: Props) {
           >
             {placeList.map((each) => (
               <option key={each.id} value={each.id}>
-                {each.name}
+                {airCityName(i18n.lang, each)}
               </option>
             ))}
           </select>
