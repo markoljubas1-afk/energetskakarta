@@ -119,6 +119,7 @@ import {
   serializeState,
   useUrlState,
   type AppState,
+  type Lang,
   type Page,
   type View,
 } from "../state/url";
@@ -203,9 +204,12 @@ const capFeaturesOf = (loaded: Ready<HepLoad>) => capacityOverlay(loaded.release
  */
 type AirLoad = OverlayLoad<{ air: AirNow; loadedAt: Date; features: FeatureCollection }>;
 const loadAir = __FEATURE_AIR__
-  ? async (base: URL, signal: AbortSignal): Promise<AirLoad> => {
-      const { airOverlay, loadAirNow } = await import("../data/air");
-      const loaded = await loadAirNow(base, signal);
+  ? async (base: URL, lang: Lang, signal: AbortSignal): Promise<AirLoad> => {
+      const [{ airOverlay, loadAirNow }, { localAirNow }] = await Promise.all([
+        import("../data/air"),
+        import("../data/airCityNames"),
+      ]);
+      const loaded = localAirNow(await loadAirNow(base, signal), lang);
       return loaded.kind === "ready" ? { ...loaded, features: airOverlay(loaded) } : loaded;
     }
   : null;
@@ -839,8 +843,9 @@ function Explorer({
     retry: retryAir,
     features: airFeatures,
   } = useOverlay(
-    airOn && loadAir ? "air" : null,
-    (signal) => (loadAir ? loadAir(config.dataBaseUrl, signal) : Promise.resolve<AirLoad>({ kind: "none" })),
+    airOn && loadAir ? `air:${i18n.lang}` : null,
+    (signal) =>
+      loadAir ? loadAir(config.dataBaseUrl, i18n.lang, signal) : Promise.resolve<AirLoad>({ kind: "none" }),
     airFeaturesOf,
   );
   // the city whose card is open; a moment, not a view: not in the URL

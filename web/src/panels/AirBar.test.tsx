@@ -57,7 +57,7 @@ describe("AirBar", () => {
     expect(fetchMock.mock.calls[0]?.[0] as string | undefined).toBe(
       `https://data.test/${airPatternsKey("zagreb")}`,
     );
-    expect(screen.queryByText(/PM2.5 se u ovim gradovima mjeri samo dnevno/)).toBeNull();
+    expect(screen.queryByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeNull();
     // the hourly data's notes and sources belong to "now"; the winters name their own
     expect(screen.queryByText(/Satni podaci EEA-e još nisu validirani/)).toBeNull();
     expect(screen.queryByRole("link", { name: /NOAA GFS/ })).toBeNull();
@@ -69,7 +69,21 @@ describe("AirBar", () => {
     screen.getByRole("tab", { name: "Zime" }).focus();
     await user.keyboard("{ArrowLeft}");
     expect(screen.getByRole("tab", { name: "Sada" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText(/PM2.5 se u ovim gradovima mjeri samo dnevno/)).toBeInTheDocument();
+    expect(screen.getByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeInTheDocument();
+  });
+
+  it("says there is no hourly PM2.5 only for a city without it (Z4a: Vienna has some)", () => {
+    const air = parseAirNow(AIR_NOW_RAW);
+    const cities = air.cities.map((city) =>
+      city.id === "zagreb"
+        ? { ...city, series: city.series.map((series) => ({ ...series, pollutant: "pm25" as const })) }
+        : city,
+    );
+    bar(
+      { status: "ready", value: { kind: "ready", air: { ...air, cities }, loadedAt: AIR_NOW_LOADED } },
+      "zagreb",
+    );
+    expect(screen.queryByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeNull();
   });
 
   it("names a sampling point by the reporting country's own number", () => {
@@ -123,7 +137,7 @@ describe("AirBar", () => {
     );
     expect(screen.getByRole("img", { name: /graničnog sloja/ })).toBeInTheDocument();
     expect(screen.getByText(/granični sloj 320 m/)).toBeInTheDocument();
-    expect(screen.getByText(/PM2.5 se u ovim gradovima mjeri samo dnevno/)).toBeInTheDocument();
+    expect(screen.getByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeInTheDocument();
   });
 
   it("marks values too old to colour the city, and greys the city", () => {

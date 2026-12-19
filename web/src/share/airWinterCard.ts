@@ -9,6 +9,7 @@
  */
 import { storyFacts, type Winter } from "../air/story";
 import { loadAirNow } from "../data/air";
+import { airCityName } from "../data/airCityNames";
 import { loadAirPatterns, type AirPatterns } from "../data/airPatterns";
 import type { I18n } from "../i18n";
 import type { AirWinterPicture, AirWinterPlace } from "../panels/DayCardDialog";
@@ -46,7 +47,10 @@ export function airWinterCardText(card: AirWinterCard, i18n: I18n): CardText {
   const limit = i18n.number(card.limit);
   return {
     title: t("airWinterCardTitle"),
-    subtitle: t("airWinterCardSubtitle", { city: card.city, season: last.season }),
+    subtitle: t("airWinterCardSubtitle", {
+      city: airCityName(i18n.lang, { id: card.cityId, name: card.city }),
+      season: last.season,
+    }),
     figures: [
       {
         value: i18n.number(last.median, 1),

@@ -35,7 +35,15 @@ from energymap.air.series import CITIES
 from energymap.air.weather import WeatherHour, read_weather
 from energymap.publish import DirectoryStore
 
-ZAGREB, BROD = CITIES
+ZAGREB, BROD = CITIES[:2]
+
+
+def _reads(zagreb: CityRead, brod: CityRead | None = None) -> list[CityRead]:
+    """Every city once, in order: Zagreb and Slavonski Brod as given, the others with nothing measured."""
+    weather = brod.weather if brod is not None else []
+    return [zagreb, brod or CityRead(BROD, [], [], []), *(CityRead(c, [], weather, []) for c in CITIES[2:])]
+
+
 # the fixture's newest hour starts 2 January 2026 22:00 UTC (23:00 at UTC+1)
 NOW = datetime(2026, 1, 3, 0, 40, tzinfo=UTC)
 
@@ -74,14 +82,14 @@ def test_the_window_is_the_last_seven_days_of_complete_hours() -> None:
 
 def test_a_city_carries_its_series_and_the_weather_at_each_hours_end(air: Path) -> None:
     weather = _weather_until(air, datetime(2026, 1, 3, tzinfo=UTC))
-    doc = now_document([CityRead(ZAGREB, _no2(air), weather, []), CityRead(BROD, [], weather, [])], NOW)
+    doc = now_document(_reads(CityRead(ZAGREB, _no2(air), weather, []), CityRead(BROD, [], weather, [])), NOW)
     validate_now(doc)
     assert (doc["firstHour"], doc["hours"], doc["weatherModel"]) == (
         "2025-12-27T00:00:00Z",
         168,
         "gfs_seamless",
     )
-    zagreb, brod = doc["cities"]
+    zagreb, brod = doc["cities"][:2]
     [series] = zagreb["series"]
     assert series["samplingPoint"] == "HR/HR_DOC_TYPE_D_SPO_402" and series["pollutant"] == "no2"
     values = series["values"]
@@ -107,7 +115,7 @@ def test_a_station_that_stopped_is_left_out(air: Path) -> None:
         40.0,
         False,
     )
-    doc = now_document([CityRead(ZAGREB, [*_no2(air), old], [], []), CityRead(BROD, [], [], [])], NOW)
+    doc = now_document(_reads(CityRead(ZAGREB, [*_no2(air), old], [], [])), NOW)
     assert [s["samplingPoint"] for s in doc["cities"][0]["series"]] == ["HR/HR_DOC_TYPE_D_SPO_402"]
     # no weather (the service failed to answer for these hours): gaps, not zeros
     assert set(doc["cities"][0]["weather"]["temperature"]) == {None}
@@ -151,13 +159,13 @@ def test_only_the_up_to_date_hourly_files_are_read_and_their_publication_noted(a
 
 
 def test_a_broken_document_is_not_published(air: Path, tmp_path: Path) -> None:
-    doc = now_document([CityRead(ZAGREB, _no2(air), [], []), CityRead(BROD, [], [], [])], NOW)
+    doc = now_document(_reads(CityRead(ZAGREB, _no2(air), [], [])), NOW)
     short = json.loads(json.dumps(doc))
     short["cities"][0]["series"][0]["values"].pop()
     with pytest.raises(AirDataError, match="zagreb has columns of lengths"):
         publish_now(DirectoryStore(tmp_path), short)
     one_city = {**doc, "cities": doc["cities"][:1]}
-    with pytest.raises(AirDataError, match="expected \\['zagreb', 'slavonski-brod'\\]"):
+    with pytest.raises(AirDataError, match="expected \\['zagreb', 'slavonski-brod', 'rijeka'"):
         validate_now(one_city)
     assert not (tmp_path / NOW_KEY).exists()
     publish_now(DirectoryStore(tmp_path), doc)
@@ -166,7 +174,7 @@ def test_a_broken_document_is_not_published(air: Path, tmp_path: Path) -> None:
 
 def test_the_full_publish_leaves_now_alone(air: Path, tmp_path: Path) -> None:
     """``now.json`` is rebuilt every hour on its own; the full rebuild must not carry a copy of it along."""
-    doc = now_document([CityRead(ZAGREB, _no2(air), [], []), CityRead(BROD, [], [], [])], NOW)
+    doc = now_document(_reads(CityRead(ZAGREB, _no2(air), [], [])), NOW)
     write_local(tmp_path, {NOW_KEY: doc, "air/index.json": {"version": 1}})
     assert list(read_local(tmp_path)) == ["air/index.json"]
 

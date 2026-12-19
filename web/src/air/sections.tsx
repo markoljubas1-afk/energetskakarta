@@ -23,6 +23,7 @@ import {
   type AirPatternsLoad,
   type Group,
 } from "../data/airPatterns";
+import { localAirPatterns } from "../data/airCityNames";
 import { useI18n, type I18n } from "../i18n";
 import type { Limit } from "../energy/charts";
 import { PALETTES, type Theme } from "../map/palette";
@@ -36,12 +37,16 @@ const Bars = lazy(() => import("../energy/charts").then((m) => ({ default: m.Sta
 
 export { MEDIAN_EDGES, medianStep, type MedianStep } from "./steps";
 
-/** A city's patterns, fetched again only when the data address or the city changes (or on retry). */
+/** A city's patterns, with its name in the reader's language; fetched again only when the data address, the
+ * city or the language changes (or on retry). */
 export function useAirPatterns(dataBaseUrl: URL, city: string | null) {
+  const { lang } = useI18n();
   return useAsync<AirPatternsLoad>(
-    city === null ? null : `air-patterns:${dataBaseUrl.href}:${city}`,
-    (signal) =>
-      city === null ? Promise.resolve({ kind: "none" }) : loadAirPatterns(dataBaseUrl, city, signal),
+    city === null ? null : `air-patterns:${dataBaseUrl.href}:${city}:${lang}`,
+    async (signal) =>
+      city === null
+        ? { kind: "none" }
+        : localAirPatterns(await loadAirPatterns(dataBaseUrl, city, signal), lang),
   );
 }
 
@@ -131,7 +136,7 @@ export function AirIntro({ patterns }: { patterns: AirPatterns }) {
   const { basis } = patterns;
   return (
     <p className={styles.muted}>
-      {i18n.t("airWintersIntro", {
+      {i18n.t(basis.kind === "hourMean" ? "airWintersIntroHourMean" : "airWintersIntro", {
         point: shortPoint(basis.samplingPoint),
         from: i18n.date(`${basis.firstDay}T12:00:00Z`),
         through: i18n.date(`${basis.validatedThrough}T12:00:00Z`),

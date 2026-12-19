@@ -742,7 +742,7 @@ export const en: Dictionary = {
   airHour: "Hour to",
   airStale: "older than 8 h, does not colour the city",
   airNoReadings: "No hourly measurements in the last 7 days.",
-  airNoPm25: "PM2.5 is measured only daily in these cities, so it is not in the hourly index.",
+  airNoPm25: "There are no hourly PM2.5 measurements here, so PM2.5 is not in the hourly index.",
   airWeatherNow: "Weather at {time}: {temperature} °C, wind {wind} m/s, boundary layer {layer} m.",
   airChartAir: "Hourly pollution in the last 7 days, {city}",
   airChartLayer: "Boundary layer height in the last 7 days, {city}",
@@ -790,6 +790,8 @@ export const en: Dictionary = {
   airAnd: " and ",
   airWintersIntro:
     "Winter is December–February. Daily PM2.5 at sampling point {point}, validated measurements from {from} to {through}.",
+  airWintersIntroHourMean:
+    "Winter is December–February. Daily mean of hourly PM2.5 measurements (days with at least 18 hours measured) at sampling point {point}, validated measurements from {from} to {through}.",
   airDays_one: "{count} day",
   airDays_few: "{count} days",
   airDays_other: "{count} days",
@@ -924,7 +926,7 @@ export const en: Dictionary = {
   airWeekend: "Weekend",
   airWeekPm25: "PM2.5 {point}, winter",
   airWeekNo2: "NO₂ {point}, whole year",
-  airWeekNote: "Median daily value (µg/m³). The weekend is Saturday and Sunday, Croatian time.",
+  airWeekNote: "Median daily value (µg/m³). The weekend is Saturday and Sunday, Central European Time.",
   airEpisodeTitle: "The worst week: from {from}",
   airEpisodeLead:
     "Mean PM2.5 that week was {mean} µg/m³. Three weeks are shown: the week before, that week and the week after.",

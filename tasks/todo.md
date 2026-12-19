@@ -8113,4 +8113,31 @@ pravila odabira mijenja Zagreb/Slavonski Brod (testovi na pravim podacima to hva
 slučajevima Budimpešte, Rijeke, Klagenfurta); lokalni pravi `collect` za svih 12 gradova u scratchpad s
 mjerenjem vremena; neovisni ponovni izračun zima za 3 nova grada; pregled stranice (12 gradova, HR/EN, mobitel).
 Ručni `air-update` run tek uz odobrenje vlasnika.
+
+**Izvedba 2026-12-19** (vlasnik: „da, kreni s prijedlogom B”), grana `feat/air-z4a-plan`:
+- **Odstupanje 1, čitanje:** datoteke krive agregacije nisu jednolike nego **miješane** (Maribor NO₂: 108 531
+  satnih + 5 256 `var`; Trst PM10: 22 128 satnih + 2 922 dnevnih, ista datoteka stiže na oba upita). Zato
+  `read_file` preskače i broji **retke** druge poznate agregacije (`hour`, `day`, `var`; zapisnik
+  `otherAggregation`), a nepoznata agregacija i dalje ruši run.
+- **Odstupanje 2, izolacija po gradu je ispuštena:** kad je čitanje popravljeno, nijedan grad više ne pada. Pad
+  bilo kojeg grada i dalje ruši cijeli run bez objave (zadnja dobra verzija ostaje), što pravila dopuštaju; izolacija
+  bi tražila gradnju indeksa iz starih datoteka s R2. Uvodi se tek kad zatreba.
+- **Odstupanje 3, granica validacije:** pravi run je pao na Ljubljani: E2a za 2026. nosi oznaku 2 („preliminarno
+  provjereno”) 1.–31. 1., zatim 3 od 1. 2., pa opet 2 na 42 sata 6.–7. 2. Granica je sada prvi neprovjereni sat; sve
+  iza nje računa se kao nevalidirano, bez obzira na kasnije oznake (opreznije, i dalje jedna granica).
+- **Odstupanje 4, atribucija nacionalnih agencija** nije u ovom PR-u: točna imena (ARSO, Umweltbundesamt …) treba
+  provjeriti na izvoru; EEA, koju licenca traži, već je navedena. Otvoreno za Z5.
+- **Imena gradova:** podaci nose izvorno ime (Wien, Budapest, Trieste); web ga stavlja u jezik čitatelja na mjestu
+  čitanja (`web/src/data/airCityNames.ts`: Beč/Vienna, Budimpešta, Trst).
+- **Metoda:** `patterns.json` `basis.kind` (`day`/`hourMean`); stranica tada kaže „dnevni prosjek satnih mjerenja
+  PM2.5 (dan s barem 18 izmjerenih sati)”. Bilješka „nema satnog PM2.5” u traci „Sada” samo za grad bez njega.
+- **Pravi `collect()` lokalno, svih 12 gradova, bez objave: 811 s, 170 MB** (najveći Beč 30 MB, Graz 25 MB). Odabir:
+  Zagreb SPO_676 i Slavonski Brod SPO_749 dnevne, **brojke jednake objavljenima** (razlika samo novo polje
+  `kind`); Rijeka SPO_1018 satna (3 cijele zime); Split SPO_921 (10); Ljubljana SI0003A (7); Maribor SI0059A (11,
+  2024/25 nepotpuna); Beč TAB (10); Graz 138 (10); Klagenfurt KA21 satna (13); Budimpešta HU0056A (6); Trst IT2280A
+  (7); Udine IT0966A (8).
+- **Otvoreno za vlasnika:** (a) oznaka 2 „preliminarno provjereno” računa se kao validirano (odluka iz Z0); Austrija
+  je stavlja na E2a 2026., pa Klagenfurt ima „validirano do 17. 12. 2026.”, a Italija na E2a stavlja 1. (b) ERA5
+  ćelija za obalne gradove: Open-Meteo vraća za Rijeku središte 45,25° N 14,5° E (Kvarner, more), Split 43,5° N
+  16,5° E (obala), Trst 45,75° N 13,75° E (Kras). (c) Trajanje: 811 s lokalno uz ograničenje od 30 min.
 - [ ] Z5 objava na zahtjev vlasnika

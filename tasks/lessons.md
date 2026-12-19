@@ -965,3 +965,14 @@
   `canvas` za svaku karticu jer je to bio zadani put, iako je komentar govorio drukčije.
 - Rule going forward: svaka rečenica s „najgori/najbolji” imenuje skup nad kojim vrijedi. Izbornik nudi samo
   ono što može napraviti, a provjera na previewu klikne svaku ponuđenu radnju i ruši se kad ona ništa ne da.
+
+### L-131 — Izviđačka skripta sakrila kvar koji bi srušio pravi run (2026-12-19)
+- What happened: brojanje pokrivenosti za Z4a hvatalo je `AirDataError` i išlo dalje, pa je izgledalo da Maribor i
+  Trst samo imaju „jednu lošu datoteku”. Pravi `collect_city` na njima pada i ruši cijeli tjedni run. Kasnije je
+  pravi run otkrio i treći kvar (Ljubljana: oznaka „preliminarno provjereno” iza neprovjerenih sati), kojeg
+  brojanje uopće nije moglo vidjeti jer je čitalo samo E1a.
+- Root cause: provjera je bila pisana za pitanje „koliko ima podataka”, a ne „hoće li proizvodni kod to progutati”;
+  uz to sam pretpostavio da je datoteka krive agregacije jednolika, a bila je miješana.
+- Rule going forward: prije plana koji dodaje izvor, pokreni pravi proizvodni put (bez objave) nad stvarnim
+  podacima, uključujući svježi skup (E2a). Izviđačka skripta ne hvata greške proizvodnog koda; ako mora, ispisuje
+  ih kao nalaz. Pretpostavku o obliku datoteke provjeri na samoj datoteci prije pravila.

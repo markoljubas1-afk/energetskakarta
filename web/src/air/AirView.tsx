@@ -16,6 +16,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useAsync } from "../app/useAsync";
 import { loadAirNow, type AirNowLoad } from "../data/air";
+import { localAirNow } from "../data/airCityNames";
 import type { AirPatterns } from "../data/airPatterns";
 import { Segmented } from "../energy/Card";
 import { useI18n, type I18n } from "../i18n";
@@ -70,9 +71,9 @@ interface Props {
 }
 
 export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWinterPicture }: Props) {
-  const { t } = useI18n();
-  const [cities, retry] = useAsync<AirNowLoad>(`air-now:${dataBaseUrl.href}`, (signal) =>
-    loadAirNow(dataBaseUrl, signal),
+  const { t, lang } = useI18n();
+  const [cities, retry] = useAsync<AirNowLoad>(`air-now:${dataBaseUrl.href}:${lang}`, async (signal) =>
+    localAirNow(await loadAirNow(dataBaseUrl, signal), lang),
   );
 
   let body: ReactNode;

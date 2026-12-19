@@ -26,6 +26,15 @@ describe("air patterns", () => {
     expect(patterns.episode?.peakFirstDay).toBe("2016-01-03");
   });
 
+  it("says how the PM2.5 was measured: a file from before Z4a carries no kind and was daily", () => {
+    expect(parsePatterns(AIR_PATTERNS_RAW, "zagreb").basis.kind).toBe("day");
+    const hourly = copy() as { basis: Record<string, unknown> };
+    hourly.basis.kind = "hourMean";
+    expect(parsePatterns(hourly, "zagreb").basis.kind).toBe("hourMean");
+    hourly.basis.kind = "week";
+    expect(() => parsePatterns(hourly, "zagreb")).toThrow();
+  });
+
   it("keeps a group of too few days as a count, without numbers", () => {
     const raw = copy() as { wind: unknown[] };
     raw.wind[2] = { days: 12 };
