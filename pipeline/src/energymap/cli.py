@@ -955,14 +955,16 @@ def run(args: argparse.Namespace) -> None:
             air_now.publish_now(now_store, read_json(now_file))
         elif args.step == "fetch":
             with make_client() as client:
-                air_files = air_publish.collect(client)
-            air_publish.write_local(paths.root, air_files)
-            print(json.dumps({"files": len(air_files)}))
+                collected = air_publish.collect(client)
+            air_publish.write_local(paths.root, collected.files)
+            # Markdown: the workflow appends it to the run's summary page
+            print(air_publish.collect_summary(collected))
         else:
             air_store: publish.ObjectStore = (
                 publish.R2Store.from_env() if args.step == "publish-r2" else publish.DirectoryStore(args.out)
             )
-            air_publish.publish_air(air_store, air_publish.read_local(paths.root))
+            air_published = air_publish.publish_air(air_store, air_publish.read_local(paths.root))
+            print(air_publish.publish_summary(air_published))
     elif args.group == "geothermal":
         geo_file = paths.root / "geothermal" / "current.json"
         if args.step == "fetch":

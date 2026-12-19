@@ -22,7 +22,16 @@ import pytest
 from energymap.air import eea
 from energymap.air.eea import Aggregation, AirDataError
 from energymap.air.patterns import patterns_document
-from energymap.air.publish import PREFIX, publish_air, validate
+from energymap.air.publish import (
+    PREFIX,
+    CityTime,
+    Collected,
+    Published,
+    collect_summary,
+    publish_air,
+    publish_summary,
+    validate,
+)
 from energymap.air.series import (
     CITIES,
     DAILY_VERSION,
@@ -35,7 +44,7 @@ from energymap.air.series import (
     hourly_documents,
 )
 from energymap.air.weather import read_weather
-from energymap.publish import DirectoryStore
+from energymap.publish import DirectoryStore, MemoryStore, ObjectMeta
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
 ZAGREB, BROD = CITIES[:2]
@@ -287,3 +296,64 @@ def test_publishing_checks_first_and_puts_the_index_last(air: Path, tmp_path: Pa
     missing = {k: v for k, v in files.items() if k != f"{PREFIX}/zagreb/patterns.json"}
     with pytest.raises(AirDataError, match="no patterns document"):
         validate(missing)
+
+
+def _publishable(air: Path) -> dict[str, dict[str, Any]]:
+    pm = eea.read_file(
+        _bytes(air / "e1a_day_pm25.parquet"), Aggregation.DAY, eea.Dataset.VERIFIED
+    ).measurements
+    files = _city_files(daily_document(BROD, group_series(pm), _weather(air), NOW))
+    files[f"{PREFIX}/index.json"] = {"version": 1}
+    return files
+
+
+def test_publishing_side_by_side_still_puts_the_index_last(air: Path) -> None:
+    files = _publishable(air)
+    store = MemoryStore()
+    published = publish_air(store, files, workers=4)
+    assert store.writes[-1] == f"{PREFIX}/index.json"
+    assert sorted(store.writes) == sorted(files)
+    assert published.files == len(files)
+    assert published.bytes == sum(len(data) for data, _ in store.objects.values())
+
+
+def test_publishing_side_by_side_writes_what_one_by_one_writes(air: Path, tmp_path: Path) -> None:
+    files = _publishable(air)
+    publish_air(DirectoryStore(tmp_path / "one"), files, workers=1)
+    publish_air(DirectoryStore(tmp_path / "eight"), files, workers=8)
+
+    def tree(root: Path) -> dict[str, bytes]:
+        return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    assert tree(tmp_path / "eight") == tree(tmp_path / "one")
+    assert len(tree(tmp_path / "one")) == len(files)
+
+
+class _FailingStore(MemoryStore):
+    def put_bytes(self, key: str, data: bytes, meta: ObjectMeta) -> None:
+        if key in {f"{PREFIX}/split/patterns.json", f"{PREFIX}/graz/daily.json"}:
+            raise OSError(f"upload of {key} refused")
+        super().put_bytes(key, data, meta)
+
+
+def test_a_failed_upload_names_its_keys_and_keeps_the_old_index(air: Path) -> None:
+    store = _FailingStore()
+    with pytest.raises(AirDataError, match=r"2 of \d+ air uploads failed") as caught:
+        publish_air(store, _publishable(air), workers=4)
+    assert f"{PREFIX}/split/patterns.json" in str(caught.value)
+    assert f"{PREFIX}/graz/daily.json" in str(caught.value)
+    assert isinstance(caught.value.__cause__, OSError)
+    assert f"{PREFIX}/index.json" not in store.writes
+
+
+def test_run_summaries_list_the_slowest_city_first() -> None:
+    collected = Collected(
+        {"air/a.json": {}, "air/b.json": {}, "air/index.json": {}},
+        [CityTime("zagreb", 12.4, 3), CityTime("wien", 301.6, 9)],
+    )
+    text = collect_summary(collected)
+    assert text.index("| wien | 302 | 9 |") < text.index("| zagreb | 12 | 3 |")
+    assert "| **all 2** | **314** | **3** |" in text
+    assert publish_summary(Published(199, 137_400_000, 61.2)) == (
+        "### Air quality: published\n\n199 files, 137.4 MB in 61 s\n"
+    )

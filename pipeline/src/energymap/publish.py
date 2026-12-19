@@ -144,8 +144,12 @@ class DirectoryStore:
     root: Path
 
     def _path(self, key: str) -> Path:
-        target = (self.root / key).resolve()
-        if not target.is_relative_to(self.root.resolve()):
+        # Only the existing root goes through the filesystem. On Windows, resolving a path whose folder
+        # another thread is creating can come back as \\?\C:\..., which would fail the check below (air
+        # publishes side by side); the key is normalised as text, which still stops ".." and absolute keys.
+        root = self.root.resolve()
+        target = Path(os.path.normpath(root / key))
+        if not target.is_relative_to(root):
             raise PublishError(f"Refusing to write outside {self.root}: {key}")
         return target
 

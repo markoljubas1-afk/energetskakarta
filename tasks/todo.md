@@ -8175,7 +8175,7 @@ Ručni `air-update` run tek uz odobrenje vlasnika.
 - **Rizik trajanja:** ovaj run trajao je **1 931 s**, a prethodni 811 s i 444 s s istim gradovima (razlika je mreža
   prema EEA/Open-Meteo). `air-update` ima `timeout-minutes: 30` (1 800 s). Prije prvog ručnog runa: podići
   ograničenje ili podijeliti gradove u dva posla — odluka uz plan, ne u ovom PR-u.
-### Trajanje `air-update` runa (PLAN 2026-12-19, vlasnik: „napiši plan za trajanje air-update runa”; čeka potvrdu)
+### Trajanje `air-update` runa (PLAN 2026-12-19, vlasnik: „napiši plan za trajanje air-update runa”; ODOBRENO A 2026-12-19: „da, kreni s planom A”; KOD GOTOV, čeka prvi ručni run)
 
 **Cilj:** tjedni `air-update` za 11 gradova pouzdano završi unutar ograničenja posla, s rezervom, i to izmjereno u
 CI-u, ne procijenjeno s laptopa.
@@ -8225,6 +8225,20 @@ prije koda).
   ključevi poslani točno jednom.
 - Lokalno: objava u `DirectoryStore` usporedno i usporedba sadržaja s pojedinačnom objavom.
 - U CI-u: prvi ručni run s vremenima u sažetku.
+
+**Napravljeno (grana `feat/air-publish-parallel`):**
+- [x] `publish_air(store, files, workers=8)`: slanje u 8 niti (`PUBLISH_WORKERS`, ispod botocoreova skupa od 10
+  veza; klijent R2 nema vlastitih događaja, pa se smije dijeliti među nitima). `index.json` tek nakon svih ostalih.
+  Neuspjela slanja: greška s brojem i imenima ključeva, `index.json` se ne šalje, stari ostaje.
+- [x] `collect` vraća i vrijeme po gradu. `air fetch` ispisuje Markdown tablicu (najsporiji grad prvi, zbroj), a
+  `air publish-r2` broj datoteka, MB i sekunde. Oboje ide u `$GITHUB_STEP_SUMMARY`.
+- [x] `timeout-minutes: 45` u `air-update.yml`.
+- [x] Testovi: `index.json` zadnji, sve datoteke poslane, neuspjeh imenuje ključeve i ne šalje `index.json`,
+  usporedna objava u mapu jednaka pojedinačnoj (bajt za bajt), sažeci.
+- [x] **Usput nađeno:** `DirectoryStore._path` je na Windowsu (Python 3.14) za usporedno pisanje ponekad dobio
+  `\\?\C:\...` iz `resolve()` i odbio ključ kao „izvan mape”. Provjera sada normalizira ključ kao tekst (samo
+  postojeći korijen ide kroz `resolve()`); test potvrđuje da `..` i apsolutni ključevi i dalje padaju (L-134).
+- [ ] Prvi ručni `air-update` u CI-u (vlasnikovo odobrenje): stvarno vrijeme po gradu i objave.
 
 ## Lukovi tokova uživo preko treće zemlje (PLAN 2026-12-19, vlasnik: „zašto Austrija s Italijom ide preko Hrvatske?”, „napiši plan za lukove tokova”; ODOBRENO A 2026-12-19: „da, kreni s krajevima po granici za lukove”; NAPRAVLJENO)
 
