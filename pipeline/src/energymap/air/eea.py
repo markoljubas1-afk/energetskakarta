@@ -3,7 +3,9 @@
 The service answers a query (country, city, pollutants, dataset, aggregation) with a list of Parquet files,
 one per sampling point. Two datasets: E1a, verified by the reporting country and published once a year for
 the year before; E2a ("up-to-date"), unverified, from 2024 on. Together they make one continuous series per
-sampling point (tasks/todo.md, Faza Z, Z0).
+sampling point (tasks/todo.md, Faza Z, Z0). A value is validated when it comes from E1a, whatever its
+verification flag, and never when it comes from E2a (owner 2026-12-19): Austria flags whole E1a years of NO2
+"preliminary verified" (2), and Austria and Italy flag recent E2a days 2 or 1.
 
 Times in the files are UTC+1 all year round (no summer time). They are turned into UTC once, here.
 """
@@ -29,9 +31,9 @@ UNIT = "ug.m-3"
 #: EEA validity flags: valid (2 and 3: below the detection limit, as reported) and not valid
 VALID = frozenset({1, 2, 3})
 NOT_VALID = frozenset({-1, -99})
-#: EEA verification flags: 1 verified, 2 preliminary verified, 3 not verified
-VERIFIED = frozenset({1, 2})
-NOT_VERIFIED = frozenset({3})
+#: EEA verification flags: 1 verified, 2 preliminary verified, 3 not verified. Checked to be known, but the
+#: dataset, not the flag, says whether a value is validated (module docstring)
+VERIFICATION_FLAGS = frozenset({1, 2, 3})
 #: EEA aggregation types seen in the files (2026-12-19). One sampling point's file can mix them: hourly rows
 #: with "var" rows in Maribor, hourly and daily rows in Trieste; such a file comes back for both queries
 AGGREGATION_TYPES = frozenset({"hour", "day", "var"})
@@ -73,6 +75,7 @@ class Measurement:
     start: datetime
     end: datetime
     value: float
+    #: from E1a, the validated dataset (module docstring)
     verified: bool
 
 
@@ -114,10 +117,10 @@ def _utc(local: datetime) -> datetime:
     return (local - EEA_OFFSET).replace(tzinfo=UTC)
 
 
-def read_file(data: bytes, aggregation: Aggregation) -> FileRead:
-    """Read one sampling point's rows of ``aggregation``. Fails loudly on anything unknown: a column, a
-    pollutant, a unit, an aggregation type or a flag the module does not know would otherwise drop or misread
-    data silently. Rows of another known aggregation type are left out and counted."""
+def read_file(data: bytes, aggregation: Aggregation, dataset: Dataset) -> FileRead:
+    """Read one sampling point's rows of ``aggregation`` from a file of ``dataset``. Fails loudly on anything
+    unknown: a column, a pollutant, a unit, an aggregation type or a flag the module does not know would
+    otherwise drop or misread data silently. Rows of another known aggregation are left out and counted."""
     table = pq.read_table(io.BytesIO(data))
     missing = [column for column in COLUMNS if column not in table.column_names]
     if missing:
@@ -136,7 +139,7 @@ def read_file(data: bytes, aggregation: Aggregation) -> FileRead:
         validity, verification = row["Validity"], row["Verification"]
         if validity not in VALID | NOT_VALID:
             raise AirDataError(f"unknown validity flag {validity} in {row['Samplingpoint']}")
-        if verification not in VERIFIED | NOT_VERIFIED:
+        if verification not in VERIFICATION_FLAGS:
             raise AirDataError(f"unknown verification flag {verification} in {row['Samplingpoint']}")
         value = row["Value"]
         if validity in NOT_VALID or value is None:
@@ -154,7 +157,7 @@ def read_file(data: bytes, aggregation: Aggregation) -> FileRead:
                 start=_utc(row["Start"]),
                 end=_utc(row["End"]),
                 value=float(value),
-                verified=verification in VERIFIED,
+                verified=dataset is Dataset.VERIFIED,
             )
         )
     return FileRead(measurements, not_valid, other_aggregation)

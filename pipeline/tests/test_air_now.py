@@ -59,7 +59,9 @@ def _forecast(air: Path) -> dict[str, Any]:
 
 
 def _no2(air: Path) -> list[eea.Measurement]:
-    return eea.read_file((air / "e2a_hour_no2.parquet").read_bytes(), Aggregation.HOUR).measurements
+    return eea.read_file(
+        (air / "e2a_hour_no2.parquet").read_bytes(), Aggregation.HOUR, eea.Dataset.UP_TO_DATE
+    ).measurements
 
 
 def _weather_until(air: Path, end: datetime) -> list[WeatherHour]:
