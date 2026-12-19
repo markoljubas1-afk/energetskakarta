@@ -88,6 +88,7 @@ import { aroundOf, loadNearby } from "../data/nearby";
 import { marksInView, marksToFeatures } from "../stories/marks";
 import { measure } from "../stories/travel";
 import { useTravel } from "../stories/useTravel";
+import { showingCountryPlants } from "../state/showOnMap";
 import { applyStep, leave, remember, sameBefore, STORIES, type Before } from "../stories/stories";
 import type { TileUrls } from "../map/layers";
 import type { MapApi } from "../map/MapView";
@@ -1073,12 +1074,8 @@ function Explorer({
     mapApi?.flyTo(lng, lat, SHOW_PLANTS_ZOOM);
   };
   const showGenerating = (country: CountryCode, technology: Technology): void => {
-    setState((s) => ({
-      ...s,
-      page: "map",
-      layers: new Set([...s.layers, "plants"]),
-      countries: new Set([country]),
-    }));
+    // every type and status back in view first: a filter left from before would hide the lit technology
+    setState((s) => showingCountryPlants(s, country));
     setSpotlight({ kind: "technology", value: technology });
     goToCountry(country);
   };
