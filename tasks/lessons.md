@@ -984,3 +984,8 @@
   provjerio; vlasnik je odobrio prijedlog na temelju mog nepotpunog opisa.
 - Rule going forward: pravilo nad poljem iz izvora (oznaka, kod, jedinica) prije prijedloga vlasniku provjeri na
   svim izvorima i skupovima kojih se tiče (ovdje: svi gradovi, E1a i E2a, svi onečišćivači) i navedi učinak.
+
+### L-133 — Strelica toka crtana kroz treću zemlju (2026-12-19)
+- What happened: vlasnik je primijetio da strelica Austrija → Italija ide preko Hrvatske. Lukovi su se crtali između središta zemalja, pa je pet od 18 granica prelazilo treću zemlju (RS–HR 67 % preko BiH).
+- Root cause: geometrija strelica nikad nije provjerena prema obrisima zemalja; „luk između dviju točaka” se pretpostavljao kao ispravan jer je izgledao uredno na prototipu s manje granica.
+- Rule going forward: sve što karta crta kao tvrdnju o mjestu (strelica, oznaka, točka zemlje) ima test nad stvarnim obrisima (izvadak Natural Earth u `web/src/test/fixtures/`), a nova granica u pipelineu bez krajeva ruši test.

@@ -8175,4 +8175,129 @@ Ručni `air-update` run tek uz odobrenje vlasnika.
 - **Rizik trajanja:** ovaj run trajao je **1 931 s**, a prethodni 811 s i 444 s s istim gradovima (razlika je mreža
   prema EEA/Open-Meteo). `air-update` ima `timeout-minutes: 30` (1 800 s). Prije prvog ručnog runa: podići
   ograničenje ili podijeliti gradove u dva posla — odluka uz plan, ne u ovom PR-u.
+### Trajanje `air-update` runa (PLAN 2026-12-19, vlasnik: „napiši plan za trajanje air-update runa”; čeka potvrdu)
+
+**Cilj:** tjedni `air-update` za 11 gradova pouzdano završi unutar ograničenja posla, s rezervom, i to izmjereno u
+CI-u, ne procijenjeno s laptopa.
+
+**Što znamo:**
+- Zadnji CI run (2 grada, 18. 12., run 50355209321): preuzimanje 36 s, objava na R2 44 s (~12 MB, ~25 datoteka).
+- Lokalno za 11 gradova: 444 s, 811 s i 1 931 s za isti posao. Laptop je spor i nestalan; u CI-u je sam Zagreb
+  ~18 s, lokalno 44 s.
+- Objava za 11 gradova: 199 datoteka, ~137 MB. Od toga `hourly-<godina>.json` ~125 MB, `daily.json` ~9 MB,
+  `patterns.json` 56 KB. Stranica čita samo `patterns.json` i `now.json`.
+- Objava je slijedna (jedan `put_bytes` za drugim). Razmjerno CI-u (12 MB / 44 s) 137 MB bi bilo **~8–9 min**.
+  Preuzimanje razmjerno ~3–6 min. Procjena za CI: **12–15 min**, uz ograničenje od 30 min.
+- Open-Meteo: ~365 „poziva” po gradu (14 zahtjeva, jedan po godini). Slijedno 11 gradova je ispod 600/min.
+  Usporedno ne bi bilo.
+
+**Pristup (prijedlog A, mali):**
+1. **Mjerenje u zapisniku:** trajanje po gradu (EEA popis i preuzimanje, Open-Meteo, gradnja) i trajanje objave.
+   Ide u `$GITHUB_STEP_SUMMARY`, uz broj datoteka i MB.
+2. **Usporedna objava:** `publish_air` šalje datoteke kroz ograničen skup niti (8), a `index.json` i dalje zadnji,
+   tek kad su sve ostale uspjele. Svaka neuspjela datoteka ruši objavu s imenom ključa; ništa se ne briše.
+   Očekivano: objava s ~8 min na ~1–2 min.
+3. **`timeout-minutes: 45`:** rezerva povrh izmjerenog, ne kao zamjena za mjerenje.
+4. **Prvi ručni `air-update`** (uz vlasnikovo odobrenje): izmjeri stvarno vrijeme. Ako je ispod 15 min, ostaje
+   jedan posao. Ako nije, otvara se korak B.
+
+**Alternative:**
+- **B, matrica po gradu:** posao po gradu, usporedno, pa jedan posao koji skupi rezultate, provjeri i objavi.
+  Vrijeme ≈ najsporiji grad, ali 11 gradova istovremeno na Open-Meteo prelazi 600 poziva u minuti. Trebalo bi
+  usporiti vrijeme ili ga dohvatiti u zajedničkom koraku. Složenije; samo ako A ne bude dovoljan.
+- **C, spremanje E1a i starog vremena između runova:** E1a se mijenja jednom godišnje, a ERA5 za prošle godine
+  nikad. Run bi trajao minutu, a kvota bi pala na ~2 %. Ali uvodi stanje („svaki run gradi sve iznova” prestaje
+  vrijediti) i pitanje kad cache vrijedi. Odbačeno dok A radi.
+- **D, ne objavljivati `hourly-<godina>.json`** (~90 % bajtova; stranica ih ne čita). Brže i jeftinije, ali to su
+  sirovi satni podaci Z1 za buduću uporabu i provjeru. To je vlasnikova odluka, nije dio ovog plana.
+
+**Datoteke:** `pipeline/src/energymap/air/publish.py` (usporedna objava, mjerenje),
+`pipeline/src/energymap/cli.py` (sažetak u zapisnik), `.github/workflows/air-update.yml` (45 min), testovi u
+`pipeline/tests/test_air.py`.
+
+**Rizici:** R2 ili mreža odbije dio usporednih slanja (zato ograničenih 8 i jasna greška po ključu). Djelomična
+objava: neke datoteke nove, `index.json` star; to je i danas moguće pri prekidu, a čitatelj ide preko `index.json`
+i `patterns.json` po gradu. Usporedni `put_bytes` traži klijent R2 koji se smije dijeliti među nitima (provjeriti
+prije koda).
+
+**Provjera:**
+- Testovi: redoslijed (`index.json` zadnji i nakon svih), greška jedne datoteke zaustavlja `index.json`, svi
+  ključevi poslani točno jednom.
+- Lokalno: objava u `DirectoryStore` usporedno i usporedba sadržaja s pojedinačnom objavom.
+- U CI-u: prvi ručni run s vremenima u sažetku.
+
+## Lukovi tokova uživo preko treće zemlje (PLAN 2026-12-19, vlasnik: „zašto Austrija s Italijom ide preko Hrvatske?”, „napiši plan za lukove tokova”; ODOBRENO A 2026-12-19: „da, kreni s krajevima po granici za lukove”; NAPRAVLJENO)
+
+**Nalaz:** svaka strelica toka je luk od `COUNTRY_ANCHORS[od]` do `COUNTRY_ANCHORS[do]` (`web/src/data/live.ts`,
+`arc`, izbočenje 0,18 uvijek na istu stranu). Točka Italije je u središnjoj Italiji (12,4° E, 42,9° N), iako je
+cijena Italije sjeverna zona (`IT_NORD`), a granica s Austrijom je u Alpama. Izračun nad Natural Earth 10m (pravim
+lukom iz `arc`, 48 koraka), udio luka nad trećom zemljom:
+
+| Granica | Preko | Udio |
+|---|---|---|
+| RS–HR | BA | 67 % |
+| HU–SI | HR | 28 % |
+| AT–IT | SI, HR | 19 %, 13 % |
+| SI–IT | HR | 13 % |
+| ME–IT | HR, BA | 2 %, 1 % (dodir obale) |
+
+Ostalih 13 granica je čisto. To je crtež, ne put struje, ali karta tvrdi nešto netočno: strelica AT→IT preko Istre
+čita se kao tranzit kroz Hrvatsku.
+
+**Cilj:** svaka strelica toka leži samo nad dvjema zemljama čija je granica, a oznaka MW stoji uz tu granicu.
+Bez promjene podataka i izgleda (isti luk, strelica, boje).
+
+**Pristup (prijedlog A): krajevi po granici.**
+- Nova tablica `BORDER_ENDS` u `live.ts`: za svaku od 18 granica iz `pipeline/.../entsoe/live.py` `BORDERS` po
+  jedna točka u svakoj zemlji, blizu zajedničke granice i ručno odabrana. Primjeri: AT–IT u Koruškoj i Furlaniji,
+  SI–IT kod Gorice/Trsta, RS–HR u Srijemu, HU–SI u Prekmurju i Zali, ME–IT preko Jadrana (Kotor–Pescara, kao kabel
+  MONITA, uz provjeru mjesta na izvoru).
+- `overlay` crta luk između krajeva granice. `COUNTRY_ANCHORS` ostaje za cijene i plin (krug zemlje).
+- Točka Italije za cijenu seli na sjever (unutar zone `IT_NORD`, Veneto/Lombardija), jer cijena koju karta piše
+  vrijedi za sjever. Plin ostaje na istoj točki (zemlja, ne zona) i dobiva svoju točku ako bi se time pomaknuo.
+- Uvodna animacija (`map/introStyle.ts`) ima svoje točke zemalja; provjeriti crta li tokove iz istog `overlay` i
+  vrijedi li ondje isto.
+
+**Alternative:**
+- **B, kratke strelice na samoj granici** (kao karte ENTSO-E): najtočnije, ali mijenja izgled koji je vlasnik
+  odobrio (luk od zemlje do zemlje) i traži sredinu svake granice. Odbačeno, osim ako vlasnik želi taj izgled.
+- **C, samo okrenuti stranu izbočenja po granici:** popravlja AT–IT i SI–IT, ali ne RS–HR (ravna crta od
+  središnje Srbije do Siska ide kroz BiH). Nedovoljno.
+
+**Datoteke:** `web/src/data/live.ts` (`BORDER_ENDS`, `overlay`, točka IT za cijenu), `web/src/data/live.test.ts`,
+novi pojednostavljeni izvadak granica 10 zemalja iz Natural Earth 10m (javno dobro; ~50 KB, ispravak 0,01°) kao
+ispitni podatak (`web/src/test/fixtures/scope-countries.json`), možda `map/introStyle.ts`.
+
+**Rizici:** ručno odabrane točke mogu pasti u more ili preblizu treće zemlje; zato ih provjerava test, ne oko.
+Oznake MW bliže granici mogu se preklapati s oznakama cijena ili jedna s drugom (HU–HR, HU–SI, AT–SI su blizu):
+provjeriti na snimkama, i po potrebi pomaknuti točku. Tablica mora pokriti svaku granicu iz pipelinea; nova granica
+bez krajeva → test pada.
+
+**Provjera:**
+- Test geometrije: za svaku granicu luk iz `overlay` (svih 25 točaka) leži unutar unije dviju zemalja, uz 2 km
+  tolerancije uz obalu i granicu. Krajevi su unutar svoje zemlje. Svaka granica iz pipelinea ima krajeve.
+- Test da se cijena Italije crta u sjevernoj Italiji, a plin na točki zemlje.
+- Postojeći testovi `live` i karte prolaze.
+- Snimke karte (Playwright): HR i EN, desktop i mobitel, sat s tokovima na svim granicama; pregled preklapanja
+  oznaka.
+
+**Napravljeno (grana `feat/live-border-ends`):**
+- [x] `BORDER_ENDS` za svih 18 granica, `borderEnds(od, do)` (granica zapisana obrnuto hoda se s druge strane;
+  granica bez krajeva pada na `COUNTRY_ANCHORS`), `overlay` crta luk između njih. Točke su predložene
+  izračunom (središte zajedničke granice, 0,55° prema unutrašnjosti zemlje) i provjerene nad Natural Earth 10m.
+  ME–IT ručno: crnogorska obala (18,80° E, 42,33° N) do obale Abruzza kod Pescare (14,07° E, 42,36° N), uz trasu
+  kabela MONITA.
+- [x] `PRICE_AT`: cijena Italije u Venetu (11,9° E, 45,55° N); ostale zemlje i plin ostaju na `COUNTRY_ANCHORS`.
+- [x] `introStyle.ts`: njegove točke služe samo imenima zemalja; tokove u uvodu crta isti `overlay`, bez promjene.
+- [x] Test `live.geometry.test.ts` nad izvatkom Natural Earth (`web/src/test/fixtures/scope-countries.json`,
+  53 KB): krajevi u svojoj zemlji, nijedna točka luka nad trećom zemljom (dublje od 2 km), svaka granica iz
+  `BORDERS` u pipelineu ima krajeve i nijedna višak, cijena Italije sjeverno od 44,5° N.
+  **Odstupanje od plana:** umjesto „luk unutar unije dviju zemalja” test traži „ništa nad trećom zemljom”, jer luk
+  ME–IT ide preko mora, a more nije ni u jednoj od dviju zemalja.
+- [x] tsc, eslint, vitest (lokalno `seo/report.test.ts` istekne na 5 s pod opterećenjem, sa 60 s prolazi; nije
+  vezano uz ovu promjenu).
+- [x] Snimke (Playwright, stvarni podaci s R2): HR i EN, desktop i mobitel; lukovi kratki, uz granicu, oznake
+  čitljive. Usput: objavljeni `live/current.json` nema cijenu HR za 2026-12-19 (24 sata `null`), pa je Hrvatska
+  danas bez boje i broja; to je podatak, ne ova promjena.
+
 - [ ] Z5 objava na zahtjev vlasnika
