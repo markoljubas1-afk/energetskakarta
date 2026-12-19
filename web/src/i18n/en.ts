@@ -882,6 +882,9 @@ export const en: Dictionary = {
   airWinterCardChangeNote: "then {median} µg/m³ and {over} above {limit}",
   airWinterCardFooter:
     "Source: EEA, validated measurements to {date} · one station, not a city average · gridatlas.eu",
+  airSourceHourMean: "PM2.5 for {cities}: daily means of hourly measurements",
+  airWinterCardFooterHourMean:
+    "Source: EEA, hourly measurements, validated to {date} · one station, not a city average · gridatlas.eu",
   airWinterCardNone: "This city does not have two whole winters of measurements.",
   airWinterCardFailed: "The air figures did not load. Try again later.",
   airWintersPicture: "Winter in three figures, as a picture",

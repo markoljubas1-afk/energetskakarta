@@ -75,7 +75,8 @@ async function expectCharts(panel, least) {
 }
 
 /** the air page as a link opens it: Slavonski Brod, compared with Zagreb */
-const PAGE = "?p=air&grad=slavonski-brod&uz=zagreb";
+// AIR_PAGE picks other cities, e.g. "?p=air&grad=klagenfurt&uz=rijeka" for daily means of an hourly monitor
+const PAGE = process.env.AIR_PAGE ?? "?p=air&grad=slavonski-brod&uz=zagreb";
 const LANGS = [
   {
     lang: "hr",

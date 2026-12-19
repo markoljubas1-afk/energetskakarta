@@ -165,7 +165,7 @@ def test_a_broken_document_is_not_published(air: Path, tmp_path: Path) -> None:
     with pytest.raises(AirDataError, match="zagreb has columns of lengths"):
         publish_now(DirectoryStore(tmp_path), short)
     one_city = {**doc, "cities": doc["cities"][:1]}
-    with pytest.raises(AirDataError, match="expected \\['zagreb', 'slavonski-brod', 'rijeka'"):
+    with pytest.raises(AirDataError, match="expected \\['zagreb', 'slavonski-brod', 'split'"):
         validate_now(one_city)
     assert not (tmp_path / NOW_KEY).exists()
     publish_now(DirectoryStore(tmp_path), doc)

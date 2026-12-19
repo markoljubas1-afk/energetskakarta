@@ -877,6 +877,9 @@ export const hr = {
   airWinterCardChangeNote: "tada {median} µg/m³ i {over} iznad {limit}",
   airWinterCardFooter:
     "Izvor: EEA, validirana mjerenja do {date} · jedna postaja, nije prosjek grada · gridatlas.eu",
+  airSourceHourMean: "PM2.5 za {cities}: dnevni prosjeci satnih mjerenja",
+  airWinterCardFooterHourMean:
+    "Izvor: EEA, satna mjerenja, validirano do {date} · jedna postaja, nije prosjek grada · gridatlas.eu",
   airWinterCardNone: "Za ovaj grad nema dviju cijelih zima s mjerenjima.",
   airWinterCardFailed: "Brojke zraka nisu se učitale. Pokušaj ponovno kasnije.",
   airWintersPicture: "Slika zime u tri brojke",

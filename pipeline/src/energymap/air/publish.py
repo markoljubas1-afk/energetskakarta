@@ -68,6 +68,7 @@ def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, d
             "values": len(measurements),
             "notValid": not_valid,
             "otherAggregation": other_aggregation,
+            "verifiedAfterBoundary": sum(s.verified_after_boundary for s in series),
         },
     )
     return files

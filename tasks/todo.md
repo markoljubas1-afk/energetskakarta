@@ -8136,8 +8136,28 @@ Ručni `air-update` run tek uz odobrenje vlasnika.
   `kind`); Rijeka SPO_1018 satna (3 cijele zime); Split SPO_921 (10); Ljubljana SI0003A (7); Maribor SI0059A (11,
   2024/25 nepotpuna); Beč TAB (10); Graz 138 (10); Klagenfurt KA21 satna (13); Budimpešta HU0056A (6); Trst IT2280A
   (7); Udine IT0966A (8).
-- **Otvoreno za vlasnika:** (a) oznaka 2 „preliminarno provjereno” računa se kao validirano (odluka iz Z0); Austrija
-  je stavlja na E2a 2026., pa Klagenfurt ima „validirano do 17. 12. 2026.”, a Italija na E2a stavlja 1. (b) ERA5
-  ćelija za obalne gradove: Open-Meteo vraća za Rijeku središte 45,25° N 14,5° E (Kvarner, more), Split 43,5° N
-  16,5° E (obala), Trst 45,75° N 13,75° E (Kras). (c) Trajanje: 811 s lokalno uz ograničenje od 30 min.
+- **Rijeka izbačena (2026-12-19, nakon pregleda):** jedina tekuća serija, satni monitor SPO_1018, ima negativne
+  dnevne prosjeke na 137 od 1713 dana (najniži −5,3 µg/m³) i zimske medijane 3–6 µg/m³ (2025/26: −0,7). Ostale
+  odabrane serije: najviše 1 negativan dan; gdje grad ima i satnu i dnevnu seriju, omjer medijana 0,92–1,30. Uz
+  vlasnikovu potvrdu; prijedlog za Z4b: serija s više od 1 % negativnih dana ne ulazi u odabir.
+- **Provjere nakon savjeta:** slika zime kaže „satna mjerenja” kad je `hourMean` (široki oblik provjeren, stane); izvor
+  na slici svake kartice dobiva „PM2.5 za {grad}: dnevni prosjeci satnih mjerenja”. Granica validacije broji provjerene
+  vrijednosti iza sebe (`verifiedAfterBoundary` u zapisniku); u lokalnom runu nijedna serija nema granicu prije
+  31. 12. 2025. 23:00 UTC. Satni posao (`now.json`) za sve gradove lokalno: 27 s, 163 KB (ograničenje 15 min).
+  Pregled stranice nad lokalnim podacima (gradnja s `air`, posrednik prema R2): Klagenfurt–Rijeka i Klagenfurt–Beč,
+  HR/EN, mobitel, 7 kartica, bez grešaka; 11 gumba gradova na mobitelu u tri retka. Neovisni izračun zima iz
+  `daily.json` za Klagenfurt (satni prosjek) i Budimpeštu jednak je `patterns.json`.
+- **Open-Meteo kvota** (cjenik, open-meteo.com/en/pricing i /terms: zahtjev dulji od 2 tjedna broji se razmjerno,
+  do 10 varijabli bez dodatka; besplatno 600/min, 5 000/h, 10 000/dan, 300 000/mjesec): arhiva od 2013. ≈ 365
+  poziva po gradu, ≈ 4 000 po tjednom runu. Rizik je ograničenje po minuti ako se dva grada dohvate unutar iste
+  minute; oba lokalna runa prošla su bez odbijanja.
+- **ERA5 ćelija:** Open-Meteo po zadanom (`cell_selection=land`) bira ćeliju na kopnu slične visine (dokumentacija);
+  za Rijeku `land` i `nearest` daju istu ćeliju 45,25° N 14,5° E. Visina u odgovoru je teren tražene točke (90 m DEM),
+  ne ćelije. Nije prepreka.
+- **Otvoreno za vlasnika:** (a) oznaka 2 „preliminarno provjereno” računa se kao validirano (odluka iz Z0). Austrija
+  je stavlja na E2a 2026. (Klagenfurt KA21: 8 168 sati s 2), pa Klagenfurt ima „validirano do 17. 12. 2026.”, zadnju
+  cijelu zimu 2025/26 koju drugi gradovi nemaju i „zimu” 2026/27 s 8 dana; Italija na E2a stavlja 1. Prijedlog: kao
+  validirano računati samo 1. Ne blokira PR, blokira Z5. (b) Redoslijed prvih ručnih runova: `air-update` pa
+  `air-hourly` (obrnuto bi stranica nabrojala gradove bez `patterns.json`). (c) Prvi ručni `air-update` je pravo
+  mjerenje u CI-u: 811 s lokalno ne uključuje slanje ~165 MB na R2.
 - [ ] Z5 objava na zahtjev vlasnika

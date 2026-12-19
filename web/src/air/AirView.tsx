@@ -242,16 +242,21 @@ function makeKit(cities: readonly AirPatterns[], i18n: I18n): Kit {
       .map((patterns) => patterns.generatedAt)
       .sort()
       .at(-1) ?? "";
+  const hourly = cities.filter((p) => p.basis.kind === "hourMean").map((p) => p.city.name);
   return {
     cities,
     names: cities.map((patterns) => patterns.city.name).join(t("airAnd")),
     sources,
     dataDate,
-    sourceLine: t("chartSourceLine", {
-      source: sources.join("; "),
-      date: dataDate ? i18n.date(dataDate) : "",
-      site: window.location.host,
-    }),
+    sourceLine: [
+      t("chartSourceLine", {
+        source: sources.join("; "),
+        date: dataDate ? i18n.date(dataDate) : "",
+        site: window.location.host,
+      }),
+      // a picture of an hourly monitor's city says so, as the page does above its cards (Z4a)
+      ...(hourly.length > 0 ? [t("airSourceHourMean", { cities: hourly.join(t("airAnd")) })] : []),
+    ].join(" · "),
   };
 }
 

@@ -134,10 +134,12 @@ def test_one_series_runs_from_verified_into_unverified(air: Path) -> None:
     [series] = group_series(measurements)
     assert len(series.values) == 96
     assert series.unverified_from == datetime(2025, 12, 31, 23, tzinfo=UTC)
+    assert series.verified_after_boundary == 0
     # a value flagged verified after the unverified ones begin does not move the boundary (Ljubljana, 2026)
     late = max(series.values)
     series.values[late] = replace(series.values[late], verified=True)
     assert series.unverified_from == datetime(2025, 12, 31, 23, tzinfo=UTC)
+    assert series.verified_after_boundary == 1
 
 
 def test_a_day_of_an_hourly_series_needs_three_quarters_of_its_hours(air: Path) -> None:

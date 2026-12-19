@@ -24,6 +24,8 @@ export interface AirWinterCard {
   limit: number;
   /** the last day of validated measurements the figures stand on */
   validatedThrough: string;
+  /** the figures are daily means of an hourly monitor, not a daily measurement (Z4a) */
+  hourMean: boolean;
 }
 
 /** The city's last and first whole winters; null with fewer than two whole winters. */
@@ -37,6 +39,7 @@ export function airWinterCard(patterns: AirPatterns): AirWinterCard | null {
     first: winters.first,
     limit: patterns.basis.dailyLimit,
     validatedThrough: patterns.basis.validatedThrough,
+    hourMean: patterns.basis.kind === "hourMean",
   };
 }
 
@@ -75,7 +78,9 @@ export function airWinterCardText(card: AirWinterCard, i18n: I18n): CardText {
         }),
       },
     ],
-    footer: t("airWinterCardFooter", { date: i18n.date(card.validatedThrough) }),
+    footer: t(card.hourMean ? "airWinterCardFooterHourMean" : "airWinterCardFooter", {
+      date: i18n.date(card.validatedThrough),
+    }),
   };
 }
 
