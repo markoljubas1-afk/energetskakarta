@@ -483,14 +483,14 @@ describe("live layer", () => {
     expect(empty.find((layer) => layer.id === PRICE_FILL_LAYER)?.layout?.visibility).toBe("none");
   });
 
-  it("hatches the countries without a price, and asks for no pattern when there are none", () => {
-    const { features, prices, unpriced } = overlay(SAMPLE_LIVE, 0);
+  it("hatches the countries with no exchange, and asks for no pattern when there are none", () => {
+    const { features, prices, noExchange } = overlay(SAMPLE_LIVE, 0);
     const options = { palette: PALETTES.dark, labels: null, maskOutside: false, optIn: NOTHING_OPTED_IN };
     const live = parseState("?live=1", "hr");
     const on = composeStyle(
       fallbackStyle(PALETTES.dark),
       dataSources(tiles, { live: features }),
-      dataLayers({ state: live, ...options, livePrices: prices, liveUnpriced: unpriced }),
+      dataLayers({ state: live, ...options, livePrices: prices, liveNoExchange: noExchange }),
     );
     expect(validateStyleMin(on).map((e) => e.message)).toEqual([]);
     const hatch = on.layers.find((layer) => layer.id === PRICE_NONE_LAYER);
@@ -498,7 +498,7 @@ describe("live layer", () => {
     expect((hatch?.paint as Record<string, unknown> | undefined)?.["fill-pattern"]).toBe(PRICE_NONE_HATCH);
     expect(JSON.stringify((hatch as { filter?: unknown } | undefined)?.filter)).toContain('"BA"');
     // nothing to hatch: the layer hides and carries no pattern, so no icon sheet is fetched for it
-    const none = dataLayers({ state: live, ...options, livePrices: prices, liveUnpriced: [] });
+    const none = dataLayers({ state: live, ...options, livePrices: prices, liveNoExchange: [] });
     const quiet = none.find((layer) => layer.id === PRICE_NONE_LAYER);
     expect(quiet?.layout?.visibility).toBe("none");
     expect((quiet?.paint as Record<string, unknown> | undefined)?.["fill-pattern"]).toBeUndefined();

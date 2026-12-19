@@ -8308,6 +8308,10 @@ studeni s 696/720 sati.
   exchange” / „no price yet”). U uvodnoj animaciji se ne crta, kao ni boja cijena.
 - [x] Testovi: `overlay` (razlozi po satu), stil (vidljivost, uzorak, prazan slučaj), slika šrafure (bez šava), e2e
   oznaka BiH. Snimke: tamna i svijetla tema, desktop i mobitel.
+- [x] Ispravak (vlasnik, 2026-12-19: „ostavi tako označenu bosnu, nemoj hrvatsku i mađarsku, ovo je možda sad samo
+  glitch”): šrafura i oznaka samo za zemlje bez burze (`NO_EXCHANGE`, danas BiH). Zemlja kojoj cijena samo kasni
+  ostaje neobojena i bez oznake na karti; napomena u traci je i dalje imenuje. Uklonjeni „još nema cijene”,
+  `unpricedAt` i razlozi; oznaka se zove `noexchange-<zemlja>`.
 
 ## Lukovi tokova uživo preko treće zemlje (PLAN 2026-12-19, vlasnik: „zašto Austrija s Italijom ide preko Hrvatske?”, „napiši plan za lukove tokova”; ODOBRENO A 2026-12-19: „da, kreni s krajevima po granici za lukove”; NAPRAVLJENO)
 
