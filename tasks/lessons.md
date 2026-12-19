@@ -907,3 +907,30 @@
   slika pokrila je samo jednu temu.
 - Rule going forward: kad se mijenja izvor elementa (u DOM-u ili izvan njega), provjerim svako čitanje stila s
   tog elementa. Slike za dijeljenje uvijek pregledam u obje teme.
+
+### L-125 — „Praznina na početku najgoreg tjedna” bila je greška u crtanju (2026-12-19)
+- What happened: u bilješkama koraka 2 i 3 upisao sam da najgori tjedan u Slavonskom Brodu počinje danima bez
+  mjerenja. U podacima nedostaje samo 31. 12. 2015., a 30. 12. ima 46,0 µg/m³. Grafikon tjedna crta se bez
+  točaka (`points={false}`), pa vrijednost bez susjeda nije imala ni crtu ni točku i nestala je.
+- Root cause: zaključak o podacima izveo sam iz slike grafikona, ne iz brojki.
+- Rule going forward: nalaz o podacima (praznina, vrh, pad) provjerim u samoj datoteci prije nego ga upišem. Crta
+  bez točaka mora pokazati usamljenu vrijednost (`bareDot` u `energy/highlight.ts`).
+
+### L-126 — Nepotpune zime prikazane kao usporedive (2026-12-19)
+- What happened: kartica „Zima po zima” (#164) crtala je 2025/26 (31 dan, validirano samo prosinac) uz cijele
+  zime. Na „Dana iznad 25” izgledalo je kao veliko poboljšanje (21 prema 77), a medijan je bio samo prosinački.
+  Isto za 2014/15 i 2012/13 (60 dana) i Brodsku 2021/22 (68 dana).
+- Root cause: grafikon je prikazivao sve zime jednako, bez pogleda na broj izmjerenih dana. Brojke sam provjerio
+  tek kad sam pisao rečenice za priču.
+- Rule going forward: niz po razdobljima prikazuje pokrivenost. Razdoblje s manje od 85 % dana (po uzoru na
+  Direktivu 2024/2881, Prilog V) nosi oznaku „*” i napomenu, i ne ulazi u usporedbe u tekstu.
+
+### L-127 — Escape nije zatvarao izbornike „Podijeli”, a testovi to nisu mogli vidjeti (2026-12-19)
+- What happened: aplikacijin prečac za Escape (`app/shortcuts.ts`) zove `preventDefault()`, a preglednik tada ne
+  zatvara otvoreni popover. Izbornici „Podijeli” ostajali su otvoreni na Escape na cijeloj stranici. Zamjena za
+  Popover API u testovima (`test/popover.ts`) zatvarala je izbornik bez obzira na `preventDefault` i čitala
+  svojstvo `popover`, koje jsdom nema, pa Escape i klik izvan izbornika u testovima nisu radili ništa.
+- Root cause: zamjena za API preglednika nije se ponašala kao preglednik, a nijedan test nije provjeravao
+  Escape s otvorenim izbornikom. Uočeno tek na snimci zaslona, kad je izbornik prekrio drugu karticu.
+- Rule going forward: zamjena za API preglednika poštuje `defaultPrevented` i čita atribute koje jsdom ima.
+  Globalni prečac propušta tipku kad je otvoren element koji je preglednik sam zatvara (dijalog, popover).

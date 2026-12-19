@@ -17,3 +17,19 @@ export function nextChoice(current: number | null, clicked: number | null): numb
 export function emphasis(index: number, chosen: number | null): number {
   return chosen === null || index === chosen ? 1 : NOT_CHOSEN_ALPHA;
 }
+
+/** the dot of a line drawn without dots, and of its marked value */
+export const LONE_DOT = 3;
+export const MARK_DOT = 5;
+
+/**
+ * The dot at `index` of a line drawn without dots (a long daily series): a value with no value either side has
+ * no line to show it, so it gets a small dot; the marked value (the worst day) a larger one; the rest none.
+ */
+export function bareDot(values: readonly (number | null)[], index: number, mark: number | null): number {
+  if (values[index] === null || values[index] === undefined) return 0;
+  if (index === mark) return MARK_DOT;
+  const before = values[index - 1] ?? null;
+  const after = values[index + 1] ?? null;
+  return before === null && after === null ? LONE_DOT : 0;
+}

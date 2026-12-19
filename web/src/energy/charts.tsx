@@ -23,7 +23,7 @@ import {
 } from "chart.js";
 import { useEffect, useRef } from "react";
 
-import { emphasis, nextChoice } from "./highlight";
+import { bareDot, emphasis, nextChoice } from "./highlight";
 
 Chart.register(
   BarController,
@@ -326,6 +326,8 @@ export interface LinesProps extends Common {
   lines: BarSeries[];
   /** a dot on every value; off for long daily series, where the dots would be the line */
   points?: boolean;
+  /** without dots: the column whose values get a larger dot (the worst day) */
+  mark?: number;
   /** the top of the value axis, when it is known (100 for a fill in %) */
   max?: number;
   limit?: Limit;
@@ -339,6 +341,7 @@ export function LinesChart({
   ink,
   grid,
   points = true,
+  mark,
   max,
   limit,
 }: LinesProps) {
@@ -355,9 +358,13 @@ export function LinesChart({
             backgroundColor: line.color,
             borderWidth: 2,
             // the chosen column's points are larger; the rest fade
+            // without dots, a value with nothing either side still gets one (no line can show it)
             pointRadius: points
               ? (ctx: ScriptableContext<"line">) => (columnOf(ctx) === chosen() ? 6 : 3)
-              : 0,
+              : (ctx: ScriptableContext<"line">) => {
+                  const at = columnOf(ctx);
+                  return at === undefined ? 0 : bareDot(line.values, at, mark ?? null);
+                },
             pointHitRadius: points ? 3 : 6,
             pointBackgroundColor: (ctx: ScriptableContext<"line">) => {
               const at = columnOf(ctx);
@@ -404,7 +411,7 @@ export function LinesChart({
       },
     }),
     ink,
-    [labels, lines, format, ink, grid, points, max, limit],
+    [labels, lines, format, ink, grid, points, mark, max, limit],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
 }

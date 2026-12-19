@@ -8,8 +8,13 @@ import { renderWithI18n, routeFetch } from "../test/render";
 import AirWinters, { medianStep } from "./AirWinters";
 
 vi.mock("../energy/charts", () => ({
-  LinesChart: (props: { lines: { label: string }[]; description: string }) => (
-    <div role="img" aria-label={props.description} data-lines={props.lines.map((l) => l.label).join("|")} />
+  LinesChart: (props: { lines: { label: string }[]; description: string; mark?: number }) => (
+    <div
+      role="img"
+      aria-label={props.description}
+      data-lines={props.lines.map((l) => l.label).join("|")}
+      data-mark={props.mark}
+    />
   ),
   StackedChart: (props: { bars: { values: (number | null)[] }[]; description: string }) => (
     <div role="img" aria-label={props.description} data-values={props.bars[0]?.values.join("|")} />
@@ -102,6 +107,23 @@ describe("AirWinters", () => {
     expect(screen.getByRole("link", { name: /ERA5 reanalysis/ })).toHaveAttribute(
       "href",
       "https://open-meteo.com/",
+    );
+  });
+
+  it("marks a partial winter and says why, and marks the worst day of the worst week", async () => {
+    winters(AIR_PATTERNS_RAW);
+    const seasons = (await screen.findByRole("columnheader", { name: "Zima" })).closest("table");
+    if (!seasons) throw new Error("the winters table");
+    // Zagreb's first winter was measured from 31 December 2012: 60 of its 90 days
+    expect(within(seasons).getByRole("rowheader", { name: "2012/13*" })).toBeInTheDocument();
+    expect(within(seasons).getByRole("rowheader", { name: "2013/14" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/^\* Nepotpuna zima, mjereno manje od 85 % njezinih dana: 2012\/13 \(60 od 90 dana\)/),
+    ).toHaveTextContent("direktive 2024/2881 (Prilog V)");
+    // 3 January 2016 onwards in Zagreb; its worst day, 8 January, is the 13th of the three weeks
+    expect(await screen.findByRole("img", { name: /^Dnevni PM2.5 u tri tjedna/ })).toHaveAttribute(
+      "data-mark",
+      "12",
     );
   });
 

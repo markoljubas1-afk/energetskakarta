@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NOT_CHOSEN_ALPHA, ringArcs, ringPartAt } from "../share/ring";
-import { emphasis, nextChoice } from "./highlight";
+import { bareDot, emphasis, LONE_DOT, MARK_DOT, nextChoice } from "./highlight";
 import { ringLayout, rowAt } from "./RingChart";
 
 describe("choosing by a click", () => {
@@ -83,5 +83,28 @@ describe("the source under a point of the ring card", () => {
       expect(rowAt(layout, rows, line(4))).toBeNull();
       expect(rowAt(layout, rows, { x: layout.legend.right + 4, y: line(0).y })).toBeNull();
     }
+  });
+});
+
+describe("dots on a line drawn without dots", () => {
+  // the worst week in Slavonski Brod: 30 December measured, 31 December not
+  const week = [46.0, null, 57.9, 46.0, 63.1, 86.9, 44.7, 130.8, 188.7, 518.8];
+
+  it("gives a value with nothing either side a dot, so it is not lost", () => {
+    expect(bareDot(week, 0, null)).toBe(LONE_DOT);
+    expect(bareDot([null, 4, null], 1, null)).toBe(LONE_DOT);
+    expect(bareDot([7], 0, null)).toBe(LONE_DOT);
+  });
+
+  it("draws no dot where the line already shows the value, and none on a missing value", () => {
+    expect(bareDot(week, 2, null)).toBe(0);
+    expect(bareDot(week, 9, null)).toBe(0);
+    expect(bareDot(week, 1, null)).toBe(0);
+    expect(bareDot(week, 1, 1)).toBe(0);
+  });
+
+  it("marks the chosen value with a larger dot", () => {
+    expect(bareDot(week, 9, 9)).toBe(MARK_DOT);
+    expect(bareDot(week, 0, 0)).toBe(MARK_DOT);
   });
 });

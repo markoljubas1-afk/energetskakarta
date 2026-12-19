@@ -31,6 +31,7 @@ import {
   AirNotes,
   EpisodeCharts,
   episodeTitle,
+  incompleteNote,
   MonthsChart,
   RegimeGrid,
   StepLegend,
@@ -382,7 +383,7 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
           subtitle={`${kit.names} · ${winterSpan(kit, i18n)}`}
           kit={kit}
           table={() => wintersTable(cities, i18n)}
-          note={t("airOnePoint")}
+          note={[t("airOnePoint"), incompleteNote(cities, i18n)].filter(Boolean).join(" ")}
           actions={
             <Segmented
               label={t("airMeasure")}

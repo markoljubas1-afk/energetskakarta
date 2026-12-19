@@ -7859,8 +7859,62 @@ projekt je nekomercijalan.
     - Lokalni build sa zastavicom pregledan: svijetla i tamna tema, mobitel. Slike svih kartica preuzete i
       pregledane, bez grešaka u konzoli.
     - Jednom je u tamnoj temi preuzimanje slike isteklo pod opterećenjem. Ponovljeno samo i u nizu, prošlo je.
-    - Ostaje za korak 4: praznina na početku najgoreg tjedna i Brodski nalaz (≥ 5 °C, < 400 m) trebaju
-      objašnjenje u tekstu.
+    - Ostaje za korak 4: Brodski nalaz (≥ 5 °C, < 400 m) treba objašnjenje u tekstu. „Praznina na početku
+      najgoreg tjedna” nije bila praznina: nedostaje samo 31. 12., a 30. 12. se nije vidio (L-125).
+
+  **Korak 4, odluke (2026-12-19, vlasnik: „da, spoji #163 pa #164 i kreni s korakom 4”):**
+  - **Nepotpune zime (nađeno na stvarnim brojkama):**
+    - 2025/26 ima 31 dan (validirano samo do 31. 12. 2025.), 2014/15 ima 60, a Brodska 2021/22 68.
+    - Na „Dana iznad 25” 2025/26 izgleda kao veliki pad (21 prema 77), a nije usporedivo.
+    - Zima je nepotpuna kad ima manje od 80 % svojih kalendarskih dana (prosinac + siječanj + veljača).
+    - U grafikonu, tablici i CSV-u takva zima nosi oznaku „*” i napomenu „nepotpuna zima: N od M dana”.
+    - Priča uspoređuje samo cjelovite zime.
+  - **Priča** (`air/story.ts` + `air/Story.tsx`) ide iznad analize, za odabrani grad:
+    - Brojke za rečenice računa čista funkcija `storyFacts(patterns)` (testirana na Brodskim i Zagrebačkim
+      brojkama). Rečenice su predlošci u i18n. Korak čije brojke nedostaju (premalo dana) se izostavlja, a ne
+      izmišlja.
+    - Koraci:
+      0. „Što zapravo mjerimo”: čestice, zašto štete, granični sloj s crtežom „poklopca”.
+      1. Kroz godinu: najlošiji prema najboljem mjesecu.
+      2. Hladno i nisko: najhladniji i najniži režim prema najtoplijem i najvišem. Ako je toplo uz nizak sloj
+         lošije od blagog uz nizak sloj (Brod: 71,7 prema 59,5), rečenica to kaže, uz napomenu da podudaranje
+         nije uzrok.
+      3. Vjetar: tiho (< 2 m/s) prema vjetrovito (≥ 4 m/s).
+      4. Najgori tjedan: prosjek i najgori dan s datumom; vrh je označen točkom; dani bez mjerenja
+         spomenuti.
+      5. Zima po zima: prva i zadnja cjelovita zima (medijan i dani iznad 25), bez tvrdnje o trendu.
+      6. Dva grada: samo kad je odabran drugi grad. Bez njega je tu gumb „Usporedi s <grad>”.
+    - Svaki korak ima rečenicu s brojkom i grafikon s `ChartShare` (isti `AirCard`).
+  - **Crtež graničnog sloja** (`air/lidPicture.ts`): jedan crtež na canvasu, dvije ploče („vjetrovit dan” i
+    „hladna mirna noć”). Isti canvas je na stranici (uz tekstualni opis) i u slici za dijeljenje.
+  - **Objašnjenja:**
+    - Uz pojam: gumb (i) otvara dvije rečenice (`Term`). Pojmovi: PM2.5, granični sloj, medijan,
+      90. percentil, validirano.
+    - Pojmovnik na dnu (`<dl>`). Svaki unos s izvorom koji je provjeren za korak 4. Popis izvora je ispod.
+  - **Izvori provjereni 2026-12-19** (sam pročitao u službenom tekstu, preuzet s publications.europa.eu, jer
+    EUR-Lex vraća praznu stranicu):
+    - Direktiva (EU) 2024/2881, Prilog I, Tablica 1 („to be attained by 1 January 2030”): PM2.5 dnevno 25 µg/m³,
+      „not to be exceeded more than 18 times per calendar year”; godišnje 10 µg/m³.
+    - Ista, Prilog I, Tablica 2 („to be attained by 11 December 2026”): PM2.5 godišnje 25 µg/m³.
+    - Ista, Prilog V, odjeljak B: najmanja pokrivenost podacima za stalna mjerenja PM10 i PM2.5 je 85 %
+      (godišnje i 24-satne srednje vrijednosti). Pokrivenost je „the proportion of the calendar year for which
+      valid measurement data are available”.
+    - Ista, članak 31: direktive 2004/107/EZ i 2008/50/EZ stavljene su izvan snage od 12. 12. 2026.
+    - **Za tekst priče:** dnevna prekoračenja broje se po kalendarskoj godini, a zima zahvaća dvije. Rečenice
+      zato nikad ne kažu da je zima „prekršila granicu”. Medijan iznad 25 znači samo da je više od pola dana
+      bilo iznad dnevne granične vrijednosti.
+    - Ostali izvori (WHO 2021, EEA o izvorima čestica i smrtnosti, NOAA o inverziji, ECMWF o graničnom sloju,
+      Open-Meteo, EAQI, E1a/E2a) su tragovi iz pretrage. Svaki pročitam sam prije nego uđe u tekst.
+  - **Prvi PR koraka 4: popravci prije priče** (zaseban PR, jer rečenice priče ovise o njima):
+    - Nepotpune zime: `air/facts.ts` (`winterLength`, `isPartialWinter`, prag 85 %), oznaka „*” u grafikonu i
+      tablici, napomena u kartici i slici, stupac „Dana u zimi” u CSV-u (L-126).
+    - Usamljena vrijednost na crti bez točaka dobiva točku, a najgori dan najgoreg tjedna veću točku
+      (`bareDot`, `LinesChart` `mark`, `worstDay`) (L-125).
+    - Escape opet zatvara izbornike „Podijeli” na cijeloj stranici: prečac ga propušta dok je izbornik otvoren.
+      Zamjena za popover u testovima ponaša se kao preglednik. Gumb za sliku dok radi ostaje fokusiran
+      (`aria-disabled` umjesto `disabled`) (L-127).
+    - Zadani grad: stranica otvara prvi grad s popisa (Zagreb), a plan za priču kaže Slavonski Brod. Ostaje prvi s
+      popisa, jer bi tvrdo upisan grad bio iznimka u kodu za N gradova. Priča se čita za grad koji je odabran.
 
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika

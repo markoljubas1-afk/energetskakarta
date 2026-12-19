@@ -815,6 +815,10 @@ export const en: Dictionary = {
   airWinterP90: "90th pct.",
   airWinterOver: "Days > {limit}",
   airWinterPartial: "A winter with fewer than {min} measured days has no median.",
+  airWinterIncomplete:
+    "* Partial winter, measured on fewer than {share} % of its days: {list}. Its figures cannot be compared with whole winters. The threshold follows the minimum data coverage of EU Directive 2024/2881 (Annex V).",
+  airWinterIncompleteItem: "{season} ({days} of {total} days)",
+  airCsvWinterLength: "Days in the winter",
   airWeekTitle: "Weekdays and weekends",
   airWeekSeries: "Series",
   airWeekday: "Weekday",
