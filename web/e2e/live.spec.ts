@@ -256,3 +256,33 @@ test("a record day is shown in place of today, says so, and gives today back", a
   await expect(bar.getByText(/^Gledate prošli dan/)).toHaveCount(0);
   await expect(picker).toHaveValue("");
 });
+
+test("no two numbers on the map lie on top of each other; a hidden one keeps its arrow", async ({ page }) => {
+  await openLive(page);
+  const all = await hours(page);
+  await openLive(page, `&lt=${all[36]?.slice(0, 13) ?? ""}`);
+  await expect(page.locator('[data-live-label^="flow-"]').first()).toBeVisible();
+  // the south (Montenegro, Kosovo, Albania) is crowded at the opening view, on a phone above all
+  const overlapping = () =>
+    page.locator("[data-live-label]").evaluateAll((elements) => {
+      const boxes = elements
+        .filter((element) => getComputedStyle(element).visibility !== "hidden")
+        .map((element) => ({
+          key: element.getAttribute("data-live-label"),
+          box: element.getBoundingClientRect(),
+        }));
+      const pairs: string[] = [];
+      boxes.forEach((a, i) =>
+        boxes.slice(i + 1).forEach((b) => {
+          const apart =
+            a.box.right <= b.box.left ||
+            b.box.right <= a.box.left ||
+            a.box.bottom <= b.box.top ||
+            b.box.bottom <= a.box.top;
+          if (!apart) pairs.push(`${a.key} × ${b.key}`);
+        }),
+      );
+      return pairs;
+    });
+  await expect.poll(overlapping).toEqual([]);
+});

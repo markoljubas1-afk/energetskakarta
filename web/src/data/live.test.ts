@@ -9,6 +9,7 @@ import {
   dayOf,
   flowsAt,
   hourKey,
+  labelPriority,
   loadLive,
   overlay,
   pickHour,
@@ -82,6 +83,19 @@ describe("overlay", () => {
     expect(overlay(SAMPLE_LIVE, 0).prices).toEqual({ HR: 95.5, IT: 120 });
     // HR has no price in the last hour: it drops out instead of being painted as zero
     expect(overlay(SAMPLE_LIVE, 2).prices).toEqual({ IT: 117 });
+  });
+
+  it("puts flows touching Croatia first, then prices, then the other flows, whatever their size", () => {
+    const labels = overlay(SAMPLE_LIVE, 0).labels;
+    const price = labels.find((l) => l.kind === "price");
+    const exchange = labels.find((l) => l.kind === "noExchange");
+    expect(price && labelPriority(price)).toBe(1);
+    expect(exchange && labelPriority(exchange)).toBe(1);
+    const flow = (from: "HR" | "RS" | "ME", to: "SI" | "BA" | "AL", mw: number) =>
+      ({ key: `flow-${from}-${to}`, lng: 0, lat: 0, kind: "flow", from, to, mw }) as const;
+    expect(labelPriority(flow("HR", "SI", 5))).toBe(0);
+    expect(labelPriority(flow("RS", "BA", 2000))).toBe(2);
+    expect(labelPriority(flow("ME", "AL", 1))).toBe(2);
   });
 
   it("names only the country with no exchange; a price not in yet is left unnamed", () => {

@@ -77,7 +77,6 @@
   font: 500 11px/1.5 var(--font);
   white-space: nowrap;
   pointer-events: none;
-  transform: translateY(-16px);
   background: color-mix(in srgb, var(--surface) 85%, transparent);
   color: var(--muted);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 40%, transparent);
@@ -91,7 +90,6 @@
 }
 
 .priceLabel {
-  transform: translateY(-16px);
   background: var(--ink);
   color: var(--canvas);
 }

@@ -8297,6 +8297,36 @@ studeni s 696/720 sati.
 - [x] Oznaka u dva reda: MW, a ispod „SLO → HR” u smjeru toka. HR: HR, SLO, HU, SRB, BiH, CG, ITA, AUT, ALB, KOS;
   EN: ISO kratice (SI, RS, BA, ME, …). `flowPair` u `data/live.ts`, test u `live.geometry.test.ts`.
 
+## Gužva oznaka uživo na jugu (2026-12-19, vlasnik: „riješi gužvu oznaka na jugu (CG, KOS, ALB)”)
+
+- Cilj: na karti uživo nijedna oznaka (MW toka, cijena, „bez burze”) ne leži preko druge, ni na računalu ni na
+  mobitelu, ni na zadanom pogledu ni pri zumiranju; čim ima mjesta (zum), oznake se vraćaju.
+- Stanje: na zadanom pogledu (zoom 5,2) jug (CG, KOS, ALB, jug SRB) je oko 100 × 100 px, a ondje stoji do sedam
+  oznaka tokova (RS-ME, ME-BA, ME-XK, ME-AL, AL-XK, RS-XK, ME-IT) i tri cijene; jedna oznaka toka je oko 65 × 28 px.
+- Pristup: prolaz sudara u pikselima zaslona, kao kod oznaka na kartama. Čista funkcija `map/labelCollision.ts`
+  (pravokutnici + prednost → koje se oznake vide), pohlepno po prednosti; MapView mjeri oznake i skriva one koje bi
+  pale na već prikazanu (`visibility: hidden`, `data-live-hidden`), ponovno pri svakom pomaku karte (jednom po
+  okviru) i pri promjeni sata. Strelica ostaje; svaka brojka ostaje u tablici „Brojke za odabrani sat”.
+- Prednost je stalna, ne po MW: inače bi „Pusti dan” svaki sat palio i gasio druge oznake. Redom: tokovi koji
+  diraju Hrvatsku, cijene i „bez burze” (boja zemlje ionako kaže cijenu), ostali tokovi; unutar razine po ključu.
+  (Prvi pokušaj s cijenama prije tokova sakrio je HR → BiH 1.011 MW ispod „bez burze”.)
+- Usput: `translateY(-16px)` na oznakama cijena nikad nije djelovao (MapLibre stavlja vlastiti `transform` na
+  element). Pokušaj s `Marker({ offset })` pomaknuo je cijene na tokove u sredini (AUT → SLO, SLO → ITA), pa
+  cijene ostaju na točki, kako su se uvijek i crtale; mrtvi CSS uklonjen.
+- Odbačeno: samo pomicanje točaka (`PRICE_AT`, `BORDER_ENDS`): na 100 × 100 px deset oznaka ne stane ni na jednom
+  rasporedu, a na mobitelu još manje. Skraćene oznake na malom zumu: i dalje se preklapaju.
+- Rizik: skrivena oznaka može zbuniti („gdje je broj za CG → ALB?”): strelica ostaje, broj je u tablici, zum ga
+  vraća. Treperenje pri pomicanju: raspored se mijenja samo kad se oznake stvarno dodiruju.
+- Provjera: jedinični testovi funkcije (preklapanje, dodir rubova, prednost, prazno); e2e na 1440 × 900 i 390 × 844
+  da se vidljive oznake ne sijeku; snimke sa stvarnim podacima, tamna i svijetla tema.
+- [x] `labelCollision.ts` + testovi; `labelPriority` u `data/live.ts` + test
+- [x] MapView: mjerenje, skrivanje (`data-live-hidden`), ponovno pri pomaku i promjeni veličine
+- [x] e2e (vidljive oznake se ne sijeku, računalo i mobitel) i snimke sa stvarnim podacima 19. 12. 12:00: na
+  računalu jug pokazuje cijene CG i ALB i SRB → KOS, skriveni RS-ME, ME-BA, ME-AL, ME-XK, SI-IT i cijena SI; na
+  zumu 7 sve se vidi.
+- Izvan opsega: oznake ispod plutajućih ploča (bočna traka, traka uživo) i dalje se računaju kao vidljive; to je
+  bilo i prije.
+
 ## Šrafura i oznaka za zemlje bez cijene (2026-12-19, vlasnik: „zašto nam je bosna … crna”, „napravi šrafuru i oznaku za BiH bez burze”)
 
 - [x] Uzrok: zemlja bez cijene nije bila obojena (BiH nema burzu; HR i HU 19. 12. nemaju cijenu kod ENTSO-E), a
