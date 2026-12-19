@@ -8016,6 +8016,11 @@ projekt je nekomercijalan.
         Sad na oba jezika piše „najgori dan u tri prikazana tjedna” (L-130).
       - Skripta je prvo šutke preskakala slike kad se izbornik ne bi otvorio. Sad broji stavku i kad je
         skrivena, a neuspjelo preuzimanje ruši provjeru.
+  - **Na previewu PR-a #168 (`4b2f8026.energetska-karta-a70.pages.dev`, 2026-12-19):** svijetla, tamna i
+    mobilna inačica bez grešaka (osim poznatih MapTiler i Cloudflare zapisa); 7 kartica, prva za 0,6–1,8 s,
+    zadnji grafikon za 1,2–2,1 s; 16 slika (6 kartica i slika zime u 2 oblika, × 2 jezika). Riječi svih kartica
+    i slike zime jednake su lokalnom prolazu koji je provjeren neovisnim izračunom. **Z3b je time gotov**;
+    ostaju Z4 (Hrvatska i regija) i Z5 (objava, na zahtjev vlasnika).
 
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika
