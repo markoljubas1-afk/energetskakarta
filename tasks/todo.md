@@ -8240,6 +8240,21 @@ prije koda).
   postojeći korijen ide kroz `resolve()`); test potvrđuje da `..` i apsolutni ključevi i dalje padaju (L-134).
 - [ ] Prvi ručni `air-update` u CI-u (vlasnikovo odobrenje): stvarno vrijeme po gradu i objave.
 
+## Brojke i grafikoni za dijeljenje, po uzoru na Lider (ČEKA, vlasnik 2026-12-19: „A naše za sad … stavi A na čekanje nakon ovoga”)
+
+**Zahtjev:** slike poput Liderove „Hrvatska energetika u brojkama” (6 pločica: velika promjena u %, oznaka, „prije → sad”,
+razdoblje siječanj–listopad prema istom razdoblju lani, izvor) i sjajni grafikoni za usporedbe i preglede, sve
+dijeljivo da nas novinari mogu citirati.
+**Odluka:** **A, naše brojke** (ENTSO-E za struju, ENTSOG za plin); DZS (B) možda kasnije kao drugi korak.
+**Čeka:** dok se ne zaključe zrak i struja uživo (otvoreni PR-ovi #172, #173, prvi ručni `air-update`, Z5).
+**Nalaz pri pregledu (za nastavak razgovora):**
+- Imamo: mjesečne izvještaje s pločicama (Faza 54-2: udio OIE, proizvodnja, CO₂, potrošnja prema istom mjesecu
+  lani), slike grafikona s naslovom, izvorom, datumom i poveznicom (`share/chartImage.ts`), citate i CSV, kartice za
+  plin, LNG, sunce po stanovniku i izvore.
+- Nemamo: pločice kao jednu sliku; razdoblje „od početka godine”; izvoz karte s naslovom i legendom (izvoz s karte
+  je gola karta s potpisom).
+- Otvoreno pitanje (postavljeno, bez odgovora): za koga su slike prvenstveno, za novinare o Hrvatskoj ili i za regiju.
+
 ## Cijene koje nedostaju za dio dana (2026-12-19, vlasnik: „da, napravi napomenu i zapis djelomičnih rupa u cijenama”)
 
 **Nalaz:** u objavljenom `live/current.json` HR i HU nemaju nijedan sat 19. 12., a ostale zemlje imaju. Energy-Charts
