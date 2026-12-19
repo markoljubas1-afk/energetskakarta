@@ -37,6 +37,8 @@ export interface StoryFacts {
 
 export interface Winter {
   season: string;
+  /** the days measured in it */
+  days: number;
   median: number;
   daysOver: number;
 }
@@ -44,7 +46,7 @@ export interface Winter {
 function wholeWinters(patterns: AirPatterns): Winter[] {
   return patterns.winters.flatMap((winter) =>
     hasStats(winter) && !isPartialWinter(winter, patterns.basis)
-      ? [{ season: winter.season, median: winter.median, daysOver: winter.daysOver }]
+      ? [{ season: winter.season, days: winter.days, median: winter.median, daysOver: winter.daysOver }]
       : [],
   );
 }

@@ -8,7 +8,7 @@ import type { Live } from "../data/live";
 import { dayCard, figureFonts, wrap } from "../share/dayCard";
 import { SAMPLE_LNG } from "../data/lngTerminals.fixture";
 import { renderWithI18n } from "../test/render";
-import { DayCardDialog, presentable } from "./DayCardDialog";
+import { DayCardDialog, presentable, type AirWinterSource } from "./DayCardDialog";
 
 /** Croatia's latest reported hour is 09:00 to 10:00 on 16 November: 900 of 1300 MW renewable, 69 %. */
 const NOW = new Date("2026-11-16T11:20:00+01:00");
@@ -348,5 +348,71 @@ describe("the last check before a picture", () => {
     );
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+});
+
+describe("the winter air picture (Z3b, step 5)", () => {
+  const PLACES = [
+    { id: "zagreb", name: "Zagreb" },
+    { id: "slavonski-brod", name: "Slavonski Brod" },
+  ];
+  const source = (): AirWinterSource => ({
+    places: vi.fn(() => Promise.resolve(PLACES)),
+    picture: vi.fn((_base: URL, city: string) =>
+      Promise.resolve(
+        city === "unmeasured"
+          ? null
+          : {
+              text: () => ({
+                title: "Zimski zrak",
+                subtitle: `${city} · zima 2024/25`,
+                figures: [{ value: "20,4", unit: "µg/m³", label: "medijan zime", note: "pola dana" }],
+                footer: "Izvor: EEA",
+              }),
+              slug: `gridatlas-zrak-zima-${city}-2024-25`,
+            },
+      ),
+    ),
+  });
+  const dialog = (extra: { airWinter?: AirWinterSource; airCity?: string } = {}) => (
+    <DayCardDialog
+      open
+      onClose={vi.fn()}
+      live={PRICED}
+      storage={STORAGE}
+      now={NOW}
+      dataBaseUrl={new URL("https://data.test/")}
+      {...extra}
+      {...(extra.airWinter ? { start: "airwinter" as const } : {})}
+    />
+  );
+
+  it("is not offered, and reads nothing, in a build without the air feature", () => {
+    renderWithI18n(dialog());
+    const kinds = screen.getByRole("combobox", { name: "Što je na slici" });
+    expect([...kinds.querySelectorAll("option")].map((option) => option.value)).not.toContain("airwinter");
+  });
+
+  it("opens on the city it was asked for, and moves to another one with the city list", async () => {
+    const airWinter = source();
+    renderWithI18n(dialog({ airWinter, airCity: "slavonski-brod" }));
+    expect(await screen.findByRole("img")).toHaveAccessibleName(
+      /^Zimski zrak\. slavonski-brod · zima 2024\/25/,
+    );
+    // a city, not a country, is chosen for this picture
+    expect(screen.queryByRole("combobox", { name: "Zemlja" })).toBeNull();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Grad" }), "zagreb");
+    expect(await screen.findByRole("img", { name: /^Zimski zrak\. zagreb/ })).toBeInTheDocument();
+    expect(airWinter.places).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when the city has too few whole winters, instead of drawing one", async () => {
+    const airWinter = source();
+    renderWithI18n(dialog({ airWinter, airCity: "unmeasured" }));
+    // an unknown city falls back to the first one listed
+    expect(await screen.findByRole("img", { name: /zagreb/ })).toBeInTheDocument();
+    vi.mocked(airWinter.picture).mockResolvedValue(null);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Grad" }), "slavonski-brod");
+    expect(await screen.findByText("Za ovaj grad nema dviju cijelih zima s mjerenjima.")).toBeInTheDocument();
   });
 });

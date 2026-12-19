@@ -45,3 +45,28 @@ test("without the build flag, the air page's link opens the map and the header o
   await expect(page.getByRole("heading", { name: "Zimski zrak" })).toHaveCount(0);
   expect(airRequests).toEqual([]);
 });
+
+test("without the build flag, ?pic=airwinter opens no picture and the pictures offer no winter air", async ({
+  page,
+}) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+  const airRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("air/") || request.url().includes("airWinterCard"))
+      airRequests.push(request.url());
+  });
+  await page.route("https://api.maptiler.com/**", (route) => route.abort());
+  await page.goto("/?pic=airwinter&grad=zagreb");
+  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // the pictures opened another way list every other kind, and not this one
+  await page.goto("/?pic=solarhead");
+  const kinds = page.getByRole("dialog").getByRole("combobox", { name: "Što je na slici" });
+  await expect(kinds).toBeVisible();
+  await expect(kinds.locator("option")).not.toHaveCount(0);
+  await expect(kinds.locator('option[value="airwinter"]')).toHaveCount(0);
+  expect(airRequests).toEqual([]);
+});
