@@ -963,6 +963,8 @@ export const en: Dictionary = {
   livePrice: "Day-ahead price",
   liveZone: "Zone",
   liveNoMarket: "No power exchange: {list}.",
+  liveUnpriced: "ENTSO-E has no price for this hour yet: {list}.",
+  liveUnpricedAll: "ENTSO-E has no prices for this hour yet.",
   liveNoFlows: "No flow data: {list}.",
   liveNoData: "Flows and prices have not been published yet.",
   liveFailed: "Flows and prices could not be loaded.",

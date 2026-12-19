@@ -8240,6 +8240,23 @@ prije koda).
   postojeći korijen ide kroz `resolve()`); test potvrđuje da `..` i apsolutni ključevi i dalje padaju (L-134).
 - [ ] Prvi ručni `air-update` u CI-u (vlasnikovo odobrenje): stvarno vrijeme po gradu i objave.
 
+## Cijene koje nedostaju za dio dana (2026-12-19, vlasnik: „da, napravi napomenu i zapis djelomičnih rupa u cijenama”)
+
+**Nalaz:** u objavljenom `live/current.json` HR i HU nemaju nijedan sat 19. 12., a ostale zemlje imaju. Energy-Charts
+(neovisan izvor, samo za provjeru) za HR i HU taj dan vraća „No content available”, a HR 18. 12. ima: rupa je kod
+izvora (ENTSO-E), ne u našem kodu. `missing.prices` bilježi samo zonu bez ijednog sata, pa se takav dan nigdje nije
+vidio, a na karti je Hrvatska bila samo bez boje, bez objašnjenja. I mjesečni zbroj (`energy/prices.json`) ima HR
+studeni s 696/720 sati.
+
+**Napravljeno (grana `feat/live-price-gaps`):**
+- [x] Pipeline: `price_gaps(document, now)` vraća, po zoni, lokalne dane kojima nedostaje dio sati (sutra tek od
+  14:00 po Zagrebu, kad su rezultati aukcije dospjeli). `report_price_gaps` to zapisuje kao upozorenje;
+  `live fetch` ga ispisuje uz `missing` (`priceGaps`). Dokument i objava se ne mijenjaju.
+- [x] Karta: traka „Tokovi i cijene” ispod ljestvice kaže „Za ovaj sat ENTSO-E još nema cijenu: Hrvatska, Mađarska.”
+  (ili „…još nema cijena.” kad nijedna zemlja nema cijenu, npr. sutra prije aukcije). HR i EN.
+- [x] Testovi: pipeline (rupa danas, sutra prije i poslije 14:00, ispis u CLI-ju), traka (jedna zemlja, sve
+  zemlje, sat bez rupe bez napomene).
+
 ## Lukovi tokova uživo preko treće zemlje (PLAN 2026-12-19, vlasnik: „zašto Austrija s Italijom ide preko Hrvatske?”, „napiši plan za lukove tokova”; ODOBRENO A 2026-12-19: „da, kreni s krajevima po granici za lukove”; NAPRAVLJENO)
 
 **Nalaz:** svaka strelica toka je luk od `COUNTRY_ANCHORS[od]` do `COUNTRY_ANCHORS[do]` (`web/src/data/live.ts`,

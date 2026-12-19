@@ -160,7 +160,9 @@ def test_validation_keeps_the_last_good_document() -> None:
     assert "max-age=300" in meta.cache_control
 
 
-def test_cli_live_fetch_and_publish(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_live_fetch_and_publish(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     class StandIn(FakeLive):
         def __enter__(self) -> StandIn:
             return self
@@ -171,6 +173,7 @@ def test_cli_live_fetch_and_publish(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert cli.main(["live", "publish-dir", "--data-dir", str(tmp_path), "--out", str(tmp_path / "b")]) == 1
     monkeypatch.setattr(EntsoeClient, "from_env", classmethod(lambda cls, env=None: StandIn()))
     assert cli.main(["live", "fetch", "--data-dir", str(tmp_path)]) == 0
+    assert "priceGaps" in capsys.readouterr().out
     assert (tmp_path / "live" / "current.json").exists()
     assert cli.main(["live", "publish-dir", "--data-dir", str(tmp_path), "--out", str(tmp_path / "b")]) == 0
     assert json.loads((tmp_path / "b" / "live" / "current.json").read_text())["version"] == 1
@@ -215,3 +218,28 @@ def test_a_failing_generation_query_does_not_block_flows_and_prices(caplog: pyte
     assert "SI" in doc["missing"]["generation"] and "HR" in doc["generation"]
     assert any(record.getMessage() == "generation unavailable" for record in caplog.records)
     live.validate(doc)
+
+
+def _priced(hours: list[str], gap_day: str | None) -> dict[str, object]:
+    values = [None if gap_day and h.startswith(gap_day) else 100.0 for h in hours]
+    return {"hours": hours, "prices": {"HR": {"zone": "HR", "eurPerMwh": values}}}
+
+
+def test_a_day_one_exchange_never_reported_is_a_price_gap(caplog: pytest.LogCaptureFixture) -> None:
+    start, end = live.window(NOW)
+    hours = [h.isoformat() for h in live.local_hours(start, end)]
+    # today (16 September) has no HR price at all; the zone is not "missing", it has the other two days
+    doc = _priced(hours, "2026-09-16")
+    assert live.report_price_gaps(doc, NOW) == {"HR": ["2026-09-16"]}
+    assert "day-ahead prices missing" in caplog.text
+    assert live.price_gaps(_priced(hours, None), NOW) == {}
+
+
+def test_tomorrow_without_prices_is_a_gap_only_once_the_auction_is_out() -> None:
+    start, end = live.window(NOW)
+    hours = [h.isoformat() for h in live.local_hours(start, end)]
+    doc = _priced(hours, "2026-09-17")
+    # 12:00 in Zagreb: tomorrow's results are not due yet
+    assert live.price_gaps(doc, NOW) == {}
+    # 14:00 in Zagreb: they are
+    assert live.price_gaps(doc, NOW + timedelta(hours=2)) == {"HR": ["2026-09-17"]}
