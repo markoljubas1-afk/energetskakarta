@@ -8297,6 +8297,18 @@ studeni s 696/720 sati.
 - [x] Oznaka u dva reda: MW, a ispod „SLO → HR” u smjeru toka. HR: HR, SLO, HU, SRB, BiH, CG, ITA, AUT, ALB, KOS;
   EN: ISO kratice (SI, RS, BA, ME, …). `flowPair` u `data/live.ts`, test u `live.geometry.test.ts`.
 
+## Šrafura i oznaka za zemlje bez cijene (2026-12-19, vlasnik: „zašto nam je bosna … crna”, „napravi šrafuru i oznaku za BiH bez burze”)
+
+- [x] Uzrok: zemlja bez cijene nije bila obojena (BiH nema burzu; HR i HU 19. 12. nemaju cijenu kod ENTSO-E), a
+  objašnjenje je bilo skriveno u sklopljenim „Brojkama za odabrani sat”.
+- [x] `data/live.ts`: `NO_EXCHANGE = ["BA"]`, `unpricedAt` (razlog „noExchange” ili „noPrice"), `overlay` daje
+  `unpriced` i oznake `noprice-<zemlja>` na mjestu cijene.
+- [x] Karta: sloj `live-price-none` sa sivom kosom šrafurom (slika iz `provideImages`, poluprozirna, za obje teme),
+  uzorak samo kad ima što šrafirati (inače bi stil povlačio ikone). Oznaka „bez burze” / „još nema cijene” (EN „no
+  exchange” / „no price yet”). U uvodnoj animaciji se ne crta, kao ni boja cijena.
+- [x] Testovi: `overlay` (razlozi po satu), stil (vidljivost, uzorak, prazan slučaj), slika šrafure (bez šava), e2e
+  oznaka BiH. Snimke: tamna i svijetla tema, desktop i mobitel.
+
 ## Lukovi tokova uživo preko treće zemlje (PLAN 2026-12-19, vlasnik: „zašto Austrija s Italijom ide preko Hrvatske?”, „napiši plan za lukove tokova”; ODOBRENO A 2026-12-19: „da, kreni s krajevima po granici za lukove”; NAPRAVLJENO)
 
 **Nalaz:** svaka strelica toka je luk od `COUNTRY_ANCHORS[od]` do `COUNTRY_ANCHORS[do]` (`web/src/data/live.ts`,

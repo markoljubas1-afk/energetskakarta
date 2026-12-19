@@ -13,6 +13,7 @@ import {
   overlay,
   pickHour,
   pricesAt,
+  unpricedAt,
 } from "./live";
 import { SAMPLE_LIVE } from "./live.fixture";
 
@@ -82,6 +83,20 @@ describe("overlay", () => {
     expect(overlay(SAMPLE_LIVE, 0).prices).toEqual({ HR: 95.5, IT: 120 });
     // HR has no price in the last hour: it drops out instead of being painted as zero
     expect(overlay(SAMPLE_LIVE, 2).prices).toEqual({ IT: 117 });
+  });
+
+  it("names the countries without a price: no exchange, or a price not in yet", () => {
+    // hour 0: HR and Italy have prices; Bosnia and Herzegovina has no exchange; the others no price yet
+    const first = overlay(SAMPLE_LIVE, 0);
+    expect(first.unpriced).toContain("BA");
+    expect(first.unpriced).not.toContain("HR");
+    expect(first.labels.find((l) => l.key === "noprice-BA")?.reason).toBe("noExchange");
+    expect(first.labels.find((l) => l.key === "noprice-SI")?.reason).toBe("noPrice");
+    // hour 2: HR's price has not arrived, so HR is hatched and named too
+    const last = overlay(SAMPLE_LIVE, 2);
+    expect(last.labels.find((l) => l.key === "noprice-HR")?.reason).toBe("noPrice");
+    expect(last.labels.some((l) => l.key === "price-HR")).toBe(false);
+    expect(unpricedAt(SAMPLE_LIVE, 2).map((each) => each.country)).toEqual(last.unpriced);
   });
 
   it("gives a zero flow a line but no head", () => {

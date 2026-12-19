@@ -38,6 +38,8 @@ test("the layer is switched on from the layer list and shows flows and prices", 
   await expect(page.locator('[data-live-label^="flow-"]').first()).toBeVisible();
   await expect(page.locator('[data-live-label="price-HR"]')).toContainText("€/MWh");
   await expect(page.locator('[data-live-label="price-BA"]')).toHaveCount(0); // no market, no number
+  // ... but a word on the hatched country, so it never reads as a fault or a zero price
+  await expect(page.locator('[data-live-label="noprice-BA"]')).toHaveText("bez burze");
 });
 
 test("opened without an hour, the day plays by itself from 00:00; a link to an hour stays on it", async ({

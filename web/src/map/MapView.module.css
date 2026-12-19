@@ -71,6 +71,18 @@
   box-shadow: 0 0 0 1px var(--accent-soft);
 }
 
+.noPriceLabel {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font: 500 11px/1.5 var(--font);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-16px);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--muted);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 40%, transparent);
+}
+
 .flowPair {
   font-size: 9.5px;
   font-weight: 500;

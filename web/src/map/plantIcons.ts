@@ -10,6 +10,7 @@
 import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl";
 
 import { TECHNOLOGIES, type Technology } from "../domain";
+import { PRICE_NONE_HATCH } from "./sources";
 
 /** A part of a sign: a filled outline, or a stroked line (width in grid units). */
 export type SignPart = { fill: string; evenOdd?: true } | { stroke: string; width: number };
@@ -213,6 +214,28 @@ export function markSpaceImage(): { width: number; height: number; data: Uint8Ar
   };
 }
 
+/** Pixels across one tile of the no-price hatch, at pixel ratio 2 (8 CSS pixels between stripes). */
+export const HATCH_PIXELS = 16;
+
+/**
+ * One tile of the hatch for countries without a price: thin diagonal stripes in a neutral grey, half
+ * transparent, so the land shows through and it reads on both themes.
+ */
+export function hatchImage(): { width: number; height: number; data: Uint8Array } {
+  const n = HATCH_PIXELS;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      // a stripe 3 px wide along x + y = const, repeating every tile, so tiles join without seams
+      if ((x + y) % n < 3) {
+        const i = (y * n + x) * 4;
+        data.set([150, 158, 166, 150], i);
+      }
+    }
+  }
+  return { width: n, height: n, data };
+}
+
 /**
  * Draw an image whenever a style asks for one the map lacks: a new style (theme, language) starts without
  * images. MapLibre waits for this resolver before it gives up on an image; the `styleimagemissing` event
@@ -225,6 +248,10 @@ export function provideImages(map: MapLibreMap): () => void {
     if (map.hasImage(id)) return;
     if (id === MARK_SPACE_IMAGE) {
       map.addImage(id, markSpaceImage(), { pixelRatio: 1 });
+      return;
+    }
+    if (id === PRICE_NONE_HATCH) {
+      map.addImage(id, hatchImage(), { pixelRatio: 2 });
       return;
     }
     if (!signs.has(id)) return;
