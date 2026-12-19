@@ -819,6 +819,87 @@ export const en: Dictionary = {
     "* Partial winter, measured on fewer than {share} % of its days: {list}. Its figures cannot be compared with whole winters. The threshold follows the minimum data coverage of EU Directive 2024/2881 (Annex V).",
   airWinterIncompleteItem: "{season} ({days} of {total} days)",
   airCsvWinterLength: "Days in the winter",
+  airLeadCity: "{city}: {lead}",
+  airLeadMonths:
+    "The worst month is {worst}, with a median day of {worstValue} µg/m³ of PM2.5. The best is {best}, with {bestValue} µg/m³: {times} times less.",
+  airLeadMedianOver:
+    "A median above {limit} µg/m³ means that more than half of the days in that month were above the EU daily limit value for 2030.",
+  airLeadMonthsOther: "For comparison, the worst month: {list}.",
+  airLeadCityValue: "{city} {month}, {value} µg/m³",
+  airLeadRegimes:
+    "When the mean daily temperature is below {cold} °C and the boundary layer stays below {low} m even by day, the median day of PM2.5 is {coldLow} µg/m³. At {warm} °C or warmer, with a layer of {high} m or more, it is {warmHigh} µg/m³: {times} times less.",
+  airLeadRegimesWarmLow:
+    "A low layer goes with bad air even when it is not cold: at {warm} °C or warmer, with the layer below {low} m, the median is {warmLow} µg/m³, more than at {from}–{to} °C with an equally low layer ({mildLow} µg/m³). This shows what goes together, not what causes what.",
+  airLeadWind:
+    "On days with a mean wind below {calm} m/s the median is {calmValue} µg/m³; with {windy} m/s or more, {windyValue} µg/m³.",
+  airLeadWindFew: "Such windy winter days are few: {windyDays} out of {allDays}.",
+  airLeadEpisode:
+    "The worst week began on {from}, averaging {mean} µg/m³. Its worst day, {day}, had {value} µg/m³, {times} times the EU daily limit value for 2030.",
+  airLeadEpisodeUnder:
+    "The worst week began on {from}, averaging {mean} µg/m³. Its worst day was {day}, with {value} µg/m³.",
+  airLeadEpisodeMissing: "Days without a measurement in the three weeks shown: {days}.",
+  airLeadWinters:
+    "The first whole winter in the series, {first}, had a median day of {firstMedian} µg/m³ and {firstOver} above {limit} µg/m³. The last whole one, {last}, had {lastMedian} µg/m³ and {lastOver}.",
+  airLeadWintersWorst: "The worst whole winter was {season}, with a median day of {median} µg/m³.",
+  airLeadWintersShared:
+    "In the last winter that is whole in both cities ({season}), days above {limit} µg/m³: {list}.",
+  airExplainTitle: "What is being measured",
+  airExplainParticles:
+    "PM2.5 are fine particles in the air, with an aerodynamic diameter of up to 2.5 micrometres. They penetrate deep into the lungs and can even enter the bloodstream, harming above all the heart, the blood vessels and the airways, and other organs too (WHO).",
+  airExplainSources:
+    "In Europe they come mainly from burning solid fuels to heat homes, from industry and from transport (EEA). Higher PM2.5 levels in eastern and south-eastern Europe are largely driven by burning low-quality solid fuels, such as coal and wood, in low-efficiency stoves (EEA).",
+  airExplainLayer:
+    "The boundary layer is the air next to the ground that the ground affects most. It can be as shallow as a few tens of metres, as when the air cools at night, and when it is low, pollution released near the ground can build up (ECMWF).",
+  airExplainLid:
+    "On long clear nights without wind, warmer air above the cold air acts as a lid: smoke and exhaust cannot rise out of the lowest layer (NOAA). This is an inversion.",
+  airExplainModel:
+    "The boundary layer, the temperature and the wind on this page come from a weather reanalysis (Open-Meteo, ERA5): a model that combines past observations, not a measurement at a station.",
+  airExplainLimits:
+    "From 2030 the EU allows at most {daily} µg/m³ of PM2.5 as a daily mean, exceeded no more than 18 times in a calendar year, and 10 µg/m³ as an annual mean. The annual limit now is 25 µg/m³ (Directive 2024/2881). The WHO guidelines are stricter: 15 µg/m³ a day, exceeded on 3–4 days a year at most, and 5 µg/m³ a year.",
+  airExplainLidTitle: "Why winter air stands still: the boundary layer",
+  airExplainLidAlt:
+    "A schematic in two pictures. A windy day: the boundary layer is deep, and the smoke from the chimneys thins out high above the houses. A cold calm night: warmer air above is a lid, the layer is shallow, and the smoke stays thick by the houses.",
+  airLidWindy: "A windy day",
+  airLidCalm: "A cold calm night",
+  airLidTop: "top of the boundary layer",
+  airLidLid: "warmer air (inversion)",
+  airLidSchematic: "Schematic, not to scale.",
+  airLidSources: "Sources: ECMWF, NOAA National Weather Service.",
+  airLidSourceLine: "Source: {source} · {site}",
+  airTermsLabel: "Terms:",
+  airTermOpen: "What is {term}?",
+  airGlossaryTitle: "Glossary",
+  airGlossarySources: "Sources:",
+  airTermPm25: "PM2.5",
+  airTermPm25Text:
+    "Particles in the air with an aerodynamic diameter of up to 2.5 µm. They penetrate deep into the lungs and can enter the bloodstream.",
+  airTermPm10: "PM10",
+  airTermPm10Text:
+    "Particles in the air with an aerodynamic diameter of up to 10 µm. They too penetrate deep into the lungs.",
+  airTermLayer: "boundary layer",
+  airTermLayerText:
+    "The air next to the ground that the ground affects most. When it is low, pollution released near the ground can build up.",
+  airTermInversion: "inversion",
+  airTermInversionText:
+    "Warmer air above colder air, acting as a lid: pollution cannot leave the lowest layer. Most common on long clear nights without wind.",
+  airTermMedian: "median",
+  airTermMedianText:
+    "The middle of the days put in order: half of the days were above it, half below. A few extreme days hardly move it, unlike the mean.",
+  airTermP90: "90th percentile",
+  airTermP90Text:
+    "The value 90 % of the days were below. It shows what the bad days are like without one extreme day deciding it.",
+  airTermValidated: "validated measurements",
+  airTermValidatedText:
+    "Data a country has checked and reported for a whole calendar year, no later than nine months after its end (E1a). More recent days are reported provisionally (E2a) and may be corrected.",
+  airTermReanalysis: "reanalysis",
+  airTermReanalysisText:
+    "Past weather computed by a model that combines observations from stations, aircraft, buoys, radar and satellites. Not a measurement at one place.",
+  airTermEuLimits: "EU limit values",
+  airTermEuLimitsText:
+    "From 2030, for PM2.5: 25 µg/m³ a day, exceeded no more than 18 times in a calendar year, and 10 µg/m³ a year. The annual limit now is 25 µg/m³.",
+  airTermWhoGuidelines: "WHO guidelines",
+  airTermWhoGuidelinesText:
+    "The World Health Organization's 2021 recommendations for PM2.5: 15 µg/m³ a day, exceeded on 3–4 days a year at most, and 5 µg/m³ a year.",
   airWeekTitle: "Weekdays and weekends",
   airWeekSeries: "Series",
   airWeekday: "Weekday",

@@ -7915,6 +7915,38 @@ projekt je nekomercijalan.
       (`aria-disabled` umjesto `disabled`) (L-127).
     - Zadani grad: stranica otvara prvi grad s popisa (Zagreb), a plan za priču kaže Slavonski Brod. Ostaje prvi s
       popisa, jer bi tvrdo upisan grad bio iznimka u kodu za N gradova. Priča se čita za grad koji je odabran.
+    - Spojeno kao #165.
+  - **Korak 4 napravljen 2026-12-19** (vlasnik: „da, spoji #165 i nastavi s pričom”; oblik izabrao vlasnik:
+    „Nalaz na karticama (preporuka)”):
+    - **Odstupanje od plana:** nema zasebne `Story.tsx` sekcije iznad analize. Priča je nalaz od jedne do dvije
+      rečenice na vrhu svake kartice (`air/story.ts`: `storyFacts`, `storyLeads`), pa rečenica i njezin
+      grafikon stoje zajedno i dijele se zajedno (nalaz ide u bilješku slike). Kartica „Usporedi s <grad>” nije
+      napravljena: usporedba ostaje izbornik `uz=`, a s dva grada svaki nalaz počinje imenom grada i zima se
+      uspoređuje na zadnjoj zimi cjelovitoj u oba grada (`sharedLastWinter`).
+    - Nalaz koji nema svoje brojke se ne piše (null). Toplo-nisko lošije od blago-nisko (Brod 71,7 prema 59,5)
+      spomenuto je bez tvrdnje o uzroku. Vjetroviti dani spomenuti kao „malo” samo ispod 10 % dana.
+    - Prva kartica „Što zapravo mjerimo” (`air/Explain.tsx`): čestice, štetnost, izvori, granični sloj, poklopac,
+      model (reanaliza), granice, s crtežom (`air/lidPicture.ts`). Crtež je isti na stranici i u slici; na
+      uskom zaslonu (≤ 600 px) ploče su jedna ispod druge, jer bi jedna uz drugu natpisi pali na ~6 px.
+    - Pojmovi uz kartice (gumb otvara dvije rečenice ispod reda) i pojmovnik na dnu (`air/glossary.ts`), svaki
+      unos s izvorima. `ChartShare` bez `table` nema CSV (kartica s crtežom nema brojki).
+    - **Ostali izvori, provjereni 2026-12-19 (sam pročitao):**
+      - WHO AQG 2021 (PDF preko IRIS REST): godišnje PM2.5 5 µg/m³; 24-satno 15 µg/m³ kao 99. percentil
+        („3–4 exceedance days per year”); PM2.5 aerodinamički promjer ≤ 2,5 µm; godišnje PM10 15 µg/m³.
+      - WHO priopćenje 22. 9. 2021.: PM2.5 „can even enter the bloodstream”, učinci na srce i dišni sustav.
+      - EEA, stanje 2026 (PM2.5): uglavnom izgaranje krutih goriva za grijanje kućanstava, industrija, promet.
+      - EEA, zdravlje: više PM2.5 u istočnoj i jugoistočnoj Europi zbog loših krutih goriva (ugljen, drvo) u
+        neučinkovitim pećima.
+      - NOAA NWS Louisville: topliji zrak iznad djeluje kao „lid”; duga noć, vedro, mirno.
+      - ECMWF parametar 159: granični sloj može biti nisko kao nekoliko desetaka metara noću; nizak sloj daje
+        veće koncentracije onečišćenja s tla.
+      - Open-Meteo, povijesni podaci: reanaliza iz mjerenja stanica, zrakoplova, plutača, radara i satelita.
+      - Odluka 2011/850/EU, čl. 10: validirani podaci za cijelu godinu najkasnije 9 mjeseci nakon njezina kraja;
+        tekući podaci privremeni.
+    - Provjereno: tsc, eslint, vitest (seo testovi istječu samo pod punim opterećenjem, sami prolaze), lokalni
+      build sa zastavicom: svijetla, tamna, mobitel, engleski, bez grešaka u konzoli; slike kartica pregledane.
+    - Ostaje: korak 5 (kartica `airwinter` u `DayCardDialog`), korak 6 (provjera na previewu, brojke neovisno
+      iz daily.json).
 
 - [ ] Z4 Hrvatska i regija
 - [ ] Z5 objava na zahtjev vlasnika

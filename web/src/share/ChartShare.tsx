@@ -28,8 +28,8 @@ export interface ChartShareProps {
   dataDate: string | null;
   /** "Izvor: … · stanje … · site": the card's own source line, also written into the picture */
   sourceLine: string;
-  /** exactly the rows and columns the card shows */
-  table: () => Table;
+  /** exactly the rows and columns the card shows; none for a card with no numbers (a drawing): no CSV */
+  table?: () => Table;
   /** a sentence the picture carries under the chart (Croatia's half of Krško); none when null */
   note?: string | null;
   /** the card's chart (null while it shows a table); without it there is no picture to save */
@@ -164,6 +164,7 @@ export function ChartShare(props: ChartShareProps) {
   };
 
   const onCsv = (): void => {
+    if (!table) return;
     const blob = new Blob([CSV_BOM + toCsv(table())], { type: "text/csv;charset=utf-8" });
     download(blob, csvFileName(slug, now()));
   };
@@ -231,10 +232,12 @@ export function ChartShare(props: ChartShareProps) {
           {busy ? t("shareImageBusy") : t("chartImage")}
         </button>
       )}
-      <button type="button" className={styles.action} onClick={onCsv}>
-        <Download size={14} strokeWidth={1.75} aria-hidden="true" />
-        {t("chartCsv")}
-      </button>
+      {table && (
+        <button type="button" className={styles.action} onClick={onCsv}>
+          <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+          {t("chartCsv")}
+        </button>
+      )}
       <button
         type="button"
         className={styles.action}

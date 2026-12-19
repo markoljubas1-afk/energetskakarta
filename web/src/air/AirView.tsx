@@ -24,6 +24,8 @@ import { ChartShare } from "../share/ChartShare";
 import type { Table } from "../share/csv";
 import { pictureTheme } from "../share/download";
 import type { AppState } from "../state/url";
+import { ExplainBody, Glossary, lidColours, lidWords, Terms } from "./Explain";
+import type { TermId } from "./glossary";
 import { GRID_SCALE, paintGrids } from "./gridPicture";
 import { gridLegend, regimeBlocks, windBlocks } from "./gridSpecs";
 import {
@@ -51,6 +53,8 @@ import {
   windTable,
   wintersTable,
 } from "./tables";
+import { paintLid } from "./lidPicture";
+import { storyLeads } from "./story";
 import styles from "./AirView.module.css";
 
 interface Props {
@@ -257,24 +261,30 @@ function yearSpan(kit: Kit, i18n: I18n): string {
 }
 
 /**
- * A titled card with its share menu. `picture` draws a canvas for the picture alone (the grids); without it the
- * card's own chart is used, and a card with only a table has none.
+ * A titled card with its share menu. `picture` draws a canvas for the picture alone (the grids, the drawing);
+ * without it the card's own chart is used, and a card with only a table has none. `lead` is the card's finding
+ * (air/story.ts): the page reads as a story from card to card, and the picture carries the finding too.
  */
 function AirCard(props: {
   id: string;
   title: string;
   subtitle: string;
   kit: Kit;
-  table: () => Table;
+  table?: () => Table;
+  lead?: string | null;
+  terms?: readonly TermId[];
   note?: string;
   picture?: () => HTMLCanvasElement;
   wide?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const { id, title, subtitle, kit, table, note, picture, wide, actions, children } = props;
+  const { id, title, subtitle, kit, table, lead, terms, note, picture, wide, actions, children } = props;
   const ref = useRef<HTMLElement>(null);
   const shown = (): HTMLCanvasElement | null => ref.current?.querySelector("canvas") ?? null;
+  const pictureNote = [lead, note]
+    .filter((line) => line !== null && line !== undefined && line !== "")
+    .join(" ");
   return (
     <section
       id={id}
@@ -293,13 +303,15 @@ function AirCard(props: {
             sources={kit.sources}
             dataDate={kit.dataDate}
             sourceLine={kit.sourceLine}
-            table={table}
-            note={note ?? null}
+            {...(table ? { table } : {})}
+            note={pictureNote || null}
             canvas={picture ?? shown}
             {...(picture ? { canvasScale: GRID_SCALE } : {})}
           />
         </div>
       </div>
+      {lead && <p className={styles.lead}>{lead}</p>}
+      {terms && terms.length > 0 && <Terms ids={terms} />}
       {children}
     </section>
   );
@@ -310,6 +322,7 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
   const { t } = i18n;
   const cities = useMemo(() => (other ? [main, other] : [main]), [main, other]);
   const kit = makeKit(cities, i18n);
+  const leads = useMemo(() => storyLeads(cities, i18n), [cities, i18n]);
   const [measure, setMeasure] = useState<WinterMeasure>("median");
   const two = cities.length > 1;
   const limit = i18n.number(main.basis.dailyLimit);
@@ -320,6 +333,18 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
       pictureTheme(document.documentElement),
       GRID_SCALE,
     );
+  const drawing = () => {
+    const look = pictureTheme(document.documentElement);
+    return paintLid(lidWords(i18n), lidColours(theme, look), look, GRID_SCALE);
+  };
+  // the drawing's sources are the explanation's, not the measurements'
+  const lidSources = ["ECMWF", "NOAA National Weather Service"];
+  const lidKit: Kit = {
+    ...kit,
+    sources: lidSources,
+    dataDate: "",
+    sourceLine: t("airLidSourceLine", { source: lidSources.join("; "), site: window.location.host }),
+  };
 
   return (
     <>
@@ -331,11 +356,37 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
       ))}
       <div className={styles.cards}>
         <AirCard
+          id="air-explain"
+          title={t("airExplainTitle")}
+          subtitle={t("airExplainLidTitle")}
+          kit={lidKit}
+          picture={drawing}
+          wide
+        >
+          <ExplainBody theme={theme} dailyLimit={main.basis.dailyLimit} />
+        </AirCard>
+
+        <AirCard
+          id="air-months"
+          title={t("airMonthsTitle")}
+          subtitle={`${kit.names} · ${yearSpan(kit, i18n)}`}
+          kit={kit}
+          table={() => monthsTable(cities, i18n)}
+          lead={leads.months}
+          terms={["median", "euLimits", "whoGuidelines"]}
+          note={t("airOnePoint")}
+        >
+          <MonthsChart cities={cities} theme={theme} tall withLimit />
+        </AirCard>
+
+        <AirCard
           id="air-regimes"
           title={t("airRegimesTitle")}
           subtitle={`${kit.names} · ${winterSpan(kit, i18n)}`}
           kit={kit}
           table={() => regimesTable(cities, i18n)}
+          lead={leads.regimes}
+          terms={["layer", "inversion", "reanalysis"]}
           note={t("airNotCause")}
           picture={grids(regimeBlocks)}
         >
@@ -354,6 +405,7 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
           subtitle={`${kit.names} · ${winterSpan(kit, i18n)}`}
           kit={kit}
           table={() => windTable(cities, i18n)}
+          lead={leads.wind}
           note={t("airNotCause")}
           picture={grids(windBlocks)}
         >
@@ -364,48 +416,6 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
             </div>
           ))}
           <StepLegend patterns={main} theme={theme} />
-        </AirCard>
-
-        <AirCard
-          id="air-months"
-          title={t("airMonthsTitle")}
-          subtitle={`${kit.names} · ${yearSpan(kit, i18n)}`}
-          kit={kit}
-          table={() => monthsTable(cities, i18n)}
-          note={t("airOnePoint")}
-        >
-          <MonthsChart cities={cities} theme={theme} tall withLimit />
-        </AirCard>
-
-        <AirCard
-          id="air-winters"
-          title={t("airWintersTitle")}
-          subtitle={`${kit.names} · ${winterSpan(kit, i18n)}`}
-          kit={kit}
-          table={() => wintersTable(cities, i18n)}
-          note={[t("airOnePoint"), incompleteNote(cities, i18n)].filter(Boolean).join(" ")}
-          actions={
-            <Segmented
-              label={t("airMeasure")}
-              value={measure}
-              options={[
-                { value: "median", label: t("airMeasureMedian") },
-                { value: "over", label: t("airMeasureOver", { limit }) },
-              ]}
-              onChange={setMeasure}
-            />
-          }
-        >
-          <WintersChart cities={cities} measure={measure} theme={theme} />
-          <details className={styles.details}>
-            <summary>{t("airShowTable")}</summary>
-            {cities.map((patterns) => (
-              <div key={patterns.city.id}>
-                {two && <h4 className={styles.blockTitle}>{patterns.city.name}</h4>}
-                <WintersTable patterns={patterns} />
-              </div>
-            ))}
-          </details>
         </AirCard>
 
         <AirCard
@@ -430,6 +440,7 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
             subtitle={main.city.name}
             kit={makeKit([main], i18n)}
             table={() => (main.episode ? episodeTable(main.episode, i18n) : { header: [], rows: [] })}
+            lead={leads.episode}
             wide
           >
             <EpisodeCharts episode={main.episode} city={main.city.name} theme={theme} tall />
@@ -438,8 +449,47 @@ function Analysis({ main, other, theme }: { main: AirPatterns; other: AirPattern
           <p className={styles.muted}>{t("airNoEpisode")}</p>
         )}
 
+        <AirCard
+          id="air-winters"
+          title={t("airWintersTitle")}
+          subtitle={`${kit.names} · ${winterSpan(kit, i18n)}`}
+          kit={kit}
+          table={() => wintersTable(cities, i18n)}
+          lead={leads.winters}
+          terms={["validated"]}
+          note={[t("airOnePoint"), incompleteNote(cities, i18n)].filter(Boolean).join(" ")}
+          actions={
+            <Segmented
+              label={t("airMeasure")}
+              value={measure}
+              options={[
+                { value: "median", label: t("airMeasureMedian") },
+                { value: "over", label: t("airMeasureOver", { limit }) },
+              ]}
+              onChange={setMeasure}
+            />
+          }
+          wide
+        >
+          <WintersChart cities={cities} measure={measure} theme={theme} />
+          <details className={styles.details}>
+            <summary>{t("airShowTable")}</summary>
+            {cities.map((patterns) => (
+              <div key={patterns.city.id}>
+                {two && <h4 className={styles.blockTitle}>{patterns.city.name}</h4>}
+                <WintersTable patterns={patterns} />
+              </div>
+            ))}
+          </details>
+        </AirCard>
+
         <section className={`${styles.card} ${styles.wide}`} aria-label={t("airSources")}>
           <AirNotes cities={cities} />
+        </section>
+
+        <section className={`${styles.card} ${styles.wide}`} aria-labelledby="air-glossary-title">
+          <h3 id="air-glossary-title">{t("airGlossaryTitle")}</h3>
+          <Glossary />
         </section>
       </div>
     </>

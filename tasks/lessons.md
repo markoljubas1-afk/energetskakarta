@@ -934,3 +934,13 @@
   Escape s otvorenim izbornikom. Uočeno tek na snimci zaslona, kad je izbornik prekrio drugu karticu.
 - Rule going forward: zamjena za API preglednika poštuje `defaultPrevented` i čita atribute koje jsdom ima.
   Globalni prečac propušta tipku kad je otvoren element koji je preglednik sam zatvara (dijalog, popover).
+
+### L-128 — Crtež na canvasu na mobitelu imao je natpise od ~6 px (2026-12-19)
+- What happened: crtež graničnog sloja (640 px širok, dvije ploče jedna uz drugu) na stranici se rasteže na
+  širinu kartice. Na mobitelu je to ~340 px, pa su natpisi od 12 px pali na ~6 px i bili nečitljivi. Testovi su
+  prolazili; vidjelo se tek na snimci zaslona mobitela.
+- Root cause: canvas s tekstom skaliran na širinu spremnika smanjuje i tekst, za razliku od HTML-a koji se prelama.
+  Raspored je bio smišljen samo za sliku za dijeljenje (fiksna širina).
+- Rule going forward: svaki canvas s tekstom na stranici provjeri se na snimci mobitela. Kad bi se tekst smanjio
+  ispod ~10 px, painter dobiva uži raspored (ovdje `layout: "column"`), a ne manji font; slika za dijeljenje
+  zadržava svoj raspored.
