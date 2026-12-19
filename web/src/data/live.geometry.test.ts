@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
-import { arc, BORDER_ENDS, borderEnds, COUNTRY_ANCHORS, PRICE_AT } from "./live";
+import { arc, BORDER_ENDS, borderEnds, COUNTRY_ANCHORS, flowPair, PRICE_AT } from "./live";
 
 type Point = [number, number];
 type Ring = Point[];
@@ -117,5 +117,13 @@ describe("live arrows on the map", () => {
     // IT_NORD: north of the Po's latitude band, where the zone borders Slovenia and Austria
     expect(PRICE_AT.IT[1]).toBeGreaterThan(44.5);
     expect(COUNTRY_ANCHORS.IT).toEqual([12.4, 42.9]);
+  });
+});
+
+describe("flow labels", () => {
+  it("name who sends to whom, the Croatian way on the Croatian page", () => {
+    expect(flowPair("hr", "SI", "HR")).toBe("SLO → HR");
+    expect(flowPair("hr", "BA", "ME")).toBe("BiH → CG");
+    expect(flowPair("en", "SI", "HR")).toBe("SI → HR");
   });
 });

@@ -8280,6 +8280,14 @@ studeni s 696/720 sati.
 - [x] `state/showOnMap.ts` `showingCountryPlants`: sve vrste i svi statusi u prikazu, pa reflektor; test jedinice i
   e2e (`?t=solar` → gumb → nema `t=` u adresi). L-135.
 
+## Tokovi: deblje, dulje, s kraticama (2026-12-19, vlasnik: „malo povećati taj tok … ispod MW kratice SLO-HR”; „oboje, malo deblje i dulje”)
+
+- [x] Dulje: krajevi 0,8° od granice prema unutrašnjosti (bilo 0,55°); HU–SI i RS–HR ostaju na starim krajevima jer bi
+  dulji luk prešao Hrvatsku (7,6 %) odnosno BiH (11,4 %). Test geometrije i dalje prolazi.
+- [x] Deblje: širina luka po MW +30 % (2 / 5,2 / 11,5 px na 0 / 500 / 1 500 MW), vrh strelice 0,2° (bilo 0,16°).
+- [x] Oznaka u dva reda: MW, a ispod „SLO → HR” u smjeru toka. HR: HR, SLO, HU, SRB, BiH, CG, ITA, AUT, ALB, KOS;
+  EN: ISO kratice (SI, RS, BA, ME, …). `flowPair` u `data/live.ts`, test u `live.geometry.test.ts`.
+
 ## Lukovi tokova uživo preko treće zemlje (PLAN 2026-12-19, vlasnik: „zašto Austrija s Italijom ide preko Hrvatske?”, „napiši plan za lukove tokova”; ODOBRENO A 2026-12-19: „da, kreni s krajevima po granici za lukove”; NAPRAVLJENO)
 
 **Nalaz:** svaka strelica toka je luk od `COUNTRY_ANCHORS[od]` do `COUNTRY_ANCHORS[do]` (`web/src/data/live.ts`,
