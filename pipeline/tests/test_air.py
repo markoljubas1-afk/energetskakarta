@@ -317,6 +317,18 @@ def test_publishing_side_by_side_still_puts_the_index_last(air: Path) -> None:
     assert published.bytes == sum(len(data) for data, _ in store.objects.values())
 
 
+def test_publishing_side_by_side_writes_what_one_by_one_writes(air: Path, tmp_path: Path) -> None:
+    files = _publishable(air)
+    publish_air(DirectoryStore(tmp_path / "one"), files, workers=1)
+    publish_air(DirectoryStore(tmp_path / "eight"), files, workers=8)
+
+    def tree(root: Path) -> dict[str, bytes]:
+        return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    assert tree(tmp_path / "eight") == tree(tmp_path / "one")
+    assert len(tree(tmp_path / "one")) == len(files)
+
+
 class _FailingStore(MemoryStore):
     def put_bytes(self, key: str, data: bytes, meta: ObjectMeta) -> None:
         if key in {f"{PREFIX}/split/patterns.json", f"{PREFIX}/graz/daily.json"}:

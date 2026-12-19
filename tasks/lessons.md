@@ -989,3 +989,8 @@
 - What happened: vlasnik je primijetio da strelica Austrija → Italija ide preko Hrvatske. Lukovi su se crtali između središta zemalja, pa je pet od 18 granica prelazilo treću zemlju (RS–HR 67 % preko BiH).
 - Root cause: geometrija strelica nikad nije provjerena prema obrisima zemalja; „luk između dviju točaka” se pretpostavljao kao ispravan jer je izgledao uredno na prototipu s manje granica.
 - Rule going forward: sve što karta crta kao tvrdnju o mjestu (strelica, oznaka, točka zemlje) ima test nad stvarnim obrisima (izvadak Natural Earth u `web/src/test/fixtures/`), a nova granica u pipelineu bez krajeva ruši test.
+
+### L-134 — Provjera putanje preko `resolve()` pala pod usporednim pisanjem (2026-12-19)
+- What happened: nakon uvođenja usporedne objave zraka, `DirectoryStore` je na Windowsu odbijao ispravne ključeve kao „izvan mape”; `resolve()` je za mapu koju druga nit upravo stvara vratio `\\?\C:\...`.
+- Root cause: sigurnosna provjera ključa oslanjala se na stanje datotečnog sustava (koje se mijenja dok druge niti pišu), a ne samo na sam ključ.
+- Rule going forward: provjera da ključ ostaje unutar mape radi nad tekstom ključa (normalizacija) i jednom razriješenim korijenom; uz svaku promjenu na usporedan rad pokrenuti testove više puta i na Windowsu.
