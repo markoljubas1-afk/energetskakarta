@@ -250,6 +250,13 @@ def test_directory_store_refuses_escape(tmp_path: Path) -> None:
     store = publish.DirectoryStore(tmp_path)
     with pytest.raises(publish.PublishError, match="outside"):
         store.put_bytes("../evil.json", b"{}", publish.JSON)
+    with pytest.raises(publish.PublishError, match="outside"):
+        store.put_bytes("air/../../evil.json", b"{}", publish.JSON)
+    with pytest.raises(publish.PublishError, match="outside"):
+        store.put_bytes(str(tmp_path.parent / "evil.json"), b"{}", publish.JSON)
+    # a ".." that stays inside is fine
+    store.put_bytes("air/x/../index.json", b"{}", publish.JSON)
+    assert (tmp_path / "air" / "index.json").read_bytes() == b"{}"
 
 
 def test_pointer_lists_attribution_sources(make_build: BuildFactory) -> None:

@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import json
 import logging
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -27,6 +30,30 @@ PREFIX = "air"
 NOW_FILE = "now.json"
 # refreshed by hand while the layer is being built; an hour at the edge is plenty
 AIR_META = ObjectMeta("application/json; charset=utf-8", "public, max-age=3600, must-revalidate")
+#: uploads in flight at once: under botocore's default pool of 10 connections, so none waits for a socket
+PUBLISH_WORKERS = 8
+
+
+@dataclass(frozen=True)
+class CityTime:
+    """How long one city took to collect (EEA files and Open-Meteo weather) and how many files it made."""
+
+    city: str
+    seconds: float
+    files: int
+
+
+@dataclass(frozen=True)
+class Collected:
+    files: dict[str, dict[str, Any]]
+    cities: list[CityTime]
+
+
+@dataclass(frozen=True)
+class Published:
+    files: int
+    bytes: int
+    seconds: float
 
 
 def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, dict[str, Any]]:
@@ -95,14 +122,28 @@ def index_document(files: dict[str, dict[str, Any]], now: datetime) -> dict[str,
     return {"version": VERSION, "generatedAt": now.isoformat(), "cities": cities}
 
 
-def collect(client: httpx.Client, now: datetime | None = None) -> dict[str, dict[str, Any]]:
+def collect(client: httpx.Client, now: datetime | None = None) -> Collected:
     now = now or datetime.now(UTC)
     files: dict[str, dict[str, Any]] = {}
+    cities: list[CityTime] = []
     for city in CITIES:
-        files.update(collect_city(client, city, now))
+        started = time.monotonic()
+        city_files = collect_city(client, city, now)
+        cities.append(CityTime(city.id, time.monotonic() - started, len(city_files)))
+        files.update(city_files)
     files[f"{PREFIX}/index.json"] = index_document(files, now)
     validate(files)
-    return files
+    return Collected(files, cities)
+
+
+def collect_summary(collected: Collected) -> str:
+    """Markdown for the run's summary page: the time each city took, slowest first, and the total."""
+    rows = sorted(collected.cities, key=lambda c: c.seconds, reverse=True)
+    lines = ["### Air quality: collected", "", "| City | Seconds | Files |", "|---|---:|---:|"]
+    lines += [f"| {c.city} | {c.seconds:.0f} | {c.files} |" for c in rows]
+    total = sum(c.seconds for c in rows)
+    lines += [f"| **all {len(rows)}** | **{total:.0f}** | **{len(collected.files)}** |", ""]
+    return "\n".join(lines)
 
 
 def validate(files: dict[str, dict[str, Any]]) -> None:
@@ -150,10 +191,47 @@ def read_local(directory: Path) -> dict[str, dict[str, Any]]:
     }
 
 
-def publish_air(store: ObjectStore, files: dict[str, dict[str, Any]]) -> None:
-    """Validate, then upload; the index last, so a reader never sees an index naming a missing file."""
+def publish_air(
+    store: ObjectStore, files: dict[str, dict[str, Any]], workers: int = PUBLISH_WORKERS
+) -> Published:
+    """
+    Validate, then upload the cities' files side by side; the index last and only once every other file is
+    up, so a reader never sees an index naming a missing file. A failed upload stops the publish before the
+    index, naming every key that failed; the previous index stays live.
+    """
     validate(files)
-    for key in sorted(k for k in files if not k.endswith("/index.json")):
-        store.put_bytes(key, json.dumps(files[key], separators=(",", ":")).encode(), AIR_META)
-    store.put_bytes(f"{PREFIX}/index.json", json.dumps(files[f"{PREFIX}/index.json"]).encode(), AIR_META)
-    log.info("published air quality", extra={"files": len(files)})
+    started = time.monotonic()
+    index_key = f"{PREFIX}/index.json"
+    keys = sorted(k for k in files if k != index_key)
+
+    def upload(key: str) -> int:
+        data = json.dumps(files[key], separators=(",", ":")).encode()
+        store.put_bytes(key, data, AIR_META)
+        return len(data)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {key: pool.submit(upload, key) for key in keys}
+    failed = {key: error for key, f in futures.items() if (error := f.exception()) is not None}
+    if failed:
+        first = next(iter(failed.values()))
+        names = ", ".join(sorted(failed))
+        raise eea.AirDataError(
+            f"{len(failed)} of {len(keys)} air uploads failed, index not published: {names}"
+        ) from first
+    sent = sum(f.result() for f in futures.values())
+    index = json.dumps(files[index_key]).encode()
+    store.put_bytes(index_key, index, AIR_META)
+    published = Published(len(files), sent + len(index), time.monotonic() - started)
+    log.info(
+        "published air quality",
+        extra={"files": published.files, "bytes": published.bytes, "seconds": round(published.seconds, 1)},
+    )
+    return published
+
+
+def publish_summary(published: Published) -> str:
+    """Markdown for the run's summary page."""
+    return (
+        f"### Air quality: published\n\n{published.files} files, {published.bytes / 1e6:.1f} MB "
+        f"in {published.seconds:.0f} s\n"
+    )
