@@ -107,7 +107,7 @@ describe("the story's sentences", () => {
       "Na danima sa srednjim vjetrom slabijim od 2 m/s medijan je 32,2 µg/m³, a uz vjetar od 4 m/s ili jači 11,4 µg/m³. Takvih je vjetrovitih zimskih dana malo: 65 dana od 1.165.",
     );
     expect(leads.episode).toBe(
-      "Najgori tjedan počeo je 3. siječnja 2016., s prosjekom od 91,6 µg/m³. Najgori dan, 8. siječnja 2016., imao je 144,6 µg/m³, 5,8 puta više od dnevne granične vrijednosti EU za 2030. Dani bez mjerenja u tri prikazana tjedna: 1 dan.",
+      "Najgori tjedan počeo je 3. siječnja 2016., s prosjekom od 91,6 µg/m³. Najgori dan u tri prikazana tjedna, 8. siječnja 2016., imao je 144,6 µg/m³, 5,8 puta više od dnevne granične vrijednosti EU za 2030. Dani bez mjerenja u tri prikazana tjedna: 1 dan.",
     );
     expect(leads.winters).toBe(
       "Prva cijela zima u nizu, 2013/14, imala je medijan od 27,8 µg/m³ i 51 dan iznad 25 µg/m³. Zadnja cijela, 2024/25, imala je 20,4 µg/m³ i 35 dana. Najgora cijela zima bila je 2016/17, s medijanom od 39,8 µg/m³.",
@@ -133,7 +133,9 @@ describe("the story's sentences", () => {
     expect(leads.months).not.toContain("Medijan iznad");
     expect(leads.wind).not.toContain("malo");
     // every day capped at 24: the first of the equal days is the worst
-    expect(leads.episode).toContain("Najgori dan bio je 27. prosinca 2015., s 24 µg/m³.");
+    expect(leads.episode).toContain(
+      "Najgori dan u tri prikazana tjedna bio je 27. prosinca 2015., s 24 µg/m³.",
+    );
     expect(leads.episode).not.toContain("puta više");
   });
 

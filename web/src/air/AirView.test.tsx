@@ -142,6 +142,15 @@ describe("the air page (Z3b)", () => {
       const card = await screen.findByRole("region", { name });
       expect(within(card).getByRole("button", { name: /^Podijeli: / })).toBeInTheDocument();
     }
+    // a card with only a table shares its link, data and citation, but offers no picture it cannot make
+    const week = await screen.findByRole("region", { name: "Radni dan i vikend" });
+    expect(
+      within(week).getByRole("button", { name: "Preuzmi podatke (CSV)", hidden: true }),
+    ).toBeInTheDocument();
+    expect(within(week).queryByRole("button", { name: "Spremi sliku (PNG)", hidden: true })).toBeNull();
+    expect(
+      within(regimes).getByRole("button", { name: "Spremi sliku (PNG)", hidden: true }),
+    ).toBeInTheDocument();
   });
 
   it("compares two cities from the link: a grid each, both in the charts, the choice written back", async () => {

@@ -831,9 +831,9 @@ export const hr = {
     "Na danima sa srednjim vjetrom slabijim od {calm} m/s medijan je {calmValue} µg/m³, a uz vjetar od {windy} m/s ili jači {windyValue} µg/m³.",
   airLeadWindFew: "Takvih je vjetrovitih zimskih dana malo: {windyDays} od {allDays}.",
   airLeadEpisode:
-    "Najgori tjedan počeo je {from}, s prosjekom od {mean} µg/m³. Najgori dan, {day}, imao je {value} µg/m³, {times} puta više od dnevne granične vrijednosti EU za 2030.",
+    "Najgori tjedan počeo je {from}, s prosjekom od {mean} µg/m³. Najgori dan u tri prikazana tjedna, {day}, imao je {value} µg/m³, {times} puta više od dnevne granične vrijednosti EU za 2030.",
   airLeadEpisodeUnder:
-    "Najgori tjedan počeo je {from}, s prosjekom od {mean} µg/m³. Najgori dan bio je {day}, s {value} µg/m³.",
+    "Najgori tjedan počeo je {from}, s prosjekom od {mean} µg/m³. Najgori dan u tri prikazana tjedna bio je {day}, s {value} µg/m³.",
   airLeadEpisodeMissing: "Dani bez mjerenja u tri prikazana tjedna: {days}.",
   airLeadWinters:
     "Prva cijela zima u nizu, {first}, imala je medijan od {firstMedian} µg/m³ i {firstOver} iznad {limit} µg/m³. Zadnja cijela, {last}, imala je {lastMedian} µg/m³ i {lastOver}.",

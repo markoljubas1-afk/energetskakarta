@@ -11,11 +11,16 @@
  * top of the "Zime" tab and one per section (each section scrolled to the top of the bar), and fails on a page error, a
  * console error or a step that never happens.
  *
+ * Then it opens the air page (Z3b, step 6) on Slavonski Brod compared with Zagreb: it reports how long the first
+ * card and the last chart took, and saves a picture of every card. On the light desktop run it does so in both
+ * languages, saves every card's share picture and the picture "winter in three figures" in both shapes, and
+ * writes each card's words to `page-<lang>.json`, for checking the findings' figures against the daily data.
+ *
  * Two hosts fail on every preview address and have nothing to do with the layer, so they are counted apart and
  * do not fail the check: MapTiler refuses the basemap until the pages.dev domain is on the key's list, and
  * Cloudflare's own analytics beacon is refused outside the production domain.
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 import { chromium, devices } from "@playwright/test";
 
@@ -69,11 +74,84 @@ async function expectCharts(panel, least) {
   }
 }
 
+/** the air page as a link opens it: Slavonski Brod, compared with Zagreb */
+const PAGE = "?p=air&grad=slavonski-brod&uz=zagreb";
+const LANGS = [
+  {
+    lang: "hr",
+    path: "/",
+    share: "Podijeli: ",
+    save: "Spremi sliku (PNG)",
+    winter: "Slika zime u tri brojke",
+  },
+  {
+    lang: "en",
+    path: "/en/",
+    share: "Share: ",
+    save: "Save as picture (PNG)",
+    winter: "Winter in three figures, as a picture",
+  },
+];
+
+/** Saves the download a click starts, under `name`. */
+async function saveDownload(page, click, name) {
+  const download = page.waitForEvent("download", { timeout: STEP_TIMEOUT });
+  await click();
+  await (await download).saveAs(`${out}/${name}`);
+}
+
+/**
+ * The air page in one language: timings, a picture of every card, and with `pictures` every card's share picture,
+ * the winter picture in both shapes and the cards' words. Returns the line for the report.
+ */
+async function checkPage(page, run, words, pictures) {
+  const started = Date.now();
+  await page.goto(new URL(`${words.path}${PAGE}`, base).href, { waitUntil: "domcontentloaded" });
+  const cards = page.locator('section[id^="air-"]');
+  await page.locator("#air-explain canvas").waitFor({ timeout: STEP_TIMEOUT });
+  const firstCard = Date.now() - started;
+  await page.locator("#air-winters canvas").first().waitFor({ timeout: STEP_TIMEOUT });
+  const lastChart = Date.now() - started;
+  await page.waitForTimeout(1500); // the charts' own drawing animation
+  const ids = await cards.evaluateAll((all) => all.map((card) => card.id));
+  const texts = {};
+  for (const id of ids) {
+    const card = page.locator(`#${id}`);
+    await card.screenshot({ path: `${out}/${run.name}-page-${words.lang}-${id}.png` });
+    texts[id] = await card.innerText();
+    if (!pictures) continue;
+    const share = card.getByRole("button", { name: new RegExp(`^${words.share}`) });
+    if ((await share.count()) === 0) continue;
+    // a card with only a table offers no picture: its menu has no such item, open or closed
+    const save = card.getByRole("button", { name: words.save, includeHidden: true });
+    if ((await save.count()) === 0) continue;
+    await share.first().click();
+    await saveDownload(page, () => save.click(), `picture-${words.lang}-${id}.png`);
+    await page.keyboard.press("Escape");
+    // the menu is closed before the next card's is opened
+    await save.waitFor({ state: "hidden", timeout: STEP_TIMEOUT });
+  }
+  if (pictures) {
+    await page.getByRole("button", { name: words.winter }).click();
+    const dialog = page.getByRole("dialog");
+    const picture = dialog.getByRole("img");
+    await picture.waitFor({ timeout: STEP_TIMEOUT });
+    texts.airwinter = await picture.getAttribute("aria-label");
+    const download = dialog.getByRole("button", { name: /PNG/ });
+    await saveDownload(page, () => download.click(), `picture-${words.lang}-airwinter-wide.png`);
+    await dialog.getByRole("radio").nth(1).check();
+    await saveDownload(page, () => download.click(), `picture-${words.lang}-airwinter-story.png`);
+    await page.keyboard.press("Escape");
+    writeFileSync(`${out}/page-${words.lang}.json`, `${JSON.stringify(texts, null, 2)}\n`);
+  }
+  return `page ${words.lang}: first card ${firstCard} ms, last chart ${lastChart} ms, ${ids.length} cards`;
+}
+
 const browser = await chromium.launch();
 let failed = false;
 try {
   for (const run of RUNS) {
-    const context = await browser.newContext(run.device);
+    const context = await browser.newContext({ ...run.device, acceptDownloads: true });
     await context.addInitScript(
       ([key, theme]) => window.localStorage.setItem(key, theme),
       [THEME_KEY, run.theme],
@@ -136,8 +214,14 @@ try {
       const clip = await sections.nth(i).evaluate(scrollBarTo, true);
       await page.screenshot({ path: `${out}/${run.name}-winters-${i + 1}.png`, clip });
     }
+    // the air page: both languages and every picture once, on the light desktop; the page alone elsewhere
+    const pages = [];
+    for (const words of run.name === "desktop-light" ? LANGS : LANGS.slice(0, 1)) {
+      pages.push(await checkPage(page, run, words, run.name === "desktop-light"));
+    }
+
     console.log(
-      `${run.name}: bar ${barShown} ms, cities ${citiesShown} ms, week after click ${weekDrawn} ms, ` +
+      `${run.name}: ${pages.join("; ")}; bar ${barShown} ms, cities ${citiesShown} ms, week after click ${weekDrawn} ms, ` +
         `winters ${patternsShown} ms, worst week drawn ${episodeDrawn} ms, ${count} sections` +
         (ignored > 0 ? `, ${ignored} preview-only errors (${PREVIEW_ONLY.join(", ")})` : "") +
         (errors.length > 0 ? `, ERRORS: ${errors.join(" | ")}` : ""),

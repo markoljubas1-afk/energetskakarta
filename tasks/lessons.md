@@ -955,3 +955,13 @@
 - Rule going forward: svaka granica na slici za dijeljenje nosi godinu od koje vrijedi i svoj izvor na samoj
   slici, istim riječima kao provjereni tekst stranice. Prije PR-a usporedi svaku tvrdnju slike s bilješkom
   izvora u todo.
+
+### L-130 — Rečenica i izbornik obećavali više nego što su davali (2026-12-19)
+- What happened: (1) „Najgori dan, 8. siječnja 2016.” uz najgori tjedan čitalo se kao najgori dan uopće, a
+  brojka je najveća u tri prikazana tjedna; u Zagrebu je najgori zimski dan bio drugdje (23. 1. 2017.). (2)
+  Kartica sa samo tablicom nudila je „Spremi sliku (PNG)”, koja je samo ispisala da slike nema. Oboje je
+  nađeno tek u koraku 6: neovisnim izračunom iz daily.json i skriptom koja klikne svaku stavku.
+- Root cause: rečenica je opisivala ono što kod računa samo uz kontekst koji čitatelj nema; komponenta je dobila
+  `canvas` za svaku karticu jer je to bio zadani put, iako je komentar govorio drukčije.
+- Rule going forward: svaka rečenica s „najgori/najbolji” imenuje skup nad kojim vrijedi. Izbornik nudi samo
+  ono što može napraviti, a provjera na previewu klikne svaku ponuđenu radnju i ruši se kad ona ništa ne da.
