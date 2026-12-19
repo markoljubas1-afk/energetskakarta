@@ -8160,4 +8160,19 @@ Ručni `air-update` run tek uz odobrenje vlasnika.
   validirano računati samo 1. Ne blokira PR, blokira Z5. (b) Redoslijed prvih ručnih runova: `air-update` pa
   `air-hourly` (obrnuto bi stranica nabrojala gradove bez `patterns.json`). (c) Prvi ručni `air-update` je pravo
   mjerenje u CI-u: 811 s lokalno ne uključuje slanje ~165 MB na R2.
+- **#169 spojen 2026-12-19** (vlasnik: „da, bez Rijeke i samo oznaka 1, spoji #169”).
+
+### Što je „validirano” (ODLUKA 2026-12-19, vlasnik: „da, validirano je sve iz E1a, ništa iz E2a”)
+- Zamjenjuje odluku iz Z0 („oznake 1 i 2 = validirano”) i kratko odobreno „samo oznaka 1”.
+- Pravi run s „samo oznaka 1” pokazao je da Austrija u E1a satni NO₂ od 2014. označava 2: Beč, Graz i Klagenfurt
+  izgubili bi sav NO₂ osim 2013. Italija na E2a stavlja 1, pa bi Trst i Udine imali „validirano” do 2026.
+- Pravilo: vrijednost je validirana kad dolazi iz E1a (bilo koja oznaka), nikad kad dolazi iz E2a. `read_file`
+  dobiva skup podataka; oznaka se i dalje provjerava da je poznata. Pojam „validirana mjerenja” na stranici već
+  tako glasi. Učinak: svi gradovi staju na 31. 12. 2025.; Klagenfurt nema zimu 2025/26.
+- Pravi run s ovim pravilom (lokalno, bez objave): svih 11 gradova validirano do 31. 12. 2025.; nijedna serija nema
+  granicu prije 31. 12. 2025. 23:00 UTC; austrijski NO₂ ostaje (Graz, Beč, Klagenfurt ~3 400 radnih dana po točki);
+  Zagreb i Slavonski Brod jednaki objavljenima osim polja `kind`. Trst i Udine sada 6 i 7 cijelih zima.
+- **Rizik trajanja:** ovaj run trajao je **1 931 s**, a prethodni 811 s i 444 s s istim gradovima (razlika je mreža
+  prema EEA/Open-Meteo). `air-update` ima `timeout-minutes: 30` (1 800 s). Prije prvog ručnog runa: podići
+  ograničenje ili podijeliti gradove u dva posla — odluka uz plan, ne u ovom PR-u.
 - [ ] Z5 objava na zahtjev vlasnika

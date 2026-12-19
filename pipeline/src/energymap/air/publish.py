@@ -42,7 +42,7 @@ def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, d
             ):
                 response = client.get(url, timeout=300)
                 response.raise_for_status()
-                read = eea.read_file(response.content, aggregation)
+                read = eea.read_file(response.content, aggregation, dataset)
                 reads[dataset].extend(read.measurements)
                 not_valid += read.not_valid
                 other_aggregation += read.other_aggregation

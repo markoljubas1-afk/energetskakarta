@@ -101,7 +101,9 @@ def fetch_recent_measurements(client: httpx.Client, city: City) -> tuple[list[Me
         response = client.get(url, timeout=300)
         response.raise_for_status()
         published.append(response.headers.get("last-modified", ""))
-        measurements.extend(eea.read_file(response.content, eea.Aggregation.HOUR).measurements)
+        measurements.extend(
+            eea.read_file(response.content, eea.Aggregation.HOUR, eea.Dataset.UP_TO_DATE).measurements
+        )
     return measurements, published
 
 

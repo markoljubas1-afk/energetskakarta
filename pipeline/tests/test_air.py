@@ -67,7 +67,7 @@ def _weather(air: Path) -> list[Any]:
 
 
 def test_a_daily_file_reads_in_utc_with_its_flags(air: Path) -> None:
-    read = eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.DAY)
+    read = eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.DAY, eea.Dataset.VERIFIED)
     assert read.not_valid == 0 and len(read.measurements) == 14
     first = read.measurements[0]
     assert first.sampling_point == "HR/HR_DOC_TYPE_D_SPO_749"
@@ -80,13 +80,25 @@ def test_a_daily_file_reads_in_utc_with_its_flags(air: Path) -> None:
 
 
 def test_an_unverified_file_says_so(air: Path) -> None:
-    read = eea.read_file(_bytes(air / "e2a_hour_no2.parquet"), Aggregation.HOUR)
+    read = eea.read_file(_bytes(air / "e2a_hour_no2.parquet"), Aggregation.HOUR, eea.Dataset.UP_TO_DATE)
     assert len(read.measurements) == 48
     assert not any(m.verified for m in read.measurements)
 
 
+def test_the_dataset_not_the_flag_says_validated(air: Path) -> None:
+    # Austria flags whole E1a years "preliminary verified" (2); Italy flags recent E2a days verified (1)
+    e1a = _with_column(air / "e1a_hour_no2.parquet", "Verification", 5, 2)
+    assert all(m.verified for m in eea.read_file(e1a, Aggregation.HOUR, eea.Dataset.VERIFIED).measurements)
+    e2a = _with_column(air / "e2a_hour_no2.parquet", "Verification", 5, 1)
+    assert not any(
+        m.verified for m in eea.read_file(e2a, Aggregation.HOUR, eea.Dataset.UP_TO_DATE).measurements
+    )
+
+
 def test_a_row_marked_not_valid_is_a_gap_and_is_counted(air: Path) -> None:
-    read = eea.read_file(_with_column(air / "e1a_hour_no2.parquet", "Validity", 5, -1), Aggregation.HOUR)
+    read = eea.read_file(
+        _with_column(air / "e1a_hour_no2.parquet", "Validity", 5, -1), Aggregation.HOUR, eea.Dataset.VERIFIED
+    )
     assert read.not_valid == 1 and len(read.measurements) == 47
 
 
@@ -102,24 +114,34 @@ def test_a_row_marked_not_valid_is_a_gap_and_is_counted(air: Path) -> None:
 def test_anything_unknown_fails_loudly(air: Path, column: str, value: Any, message: str) -> None:
     data = _with_column(air / "e1a_hour_no2.parquet", column, 0, value)
     with pytest.raises(AirDataError, match=message):
-        eea.read_file(data, Aggregation.HOUR)
+        eea.read_file(data, Aggregation.HOUR, eea.Dataset.VERIFIED)
 
 
 def test_rows_of_another_aggregation_are_left_out_and_counted(air: Path) -> None:
     # Maribor's hourly NO2 file carries "var" rows, Trieste's PM10 file hourly and daily rows (2026-12-19)
-    mixed = eea.read_file(_with_column(air / "e1a_hour_no2.parquet", "AggType", 5, "var"), Aggregation.HOUR)
+    mixed = eea.read_file(
+        _with_column(air / "e1a_hour_no2.parquet", "AggType", 5, "var"),
+        Aggregation.HOUR,
+        eea.Dataset.VERIFIED,
+    )
     assert mixed.other_aggregation == 1 and len(mixed.measurements) == 47
-    whole = eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.HOUR)
+    whole = eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.HOUR, eea.Dataset.VERIFIED)
     assert whole.other_aggregation == 14 and whole.measurements == []
 
 
 def test_an_unknown_aggregation_fails_loudly(air: Path) -> None:
     with pytest.raises(AirDataError, match="unknown aggregation 'dymax'"):
-        eea.read_file(_with_column(air / "e1a_hour_no2.parquet", "AggType", 0, "dymax"), Aggregation.HOUR)
+        eea.read_file(
+            _with_column(air / "e1a_hour_no2.parquet", "AggType", 0, "dymax"),
+            Aggregation.HOUR,
+            eea.Dataset.VERIFIED,
+        )
 
 
 def test_verified_values_win_where_both_datasets_have_the_hour(air: Path) -> None:
-    verified = eea.read_file(_bytes(air / "e1a_hour_no2.parquet"), Aggregation.HOUR).measurements
+    verified = eea.read_file(
+        _bytes(air / "e1a_hour_no2.parquet"), Aggregation.HOUR, eea.Dataset.VERIFIED
+    ).measurements
     preliminary = [replace(m, value=m.value + 100, verified=False) for m in verified[:3]]
     merged = eea.merge(verified, preliminary)
     assert len(merged) == 48 and all(m.verified for m in merged)
@@ -128,8 +150,12 @@ def test_verified_values_win_where_both_datasets_have_the_hour(air: Path) -> Non
 
 def test_one_series_runs_from_verified_into_unverified(air: Path) -> None:
     measurements = eea.merge(
-        eea.read_file(_bytes(air / "e1a_hour_no2.parquet"), Aggregation.HOUR).measurements,
-        eea.read_file(_bytes(air / "e2a_hour_no2.parquet"), Aggregation.HOUR).measurements,
+        eea.read_file(
+            _bytes(air / "e1a_hour_no2.parquet"), Aggregation.HOUR, eea.Dataset.VERIFIED
+        ).measurements,
+        eea.read_file(
+            _bytes(air / "e2a_hour_no2.parquet"), Aggregation.HOUR, eea.Dataset.UP_TO_DATE
+        ).measurements,
     )
     [series] = group_series(measurements)
     assert len(series.values) == 96
@@ -143,7 +169,9 @@ def test_one_series_runs_from_verified_into_unverified(air: Path) -> None:
 
 
 def test_a_day_of_an_hourly_series_needs_three_quarters_of_its_hours(air: Path) -> None:
-    measurements = eea.read_file(_bytes(air / "e1a_hour_no2.parquet"), Aggregation.HOUR).measurements
+    measurements = eea.read_file(
+        _bytes(air / "e1a_hour_no2.parquet"), Aggregation.HOUR, eea.Dataset.VERIFIED
+    ).measurements
     [series] = group_series(measurements)
     means = day_means(series)
     assert sorted(means) == [date(2025, 12, 30), date(2025, 12, 31)]
@@ -190,7 +218,9 @@ def test_a_missing_variable_leaves_only_its_own_column_empty(air: Path) -> None:
 
 
 def test_the_daily_document_lines_up_pm_and_weather(air: Path) -> None:
-    pm = eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.DAY).measurements
+    pm = eea.read_file(
+        _bytes(air / "e1a_day_pm25.parquet"), Aggregation.DAY, eea.Dataset.VERIFIED
+    ).measurements
     doc = daily_document(BROD, group_series(pm), _weather(air), NOW)
     assert (doc["firstDay"], doc["days"]) == ("2025-01-05", 14)
     [series] = doc["series"]
@@ -206,8 +236,12 @@ def test_the_daily_document_lines_up_pm_and_weather(air: Path) -> None:
 
 def test_hourly_documents_follow_the_eea_year_and_pair_weather_with_the_hours_end(air: Path) -> None:
     measurements = eea.merge(
-        eea.read_file(_bytes(air / "e1a_hour_no2.parquet"), Aggregation.HOUR).measurements,
-        eea.read_file(_bytes(air / "e2a_hour_no2.parquet"), Aggregation.HOUR).measurements,
+        eea.read_file(
+            _bytes(air / "e1a_hour_no2.parquet"), Aggregation.HOUR, eea.Dataset.VERIFIED
+        ).measurements,
+        eea.read_file(
+            _bytes(air / "e2a_hour_no2.parquet"), Aggregation.HOUR, eea.Dataset.UP_TO_DATE
+        ).measurements,
     )
     # the fixture's hours moved to start at 1 January 2026, so the hourly NO2 has weather at its hours' ends
     shift = datetime(2026, 1, 1, tzinfo=UTC) - datetime(2025, 1, 4, tzinfo=UTC)
@@ -234,7 +268,9 @@ def _city_files(daily: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def test_publishing_checks_first_and_puts_the_index_last(air: Path, tmp_path: Path) -> None:
-    pm = eea.read_file(_bytes(air / "e1a_day_pm25.parquet"), Aggregation.DAY).measurements
+    pm = eea.read_file(
+        _bytes(air / "e1a_day_pm25.parquet"), Aggregation.DAY, eea.Dataset.VERIFIED
+    ).measurements
     doc = daily_document(BROD, group_series(pm), _weather(air), NOW)
     files = _city_files(doc)
     files[f"{PREFIX}/index.json"] = {"version": 1}

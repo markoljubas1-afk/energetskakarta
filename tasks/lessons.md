@@ -976,3 +976,11 @@
 - Rule going forward: prije plana koji dodaje izvor, pokreni pravi proizvodni put (bez objave) nad stvarnim
   podacima, uključujući svježi skup (E2a). Izviđačka skripta ne hvata greške proizvodnog koda; ako mora, ispisuje
   ih kao nalaz. Pretpostavku o obliku datoteke provjeri na samoj datoteci prije pravila.
+
+### L-132 — Pravilo o oznaci predloženo bez pogleda na sve podatke (2026-12-19)
+- What happened: predložio sam „validirano = samo oznaka 1” gledajući jedan grad (Klagenfurt, E2a). Pravi run je
+  pokazao da Austrija cijele E1a godine NO₂ označava 2, pa bi pravilo izbrisalo 12 godina NO₂ za tri grada.
+- Root cause: prijedlog je popravljao vidljiv simptom (jedan datum) na polju čije značenje među državama nisam
+  provjerio; vlasnik je odobrio prijedlog na temelju mog nepotpunog opisa.
+- Rule going forward: pravilo nad poljem iz izvora (oznaka, kod, jedinica) prije prijedloga vlasniku provjeri na
+  svim izvorima i skupovima kojih se tiče (ovdje: svi gradovi, E1a i E2a, svi onečišćivači) i navedi učinak.
