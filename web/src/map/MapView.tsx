@@ -22,7 +22,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FeatureCollection, Point as GeoPoint } from "geojson";
 
 import type { CrossingProperties } from "../data/gasFlows";
-import { flowPair, type LiveOverlay } from "../data/live";
+import { flowPair, labelPriority, type LiveOverlay } from "../data/live";
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { useI18n } from "../i18n";
 import { coverOffset, freeArea } from "./cover";
@@ -67,6 +67,7 @@ import { BREATH_EVERY_MS, BREATH_FADE_MS, BREATH_STEP_MS, breathes, breathPeak }
 import type { Spotlight } from "./spotlight";
 import { provideImages } from "./plantIcons";
 import { inView, sameInView, NOTHING_IN_VIEW, type InView } from "./inView";
+import { shownLabels } from "./labelCollision";
 import {
   flightPlan,
   INTRO_STAGE_AT,
@@ -1257,11 +1258,13 @@ export function MapView(props: Props) {
 
   // Numbers for flows and prices as HTML markers: they need no map fonts (the fallback basemap has none).
   // The same figures are available as a table in the live bar, so markers are hidden from screen readers.
+  // Where two would lie on top of each other (the south: Montenegro, Kosovo, Albania), the one that comes later
+  // in `labelPriority` is hidden until there is room again; its arrow stays, and its figure is in the table.
   useEffect(() => {
     const map = mapRef.current;
     // during the intro the flows are a picture only; their numbers belong to the live layer
     if (!map || !live || intro !== null) return;
-    const markers = live.labels.map((label) => {
+    const placed = live.labels.map((label) => {
       const element = document.createElement("div");
       element.className = label.kind === "flow" ? (styles.flowLabel ?? "") : (styles.priceLabel ?? "");
       element.setAttribute("aria-hidden", "true");
@@ -1279,10 +1282,42 @@ export function MapView(props: Props) {
       } else {
         element.textContent = `${i18n.number(label.eur ?? 0)} ${i18n.t("unitEurMwh")}`;
       }
-      return new Marker({ element, anchor: "center" }).setLngLat([label.lng, label.lat]).addTo(map);
+      // centred on its point: MapLibre owns the element's transform, so a CSS lift would not apply
+      const marker = new Marker({ element, anchor: "center" }).setLngLat([label.lng, label.lat]).addTo(map);
+      return { marker, element, priority: labelPriority(label), key: label.key };
     });
+    // Reads every box first, then writes: one layout per pass. Hidden labels keep their box (visibility, not
+    // display), so a label hidden now is measured where it would stand and comes back once it has room.
+    const declutter = () => {
+      const boxes = placed.map(({ element, priority, key }) => {
+        const { left, top, right, bottom } = element.getBoundingClientRect();
+        return { key, priority, left, top, right, bottom };
+      });
+      const shown = shownLabels(boxes);
+      for (const { element, key } of placed) {
+        const hidden = !shown.has(key);
+        element.style.visibility = hidden ? "hidden" : "";
+        if (hidden) element.dataset.liveHidden = "";
+        else delete element.dataset.liveHidden;
+      }
+    };
+    // once a frame at most while the map moves; markers have been moved by MapLibre by then
+    let frame = 0;
+    const schedule = () => {
+      if (frame === 0)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          declutter();
+        });
+    };
+    declutter();
+    map.on("move", schedule);
+    map.on("resize", schedule);
     return () => {
-      markers.forEach((marker) => marker.remove());
+      map.off("move", schedule);
+      map.off("resize", schedule);
+      cancelAnimationFrame(frame);
+      placed.forEach(({ marker }) => marker.remove());
     };
   }, [live, i18n, intro]);
 

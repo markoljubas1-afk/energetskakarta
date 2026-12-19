@@ -343,6 +343,17 @@ export interface LiveLabel {
   country?: CountryCode;
 }
 
+/**
+ * Which label keeps its place when two would overlap (lower first; map/labelCollision.ts). Flows that touch
+ * Croatia come first, the map's own country; then prices and "no exchange" (the colour says the price too);
+ * then the other flows. Never the size of the flow: that changes by the hour, and labels would come and go as
+ * the day plays.
+ */
+export function labelPriority(label: LiveLabel): number {
+  if (label.kind !== "flow") return 1;
+  return label.from === "HR" || label.to === "HR" ? 0 : 2;
+}
+
 export interface LiveOverlay {
   features: FeatureCollection<LineString | Polygon>;
   labels: LiveLabel[];
