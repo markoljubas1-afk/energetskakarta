@@ -8272,6 +8272,14 @@ studeni s 696/720 sati.
 - [x] Testovi: pipeline (rupa danas, sutra prije i poslije 14:00, ispis u CLI-ju), traka (jedna zemlja, sve
   zemlje, sat bez rupe bez napomene).
 
+## „Prikaži na karti: hidro” ne pokazuje hidro (2026-12-19, vlasnik: „opet ne pokazuje hidro već nešto drugo”)
+
+- [x] Ponovljeno na gridatlas.eu: s filtrom `t=solar` gumb iz kartice obnovljivih upali hidro, ali filtar ostane
+  „samo sunčane”, pa se vide samo (prigušene) sunčane. Isto bi bilo nakon „što dolazi” (samo u izgradnji i
+  planirane) ili filtra fosilnih. Uzrok: `showGenerating` je dodavao sloj i zemlju, a ostavljao vrste i statuse.
+- [x] `state/showOnMap.ts` `showingCountryPlants`: sve vrste i svi statusi u prikazu, pa reflektor; test jedinice i
+  e2e (`?t=solar` → gumb → nema `t=` u adresi). L-135.
+
 ## Lukovi tokova uživo preko treće zemlje (PLAN 2026-12-19, vlasnik: „zašto Austrija s Italijom ide preko Hrvatske?”, „napiši plan za lukove tokova”; ODOBRENO A 2026-12-19: „da, kreni s krajevima po granici za lukove”; NAPRAVLJENO)
 
 **Nalaz:** svaka strelica toka je luk od `COUNTRY_ANCHORS[od]` do `COUNTRY_ANCHORS[do]` (`web/src/data/live.ts`,

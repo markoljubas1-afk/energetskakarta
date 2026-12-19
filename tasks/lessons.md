@@ -994,3 +994,8 @@
 - What happened: nakon uvođenja usporedne objave zraka, `DirectoryStore` je na Windowsu odbijao ispravne ključeve kao „izvan mape”; `resolve()` je za mapu koju druga nit upravo stvara vratio `\\?\C:\...`.
 - Root cause: sigurnosna provjera ključa oslanjala se na stanje datotečnog sustava (koje se mijenja dok druge niti pišu), a ne samo na sam ključ.
 - Rule going forward: provjera da ključ ostaje unutar mape radi nad tekstom ključa (normalizacija) i jednom razriješenim korijenom; uz svaku promjenu na usporedan rad pokrenuti testove više puta i na Windowsu.
+
+### L-135 — Gumb „prikaži na karti” ostavio stari filtar (2026-12-19)
+- What happened: „Prikaži na karti: hidro” upalio je hidro, ali filtar vrsta iz ranijeg klika (npr. samo sunčane) ostao je, pa hidro nije bio vidljiv; vlasnik je to prijavio kao „opet”.
+- Root cause: od tri gumba koji vode na kartu, dva su postavljala cijeli filtar, a jedan samo dodavao sloj i reflektor; nitko nije provjerio gumb s već postavljenim filtrom.
+- Rule going forward: svaka radnja „prikaži X na karti” postavlja sve filtre koji bi X mogli sakriti, kao čista funkcija s testom koji kreće iz stanja s drugim filtrom.

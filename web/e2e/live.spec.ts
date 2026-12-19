@@ -134,6 +134,19 @@ test("the status bar says how green the electricity is, and explains the number"
   await expect(page.getByRole("button", { name: /^Prikaži na karti: / })).toBeVisible();
 });
 
+test("showing the hour's largest source clears a type filter left from before", async ({ page }) => {
+  await page.route("https://api.maptiler.com/**", (route) => route.abort());
+  // only solar plants in view: the card's button must not leave its own technology hidden behind that filter
+  await page.goto("/?l=lines%2Cplants&t=solar");
+  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
+  await page
+    .getByRole("button", { name: /^Udio obnovljivih u proizvodnji struje, Hrvatska: \d+ %$/ })
+    .click();
+  await page.getByRole("button", { name: /^Prikaži na karti: / }).click();
+  await expect(page).toHaveURL(/[?&]c=HR/);
+  await expect(page).not.toHaveURL(/[?&]t=/);
+});
+
 test("the green card shows where the country stands against its 2030 target, asked for only when opened", async ({
   page,
 }) => {
