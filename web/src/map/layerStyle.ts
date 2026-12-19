@@ -257,9 +257,9 @@ export const arcWidth = (extra: number): ExpressionSpecification => [
   ["linear"],
   ["get", "mw"],
   0,
-  1.5 + extra,
+  2 + extra,
   500,
-  4 + extra,
+  5.2 + extra,
   1500,
-  9 + extra,
+  11.5 + extra,
 ];

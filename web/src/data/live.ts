@@ -6,6 +6,7 @@ import type { Feature, FeatureCollection, LineString, Polygon } from "geojson";
 import { z } from "zod";
 
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
+import type { Lang } from "../state/url";
 import { assetUrl, DataError } from "./current";
 import { countryRecord } from "./scope";
 
@@ -125,28 +126,29 @@ type Point = [number, number];
  * Where a border's arrow starts and ends: one point on each side, near the shared border, so the arc
  * never crosses a third country (an arc between country centres drew Austria → Italy over Slovenia and
  * Croatia). Keyed as the pipeline names borders (entsoe/live.py BORDERS); a border not listed here falls
- * back to the country points. Checked against Natural Earth outlines in live.geometry.test.ts.
+ * back to the country points. Checked against Natural Earth outlines in live.geometry.test.ts. HU-SI and RS-HR stay nearer the border:
+ * reaching further in, their arcs would cross Croatia and Bosnia and Herzegovina.
  */
 export const BORDER_ENDS: Readonly<Record<string, readonly [Point, Point]>> = {
   "AT-HU": [
-    [16.07, 47.49],
-    [17.16, 47.39],
+    [15.82, 47.5],
+    [17.41, 47.35],
   ],
   "AT-IT": [
-    [12.57, 46.96],
-    [12.09, 46.26],
+    [12.81, 47.03],
+    [12.12, 46.01],
   ],
   "AT-SI": [
-    [14.78, 47.1],
+    [14.75, 47.17],
     [14.69, 46.39],
   ],
   "HU-HR": [
-    [18.11, 46.33],
-    [17.16, 45.8],
+    [18.32, 46.47],
+    [16.93, 45.71],
   ],
   "HU-RS": [
-    [19.37, 46.6],
-    [19.82, 45.61],
+    [19.34, 46.69],
+    [19.95, 45.39],
   ],
   "HU-SI": [
     [16.88, 46.8],
@@ -154,27 +156,27 @@ export const BORDER_ENDS: Readonly<Record<string, readonly [Point, Point]>> = {
   ],
   "SI-HR": [
     [14.77, 46.07],
-    [15.69, 45.64],
+    [15.85, 45.59],
   ],
   "SI-IT": [
     [14.14, 46.16],
-    [13.45, 45.8],
+    [13.42, 45.81],
   ],
   "RS-BA": [
-    [19.87, 44.12],
-    [18.77, 44.2],
+    [20.12, 44.09],
+    [18.52, 44.2],
   ],
   "RS-HR": [
     [19.51, 45.01],
     [18.53, 45.37],
   ],
   "RS-ME": [
-    [20.18, 43.51],
+    [20.38, 43.66],
     [19.42, 42.94],
   ],
   "ME-BA": [
     [19.02, 42.94],
-    [18.38, 43.56],
+    [18.21, 43.75],
   ],
   // across the Adriatic: from the Montenegrin coast to the Abruzzo coast, clear of Croatia
   "ME-IT": [
@@ -183,22 +185,22 @@ export const BORDER_ENDS: Readonly<Record<string, readonly [Point, Point]>> = {
   ],
   "BA-HR": [
     [17.54, 44.27],
-    [16.77, 45.26],
+    [16.71, 45.28],
   ],
   "RS-XK": [
-    [20.97, 43.39],
+    [20.93, 43.54],
     [20.99, 42.7],
   ],
   "ME-AL": [
     [19.35, 42.62],
-    [19.77, 41.84],
+    [19.86, 41.61],
   ],
   "ME-XK": [
-    [19.6, 42.77],
+    [19.58, 42.77],
     [20.6, 42.65],
   ],
   "AL-XK": [
-    [20.23, 41.71],
+    [20.18, 41.56],
     [20.69, 42.46],
   ],
 };
@@ -217,6 +219,30 @@ export function borderEnds(from: CountryCode, to: CountryCode): readonly [Point,
  * at the country point in central Italy.
  */
 export const PRICE_AT: Record<CountryCode, Point> = { ...COUNTRY_ANCHORS, IT: [11.9, 45.55] };
+
+/**
+ * Short country names under a flow's MW ("SLO → HR"): in Croatian as Croatian papers write them, in English the
+ * ISO codes.
+ */
+const COUNTRY_SHORT: Record<Lang, Record<CountryCode, string>> = {
+  hr: {
+    HR: "HR",
+    SI: "SLO",
+    HU: "HU",
+    RS: "SRB",
+    BA: "BiH",
+    ME: "CG",
+    IT: "ITA",
+    AT: "AUT",
+    AL: "ALB",
+    XK: "KOS",
+  },
+  en: { HR: "HR", SI: "SI", HU: "HU", RS: "RS", BA: "BA", ME: "ME", IT: "IT", AT: "AT", AL: "AL", XK: "XK" },
+};
+
+/** "SLO → HR": who sends and who receives, in the direction the power goes. */
+export const flowPair = (lang: Lang, from: CountryCode, to: CountryCode): string =>
+  `${COUNTRY_SHORT[lang][from]} → ${COUNTRY_SHORT[lang][to]}`;
 
 /** Which price zone stands for a country on the map; Italy's northern zone borders the region. */
 export const COUNTRY_PRICE_ZONE: Record<CountryCode, string> = {
@@ -364,7 +390,7 @@ export function overlay(live: Live, index: number): LiveOverlay {
     const properties = { mw, from, to };
     features.push({ type: "Feature", geometry: { type: "LineString", coordinates: line }, properties });
     if (mw > 0) {
-      const head = arrowhead(line, 0.16);
+      const head = arrowhead(line, 0.2);
       if (head.length)
         features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [head] }, properties });
     }

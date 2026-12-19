@@ -22,7 +22,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FeatureCollection, Point as GeoPoint } from "geojson";
 
 import type { CrossingProperties } from "../data/gasFlows";
-import type { LiveOverlay } from "../data/live";
+import { flowPair, type LiveOverlay } from "../data/live";
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { useI18n } from "../i18n";
 import { coverOffset, freeArea } from "./cover";
@@ -1265,10 +1265,15 @@ export function MapView(props: Props) {
       element.className = label.kind === "flow" ? (styles.flowLabel ?? "") : (styles.priceLabel ?? "");
       element.setAttribute("aria-hidden", "true");
       element.dataset.liveLabel = label.key;
-      element.textContent =
-        label.kind === "flow"
-          ? `${i18n.number(label.mw ?? 0)} ${i18n.t("unitMw")}`
-          : `${i18n.number(label.eur ?? 0)} ${i18n.t("unitEurMwh")}`;
+      if (label.kind === "flow") {
+        // the MW, and under it who sends to whom ("SLO → HR")
+        const pair = document.createElement("span");
+        pair.className = styles.flowPair ?? "";
+        pair.textContent = label.from && label.to ? flowPair(i18n.lang, label.from, label.to) : "";
+        element.append(`${i18n.number(label.mw ?? 0)} ${i18n.t("unitMw")}`, pair);
+      } else {
+        element.textContent = `${i18n.number(label.eur ?? 0)} ${i18n.t("unitEurMwh")}`;
+      }
       return new Marker({ element, anchor: "center" }).setLngLat([label.lng, label.lat]).addTo(map);
     });
     return () => {
