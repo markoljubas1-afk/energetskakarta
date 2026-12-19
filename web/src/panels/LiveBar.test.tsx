@@ -64,6 +64,31 @@ describe("LiveBar", () => {
     expect(screen.getByText("Bez podataka o tokovima: Crna Gora – Bosna i Hercegovina.")).toBeInTheDocument();
   });
 
+  it("says in words which countries have no price yet for the hour", () => {
+    const { unmount } = renderWithI18n(
+      <LiveBar theme="light" data={ready()} index={2} onHour={vi.fn()} onRetry={vi.fn()} />,
+    );
+    // HR has no price in the last hour, Italy has one
+    expect(screen.getByText("Za ovaj sat ENTSO-E još nema cijenu: Hrvatska.")).toBeVisible();
+    unmount();
+    renderWithI18n(<LiveBar theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />);
+    expect(screen.queryByText(/ENTSO-E još nema/)).toBeNull();
+  });
+
+  it("says when no country has a price for the hour yet", () => {
+    const empty = { ...SAMPLE_LIVE, prices: { HR: { zone: "HR", eurPerMwh: [1, 2, null] } } };
+    renderWithI18n(
+      <LiveBar
+        theme="light"
+        data={{ status: "ready", value: { kind: "ready", live: empty } }}
+        index={2}
+        onHour={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Za ovaj sat ENTSO-E još nema cijena.")).toBeVisible();
+  });
+
   it("offers a retry after a failure", async () => {
     const retry = vi.fn();
     renderWithI18n(

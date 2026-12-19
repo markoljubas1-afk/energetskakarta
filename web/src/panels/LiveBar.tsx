@@ -155,6 +155,9 @@ export function LiveBar({
     const flows = flowsAt(live, index);
     const prices = pricesAt(live, index);
     const noMarket = live.missing.prices.filter((zone) => zone.length === 2);
+    // countries with an exchange whose price for this hour has not arrived: said in words, so an uncoloured
+    // country is never read as a zero price or as a fault of the map
+    const unpriced = prices.filter((price) => price.eur === null).map((price) => price.country);
     const value = (text: string | null): string => text ?? t("energyNoValue");
     body = (
       <>
@@ -248,6 +251,13 @@ export function LiveBar({
             hourLabel={(i) => `${t(DAY_KEYS[dayOf(live, i)])} ${(live.hours[i] ?? "").slice(11, 16)}`}
           />
         </details>
+        {unpriced.length > 0 && (
+          <p className={styles.muted} data-live-unpriced="">
+            {unpriced.length === prices.length
+              ? t("liveUnpricedAll")
+              : t("liveUnpriced", { list: unpriced.map((c) => i18n.country(c)).join(", ") })}
+          </p>
+        )}
         <p className={styles.muted}>{t("liveUpdated", { time: i18n.dateTime(live.generatedAt) })}</p>
         <details className={styles.details}>
           <summary>{t("liveTable")}</summary>

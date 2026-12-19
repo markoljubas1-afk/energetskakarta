@@ -956,6 +956,8 @@ export const hr = {
   livePrice: "Cijena dan-unaprijed",
   liveZone: "Zona",
   liveNoMarket: "Bez burze: {list}.",
+  liveUnpriced: "Za ovaj sat ENTSO-E još nema cijenu: {list}.",
+  liveUnpricedAll: "Za ovaj sat ENTSO-E još nema cijena.",
   liveNoFlows: "Bez podataka o tokovima: {list}.",
   liveNoData: "Tokovi i cijene još nisu objavljeni.",
   liveFailed: "Tokovi i cijene se nisu učitali.",

@@ -806,7 +806,8 @@ def run(args: argparse.Namespace) -> None:
                 document = energy_live.collect(client, datetime.now(UTC))
             energy_live.validate(document)
             write_json_atomic(target_file, document)
-            print(json.dumps(document["missing"], sort_keys=True))
+            gaps = energy_live.report_price_gaps(document, datetime.now(UTC))
+            print(json.dumps({**document["missing"], "priceGaps": gaps}, sort_keys=True))
         else:
             if not target_file.exists():
                 raise BuildValidationError([f"{target_file} not found; run `energymap live fetch` first"])

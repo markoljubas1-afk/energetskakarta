@@ -240,6 +240,42 @@ def collect(source: LiveSource, now: datetime) -> dict[str, Any]:
     }
 
 
+#: local hour from which tomorrow's day-ahead prices are due: SDAC results come out around 12:45-13:00 CET and
+#: reach ENTSO-E soon after. Before it, tomorrow without prices is expected, not a gap.
+TOMORROW_PRICES_DUE_HOUR = 14
+
+
+def price_gaps(document: dict[str, Any], now: datetime) -> dict[str, list[str]]:
+    """
+    Per price zone, the local days that should have prices but lack some hours ("2026-12-19"). A zone with no
+    price at all is already in ``missing``; this catches the day a single exchange's results never arrived,
+    which ``missing`` cannot show. Tomorrow counts only once its auction results are due.
+    """
+    local_now = now.astimezone(TIMEZONE)
+    last_due = local_now.date() + timedelta(days=int(local_now.hour >= TOMORROW_PRICES_DUE_HOUR))
+    hours: list[str] = document["hours"]
+    gaps: dict[str, list[str]] = {}
+    for name, price in document["prices"].items():
+        days = sorted(
+            {
+                hour[:10]
+                for hour, value in zip(hours, price["eurPerMwh"], strict=True)
+                if value is None and hour[:10] <= last_due.isoformat()
+            }
+        )
+        if days:
+            gaps[name] = days
+    return gaps
+
+
+def report_price_gaps(document: dict[str, Any], now: datetime) -> dict[str, list[str]]:
+    """``price_gaps``, logged as a warning when there are any (the document is still published)."""
+    gaps = price_gaps(document, now)
+    if gaps:
+        log.warning("day-ahead prices missing for some days", extra={"priceGaps": gaps})
+    return gaps
+
+
 class LiveDataError(ValueError):
     """The live document is not publishable."""
 
