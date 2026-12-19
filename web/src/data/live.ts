@@ -105,7 +105,7 @@ export function noonOf(live: Live, day: string): Date | null {
   return hour === undefined ? null : new Date(Date.parse(hour) + 60_000);
 }
 
-/** Points inside each country that arrows start and end at (as in the approved prototype). */
+/** A point well inside each country: the fallback end of an arrow, and where gas figures stand. */
 export const COUNTRY_ANCHORS: Record<CountryCode, [number, number]> = {
   HR: [16.3, 45.45],
   SI: [14.5, 46.25],
@@ -118,6 +118,105 @@ export const COUNTRY_ANCHORS: Record<CountryCode, [number, number]> = {
   AL: [20.05, 41.1],
   XK: [20.9, 42.6],
 };
+
+type Point = [number, number];
+
+/**
+ * Where a border's arrow starts and ends: one point on each side, near the shared border, so the arc
+ * never crosses a third country (an arc between country centres drew Austria → Italy over Slovenia and
+ * Croatia). Keyed as the pipeline names borders (entsoe/live.py BORDERS); a border not listed here falls
+ * back to the country points. Checked against Natural Earth outlines in live.geometry.test.ts.
+ */
+export const BORDER_ENDS: Readonly<Record<string, readonly [Point, Point]>> = {
+  "AT-HU": [
+    [16.07, 47.49],
+    [17.16, 47.39],
+  ],
+  "AT-IT": [
+    [12.57, 46.96],
+    [12.09, 46.26],
+  ],
+  "AT-SI": [
+    [14.78, 47.1],
+    [14.69, 46.39],
+  ],
+  "HU-HR": [
+    [18.11, 46.33],
+    [17.16, 45.8],
+  ],
+  "HU-RS": [
+    [19.37, 46.6],
+    [19.82, 45.61],
+  ],
+  "HU-SI": [
+    [16.88, 46.8],
+    [15.8, 46.59],
+  ],
+  "SI-HR": [
+    [14.77, 46.07],
+    [15.69, 45.64],
+  ],
+  "SI-IT": [
+    [14.14, 46.16],
+    [13.45, 45.8],
+  ],
+  "RS-BA": [
+    [19.87, 44.12],
+    [18.77, 44.2],
+  ],
+  "RS-HR": [
+    [19.51, 45.01],
+    [18.53, 45.37],
+  ],
+  "RS-ME": [
+    [20.18, 43.51],
+    [19.42, 42.94],
+  ],
+  "ME-BA": [
+    [19.02, 42.94],
+    [18.38, 43.56],
+  ],
+  // across the Adriatic: from the Montenegrin coast to the Abruzzo coast, clear of Croatia
+  "ME-IT": [
+    [18.8, 42.33],
+    [14.07, 42.36],
+  ],
+  "BA-HR": [
+    [17.54, 44.27],
+    [16.77, 45.26],
+  ],
+  "RS-XK": [
+    [20.97, 43.39],
+    [20.99, 42.7],
+  ],
+  "ME-AL": [
+    [19.35, 42.62],
+    [19.77, 41.84],
+  ],
+  "ME-XK": [
+    [19.6, 42.77],
+    [20.6, 42.65],
+  ],
+  "AL-XK": [
+    [20.23, 41.71],
+    [20.69, 42.46],
+  ],
+};
+
+/** The two ends of a border's arrow, in the order of `from` and `to`. */
+export function borderEnds(from: CountryCode, to: CountryCode): readonly [Point, Point] {
+  const ends = BORDER_ENDS[`${from}-${to}`];
+  if (ends) return ends;
+  const back = BORDER_ENDS[`${to}-${from}`];
+  if (back) return [back[1], back[0]];
+  return [COUNTRY_ANCHORS[from], COUNTRY_ANCHORS[to]];
+}
+
+/**
+ * Where a country's price stands. Italy's is the northern zone's (IT_NORD), so it stands in Veneto, not
+ * at the country point in central Italy.
+ */
+export const PRICE_AT: Record<CountryCode, Point> = { ...COUNTRY_ANCHORS, IT: [11.9, 45.55] };
 
 /** Which price zone stands for a country on the map; Italy's northern zone borders the region. */
 export const COUNTRY_PRICE_ZONE: Record<CountryCode, string> = {
@@ -167,7 +266,6 @@ export function dayOf(live: Live, index: number): -1 | 0 | 1 {
 const isCountry = (code: string): code is CountryCode =>
   (SCOPE_COUNTRIES as readonly string[]).includes(code);
 
-type Point = [number, number];
 const bezier = (a: Point, c: Point, b: Point, t: number): Point => [
   (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t ** 2 * b[0],
   (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t ** 2 * b[1],
@@ -259,7 +357,8 @@ export function overlay(live: Live, index: number): LiveOverlay {
     const value = flow.mw[index];
     if (value === null || value === undefined) continue;
     const reversed = value < 0;
-    const line = arc(COUNTRY_ANCHORS[flow.from], COUNTRY_ANCHORS[flow.to], reversed);
+    const [start, end] = borderEnds(flow.from, flow.to);
+    const line = arc(start, end, reversed);
     const mw = Math.abs(value);
     const [from, to] = reversed ? [flow.to, flow.from] : [flow.from, flow.to];
     const properties = { mw, from, to };
@@ -284,7 +383,7 @@ export function overlay(live: Live, index: number): LiveOverlay {
   for (const price of pricesAt(live, index)) {
     if (price.eur === null) continue;
     prices[price.country] = price.eur;
-    const [lng, lat] = COUNTRY_ANCHORS[price.country];
+    const [lng, lat] = PRICE_AT[price.country];
     labels.push({
       key: `price-${price.country}`,
       lng,

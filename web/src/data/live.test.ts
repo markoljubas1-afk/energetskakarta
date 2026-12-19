@@ -4,6 +4,7 @@ import { jsonResponse } from "../test/render";
 import {
   arc,
   checkLive,
+  BORDER_ENDS,
   COUNTRY_ANCHORS,
   dayOf,
   flowsAt,
@@ -65,8 +66,9 @@ describe("overlay", () => {
       (f) => f.geometry.type === "LineString" && f.properties?.from === "HR",
     );
     if (line?.geometry.type !== "LineString") throw new Error("HR→SI arc missing");
-    expect(line.geometry.coordinates[0]).toEqual(COUNTRY_ANCHORS.HR);
-    expect(line.geometry.coordinates.at(-1)).toEqual(COUNTRY_ANCHORS.SI);
+    // the SI-HR border's own ends, walked from the Croatian side because the power goes HR → SI
+    expect(line.geometry.coordinates[0]).toEqual(BORDER_ENDS["SI-HR"]?.[1]);
+    expect(line.geometry.coordinates.at(-1)).toEqual(BORDER_ENDS["SI-HR"]?.[0]);
     const head = features.features.find((f) => f.geometry.type === "Polygon" && f.properties?.from === "HR");
     if (head?.geometry.type !== "Polygon") throw new Error("HR→SI head missing");
     const ring = head.geometry.coordinates[0] ?? [];
