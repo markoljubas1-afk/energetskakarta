@@ -7,3 +7,5 @@ e2e/.data
 package-lock.json
 .prerender
 .prerender-notify
+# generated test data (Natural Earth extract), kept compact
+src/test/fixtures/scope-countries.json
