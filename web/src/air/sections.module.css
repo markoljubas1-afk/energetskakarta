@@ -159,3 +159,7 @@
   height: 170px;
   margin-top: 8px;
 }
+
+.note a {
+  color: var(--accent);
+}

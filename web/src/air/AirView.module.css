@@ -163,3 +163,11 @@
   font-size: 13px;
   cursor: pointer;
 }
+
+/* a card's finding (air/story.ts): the sentence the story is read by */
+.lead {
+  max-width: 72ch;
+  margin: 2px 0 6px;
+  font-size: 15px;
+  line-height: 1.5;
+}

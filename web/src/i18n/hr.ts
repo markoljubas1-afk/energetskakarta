@@ -814,6 +814,86 @@ export const hr = {
     "* Nepotpuna zima, mjereno manje od {share} % njezinih dana: {list}. Njezine brojke nisu usporedive s cijelim zimama. Prag je po uzoru na najmanju pokrivenost podacima iz EU direktive 2024/2881 (Prilog V).",
   airWinterIncompleteItem: "{season} ({days} od {total} dana)",
   airCsvWinterLength: "Dana u zimi",
+  airLeadCity: "{city}: {lead}",
+  airLeadMonths:
+    "Najlošiji mjesec je {worst}, s medijanom dnevnog PM2.5 od {worstValue} µg/m³. Najbolji je {best}, s {bestValue} µg/m³: {times} puta manje.",
+  airLeadMedianOver:
+    "Medijan iznad {limit} µg/m³ znači da je više od pola dana u tom mjesecu bilo iznad dnevne granične vrijednosti EU za 2030.",
+  airLeadMonthsOther: "Za usporedbu, najlošiji mjesec: {list}.",
+  airLeadCityValue: "{city} {month}, {value} µg/m³",
+  airLeadRegimes:
+    "Kad je srednja dnevna temperatura ispod {cold} °C, a granični sloj ni danju ne naraste do {low} m, medijan dnevnog PM2.5 je {coldLow} µg/m³. Na {warm} °C ili toplije, uz sloj od {high} m ili više, medijan je {warmHigh} µg/m³: {times} puta manje.",
+  airLeadRegimesWarmLow:
+    "Nizak sloj ide uz loš zrak i kad nije hladno: na {warm} °C ili toplije, uz sloj ispod {low} m, medijan je {warmLow} µg/m³, više nego na {from}–{to} °C uz jednako nizak sloj ({mildLow} µg/m³). To pokazuje što se poklapa, a ne što je uzrok.",
+  airLeadWind:
+    "Na danima sa srednjim vjetrom slabijim od {calm} m/s medijan je {calmValue} µg/m³, a uz vjetar od {windy} m/s ili jači {windyValue} µg/m³.",
+  airLeadWindFew: "Takvih je vjetrovitih zimskih dana malo: {windyDays} od {allDays}.",
+  airLeadEpisode:
+    "Najgori tjedan počeo je {from}, s prosjekom od {mean} µg/m³. Najgori dan, {day}, imao je {value} µg/m³, {times} puta više od dnevne granične vrijednosti EU za 2030.",
+  airLeadEpisodeUnder:
+    "Najgori tjedan počeo je {from}, s prosjekom od {mean} µg/m³. Najgori dan bio je {day}, s {value} µg/m³.",
+  airLeadEpisodeMissing: "Dani bez mjerenja u tri prikazana tjedna: {days}.",
+  airLeadWinters:
+    "Prva cijela zima u nizu, {first}, imala je medijan od {firstMedian} µg/m³ i {firstOver} iznad {limit} µg/m³. Zadnja cijela, {last}, imala je {lastMedian} µg/m³ i {lastOver}.",
+  airLeadWintersWorst: "Najgora cijela zima bila je {season}, s medijanom od {median} µg/m³.",
+  airLeadWintersShared:
+    "U zadnjoj zimi koja je cijela u oba grada ({season}), dana iznad {limit} µg/m³: {list}.",
+  airExplainTitle: "Što zapravo mjerimo",
+  airExplainParticles:
+    "PM2.5 su sitne čestice u zraku, aerodinamičkog promjera do 2,5 mikrometra. Prodiru duboko u pluća, a mogu ući i u krvotok. Štete ponajprije srcu, krvnim žilama i dišnom sustavu, a djeluju i na druge organe (WHO).",
+  airExplainSources:
+    "U Europi ih najviše stvaraju izgaranje krutih goriva za grijanje kućanstava, industrija i promet (EEA). Više razine PM2.5 u istočnoj i jugoistočnoj Europi ponajviše su posljedica loženja nekvalitetnih krutih goriva, poput ugljena i drva, u neučinkovitim pećima za grijanje (EEA).",
+  airExplainLayer:
+    "Granični sloj je sloj zraka uz tlo na koji tlo najviše utječe. Može biti plitak tek nekoliko desetaka metara, kao kad se zrak noću hladi, a kad je nizak, onečišćenje ispušteno pri tlu može se nakupiti (ECMWF).",
+  airExplainLid:
+    "Za dugih vedrih noći bez vjetra topliji zrak iznad hladnoga djeluje kao poklopac: dim i ispušni plinovi ne mogu se podići iz najnižeg sloja (NOAA). To se zove inverzija.",
+  airExplainModel:
+    "Granični sloj, temperatura i vjetar na ovoj stranici dolaze iz meteorološke reanalize (Open-Meteo, ERA5): to je model koji spaja prošla opažanja, a ne mjerenje na postaji.",
+  airExplainLimits:
+    "Od 2030. EU dopušta najviše {daily} µg/m³ PM2.5 kao dnevni prosjek, uz najviše 18 prekoračenja u kalendarskoj godini, i 10 µg/m³ kao godišnji prosjek. Godišnja granica sada je 25 µg/m³ (Direktiva 2024/2881). Smjernice WHO-a strože su: 15 µg/m³ dnevno, uz najviše 3–4 dana prekoračenja godišnje, i 5 µg/m³ godišnje.",
+  airExplainLidTitle: "Zašto zimi zrak stoji: granični sloj",
+  airExplainLidAlt:
+    "Shema u dvije slike. Vjetrovit dan: granični sloj je dubok, a dim iz dimnjaka razrjeđuje se visoko iznad kuća. Hladna mirna noć: topliji zrak iznad je poklopac, sloj je plitak, a dim ostaje gust uz kuće.",
+  airLidWindy: "Vjetrovit dan",
+  airLidCalm: "Hladna mirna noć",
+  airLidTop: "vrh graničnog sloja",
+  airLidLid: "topliji zrak (inverzija)",
+  airLidSchematic: "Shema, nije u mjerilu.",
+  airLidSources: "Izvori: ECMWF, NOAA National Weather Service.",
+  airLidSourceLine: "Izvor: {source} · {site}",
+  airTermsLabel: "Pojmovi:",
+  airTermOpen: "Što je {term}?",
+  airGlossaryTitle: "Pojmovnik",
+  airGlossarySources: "Izvori:",
+  airTermPm25: "PM2.5",
+  airTermPm25Text:
+    "Čestice u zraku aerodinamičkog promjera do 2,5 µm. Prodiru duboko u pluća i mogu ući u krvotok.",
+  airTermPm10: "PM10",
+  airTermPm10Text: "Čestice u zraku aerodinamičkog promjera do 10 µm. I one prodiru duboko u pluća.",
+  airTermLayer: "granični sloj",
+  airTermLayerText:
+    "Sloj zraka uz tlo na koji tlo najviše utječe. Kad je nizak, onečišćenje ispušteno pri tlu može se nakupiti.",
+  airTermInversion: "inverzija",
+  airTermInversionText:
+    "Topliji zrak iznad hladnoga, koji djeluje kao poklopac: onečišćenje ne može izaći iz najnižeg sloja. Najčešća je za dugih vedrih noći bez vjetra.",
+  airTermMedian: "medijan",
+  airTermMedianText:
+    "Srednja vrijednost dana poredanih po veličini: pola dana bilo je iznad nje, pola ispod. Nekoliko iznimnih dana ne pomiče je mnogo, za razliku od prosjeka.",
+  airTermP90: "90. percentil",
+  airTermP90Text:
+    "Vrijednost ispod koje je bilo 90 % dana. Pokazuje kakvi su loši dani, a da ga jedan krajnji dan ne odredi.",
+  airTermValidated: "validirana mjerenja",
+  airTermValidatedText:
+    "Podaci koje je država provjerila i dostavila za cijelu kalendarsku godinu, najkasnije devet mjeseci nakon njezina kraja (E1a). Noviji dani dostavljaju se privremeno (E2a) i mogu se ispraviti.",
+  airTermReanalysis: "reanaliza",
+  airTermReanalysisText:
+    "Prošlo vrijeme izračunato modelom koji spaja opažanja s postaja, zrakoplova, plutača, radara i satelita. Nije mjerenje na jednom mjestu.",
+  airTermEuLimits: "granične vrijednosti EU",
+  airTermEuLimitsText:
+    "Od 2030. za PM2.5: 25 µg/m³ dnevno, uz najviše 18 prekoračenja u kalendarskoj godini, i 10 µg/m³ godišnje. Sada vrijedi godišnja granica od 25 µg/m³.",
+  airTermWhoGuidelines: "smjernice WHO-a",
+  airTermWhoGuidelinesText:
+    "Preporuke Svjetske zdravstvene organizacije iz 2021. za PM2.5: 15 µg/m³ dnevno, uz najviše 3–4 dana prekoračenja godišnje, i 5 µg/m³ godišnje.",
   airWeekTitle: "Radni dan i vikend",
   airWeekSeries: "Niz",
   airWeekday: "Radni dan",

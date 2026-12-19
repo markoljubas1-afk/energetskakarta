@@ -111,6 +111,15 @@ describe("ChartShare", () => {
     expect(vi.mocked(composeChartPicture)).toHaveBeenCalledTimes(1);
   });
 
+  it("offers no CSV for a card with no numbers", () => {
+    const without: ChartShareProps = props();
+    delete without.table;
+    renderWithI18n(<ChartShare {...without} />);
+    openMenu();
+    expect(screen.queryByRole("button", { name: "Preuzmi podatke (CSV)" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Kopiraj poveznicu na graf" })).toBeInTheDocument();
+  });
+
   it("copies a link to the card and offers three ready citations", async () => {
     const writeClipboard = vi.fn(() => Promise.resolve());
     renderWithI18n(<ChartShare {...props({ writeClipboard })} />);

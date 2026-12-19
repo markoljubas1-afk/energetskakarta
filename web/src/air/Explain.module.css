@@ -1,0 +1,106 @@
+/* The air page's explanations (Z3b, step 4): the first card, the terms under a finding, the glossary. */
+.explain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 28px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .explain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.text {
+  max-width: 68ch;
+}
+
+.text p {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.figure {
+  margin: 0;
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.figure figcaption {
+  margin-top: 6px;
+}
+
+.terms {
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+
+.termRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+}
+
+.termsLabel {
+  color: var(--muted);
+}
+
+.termButton {
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.termButton[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.termText {
+  max-width: 68ch;
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  line-height: 1.45;
+}
+
+.glossary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px 28px;
+  margin: 0;
+}
+
+.glossary dt {
+  font-weight: 600;
+}
+
+.glossary dd {
+  margin: 2px 0 0;
+  line-height: 1.45;
+}
+
+/* sources in the page's accent, as on the other bars (not the browser's default blue, dim on the dark theme) */
+.explain a,
+.glossary a {
+  color: var(--accent);
+}

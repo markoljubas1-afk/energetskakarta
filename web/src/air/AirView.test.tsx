@@ -53,6 +53,43 @@ describe("the air page (Z3b)", () => {
     expect(update?.(defaultState("hr")).airCity).toBe("slavonski-brod");
   });
 
+  it("reads as a story: what is measured first, then each card's finding from its figures, a glossary last", async () => {
+    const user = userEvent.setup();
+    page(null, { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
+    const explain = await screen.findByRole("region", { name: "Što zapravo mjerimo" });
+    expect(explain).toHaveTextContent("aerodinamičkog promjera do 2,5 mikrometra");
+    expect(within(explain).getByRole("img", { name: /^Shema u dvije slike/ })).toBeInTheDocument();
+    expect(
+      within(explain).getByRole("link", { name: "NOAA National Weather Service, Inversions" }),
+    ).toHaveAttribute("href", "https://www.weather.gov/lmk/inversion");
+    // the regions in the story's order
+    const order = screen.getAllByRole("region").map((region) => region.id);
+    expect(order.slice(0, 4)).toEqual(["air-explain", "air-months", "air-regimes", "air-wind"]);
+    // Zagreb's findings, with its figures
+    const months = screen.getByRole("region", { name: /^Kroz godinu/ });
+    expect(months).toHaveTextContent(
+      "Najlošiji mjesec je siječanj, s medijanom dnevnog PM2.5 od 26,8 µg/m³.",
+    );
+    expect(screen.getByRole("region", { name: "Zima po zima" })).toHaveTextContent(
+      "Prva cijela zima u nizu, 2013/14",
+    );
+    // a term opens its two sentences in place
+    const median = within(months).getByRole("button", { name: "Što je medijan?" });
+    const explained = within(months).getByText(/pola dana bilo je iznad nje, pola ispod/);
+    expect(median).toHaveAttribute("aria-expanded", "false");
+    expect(explained).not.toBeVisible();
+    await user.click(median);
+    expect(median).toHaveAttribute("aria-expanded", "true");
+    expect(explained).toBeVisible();
+    expect(median).toHaveAttribute("aria-controls", explained.id);
+    // the glossary: every term, each with its sources where it makes a claim
+    const glossary = screen.getByRole("region", { name: "Pojmovnik" });
+    expect(within(glossary).getByText("granični sloj")).toBeInTheDocument();
+    expect(
+      within(glossary).getByRole("link", { name: "Directive (EU) 2024/2881, Annex I and Annex V" }),
+    ).toBeInTheDocument();
+  });
+
   it("opens the city the link names, and the first one for a city it does not know", async () => {
     page("slavonski-brod", { [AIR_NOW_KEY]: AIR_NOW_RAW });
     expect(await screen.findByRole("button", { name: "Slavonski Brod" })).toHaveAttribute(
