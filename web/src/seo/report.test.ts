@@ -179,7 +179,8 @@ describe("monthly reports", () => {
     expect(brief).toMatch(
       /<p><a href="\/\?pic=\d{4}-\d{2}">Preuzmi sliku mjeseca za objave: izvori električne energije<\/a><\/p>/,
     );
-    const sources = plain(page.sections[1]?.html ?? "");
+    // after the brief and the monthly card
+    const sources = plain(page.sections[2]?.html ?? "");
     expect(sources).toContain(
       '<th scope="col">Izvor</th><th scope="col" class="num">rujan 2026.</th><th scope="col" class="num">Udio</th><th scope="col" class="num">kolovoz 2026.</th><th scope="col" class="num">rujan 2025.</th>',
     );
@@ -429,6 +430,29 @@ describe("monthly reports", () => {
 });
 
 describe("the monthly cards", () => {
+  it("are the picture a shared report shows, described by their figures; the list keeps the general one", () => {
+    const page = report("/izvjestaji/2026-09/");
+    expect(page.image).toBe("/izvjestaji/2026-09/kartica.png");
+    expect(page.imageSize).toEqual({ width: 2400, height: 1260 });
+    expect(plain(page.imageAlt ?? "")).toContain("Hrvatska energetika u brojkama, siječanj–rujan 2026.");
+    expect(plain(page.imageAlt ?? "")).toContain("prema istom razdoblju 2025. — Proizvodnja struje:");
+    expect(report("/en/reports/2026-09/").image).toBe("/en/reports/2026-09/card.png");
+    expect(report("/izvjestaji/").image).toBe("/og-izvjestaj.png");
+    expect(report("/izvjestaji/").imageAlt).toBeUndefined();
+  });
+
+  it("can be downloaded from the report, with their figures written out beside the button", () => {
+    const section = report("/izvjestaji/2026-09/").sections.find((s) => s.heading === "Kartica za objavu");
+    expect(section?.html).toContain(
+      '<a href="/izvjestaji/2026-09/kartica.png" download>Preuzmi karticu (PNG)</a>',
+    );
+    expect(plain(section?.html ?? "")).toContain("<li>Proizvodnja struje:");
+    const english = report("/en/reports/2026-09/").sections.find((s) => s.heading === "Card for publication");
+    expect(english?.html).toContain(
+      '<a href="/en/reports/2026-09/card.png" download>Download the card (PNG)</a>',
+    );
+  });
+
   /** the card's words in order, without the drawing */
   const words = (svg: string | undefined): string =>
     plain((svg ?? "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");

@@ -42,14 +42,24 @@ export const OG_ALL_IMAGES: readonly string[] = [
   ...Object.values(OG_TOPIC_IMAGES).flatMap((byLang) => Object.values(byLang)),
 ];
 
-/** The `og:image` tags of a page: the picture, its size and its description (also for X/Twitter). */
-export function ogImageTags(url: string, path: string, escape: (text: string) => string): string[] {
-  const alt = ogImageAlt(path);
+/**
+ * The `og:image` tags of a page: the picture, its size and its description (also for X/Twitter). A page with a
+ * picture of its own (a report's monthly card) gives its description and size; the site's pictures have theirs.
+ */
+export function ogImageTags(
+  url: string,
+  path: string,
+  escape: (text: string) => string,
+  ownAlt?: string,
+  ownSize?: { width: number; height: number },
+): string[] {
+  const alt = ownAlt ?? ogImageAlt(path);
+  // every picture of the site is drawn at OG_SIZE (scripts/og-image.mjs, og-topics.mjs)
+  const size = ownSize ?? OG_SIZE;
   return [
     `<meta property="og:image" content="${escape(url)}">`,
-    // every picture of the site is drawn at this size (scripts/og-image.mjs, og-topics.mjs)
-    `<meta property="og:image:width" content="${String(OG_SIZE.width)}">`,
-    `<meta property="og:image:height" content="${String(OG_SIZE.height)}">`,
+    `<meta property="og:image:width" content="${String(size.width)}">`,
+    `<meta property="og:image:height" content="${String(size.height)}">`,
     ...(alt
       ? [
           `<meta property="og:image:alt" content="${escape(alt)}">`,

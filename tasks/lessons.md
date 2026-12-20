@@ -1009,3 +1009,8 @@
 - What happened: #184 je pao na CI-ju: `mypy` nije prihvatio rječnik `{…: None}` u novom testu. Lokalno sam pokrenuo `mypy --strict src/energymap/air`, a CI pokreće `mypy src tests scripts`. Isto se dogodilo s `ruff` na #176.
 - Root cause: provjeravao sam ono što sam mijenjao, a ne ono što CI provjerava.
 - Rule going forward: prije pusha pipelinea pokrenuti točno CI-jeve naredbe: `ruff check .`, `ruff format --check .`, `mypy src tests scripts`, uz testove koje je promjena dirnula.
+
+### L-138 — Skripta za izmjenu ispraznila datoteku kad provjera nije prošla (2026-12-20)
+- What happened: na kartici sam mijenjao `web/src/seo/markup.ts` Python skriptom oblika `open(p, "w").write(f(s))`. Provjera unutar `f` (zamjena koja mora postojati točno jednom) pala je, ali je `open(p, "w")` već bio pozvan, pa je datoteka ostala prazna (0 bajtova); tsc je javio „not a module”. Vraćena iz zadnjeg commita, a izgubljena izmjena (moja) ponovljena.
+- Root cause: u izrazu `open(...).write(f(...))` datoteka se otvara (i skraćuje) prije nego se izračuna novi sadržaj.
+- Rule going forward: skripta za izmjenu najprije izračuna i provjeri cijeli novi sadržaj svih datoteka, a tek onda piše (`with open(p, "w")` nakon provjera); za jednostavne izmjene radije alat Edit.

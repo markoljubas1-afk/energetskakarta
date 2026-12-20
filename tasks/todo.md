@@ -8424,11 +8424,11 @@ uz stranice. Stranica izvještaja dobiva sliku, opis slike i odjeljak s gumbom.
   `yearToDate(rows: ReadonlyMap<string, PeriodRow>, prices: PriceMonths | null | undefined, month: string):
   YearToDate`. `share` je 0–1 (zbroj `renewable` / zbroj `total`); cijena iz `prices.zones.HR.months` (sirovi
   mjeseci, ne `priceMonth`, jer on odbacuje nepotpune).
-- [ ] Testovi (prvo padaju): siječanj = samo siječanj; siječanj–studeni zbroj `total`, `load`, `byTech.solar`,
+- [x] Testovi (prvo padaju): siječanj = samo siječanj; siječanj–studeni zbroj `total`, `load`, `byTech.solar`,
   `byTech.hydro` (a `pumped_storage` se ne broji); udio iz zbrojeva, ne prosjek udjela; lani nepotpun mjesec →
   `before: null`; danas nepotpun → `null`; cijena 696/720 + 744/744 → prosjek po satima, `missingHours: 24`; cijena
   s 2 % rupe → `price: null`; mjesec bez zapisa cijene → `null`; isti brojevi kao zbroj redova izvještaja.
-- [ ] Provedba, testovi prolaze, commit.
+- [x] Provedba, testovi prolaze, commit.
 
 #### Korak 2: kartica kao SVG — `web/src/seo/shareCard.ts` (+ test), tekstovi u `reportCopy.ts` i i18n
 - Troši: `YearToDate` iz koraka 1.
@@ -8436,10 +8436,10 @@ uz stranice. Stranica izvještaja dobiva sliku, opis slike i odjeljak s gumbom.
   `cardSvg(ytd: YearToDate, meta: CardMeta, theme: "dark" | "light"): string`; `cardText(ytd: YearToDate, lang:
   Lang): string[]` (šest redaka „Proizvodnja struje: 11,7 TWh (+4,1 % prema 2025.)”, isti za opis slike i tekst na
   stranici); `CARD_THEME` s obje inačice dok vlasnik ne odabere.
-- [ ] Testovi: oznake u zadanom redu; pločica bez vrijednosti izostaje, bez lanjske nema promjene; napomena o
+- [x] Testovi: oznake u zadanom redu; pločica bez vrijednosti izostaje, bez lanjske nema promjene; napomena o
   satima s množinom (1/24/25); escape `&` i `<`; najdulji tekst po jeziku stane (procjena širine 0,6 em po znaku
   ≤ širina pločice); razdoblje za siječanj i za studeni u oba jezika.
-- [ ] Provedba, testovi prolaze, commit.
+- [x] Provedba, testovi prolaze, commit.
 
 #### Korak 3: PNG pri izradi — `@resvg/resvg-js`, fontovi, `web/src/seo/cardPictures.ts`, `prerender.ts`
 - Fontovi: `web/src/seo/fonts/IBMPlexSans-Regular.ttf`, `-SemiBold.ttf` i `OFL.txt` iz službenog izdanja IBM/plex
@@ -8448,10 +8448,10 @@ uz stranice. Stranica izvještaja dobiva sliku, opis slike i odjeljak s gumbom.
   `cardPictures(site: SiteData): Map<string, string>` (put bez kose crte → SVG, čisto);
   `renderCard(svg: string): Buffer` (Resvg, `fitTo: { mode: "width", value: 2400 }`, samo naši fontovi).
   `writeStaticFiles` crta i piše binarno; broj datoteka ulazi u provjeru `PAGES_FILE_LIMIT`.
-- [ ] Testovi: `cardPictures` ima ključ za svaki mjesec izvještaja × 2 jezika; `renderCard` daje PNG (potpis +
+- [x] Testovi: `cardPictures` ima ključ za svaki mjesec izvještaja × 2 jezika; `renderCard` daje PNG (potpis +
   IHDR 2400 × 1260); `staticFiles` se ne mijenja (ostaje tekst).
-- [ ] Snimka: zadnji mjesec, hr i en, tamna i svijetla → **vlasnik bira temu**; izabrana ostaje, druga se briše.
-- [ ] Commit.
+- [x] Snimka: zadnji mjesec, hr i en, tamna i svijetla → **vlasnik bira temu**; izabrana ostaje, druga se briše. Vlasnik (2026-12-20): „tamna, kreni”.
+- [x] Commit.
 
 #### Korak 4: stranica izvještaja — `report.ts`, `site.ts` (`StaticPage`), `ogImages.ts`, `html.ts`, markdown
 - Troši: `PATHS[lang].reportCard`, `cardText`.
@@ -8459,10 +8459,14 @@ uz stranice. Stranica izvještaja dobiva sliku, opis slike i odjeljak s gumbom.
   `ogImageTags(url, path, escape, alt?, size?)`: stranica daje opis i veličinu, inače kao dosad.
 - Odjeljak ispod pločica: gumb „Preuzmi karticu (PNG)” (`<a download>`), šest redaka `cardText`, rečenica za
   citiranje iz `pageCitation`. Markdown blizanac ima šest redaka i poveznicu na sliku.
-- [ ] Testovi (`report.test.ts`, `html` test): `og:image` je kartica mjeseca, širina 2400, opis = `cardText`;
+- [x] Testovi (`report.test.ts`, `html` test): `og:image` je kartica mjeseca, širina 2400, opis = `cardText`;
   odjeljak ima gumb s `download`; indeks izvještaja i dalje ima opću sliku.
-- [ ] e2e (`compare.spec.ts` već otvara `/izvjestaji/2025-10/`): gumb postoji i slika se poslužuje (status 200,
+- [x] e2e (`compare.spec.ts` već otvara `/izvjestaji/2025-10/`): gumb postoji i slika se poslužuje (status 200,
   `image/png`).
+- Odluke pri provedbi: energija na kartici uvijek u TWh s dvije decimale (inače „620 GWh → 1 TWh”); podnožje se
+  lomi na 0,5 em po znaku (izmjereno 0,42); fontovi Regular, Medium i SemiBold (IBM/plex `@ibm/plex-sans@1.3.6`);
+  odjeljak „Kartica za objavu” stoji iza „Ukratko” (sažetak ostaje prvi), citiranje se ne ponavlja jer stranica već
+  ima „Kako citirati”; napomena o Krškom samo kad je Slovenija prijavila svaki mjesec razdoblja (L-138 uz provedbu).
 - [ ] Commit, PR; DoD: tsc, eslint, prettier, vitest, e2e u CI-ju; lekcija ako se pojavi greška.
 
 

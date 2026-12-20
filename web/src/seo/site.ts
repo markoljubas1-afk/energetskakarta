@@ -149,6 +149,10 @@ export interface StaticPage {
   breadcrumbs: Crumb[];
   /** the picture a shared link to the page shows, as a path; absent: the site's own (seo/ogImages.ts) */
   image?: string;
+  /** what the page's own picture says, for those who cannot see it; absent: the site picture's (ogImages.ts) */
+  imageAlt?: string;
+  /** the pixel size of the page's own picture; absent: the site pictures' 1200 × 630 */
+  imageSize?: { width: number; height: number };
   /**
    * The day the page's content last changed ("2026-11-19", the SEO manifest's `lastmod`, set by prerender):
    * an Article's dateModified, which must not move with every data build (Faza 51-2).

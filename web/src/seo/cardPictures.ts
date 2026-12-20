@@ -12,7 +12,7 @@ import { createI18n } from "../i18n";
 import { LANGS } from "../state/url";
 import { periodRows } from "./energyPages";
 import { reportMonths } from "./report";
-import { CARD_WIDTH, cardSvg, type CardMeta } from "./shareCard";
+import { CARD_PIXELS, cardSvg, type CardMeta } from "./shareCard";
 import { PATHS, type SiteData } from "./site";
 import { periodMonths, yearToDate, type YearToDate } from "./yearToDate";
 
@@ -66,7 +66,7 @@ export function renderCard(svg: string, fontFiles: readonly string[] = CARD_FONT
   const missing = fontFiles.filter((file) => !existsSync(file));
   if (missing.length > 0) throw new Error(`The card's fonts are missing: ${missing.join(", ")}`);
   const resvg = new Resvg(svg, {
-    fitTo: { mode: "width", value: CARD_WIDTH * 2 },
+    fitTo: { mode: "width", value: CARD_PIXELS.width },
     font: { fontFiles: [...fontFiles], loadSystemFonts: false, defaultFontFamily: "IBM Plex Sans" },
   });
   return resvg.render().asPng();

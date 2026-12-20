@@ -11,6 +11,8 @@ import type { YearToDate, YtdValue } from "./yearToDate";
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
+/** the card is drawn at twice its size, sharp enough for print */
+export const CARD_PIXELS = { width: CARD_WIDTH * 2, height: CARD_HEIGHT * 2 } as const;
 
 export interface CardMeta {
   /** the report's address, written out ("gridatlas.eu/izvjestaji/2026-11/") */

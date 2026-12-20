@@ -148,6 +148,8 @@ interface ReportCopy {
     sentence: (year: string, share: string, target: string) => string;
   };
   method: { heading: string; items: string[] };
+  /** the monthly card for publication (todo: „Nacrt: mjesečna kartica”) */
+  card: { heading: string; intro: string; download: string };
   nav: { heading: string; previous: (name: string) => string; next: (name: string) => string };
   variables: string[];
 }
@@ -238,6 +240,12 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       heading: "Službeni godišnji udio (Eurostat)",
       sentence: (year, share, target) =>
         `Zadnji službeni udio obnovljivih izvora u bruto konačnoj potrošnji energije u Hrvatskoj (Eurostat, ${year}.): ${share}; cilj za 2030.: ${target}. Mjeri svu energiju, ne samo struju, pa se ne može usporediti s mjesečnim udjelom gore.`,
+    },
+    card: {
+      heading: "Kartica za objavu",
+      intro:
+        "Godina do kraja ovog mjeseca prema istom razdoblju lani, kao slika za objavu uz navođenje GridAtlasa. Iste brojke:",
+      download: "Preuzmi karticu (PNG)",
     },
     method: {
       heading: "Izvori i metodologija",
@@ -346,6 +354,12 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       heading: "Official yearly share (Eurostat)",
       sentence: (year, share, target) =>
         `Croatia's latest official renewable share of gross final energy consumption (Eurostat, ${year}): ${share}; 2030 target: ${target}. It covers all energy, not only electricity, so it cannot be compared with the monthly share above.`,
+    },
+    card: {
+      heading: "Card for publication",
+      intro:
+        "The year to the end of this month against the same period last year, as a picture to publish crediting GridAtlas. The same figures:",
+      download: "Download the card (PNG)",
     },
     method: {
       heading: "Sources and methodology",

@@ -104,6 +104,12 @@ test("the reports lead to the comparisons, the list and each month", async ({ pa
   await expect(page.getByRole("heading", { name: "Usporedbe: mjeseci, godine, zemlje" })).toBeVisible();
 
   await page.goto("/izvjestaji/2025-10/");
+  // the monthly card: a download beside the report, served as a PNG (todo: „Nacrt: mjesečna kartica”)
+  const card = page.getByRole("link", { name: "Preuzmi karticu (PNG)" });
+  await expect(card).toHaveAttribute("download", "");
+  const picture = await page.request.get("/izvjestaji/2025-10/kartica.png");
+  expect(picture.status()).toBe(200);
+  expect(picture.headers()["content-type"]).toBe("image/png");
   await page.getByRole("link", { name: "Otvori usporedbe" }).click();
   await expect(page).toHaveURL(/\/\?p=compare&cm=10&cy=2024%2C2025&cp=2025-10$/);
   await expect(
