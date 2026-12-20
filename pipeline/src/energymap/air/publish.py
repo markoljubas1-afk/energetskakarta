@@ -1,7 +1,8 @@
 """Collect the pilot cities' air quality and weather and publish them under ``air/`` (tasks/todo.md, Faza Z).
 
 Nothing in ``current.json`` points here: the map does not read these files until the layer is released
-(Z5). Every run rebuilds everything from the sources; there is no state to keep in step.
+(Z5). Every run rebuilds everything from the sources, except final ERA5 years: those are kept under
+``air/weather/`` and read back from the public bucket (Z4b, energymap/air/weather.py).
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ class CityTime:
     city: str
     seconds: float
     files: int
+    #: years asked from Open-Meteo: the rest were kept from earlier runs (Z4b)
+    weather_years: int = 0
 
 
 @dataclass(frozen=True)
@@ -56,17 +59,18 @@ class Published:
     seconds: float
 
 
-def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, dict[str, Any]]:
-    """Every file of one city, by its key under ``air/``."""
+def collect_city(
+    client: httpx.Client, city: City, now: datetime, kept_base: str | None = None
+) -> tuple[dict[str, dict[str, Any]], int]:
+    """Every file of one city, by its key under ``air/``, and how many years of weather were asked. Final ERA5
+    years are taken from the bucket at ``kept_base`` where they are; those asked are kept for the next run."""
     measurements: list[eea.Measurement] = []
     not_valid = other_aggregation = 0
     for aggregation in eea.Aggregation:
         reads: dict[eea.Dataset, list[eea.Measurement]] = {}
         for dataset in eea.Dataset:
             reads[dataset] = []
-            for url in eea.file_urls(
-                client, country=city.country, city=city.eea_city, aggregation=aggregation, dataset=dataset
-            ):
+            for url in eea.city_file_urls(client, city, aggregation=aggregation, dataset=dataset):
                 response = client.get(url, timeout=300)
                 response.raise_for_status()
                 read = eea.read_file(response.content, aggregation, dataset)
@@ -79,12 +83,16 @@ def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, d
         raise eea.AirDataError(f"{city.name}: the EEA service returned no PM2.5, PM10 or NO2 series")
     # the first EEA day starts at 23:00 UTC the day before
     first = min(m.start for m in measurements).date() - timedelta(days=1)
-    hours = weather.fetch_weather(client, city.lon, city.lat, first, now.date())
+    kept = weather.kept_from_url(client, kept_base, city.id) if kept_base is not None else lambda _year: None
+    weather_read = weather.weather_with_kept(client, city.lon, city.lat, first, now.date(), kept, now.date())
+    hours = weather_read.hours
     daily = daily_document(city, series, hours, now)
     files = {
         f"{PREFIX}/{city.id}/daily.json": daily,
         f"{PREFIX}/{city.id}/patterns.json": patterns_document(daily, now),
     }
+    for year, doc in weather_read.keep.items():
+        files[weather.kept_key(city.id, year)] = doc
     for year, doc in hourly_documents(city, series, hours, now).items():
         files[f"{PREFIX}/{city.id}/hourly-{year}.json"] = doc
     log.info(
@@ -96,9 +104,11 @@ def collect_city(client: httpx.Client, city: City, now: datetime) -> dict[str, d
             "notValid": not_valid,
             "otherAggregation": other_aggregation,
             "verifiedAfterBoundary": sum(s.verified_after_boundary for s in series),
+            "weatherYearsAsked": weather_read.asked,
+            "weatherYearsKept": len(weather_read.keep),
         },
     )
-    return files
+    return files, weather_read.asked
 
 
 def index_document(files: dict[str, dict[str, Any]], now: datetime) -> dict[str, Any]:
@@ -122,14 +132,14 @@ def index_document(files: dict[str, dict[str, Any]], now: datetime) -> dict[str,
     return {"version": VERSION, "generatedAt": now.isoformat(), "cities": cities}
 
 
-def collect(client: httpx.Client, now: datetime | None = None) -> Collected:
+def collect(client: httpx.Client, now: datetime | None = None, kept_base: str | None = None) -> Collected:
     now = now or datetime.now(UTC)
     files: dict[str, dict[str, Any]] = {}
     cities: list[CityTime] = []
     for city in CITIES:
         started = time.monotonic()
-        city_files = collect_city(client, city, now)
-        cities.append(CityTime(city.id, time.monotonic() - started, len(city_files)))
+        city_files, asked = collect_city(client, city, now, kept_base)
+        cities.append(CityTime(city.id, time.monotonic() - started, len(city_files), asked))
         files.update(city_files)
     files[f"{PREFIX}/index.json"] = index_document(files, now)
     validate(files)
@@ -139,10 +149,16 @@ def collect(client: httpx.Client, now: datetime | None = None) -> Collected:
 def collect_summary(collected: Collected) -> str:
     """Markdown for the run's summary page: the time each city took, slowest first, and the total."""
     rows = sorted(collected.cities, key=lambda c: c.seconds, reverse=True)
-    lines = ["### Air quality: collected", "", "| City | Seconds | Files |", "|---|---:|---:|"]
-    lines += [f"| {c.city} | {c.seconds:.0f} | {c.files} |" for c in rows]
+    lines = [
+        "### Air quality: collected",
+        "",
+        "| City | Seconds | Files | Weather years asked |",
+        "|---|---:|---:|---:|",
+    ]
+    lines += [f"| {c.city} | {c.seconds:.0f} | {c.files} | {c.weather_years} |" for c in rows]
     total = sum(c.seconds for c in rows)
-    lines += [f"| **all {len(rows)}** | **{total:.0f}** | **{len(collected.files)}** |", ""]
+    asked = sum(c.weather_years for c in rows)
+    lines += [f"| **all {len(rows)}** | **{total:.0f}** | **{len(collected.files)}** | **{asked}** |", ""]
     return "\n".join(lines)
 
 

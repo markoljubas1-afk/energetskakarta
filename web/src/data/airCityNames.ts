@@ -9,8 +9,8 @@ import type { AirPatternsLoad } from "./airPatterns";
 
 /** only the names that differ from the city's own; any other city keeps the name its file carries */
 const NAMES: Record<Lang, Readonly<Partial<Record<string, string>>>> = {
-  hr: { wien: "Beč", budapest: "Budimpešta", trieste: "Trst" },
-  en: { wien: "Vienna" },
+  hr: { wien: "Beč", budapest: "Budimpešta", trieste: "Trst", pristina: "Priština", korce: "Korča" },
+  en: { wien: "Vienna", beograd: "Belgrade" },
 };
 
 export function airCityName(lang: Lang, city: { id: string; name: string }): string {

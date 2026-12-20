@@ -91,12 +91,8 @@ def fetch_recent_weather(client: httpx.Client, city: City, now: datetime) -> lis
 def fetch_recent_measurements(client: httpx.Client, city: City) -> tuple[list[Measurement], list[str]]:
     measurements: list[Measurement] = []
     published: list[str] = []
-    for url in eea.file_urls(
-        client,
-        country=city.country,
-        city=city.eea_city,
-        aggregation=eea.Aggregation.HOUR,
-        dataset=eea.Dataset.UP_TO_DATE,
+    for url in eea.city_file_urls(
+        client, city, aggregation=eea.Aggregation.HOUR, dataset=eea.Dataset.UP_TO_DATE
     ):
         response = client.get(url, timeout=300)
         response.raise_for_status()

@@ -13,14 +13,19 @@ Times in the files are UTC+1 all year round (no summer time). They are turned in
 from __future__ import annotations
 
 import io
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from enum import IntEnum, StrEnum
+from typing import TYPE_CHECKING
 
 import httpx
 import pyarrow.parquet as pq
+
+if TYPE_CHECKING:
+    from energymap.air.series import City
 
 API_URL = "https://eeadmz1-downloads-api-appservice.azurewebsites.net"
 #: the names the download service takes; its pollutant filter is ignored unless a city is named as well
@@ -89,14 +94,15 @@ class FileRead:
 
 
 def file_urls(
-    client: httpx.Client, *, country: str, city: str, aggregation: Aggregation, dataset: Dataset
+    client: httpx.Client, *, country: str, city: str | None, aggregation: Aggregation, dataset: Dataset
 ) -> list[str]:
-    """The Parquet files of one city's sampling points for PM2.5, PM10 and NO2."""
+    """The Parquet files of one city's sampling points for PM2.5, PM10 and NO2; of the whole country when
+    ``city`` is None (the service then sends every pollutant: the caller keeps what it reads)."""
     response = client.post(
         f"{API_URL}/ParquetFile/urls",
         json={
             "countries": [country],
-            "cities": [city],
+            "cities": [] if city is None else [city],
             "pollutants": list(REQUEST_POLLUTANTS),
             "dataset": int(dataset),
             "aggregationType": aggregation.value,
@@ -107,8 +113,35 @@ def file_urls(
     response.raise_for_status()
     lines = [line.strip().lstrip("﻿") for line in response.text.splitlines()]
     if not lines or lines[0] != "ParquetFileUrl":
-        raise AirDataError(f"unexpected answer from the EEA service for {city}: {response.text[:200]!r}")
+        raise AirDataError(
+            f"unexpected answer from the EEA service for {city or country}: {response.text[:200]!r}"
+        )
     return [line for line in lines[1:] if line]
+
+
+#: a sampling point's file is named after its station: ".../SPO-RS0032A_06001_100.parquet"
+_STATION_FILE = re.compile(r"/SPO-([A-Z]{2}\d{4}[A-Z])_[^/]*\.parquet$")
+
+
+def city_file_urls(
+    client: httpx.Client, city: City, *, aggregation: Aggregation, dataset: Dataset
+) -> list[str]:
+    """A city's files: asked by its EEA name, or, for a city the service has no name for (Z4b), the country's
+    files of the city's stations. A file whose station cannot be read from its name fails the run: it could
+    be one of the city's."""
+    if city.eea_city is not None:
+        return file_urls(
+            client, country=city.country, city=city.eea_city, aggregation=aggregation, dataset=dataset
+        )
+    codes = {station.code for station in city.stations}
+    kept: list[str] = []
+    for url in file_urls(client, country=city.country, city=None, aggregation=aggregation, dataset=dataset):
+        match = _STATION_FILE.search(url)
+        if match is None:
+            raise AirDataError(f"{city.name}: cannot read the station from the EEA file {url}")
+        if match.group(1) in codes:
+            kept.append(url)
+    return kept
 
 
 def _utc(local: datetime) -> datetime:

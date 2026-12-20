@@ -349,11 +349,12 @@ def test_a_failed_upload_names_its_keys_and_keeps_the_old_index(air: Path) -> No
 def test_run_summaries_list_the_slowest_city_first() -> None:
     collected = Collected(
         {"air/a.json": {}, "air/b.json": {}, "air/index.json": {}},
-        [CityTime("zagreb", 12.4, 3), CityTime("wien", 301.6, 9)],
+        [CityTime("zagreb", 12.4, 3, 1), CityTime("wien", 301.6, 9, 14)],
     )
     text = collect_summary(collected)
-    assert text.index("| wien | 302 | 9 |") < text.index("| zagreb | 12 | 3 |")
-    assert "| **all 2** | **314** | **3** |" in text
+    assert text.index("| wien | 302 | 9 | 14 |") < text.index("| zagreb | 12 | 3 | 1 |")
+    # the years asked from Open-Meteo: the rest came from earlier runs (Z4b)
+    assert "| **all 2** | **314** | **3** | **15** |" in text
     assert publish_summary(Published(199, 137_400_000, 61.2)) == (
         "### Air quality: published\n\n199 files, 137.4 MB in 61 s\n"
     )

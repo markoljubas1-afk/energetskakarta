@@ -98,6 +98,20 @@ describe("the air page (Z3b)", () => {
     expect(await screen.findByText(/Dnevni prosjek satnih mjerenja PM2\.5/)).toBeInTheDocument();
   });
 
+  it("carries the EU's footnote on Kosovo when a city in Kosovo is shown, and only then (Z4b)", async () => {
+    page("slavonski-brod", {
+      [AIR_NOW_KEY]: AIR_NOW_RAW,
+      [airPatternsKey("slavonski-brod")]: { ...BROD_RAW, city: { ...BROD_RAW.city, country: "XK" } },
+    });
+    expect(await screen.findByText(/u skladu s RVSUN-om 1244\/1999/)).toBeInTheDocument();
+  });
+
+  it("has no footnote on Kosovo for a city elsewhere", async () => {
+    page(null, { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
+    expect(await screen.findByRole("region", { name: "Zima po zima" })).toBeInTheDocument();
+    expect(screen.queryByText(/RVSUN-om 1244\/1999/)).not.toBeInTheDocument();
+  });
+
   it("opens the city the link names, and the first one for a city it does not know", async () => {
     page("slavonski-brod", { [AIR_NOW_KEY]: AIR_NOW_RAW });
     expect(await screen.findByRole("button", { name: "Slavonski Brod" })).toHaveAttribute(
