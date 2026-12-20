@@ -192,8 +192,11 @@ const TILE_HEIGHT = 166;
 const TILE_GAP = 24;
 const TILES_TOP = 128;
 const FOOTER_SIZE = 14;
-/** characters a footer line holds at about 0.6 em a character */
-const FOOTER_WIDTH = Math.floor((CARD_WIDTH - 2 * PAD) / (FOOTER_SIZE * 0.6));
+/**
+ * Characters a footer line holds: Plex's running text measured about 0.42 em a character on a drawn card
+ * (2026-12-20); 0.5 keeps a margin.
+ */
+const FOOTER_WIDTH = Math.floor((CARD_WIDTH - 2 * PAD) / (FOOTER_SIZE * 0.5));
 
 interface TextStyle {
   size: number;

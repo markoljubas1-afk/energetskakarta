@@ -5,6 +5,7 @@ import type { Periods } from "../data/energy";
 import { SAMPLE_RENEWABLES } from "../data/eurostat.fixture";
 import type { HepHistory } from "../data/hep";
 import { createI18n } from "../i18n";
+import { cardPictures } from "./cardPictures";
 import { atomFeed, hasFeed } from "./feed";
 import { homeBody } from "./home";
 import { pageMarkdown } from "./markdown";
@@ -424,5 +425,46 @@ describe("monthly reports", () => {
     expect(pageHash(septemberLater)).toBe(pageHash(september));
     expect(pageHash(report("/izvjestaji/2026-08/", withOctober))).toBe(pageHash(august));
     expect(reportMonths(withOctober)[0]).toBe(REPORTS_FROM);
+  });
+});
+
+describe("the monthly cards", () => {
+  /** the card's words in order, without the drawing */
+  const words = (svg: string | undefined): string =>
+    plain((svg ?? "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+
+  it("are one picture per report month in each language, beside the report", () => {
+    const pictures = cardPictures(site, "dark");
+    expect(pictures.size).toBe(2 * reportMonths(site).length);
+    expect(words(pictures.get("izvjestaji/2026-09/kartica.png"))).toContain(
+      "siječanj–rujan 2026. prema istom razdoblju 2025.",
+    );
+    expect(words(pictures.get("en/reports/2026-09/card.png"))).toContain("January–September 2026");
+    expect(pictures.has("izvjestaji/2024-11/kartica.png")).toBe(true);
+  });
+
+  it("name Croatia's half of Krško only when Slovenia reported every month of the year so far", () => {
+    // Slovenia reported only September in full
+    expect(words(cardPictures(site, "dark").get("izvjestaji/2026-09/kartica.png"))).not.toContain("Krško");
+    const reported = bareSite({
+      energy: {
+        ...energy,
+        countries: {
+          ...energy.countries,
+          SI: {
+            months: block(
+              MONTHS,
+              { nuclear: MONTHS.map(() => 500) },
+              MONTHS.map(() => 1),
+            ),
+            years,
+          },
+        },
+      },
+    });
+    // nine months of 250 MWh against nine of 1 200 MWh
+    expect(words(cardPictures(reported, "dark").get("izvjestaji/2026-09/kartica.png"))).toContain(
+      "Krško, oko 2,3 GWh (20,8 % potrošnje)",
+    );
   });
 });

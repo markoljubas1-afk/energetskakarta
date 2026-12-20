@@ -200,6 +200,8 @@ interface Paths {
   reports: string;
   /** a month's report: "2026-10" */
   report: (month: string) => string;
+  /** a month's card for sharing, a PNG beside its report (todo: „Nacrt: mjesečna kartica”) */
+  reportCard: (month: string) => string;
   projections: (code: string) => string;
   country: (code: string) => string;
   hub: (code: string, key: HubKey) => string;
@@ -269,6 +271,7 @@ export const PATHS: Record<Lang, Paths> = {
     support: "/podrska/",
     reports: "/izvjestaji/",
     report: (month) => `/izvjestaji/${month}/`,
+    reportCard: (month) => `/izvjestaji/${month}/kartica.png`,
     projections: (code) => `/projekcije/${code}/`,
     country: (code) => `/zemlja/${code}/`,
     hub: (code, key) => `/zemlja/${code}/${HUB_SLUGS.hr[key]}/`,
@@ -293,6 +296,7 @@ export const PATHS: Record<Lang, Paths> = {
     support: "/en/support/",
     reports: "/en/reports/",
     report: (month) => `/en/reports/${month}/`,
+    reportCard: (month) => `/en/reports/${month}/card.png`,
     projections: (code) => `/en/projections/${code}/`,
     country: (code) => `/en/country/${code}/`,
     hub: (code, key) => `/en/country/${code}/${HUB_SLUGS.en[key]}/`,

@@ -39,7 +39,7 @@ export interface YearToDate {
 export const PRICE_GAP_LIMIT = 0.01;
 
 /** "2026-01" … `month`. */
-function periodMonths(month: string): string[] {
+export function periodMonths(month: string): string[] {
   const [year = "", last = "1"] = month.split("-");
   return Array.from({ length: Number(last) }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
 }
