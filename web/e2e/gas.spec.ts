@@ -386,7 +386,10 @@ test("the gas layer is one card: a tab for each part, and a point on the map ope
   // folded, only the flows' row stays; a click on the terminal opens the LNG part, with the terminal first
   await page.getByRole("button", { name: "Sakrij kartice" }).click();
   await expect(card.getByRole("tablist")).toBeHidden();
-  await page.mouse.click(mapBox.x + mapBox.width / 2, mapBox.y + mapBox.height / 2);
+  // measured again: on a phone the map grows when the cards fold away, and keeps its centre on the terminal
+  const folded = await page.locator(".maplibregl-canvas").boundingBox();
+  if (!folded) throw new Error("the map has no box");
+  await page.mouse.click(folded.x + folded.width / 2, folded.y + folded.height / 2);
   await expect(card.getByRole("tab", { name: "LNG" })).toHaveAttribute("aria-selected", "true");
   await expect(
     card.getByRole("region", { name: "LNG terminali: koliko isporučuju" }).locator("li[data-picked]"),
