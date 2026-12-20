@@ -152,8 +152,11 @@ test("gas storage rides on the gas layer: a bar with how full it is, its source,
   await expect(bar.locator("li[data-picked]")).toContainText("UGS Pelda");
   await expect(bar.locator("li[data-picked]")).toContainText("utiskuje se 9,1 GWh/dan");
 
-  // closing the bar switches the gas layer off
-  await bar.getByRole("button", { name: "Zatvori sloj plina" }).click();
+  // closing the gas card switches the gas layer off
+  await page
+    .getByRole("region", { name: "Plin", exact: true })
+    .getByRole("button", { name: "Zatvori sloj plina" })
+    .click();
   await expect(bar).toHaveCount(0);
   await expect(page).not.toHaveURL(/l=[^&]*gas/);
 });
@@ -348,4 +351,43 @@ test("LNG terminals ride on the gas layer: a point on the map, a bar with the se
   if (!box) throw new Error("the map has no box");
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(bar.locator("li[data-picked]")).toContainText("Krk LNG Terminal");
+});
+
+test("the gas layer is one card: a tab for each part, and a point on the map opens its part", async ({
+  page,
+}) => {
+  // every part has its document, so the card has all three tabs
+  await page.route(/\/local-data\/live\/gasflows\.json/, (route) => route.fulfill({ json: FLOWS }));
+  await page.route(/\/local-data\/live\/gasstorage\.json/, (route) => route.fulfill({ json: STORAGE }));
+  await page.route(/\/local-data\/gas\/lng\.json/, (route) => route.fulfill({ json: SAMPLE_LNG }));
+  // centred on Krk's point, so a click in the middle of the map is a click on the terminal
+  await open(page, "l=gas&v=45.199449,14.534393,9");
+  const card = page.getByRole("region", { name: "Plin", exact: true });
+  await expect(card.getByRole("tab")).toHaveText(["Tokovi", "Skladišta", "LNG"]);
+  await expect(card.getByRole("tab", { name: "Tokovi" })).toHaveAttribute("aria-selected", "true");
+  await expect(
+    card.getByRole("region", { name: "Plin, Hrvatska: što je ušlo u sustav i kamo je otišlo" }),
+  ).toBeVisible();
+  await expect(card.getByRole("region", { name: "LNG terminali: koliko isporučuju" })).toBeHidden();
+
+  await card.getByRole("tab", { name: "Skladišta" }).click();
+  await expect(card.getByRole("region", { name: "Skladišta plina: koliko su puna" })).toBeVisible();
+  await expect(
+    card.getByRole("region", { name: "Plin, Hrvatska: što je ušlo u sustav i kamo je otišlo" }),
+  ).toBeHidden();
+
+  // the card never runs off the map: it is no taller than the space it was given
+  const cardBox = await card.boundingBox();
+  const mapBox = await page.locator(".maplibregl-canvas").boundingBox();
+  if (!cardBox || !mapBox) throw new Error("no box");
+  expect(cardBox.height).toBeLessThanOrEqual(mapBox.height * 0.5);
+
+  // folded, only the flows' row stays; a click on the terminal opens the LNG part, with the terminal first
+  await page.getByRole("button", { name: "Sakrij kartice" }).click();
+  await expect(card.getByRole("tablist")).toBeHidden();
+  await page.mouse.click(mapBox.x + mapBox.width / 2, mapBox.y + mapBox.height / 2);
+  await expect(card.getByRole("tab", { name: "LNG" })).toHaveAttribute("aria-selected", "true");
+  await expect(
+    card.getByRole("region", { name: "LNG terminali: koliko isporučuju" }).locator("li[data-picked]"),
+  ).toContainText("Krk LNG Terminal");
 });

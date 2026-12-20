@@ -210,3 +210,13 @@ describe("gas storage", () => {
     expect(list).toHaveTextContent("Mađarska ukupno 74,1 %: 30 od 40,5 TWh u 2 skladišta");
   });
 });
+
+describe("gas storage inside the gas card", () => {
+  it("gives its title as a sub-heading, keeps today and the analysis, and leaves closing to the card", () => {
+    renderWithI18n(<GasStorageBar data={ready} onClose={vi.fn()} onView={vi.fn()} embedded />);
+    expect(screen.getByRole("heading", { level: 3, name: "Skladišta plina: koliko su puna" })).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.getByRole("group", { name: "Prikaz skladišta" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Zatvori sloj plina" })).toBeNull();
+  });
+});

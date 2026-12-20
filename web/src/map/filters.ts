@@ -99,6 +99,11 @@ export function pipelineFilter(state: StyleState, operating: boolean): Expr {
   return combine([...status(state, operating), lineCountries(state)]);
 }
 
+/** The gas pipelines in operation drawn under the gas layer: gas only, in the countries chosen. */
+export function gasContextFilter(state: StyleState): Expr {
+  return combine([["==", ["get", "medium"], "gas"], ...status(state, true), lineCountries(state)]);
+}
+
 export function substationFilter(state: StyleState, operating: boolean): Expr {
   return combine([
     ...status(state, operating),

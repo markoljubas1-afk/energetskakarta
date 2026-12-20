@@ -26,6 +26,8 @@ interface Props {
   /** the daily series by country, read once the analysis is opened */
   analysis?: AsyncState<StorageDaysLoad> | null;
   onRetryAnalysis?: () => void;
+  /** inside the gas card (GasBar): the title is a sub-heading and closing is the card's */
+  embedded?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export function GasStorageBar({
   onView,
   analysis = null,
   onRetryAnalysis = () => undefined,
+  embedded = false,
 }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -60,9 +63,13 @@ export function GasStorageBar({
   const others = rows.filter((row) => !open(row));
   const totals = countryTotals(rows);
   return (
-    <section className={styles.bar} aria-label={t("storageTitle")}>
+    <section className={`${styles.bar} ${embedded ? styles.embedded : ""}`} aria-label={t("storageTitle")}>
       <div className={styles.head}>
-        <h2>{t(view === "analysis" ? "storageAnalysisTitle" : "storageTitle")}</h2>
+        {embedded ? (
+          <h3>{t(view === "analysis" ? "storageAnalysisTitle" : "storageTitle")}</h3>
+        ) : (
+          <h2>{t(view === "analysis" ? "storageAnalysisTitle" : "storageTitle")}</h2>
+        )}
         {onView && (
           <div className={styles.views} role="group" aria-label={t("storageViews")}>
             {(["today", "analysis"] as const).map((option) => (
@@ -79,9 +86,11 @@ export function GasStorageBar({
             ))}
           </div>
         )}
-        <button type="button" className={styles.close} onClick={onClose} aria-label={t("storageClose")}>
-          <X size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        {!embedded && (
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t("storageClose")}>
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {view === "analysis" && onView ? (
         <GasStorageAnalysis data={analysis} theme={theme} onRetry={onRetryAnalysis} />

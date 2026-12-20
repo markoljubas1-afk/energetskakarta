@@ -71,6 +71,7 @@ import {
 import { StoryPicker } from "../panels/StoryPicker";
 import { GreenLight } from "../panels/GreenLight";
 import { GasCrossingBar } from "../panels/GasCrossingBar";
+import { GasBar, type GasTab } from "../panels/GasBar";
 import { GasFlowBar } from "../panels/GasFlowBar";
 import { GasStorageBar, type StorageView } from "../panels/GasStorageBar";
 import { LngBar } from "../panels/LngBar";
@@ -683,7 +684,8 @@ function Explorer({
   const [storageData] = useAsync(gasOn || dayCardOpen ? GAS_STORAGE_KEY : null, (signal) =>
     loadGasStorage(config.dataBaseUrl, signal),
   );
-  const storageShown = storageData?.status === "ready" && storageData.value.kind === "ready";
+  // the storage part belongs to the gas card: shown only with the gas layer, like the LNG terminals
+  const storageShown = gasOn && storageData?.status === "ready" && storageData.value.kind === "ready";
   // the LNG terminals ride on the gas layer as well; a failure only means their bar is not shown
   const [lngData] = useAsync(gasOn || dayCardOpen ? LNG_KEY : null, (signal) =>
     loadLng(config.dataBaseUrl, signal),
@@ -758,6 +760,8 @@ function Explorer({
   );
   // a storage facility clicked on the map; a moment, not a view: not in the URL
   const [storagePick, setStoragePick] = useState<string | null>(null);
+  // the gas card's part on show; a click on the map opens the part it belongs to
+  const [gasTab, setGasTab] = useState<GasTab>("flows");
   const geoOn = state.layers.has("geothermal");
   const {
     data: geoData,
@@ -909,9 +913,10 @@ function Explorer({
   const pickStorage = useCallback(
     (id: string) => {
       setStoragePick(id);
+      setGasTab("storage");
       setFoldedBars(null);
     },
-    [setStoragePick, setFoldedBars],
+    [setStoragePick, setGasTab, setFoldedBars],
   );
   const pickAirCity = useCallback(
     (id: string) => {
@@ -923,16 +928,18 @@ function Explorer({
   const pickLng = useCallback(
     (id: string) => {
       setLngPick(id);
+      setGasTab("lng");
       setFoldedBars(null);
     },
-    [setLngPick, setFoldedBars],
+    [setLngPick, setGasTab, setFoldedBars],
   );
   const pickCrossing = useCallback(
     (id: string) => {
       setCrossingPick(id);
+      setGasTab("flows");
       setFoldedBars(null);
     },
-    [setCrossingPick, setFoldedBars],
+    [setCrossingPick, setGasTab, setFoldedBars],
   );
   const closeCrossing = useCallback(() => {
     setCrossingPick(null);
@@ -1693,41 +1700,52 @@ function Explorer({
                 </ErrorBoundary>
               </div>
             )}
-            {flowsShown && (
-              // folded, the gas day stays as one row: its arrows are what the reader folded the cards to see
-              <div className={`${styles.liveSlot} ${styles.staysFolded}`}>
-                <ErrorBoundary area="gas flows" fallback={panelFallback}>
-                  <GasFlowBar
+            {(flowsShown || storageShown || lngShown) && (
+              // one card for the gas layer; folded, the gas day stays as one row: its arrows are what the reader
+              // folded the cards to see
+              <div className={`${styles.liveSlot} ${flowsShown ? styles.staysFolded : ""}`}>
+                <ErrorBoundary area="gas" fallback={panelFallback}>
+                  <GasBar
+                    tab={gasTab}
+                    onTab={setGasTab}
+                    onClose={closeGas}
                     folded={barsFolded}
-                    data={flowData}
-                    onClose={closeGas}
-                    onDay={showFlowDay}
-                    onCrossing={setGasHover}
-                    onPickCrossing={pickCrossing}
+                    slots={{
+                      flows: flowsShown ? (
+                        <ErrorBoundary area="gas flows" fallback={panelFallback}>
+                          <GasFlowBar
+                            embedded
+                            folded={barsFolded}
+                            data={flowData}
+                            onClose={closeGas}
+                            onDay={showFlowDay}
+                            onCrossing={setGasHover}
+                            onPickCrossing={pickCrossing}
+                          />
+                        </ErrorBoundary>
+                      ) : null,
+                      storage: storageShown ? (
+                        <ErrorBoundary area="gas storage" fallback={panelFallback}>
+                          <GasStorageBar
+                            embedded
+                            data={storageData}
+                            onClose={closeGas}
+                            picked={storagePick}
+                            theme={theme}
+                            view={storageView}
+                            onView={setStorageView}
+                            analysis={storageDays}
+                            onRetryAnalysis={retryStorageDays}
+                          />
+                        </ErrorBoundary>
+                      ) : null,
+                      lng: lngShown ? (
+                        <ErrorBoundary area="LNG terminals" fallback={panelFallback}>
+                          <LngBar embedded data={lngData} onClose={closeGas} picked={lngPick} />
+                        </ErrorBoundary>
+                      ) : null,
+                    }}
                   />
-                </ErrorBoundary>
-              </div>
-            )}
-            {storageShown && (
-              <div className={styles.liveSlot}>
-                <ErrorBoundary area="gas storage" fallback={panelFallback}>
-                  <GasStorageBar
-                    data={storageData}
-                    onClose={closeGas}
-                    picked={storagePick}
-                    theme={theme}
-                    view={storageView}
-                    onView={setStorageView}
-                    analysis={storageDays}
-                    onRetryAnalysis={retryStorageDays}
-                  />
-                </ErrorBoundary>
-              </div>
-            )}
-            {lngShown && (
-              <div className={styles.liveSlot}>
-                <ErrorBoundary area="LNG terminals" fallback={panelFallback}>
-                  <LngBar data={lngData} onClose={closeGas} picked={lngPick} />
                 </ErrorBoundary>
               </div>
             )}

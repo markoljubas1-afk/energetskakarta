@@ -512,3 +512,17 @@ describe("a second country in the gas flow bar", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 });
+
+describe("GasFlowBar inside the gas card", () => {
+  it("gives its title as a sub-heading and leaves closing to the card", () => {
+    renderWithI18n(<GasFlowBar data={ready(FLOWS)} onClose={vi.fn()} embedded />);
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Plin, Hrvatska: što je ušlo u sustav i kamo je otišlo",
+      }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Zatvori sloj plina" })).toBeNull();
+  });
+});

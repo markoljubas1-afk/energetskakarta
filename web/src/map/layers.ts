@@ -11,6 +11,7 @@ import {
   distributionLineFilter,
   distributionSubstationFilter,
   extractionFilter,
+  gasContextFilter,
   lineFilter,
   pipelineFilter,
   plantFilter,
@@ -580,6 +581,29 @@ export function dataLayers({
 
   // Lines: casing and interconnector halo underneath, then planned (dashed), then operating.
   layers.push(
+    // Under the gas layer the gas pipelines in operation are drawn faintly, so its points and arrows sit on
+    // the network that joins them (owner, 2026-12-20: "prigušeni cjevovodi"). Not clickable: the pipelines
+    // layer itself is the one to read them; switched on, it draws them in full and this one steps aside.
+    {
+      id: `${LAYER_PREFIX}pipelines-gas-context`,
+      type: "line",
+      source: GRID_SOURCE,
+      "source-layer": "pipelines",
+      filter: gasContextFilter(state),
+      layout: {
+        visibility: visible(state.layers.has("gas") && !state.layers.has("pipelines")),
+        "line-cap": "round",
+        "line-join": "round",
+      },
+      paint: {
+        "line-color": palette.pipeline.gas,
+        "line-opacity": 0.45,
+        "line-width": lineWidthByZoom([
+          [5, 1],
+          [10, 2.5],
+        ]),
+      },
+    },
     // offshore pipelines under the power grid: brown family, dashed when not in operation
     {
       id: `${LAYER_PREFIX}pipelines-planned`,

@@ -1,0 +1,116 @@
+/* The gas layer's one card: its head and tabs stay in view, the chosen part scrolls beneath them. */
+.bar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+
+/* on a wide screen the card leaves the upper half of the map to the map: its points are what it is about */
+@media (min-width: 721px) {
+  .bar {
+    max-height: 45vh;
+  }
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--accent-soft);
+}
+
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin: 6px 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .tab {
+    min-height: 44px;
+  }
+}
+
+/* the chosen part: scrolls inside the card on a wide screen, never cut mid-line */
+.panel {
+  min-height: 0;
+  padding-top: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+/* folded, the flows' row is the whole card: one row, as before */
+.bar.folded {
+  padding: 6px 12px;
+}
+
+.bar.folded .panel {
+  padding-top: 0;
+  overflow: visible;
+}
+
+@media (max-width: 720px) {
+  /* on a phone the dock is the one scroll: the card shows whole */
+  .panel {
+    overflow-y: visible;
+  }
+}

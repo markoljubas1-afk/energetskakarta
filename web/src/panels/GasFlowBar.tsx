@@ -36,6 +36,8 @@ interface Props {
    * arrows can be watched while the days are played
    */
   folded?: boolean;
+  /** inside the gas card (GasBar): the title is a sub-heading and closing is the card's */
+  embedded?: boolean;
 }
 
 /**
@@ -57,6 +59,7 @@ function Bar({
   onCrossing,
   onPickCrossing,
   folded = false,
+  embedded = false,
 }: { flows: GasFlows } & Omit<Props, "data">) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -157,18 +160,23 @@ function Bar({
     ) : null;
   if (folded)
     return (
-      <section className={`${styles.bar} ${styles.folded}`} aria-label={title}>
+      <section
+        className={`${styles.bar} ${styles.folded} ${embedded ? styles.embedded : ""}`}
+        aria-label={title}
+      >
         <p className={styles.day}>{dayLine}</p>
         {controls}
       </section>
     );
   return (
-    <section className={styles.bar} aria-label={title}>
+    <section className={`${styles.bar} ${embedded ? styles.embedded : ""}`} aria-label={title}>
       <div className={styles.head}>
-        <h2>{title}</h2>
-        <button type="button" className={styles.close} onClick={onClose} aria-label={t("storageClose")}>
-          <X size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        {embedded ? <h3>{title}</h3> : <h2>{title}</h2>}
+        {!embedded && (
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t("storageClose")}>
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <p className={styles.day}>{dayLine}</p>
       {countries.length > 1 && (

@@ -14,6 +14,8 @@ interface Props {
   onClose: () => void;
   /** the terminal clicked on the map: shown open and first, whichever country it is in */
   picked?: string | null;
+  /** inside the gas card (GasBar): the title is a sub-heading and closing is the card's */
+  embedded?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ interface Props {
  * shown; the bar never appears without that line. It looks like the storage bar on purpose: the same layer,
  * the same source, the same kind of figure. Nothing is shown while there is nothing to show.
  */
-export function LngBar({ data, onClose, picked = null }: Props) {
+export function LngBar({ data, onClose, picked = null, embedded = false }: Props) {
   const { t } = useI18n();
   if (data?.status !== "ready" || data.value.kind !== "ready") return null;
   const { lng } = data.value;
@@ -36,12 +38,14 @@ export function LngBar({ data, onClose, picked = null }: Props) {
     .sort((a, b) => Number(b.terminal.id === picked) - Number(a.terminal.id === picked));
   const others = rows.filter((row) => !open(row));
   return (
-    <section className={styles.bar} aria-label={t("lngTitle")}>
+    <section className={`${styles.bar} ${embedded ? styles.embedded : ""}`} aria-label={t("lngTitle")}>
       <div className={styles.head}>
-        <h2>{t("lngTitle")}</h2>
-        <button type="button" className={styles.close} onClick={onClose} aria-label={t("lngClose")}>
-          <X size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        {embedded ? <h3>{t("lngTitle")}</h3> : <h2>{t("lngTitle")}</h2>}
+        {!embedded && (
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t("lngClose")}>
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <ul className={styles.list}>
         {shown.map((row) => (

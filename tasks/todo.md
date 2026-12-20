@@ -8938,6 +8938,25 @@ isključen), da strelice i krugovi imaju mrežu ispod sebe. Prijedlog: da, samo 
 **Rizici:** e2e `gas.spec.ts` i `DayCardDialog` traže naslove kartica (prilagoditi); dubinske poveznice i klikovi
 na karti koji danas otvaraju točno jednu karticu; presavijeni red tokova mora i dalje upravljati strelicama.
 
+**Provedba 2026-12-20** (vlasnik: „da, kreni s plinom i prigušenim cjevovodima”, grana `feat/gas-card`):
+- [x] `GasBar` (jedna kartica „Plin”, tabovi Tokovi / Skladišta / LNG; svi dijelovi ostaju montirani, prikazan je
+  samo izabrani, pa tokovi zadržavaju dan i reprodukciju, a karta ih prati; presavijeno ostaje red tokova).
+- [x] `embedded` u `GasFlowBar`, `GasStorageBar`, `LngBar`: naslov kao podnaslov, zatvaranje je kartice.
+- [x] `App.tsx`: jedno mjesto u doku umjesto tri; klik na skladište / LNG / granicu otvara svoj tab.
+- [x] Prigušeni plinski cjevovodi (`pipelines-gas-context`): samo plin, u pogonu, u izabranim zemljama, neprozirnost
+  0,45, nisu klikabilni; nestaju kad je uključen sloj „Cjevovodi” (on ih crta punima).
+- [x] Snimke (lokalni poslužitelj nad objavljenim podacima): računalo HR i EN, mobitel; kartica do 45 % visine
+  prozora, ništa odrezano, krugovi i strelice iznad kartice vidljivi.
+
+**Odluke tijekom provedbe:**
+- **Bez automatskog pomicanja karte (korak 4):** uz karticu do 45 % visine točke plina vide se iznad nje (snimka);
+  pomicanje karte pri uključivanju sloja pregazilo bi pogled koji je čitatelj sam namjestio ili dobio poveznicom.
+  Ako je krivo: karta ponekad ima točku ispod kartice, pa je treba pomaknuti rukom.
+- **Oznake ispod trake s datumom na mobitelu (korak 5) nisu dirane:** traka prekriva vrh karte za svaki sloj, ne
+  samo plin; to je zasebna stvar (otvorena odluka „labels under floating panels”).
+- **Skladišta samo uz sloj plina:** `storageShown` sada traži uključen plin (kao LNG); prije se kartica skladišta
+  mogla pojaviti i kad je otvoren samo dijalog slika.
+
 **Provjera:** testovi `GasBar` (tabovi, tab po kliku na karti, tab bez podataka skriven, zatvaranje gasi sloj),
 postojeći testovi triju komponenti, puni vitest, tsc, eslint, prettier; e2e `gas.spec.ts` lokalno; Playwright
 snimke prije/poslije, 1400×900 i Pixel 7, HR i EN: nijedan blok odrezan, krugovi plina vidljivi.
