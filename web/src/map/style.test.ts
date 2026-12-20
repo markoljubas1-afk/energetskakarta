@@ -170,6 +170,22 @@ describe("generated map style", () => {
     });
   });
 
+  it("draws the gas pipelines faintly under the gas layer, only while the pipelines layer is off", () => {
+    const find = (query: string) =>
+      style(parseState(query, "hr"), "dark", null, false).layers.find(
+        (layer) => layer.id === "energymap-pipelines-gas-context",
+      );
+    const context = find("?l=gas&c=HR");
+    expect(context).toMatchObject({ "source-layer": "pipelines", layout: { visibility: "visible" } });
+    // gas only, in operation, in the countries chosen
+    expect(JSON.stringify(context)).toContain('["==",["get","medium"],"gas"]');
+    expect(JSON.stringify(context)).toContain('["in","HR",["get","countries"]]');
+    expect((context as { paint: { "line-opacity": number } }).paint["line-opacity"]).toBeLessThan(0.6);
+    // with the pipelines layer on, the pipelines draw themselves; without gas, nothing
+    expect(find("?l=gas,pipelines")?.layout).toMatchObject({ visibility: "none" });
+    expect(find("?l=lines")?.layout).toMatchObject({ visibility: "none" });
+  });
+
   it("registers every clickable layer that exists in the style", () => {
     // with every layer switched on, so that layers only drawn on demand are covered too
     const everything = parseState(`?l=${LAYER_KEYS.join(",")}`, "hr");

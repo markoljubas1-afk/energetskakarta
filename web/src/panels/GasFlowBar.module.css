@@ -288,3 +288,19 @@
 .bar.folded .days {
   flex: 1 1 220px;
 }
+
+/* inside the gas card (GasBar): the card is the frame, the part only its content */
+.bar.embedded {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}

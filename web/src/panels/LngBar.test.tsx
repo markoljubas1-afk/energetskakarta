@@ -53,3 +53,12 @@ describe("LngBar", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("LngBar inside the gas card", () => {
+  it("gives its title as a sub-heading and leaves closing to the card", () => {
+    renderWithI18n(<LngBar data={ready} onClose={() => undefined} embedded />);
+    expect(screen.getByRole("heading", { level: 3, name: "LNG terminali: koliko isporučuju" })).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Zatvori sloj plina" })).toBeNull();
+  });
+});
