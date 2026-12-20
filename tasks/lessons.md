@@ -1019,3 +1019,8 @@
 - What happened: nakon pregleda #186 kartica se ne objavljuje za mjesec bez ijedne brojke. e2e test je tražio gumb kartice na `/izvjestaji/2025-10/`, a u izmišljenim e2e podacima ožujak 2025. je nepotpun, pa listopad nema karticu: CI je pao, PR nije spojen.
 - Root cause: ispravak sam provjerio jediničnim testovima, a nisam provjerio vrijedi li e2e pretpostavka ("ovaj mjesec ima karticu") i na e2e podacima (`pipeline/scripts/web_fixture.py`).
 - Rule going forward: kad ispravak suzi kad se nešto prikazuje, provjeriti stvarne e2e podatke za stranice koje e2e otvara (npr. pokrivenost mjeseci u `e2e/.data`) i pokrenuti taj e2e test lokalno prije pusha.
+
+### L-140 — Nadzornik CI-ja uspoređivao je PR s krivim commitom (2026-12-20)
+- What happened: pozadinski nadzornik za #188 trebao je spojiti PR kad CI prođe i ako je glava PR-a ista kao moj zadnji push. Glavu je uspoređivao s `git rev-parse HEAD`, a ja sam u međuvremenu prešao na drugu granu, pa se usporedba nikad ne bi poklopila i PR se ne bi spojio. Primijetio sam, zaustavio nadzornika i spojio #188 ručno (CI zelen, vlasnik odobrio).
+- Root cause: provjera je čitala stanje radne kopije u trenutku provjere, a ne stanje zabilježeno pri pokretanju nadzornika.
+- Rule going forward: nadzornik pri pokretanju zabilježi SHA koji je pushao (`git rev-parse <grana>` odmah nakon pusha) i uspoređuje ga s `gh pr view <br> --json headRefOid`; nikad s `HEAD` radne kopije, koja se mijenja s promjenom grane.
