@@ -999,3 +999,8 @@
 - What happened: „Prikaži na karti: hidro” upalio je hidro, ali filtar vrsta iz ranijeg klika (npr. samo sunčane) ostao je, pa hidro nije bio vidljiv; vlasnik je to prijavio kao „opet”.
 - Root cause: od tri gumba koji vode na kartu, dva su postavljala cijeli filtar, a jedan samo dodavao sloj i reflektor; nitko nije provjerio gumb s već postavljenim filtrom.
 - Rule going forward: svaka radnja „prikaži X na karti” postavlja sve filtre koji bi X mogli sakriti, kao čista funkcija s testom koji kreće iz stanja s drugim filtrom.
+
+### L-136 — Složeni PR zatvoren kad je spojen PR ispod njega (2026-12-20)
+- What happened: #179 je stajao na grani #178 (isti kod oznaka). Spajanje #178 s `--delete-branch` obrisalo je tu granu, GitHub je zatvorio #179, a zatvorenom PR-u ne može se promijeniti baza ni ponovno ga otvoriti; isti posao otvoren je kao #180. Prvi pokušaj iste promjene (`Marker({ offset })` za cijene) usput je pomaknuo cijene na tokove u sredini karte; vidjelo se tek na snimci.
+- Root cause: na složenom PR-u treba prvo promijeniti bazu gornjeg PR-a na `main`, pa tek onda brisati donju granu. „Popravak” mrtvog CSS-a promijenio je izgled koji su svi već gledali kao ispravan.
+- Rule going forward: prije spajanja PR-a na kojem stoji drugi: `gh pr edit <gornji> --base main`, pa spoji donji, pa rebase gornjeg. Kad kod koji nikad nije djelovao „proradi”, to je promjena izgleda: snimka prije i poslije, i radije ga ukloniti nego oživjeti.
