@@ -76,12 +76,35 @@ export const AirPatternsSchema = z.object({
       windMean: Values,
     })
     .nullable(),
+  /**
+   * The last twelve months, every day (tasks/todo.md, „Zrak: zadnjih 12 mjeseci”): one particle series, PM2.5
+   * when the city has a current one, else PM10, unverified days included, and the day's weather. Absent in a
+   * file written before it (the weekly update adds it).
+   */
+  recent: z
+    .object({
+      firstDay: Day,
+      lastDay: Day,
+      pollutant: z.enum(["pm25", "pm10"]),
+      samplingPoint: z.string().min(1),
+      kind: z.string().min(1),
+      unverifiedFrom: Day.nullable(),
+      measuredThrough: Day.nullable(),
+      weatherThrough: Day.nullable(),
+      values: Values,
+      temperatureMean: Values,
+      boundaryLayerMax: Values,
+      boundaryLayerMin: Values,
+      windMean: Values,
+    })
+    .optional(),
   sources: z
     .array(z.object({ name: z.string().min(1), url: z.url(), license: z.string().optional() }))
     .min(1),
 });
 export type AirPatterns = z.infer<typeof AirPatternsSchema>;
 export type AirEpisode = NonNullable<AirPatterns["episode"]>;
+export type AirRecent = NonNullable<AirPatterns["recent"]>;
 
 export type AirPatternsLoad = { kind: "none" } | { kind: "ready"; patterns: AirPatterns };
 
@@ -103,6 +126,20 @@ export function parsePatterns(raw: unknown, city: string): AirPatterns {
     );
     if (lengths.size !== 1) throw new DataError(`Air patterns: ${city}'s episode columns differ in length`);
   }
+  const recent = patterns.recent;
+  if (recent) {
+    const lengths = new Set(
+      [
+        recent.values,
+        recent.temperatureMean,
+        recent.boundaryLayerMax,
+        recent.boundaryLayerMin,
+        recent.windMean,
+      ].map((column) => column.length),
+    );
+    if (lengths.size !== 1)
+      throw new DataError(`Air patterns: ${city}'s last twelve months differ in length`);
+  }
   return patterns;
 }
 
@@ -118,6 +155,6 @@ export async function loadAirPatterns(
 }
 
 /** The day `index` of the episode, counted from its first day. */
-export function episodeDay(episode: AirEpisode, index: number): Date {
+export function episodeDay(episode: { firstDay: string }, index: number): Date {
   return new Date(Date.parse(`${episode.firstDay}T00:00:00Z`) + index * 86_400_000);
 }

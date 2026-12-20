@@ -355,3 +355,20 @@ export const AIR_PATTERNS_RAW = {
     },
   ],
 };
+
+/** Three days of the last twelve months, PM10 standing in for PM2.5, weather a day behind. */
+export const AIR_RECENT_RAW = {
+  firstDay: "2025-12-19",
+  lastDay: "2025-12-21",
+  pollutant: "pm10",
+  samplingPoint: "HR/HR_DOC_TYPE_D_SPO_1077",
+  kind: "hourMean",
+  unverifiedFrom: "2025-12-20",
+  measuredThrough: "2025-12-21",
+  weatherThrough: "2025-12-20",
+  values: [30.5, null, 75.2],
+  temperatureMean: [1.5, 2.5, null],
+  boundaryLayerMax: [400, 600, null],
+  boundaryLayerMin: [20, 30, null],
+  windMean: [1.2, 2.2, null],
+};

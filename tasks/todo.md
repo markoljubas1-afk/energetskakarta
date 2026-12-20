@@ -6963,6 +6963,46 @@ slučaj blizu 1,5 km; brojači u manifestu to pokazuju.
     vlastiti push run (zaštita „deploy samo testiranog koda”, `pyproject.toml` se broji kao kod). Push run
     50142884747 je potom prošao i objavio stranice s novim buildom: zaštita je radila kako treba.
 
+## Zrak: zadnjih 12 mjeseci i godina uz „Najgori tjedan” (2026-12-20, vlasnik: „zašto nemamo tjedan dana unazad? Kako da imamo pregled godinu dana unazad s vjetrom, temperaturom, graničnim slojem i pm2.5”; „da, prvo zrak pa kartica”)
+
+- Nalaz: pod „Zima” stoji „Najgori tjedan” (najgora zimska epizoda svih zima, ±7 dana); os ima samo dan i mjesec,
+  pa se ne zna koja je zima. Zadnjih sedam dana po satu daje Z2 (`air-hourly`, prekidač isključen). U `daily.json`
+  za Zagreb PM2.5 završava 31. 12. 2025. (postaja šalje EEA-u samo provjerene podatke), PM10 i NO₂ sežu do 18. 12.,
+  vrijeme do 13. 12. 2026.
+- Cilj: (1) „Najgori tjedan” s godinom: naslov s datumom i zimom, oznake na osi s godinom na prvom danu i u
+  oblačiću; (2) novi odjeljak na vrhu stranice o zraku „Zadnjih 12 mjeseci”: četiri grafikona jedan ispod drugog
+  (čestice, temperatura, granični sloj najviši/najniži, vjetar), ista os, puni datumi, „stanje do”.
+- Pristup: pipeline dodaje blok `recent` u `air/<grad>/patterns.json` (stranica ga već učitava; 365 dana × 5
+  stupaca ≈ 10 kB), ne učitava se cijeli `daily.json` (≈ 400 kB, 14 godina).
+  - Prozor: 365 dana do zadnjeg dana dokumenta (`firstDay + days − 1`).
+  - Čestice: PM2.5 serija koja ima vrijednost u zadnjih 14 dana prozora (najviše vrijednosti u prozoru, pa
+    dnevna prije satne); inače PM10 po istom pravilu; inače PM2.5 serija obrazaca, s rupom do kraja. Uzimaju se i
+    neprovjerene vrijednosti (`unverifiedFrom` ide u blok, stranica kaže od kada su neprovjerene). Dvije točke
+    mjerenja se ne spajaju.
+  - Vrijeme iz `daily.json` (Open-Meteo, kao dosad). Rupe ostaju rupe.
+- Odbačeno: učitati `daily.json` u pregledniku (40 × veće); čekati Z2 (satno, samo 7 dana, i isključeno).
+- Rizici: `recent` je novo polje → shema na webu ga prima kao neobavezno (stari `patterns.json` do ponedjeljka);
+  podaci osvježeni tjedno (ponedjeljak 04:50 UTC), pa „stanje do” mora pisati. PM10 umjesto PM2.5 mora biti jasno
+  označen (naslov grafikona i napomena), nikad pod imenom PM2.5.
+- Provjera: pytest (prozor, izbor serije: PM2.5 svjež / zastario → PM10 / nijedna; neprovjerene uključene; rupe),
+  mypy, ruff; vitest (shema s i bez `recent`, oznake osi s godinom, odjeljak s PM10 napomenom); snimka stranice
+  Zagreb sa stvarnim `daily.json` (lokalno izračunat `patterns.json`).
+- [x] pipeline `recent` + testovi (prozor, PM2.5 svjež / PM10 umjesto / zimska serija s rupom, neprovjereni dani,
+  rupe u vremenu, kraći dokument); `publish` odbija dokument bez `recent` ili s nejednakim stupcima.
+- [x] web: zajednički crtež četiri grafikona (`DayCharts`) za „Najgori tjedan” i „Zadnjih 12 mjeseci”; oznake dana
+  s godinom („27. pro 2015.”: `dateStyle: "medium"`, jer brojčani oblik daje „31. 12.” pa „01. 01.”); odjeljak na
+  vrhu stranice i na vrhu kartice „Zime” u traci; CSV tablica; tekstovi hr/en; testovi (shema s i bez `recent`,
+  oznake, tablica).
+- [x] Snimke sa stvarnim `daily.json` Zagreba (lokalno izračunat `patterns.json`): PM10 do 18. 12., vrijeme do
+  13. 12., neprovjereno od 1. 1. 2026.; „Najgori tjedan” je od 3. 1. 2016. (27. 12. koji je vlasnik vidio bio je
+  2015.). Objava stiže s tjednim `air-update` u ponedjeljak 21. 12.
+- Sljedeći korak (vlasnik, 2026-12-20: „može se osvježavati redovno za prijašnji dan? … da svatko tko dođe može
+  reprezentativno sagledati sve ove podatke i da su ažurni”): dnevni posao koji skida samo zadnja dva tjedna (EEA
+  E2a + ERA5) i spaja ih s objavljenim `daily.json`, pa preračuna `patterns.json`; tjedni `air-update` ostaje za
+  cjelovitu provjeru. Repozitorij je javan (minute se ne naplaćuju). Otvoreno: zadnjih ~5 dana vremena (ERA5 kasni)
+  prazno s natpisom ili popunjeno modelom prognoze (GFS), drugačije iscrtano. Plan dnevnog posla piše se nakon
+  odgovora.
+
 ## Faza Z — kvaliteta zraka i vremenski uvjeti (pod „Uživo”) — PLAN 2026-12-17 (vlasnik: „ajmo dodati još jednu stavku pod uživo … graditi hoćemo ali nećemo pustit van dok ne završimo”; okosnica odobrena: „analiza obrazaca iz prošlih zima kao glavna okosnica, a ‚sada’ na karti kao dodatak … Zagreb kao pilot s 2–3 godine povijesnih/validiranih podataka + satno osvježavanje i mehanizam skrivanja sloja”; čeka potvrdu plana)
 
 **Cilj:** pokazati u kojim vremenskim uvjetima zrak postaje loš (zima, grijanje): satna mjerenja PM2.5, PM10 i

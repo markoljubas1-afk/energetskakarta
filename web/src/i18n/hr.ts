@@ -937,6 +937,18 @@ export const hr = {
   airLineLayerMin: "Najniži granični sloj (m)",
   airLineWind: "Vjetar (m/s)",
   airNoEpisode: "Nema zimskog tjedna s dovoljno izmjerenih dana.",
+  airRecentTitle: "Zadnjih 12 mjeseci",
+  airRecentLead:
+    "Svaki dan zadnjih 12 mjeseci: {pollutant}, temperatura, granični sloj i vjetar. Čestice do {measured}, vrijeme do {weather} (ERA5 kasni nekoliko dana). Podaci se osvježavaju jednom tjedno.",
+  airRecentPm10:
+    "{city} nema svjež PM2.5: postaja ga Europskoj agenciji za okoliš šalje samo provjerenog, jednom godišnje. Zato je ovdje PM10.",
+  airRecentUnverified:
+    "Čestice od {from} još nisu provjerene (EEA, podaci u stvarnom vremenu); provjera ih može promijeniti.",
+  airRecentParticles: "Dnevni {pollutant} u zadnjih 12 mjeseci, {city}",
+  airRecentTemperature: "Srednja dnevna temperatura u zadnjih 12 mjeseci, {city}",
+  airRecentLayer: "Najviši i najniži dnevni granični sloj u zadnjih 12 mjeseci, {city}",
+  airRecentWind: "Srednja dnevna brzina vjetra u zadnjih 12 mjeseci, {city}",
+  airLinePm10: "PM10 (µg/m³)",
   airNotCause:
     "Podudaranje nije uzrok: ovo pokazuje kakvo je vrijeme bilo kad je zrak bio loš, ne koliko što pridonosi.",
   airOnePoint: "Jedna mjerna točka nije prosjek grada.",

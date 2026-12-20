@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AIR_PATTERNS_RAW } from "./airPatterns.fixture";
+import { AIR_PATTERNS_RAW, AIR_RECENT_RAW as RECENT } from "./airPatterns.fixture";
 import { airPatternsKey, episodeDay, hasStats, loadAirPatterns, parsePatterns } from "./airPatterns";
 
 const copy = (): Record<string, unknown> =>
@@ -52,6 +52,18 @@ describe("air patterns", () => {
     const shortEpisode = copy() as { episode: { windMean: unknown[] } };
     shortEpisode.episode.windMean.pop();
     expect(() => parsePatterns(shortEpisode, "zagreb")).toThrow(/episode columns differ/);
+  });
+
+  it("reads the last twelve months when the file has them, and a file without them still", () => {
+    const withRecent = copy();
+    withRecent.recent = RECENT;
+    const { recent } = parsePatterns(withRecent, "zagreb");
+    expect(recent?.pollutant).toBe("pm10");
+    expect(episodeDay(RECENT, 2).toISOString().slice(0, 10)).toBe("2025-12-21");
+    expect(parsePatterns(AIR_PATTERNS_RAW, "zagreb").recent).toBeUndefined();
+    const short = copy();
+    short.recent = { ...RECENT, windMean: [1] };
+    expect(() => parsePatterns(short, "zagreb")).toThrow(/last twelve months differ/);
   });
 
   it("counts the episode's days from its first day", () => {

@@ -33,6 +33,7 @@ import {
   AirIntro,
   AirNotes,
   EpisodeCharts,
+  RecentCharts,
   episodeTitle,
   incompleteNote,
   MonthsChart,
@@ -47,6 +48,7 @@ import {
 } from "./sections";
 import {
   episodeTable,
+  recentTable,
   monthsTable,
   regimesTable,
   seasons,
@@ -384,6 +386,19 @@ function Analysis({
         </div>
       ))}
       <div className={styles.cards}>
+        {main.recent && (
+          <AirCard
+            id="air-recent"
+            title={t("airRecentTitle")}
+            subtitle={main.city.name}
+            kit={makeKit([main], i18n)}
+            table={() => (main.recent ? recentTable(main.recent, i18n) : { header: [], rows: [] })}
+            wide
+          >
+            <RecentCharts recent={main.recent} city={main.city.name} theme={theme} tall />
+          </AirCard>
+        )}
+
         <AirCard
           id="air-explain"
           title={t("airExplainTitle")}

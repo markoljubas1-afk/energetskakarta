@@ -12,6 +12,7 @@ import {
   EpisodeCharts,
   episodeTitle,
   MonthsChart,
+  RecentCharts,
   RegimeGrid,
   StepLegend,
   useAirPatterns,
@@ -65,6 +66,13 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
   return (
     <div className={styles.winters}>
       <AirIntro patterns={patterns} />
+
+      {patterns.recent && (
+        <>
+          <h4>{t("airRecentTitle")}</h4>
+          <RecentCharts recent={patterns.recent} city={patterns.city.name} theme={theme} />
+        </>
+      )}
 
       <h4>{t("airRegimesTitle")}</h4>
       <RegimeGrid patterns={patterns} theme={theme} />
