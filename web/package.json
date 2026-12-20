@@ -29,7 +29,7 @@
     "@fontsource/ibm-plex-sans-condensed": "5.3.1",
     "chart.js": "4.6.3",
     "lucide-react": "1.89.0",
-    "maplibre-gl": "6.21.0",
+    "maplibre-gl": "6.22.0",
     "pmtiles": "4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@maplibre/maplibre-gl-style-spec": "27.2.0",
+    "@maplibre/maplibre-gl-style-spec": "27.6.0",
     "@playwright/test": "1.65.2",
     "@resvg/resvg-js": "2.6.2",
     "@testing-library/dom": "10.4.2",
