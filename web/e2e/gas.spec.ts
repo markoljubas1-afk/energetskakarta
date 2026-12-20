@@ -355,7 +355,7 @@ test("LNG terminals ride on the gas layer: a point on the map, a bar with the se
 
 test("the gas layer is one card: a tab for each part, and a point on the map opens its part", async ({
   page,
-}) => {
+}, testInfo) => {
   // every part has its document, so the card has all three tabs
   await page.route(/\/local-data\/live\/gasflows\.json/, (route) => route.fulfill({ json: FLOWS }));
   await page.route(/\/local-data\/live\/gasstorage\.json/, (route) => route.fulfill({ json: STORAGE }));
@@ -376,11 +376,12 @@ test("the gas layer is one card: a tab for each part, and a point on the map ope
     card.getByRole("region", { name: "Plin, Hrvatska: što je ušlo u sustav i kamo je otišlo" }),
   ).toBeHidden();
 
-  // the card never runs off the map: it is no taller than the space it was given
+  // on a wide screen the card leaves the upper half of the map free; on a phone the cards scroll in the dock
+  // under the map instead, so there is no such limit there
   const cardBox = await card.boundingBox();
   const mapBox = await page.locator(".maplibregl-canvas").boundingBox();
   if (!cardBox || !mapBox) throw new Error("no box");
-  expect(cardBox.height).toBeLessThanOrEqual(mapBox.height * 0.5);
+  if (testInfo.project.name === "desktop") expect(cardBox.height).toBeLessThanOrEqual(mapBox.height * 0.5);
 
   // folded, only the flows' row stays; a click on the terminal opens the LNG part, with the terminal first
   await page.getByRole("button", { name: "Sakrij kartice" }).click();
