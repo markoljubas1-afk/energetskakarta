@@ -14,6 +14,8 @@ import { trend } from "../data/hep";
 import { SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode } from "../domain";
 import { createI18n } from "../i18n";
 import { LANGS, type Lang } from "../state/url";
+import { CARD_PIXELS, cardPeriod, cardText, hasFigures } from "./shareCard";
+import { yearToDate } from "./yearToDate";
 import { SOURCE_TERMS } from "./license";
 import {
   keyFigures,
@@ -460,6 +462,17 @@ function regionSection(lang: Lang, ctx: Context, month: string): Section {
   };
 }
 
+/** The monthly card's section: the download and the card's figures written out (todo: „Nacrt: mjesečna kartica”). */
+function cardSection(lang: Lang, month: string, lines: readonly string[]): Section {
+  const copy = REPORT_COPY[lang].card;
+  return {
+    heading: copy.heading,
+    html:
+      callout(copy.intro, { href: PATHS[lang].reportCard(month), label: copy.download, download: true }) +
+      list(lines.map((line) => e(line))),
+  };
+}
+
 /** Croatia's half of Krško in the month, with its share of the month's load when that is known. */
 function krskoParagraph(site: SiteData, lang: Lang, month: string, row: PeriodRow | undefined): string {
   if (!site.energy) return "";
@@ -481,8 +494,13 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
     row && row.load !== null && row.loadCoverage >= COMPLETE_COVERAGE ? i18n.energy(row.load) : null;
   const brief = briefSection(site, lang, ctx, month);
   const trendOf = trendSection(lang, ctx, month);
+  const ytd = yearToDate(ctx.byCountry.get("HR") ?? new Map(), site.priceMonths, month);
+  const lines = cardText(ytd, lang);
+  // the same test as the picture writer's (cardPictures.ts), so the page never points at a missing card
+  const card = hasFigures(ytd);
   const sections: Section[] = [
     ...(brief ? [brief] : []),
+    ...(card ? [cardSection(lang, month, lines)] : []),
     sourcesSection(lang, ctx, month),
     ...(trendOf ? [trendOf] : []),
     regionSection(lang, ctx, month),
@@ -553,7 +571,14 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
       },
     ],
     lastModified: site.energyUpdatedAt ?? site.current.createdAt,
-    image: ogImage("report", lang),
+    ...(card
+      ? {
+          image: PATHS[lang].reportCard(month),
+          // a dash, not a colon: the Croatian period ends with the year's full stop
+          imageAlt: `${i18n.t("cardTitle")}, ${cardPeriod(ytd, lang)} — ${lines.join("; ")}`,
+          imageSize: { ...CARD_PIXELS },
+        }
+      : { image: ogImage("report", lang) }),
     breadcrumbs: [homeCrumb(lang), { name: copy.indexTitle, path: PATHS[lang].reports }],
   };
 }

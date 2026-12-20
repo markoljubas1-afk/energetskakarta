@@ -5,6 +5,7 @@ import type { Periods } from "../data/energy";
 import { SAMPLE_RENEWABLES } from "../data/eurostat.fixture";
 import type { HepHistory } from "../data/hep";
 import { createI18n } from "../i18n";
+import { cardPictures } from "./cardPictures";
 import { atomFeed, hasFeed } from "./feed";
 import { homeBody } from "./home";
 import { pageMarkdown } from "./markdown";
@@ -178,7 +179,8 @@ describe("monthly reports", () => {
     expect(brief).toMatch(
       /<p><a href="\/\?pic=\d{4}-\d{2}">Preuzmi sliku mjeseca za objave: izvori električne energije<\/a><\/p>/,
     );
-    const sources = plain(page.sections[1]?.html ?? "");
+    // after the brief and the monthly card
+    const sources = plain(page.sections[2]?.html ?? "");
     expect(sources).toContain(
       '<th scope="col">Izvor</th><th scope="col" class="num">rujan 2026.</th><th scope="col" class="num">Udio</th><th scope="col" class="num">kolovoz 2026.</th><th scope="col" class="num">rujan 2025.</th>',
     );
@@ -424,5 +426,94 @@ describe("monthly reports", () => {
     expect(pageHash(septemberLater)).toBe(pageHash(september));
     expect(pageHash(report("/izvjestaji/2026-08/", withOctober))).toBe(pageHash(august));
     expect(reportMonths(withOctober)[0]).toBe(REPORTS_FROM);
+  });
+});
+
+describe("the monthly cards", () => {
+  it("are the picture a shared report shows, described by their figures; the list keeps the general one", () => {
+    const page = report("/izvjestaji/2026-09/");
+    expect(page.image).toBe("/izvjestaji/2026-09/kartica.png");
+    expect(page.imageSize).toEqual({ width: 2400, height: 1260 });
+    expect(plain(page.imageAlt ?? "")).toContain("Hrvatska energetika u brojkama, siječanj–rujan 2026.");
+    expect(plain(page.imageAlt ?? "")).toContain("prema istom razdoblju 2025. — Proizvodnja struje:");
+    expect(report("/en/reports/2026-09/").image).toBe("/en/reports/2026-09/card.png");
+    expect(report("/izvjestaji/").image).toBe("/og-izvjestaj.png");
+    expect(report("/izvjestaji/").imageAlt).toBeUndefined();
+  });
+
+  it("are left out for a month with no figure to show; its report keeps the general picture (review of #186)", () => {
+    const hr = energy.countries.HR;
+    if (!hr) throw new Error("the fixture has Croatia");
+    // February half reported: every figure from March to September of 2026 is unknown, and no price is loaded
+    const half = MONTHS.map((m) => (m === "2026-02" || m === "2026-10" ? 0.5 : 1));
+    const gap = bareSite({
+      energy: {
+        ...energy,
+        countries: {
+          ...energy.countries,
+          HR: { ...hr, months: { ...hr.months, coverage: { generation: half, load: half } } },
+        },
+      },
+    });
+    expect(cardPictures(gap).has("izvjestaji/2026-09/kartica.png")).toBe(false);
+    expect(cardPictures(gap).has("izvjestaji/2026-01/kartica.png")).toBe(true);
+    const page = report("/izvjestaji/2026-09/", gap);
+    expect(page.image).toBe("/og-izvjestaj.png");
+    expect(page.imageAlt).toBeUndefined();
+    expect(page.imageSize).toBeUndefined();
+    expect(page.sections.map((s) => s.heading)).not.toContain("Kartica za objavu");
+  });
+
+  it("can be downloaded from the report, with their figures written out beside the button", () => {
+    const section = report("/izvjestaji/2026-09/").sections.find((s) => s.heading === "Kartica za objavu");
+    expect(section?.html).toContain(
+      '<a href="/izvjestaji/2026-09/kartica.png" download>Preuzmi karticu (PNG)</a>',
+    );
+    expect(plain(section?.html ?? "")).toContain("<li>Proizvodnja struje:");
+    const english = report("/en/reports/2026-09/").sections.find((s) => s.heading === "Card for publication");
+    expect(english?.html).toContain(
+      '<a href="/en/reports/2026-09/card.png" download>Download the card (PNG)</a>',
+    );
+  });
+
+  /** the card's words in order, without the drawing */
+  const words = (svg: string | undefined): string =>
+    plain((svg ?? "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+
+  it("are one picture per report month in each language, beside the report", () => {
+    const pictures = cardPictures(site);
+    // the data begins in September 2024: November and December 2024 have no year so far, so no card
+    expect(pictures.size).toBe(2 * (reportMonths(site).length - 2));
+    expect(words(pictures.get("izvjestaji/2026-09/kartica.png"))).toContain(
+      "siječanj–rujan 2026. prema istom razdoblju 2025.",
+    );
+    expect(words(pictures.get("en/reports/2026-09/card.png"))).toContain("January–September 2026");
+    expect(pictures.has("izvjestaji/2024-11/kartica.png")).toBe(false);
+    expect(pictures.has("izvjestaji/2025-01/kartica.png")).toBe(true);
+  });
+
+  it("name Croatia's half of Krško only when Slovenia reported every month of the year so far", () => {
+    // Slovenia reported only September in full
+    expect(words(cardPictures(site).get("izvjestaji/2026-09/kartica.png"))).not.toContain("Krško");
+    const reported = bareSite({
+      energy: {
+        ...energy,
+        countries: {
+          ...energy.countries,
+          SI: {
+            months: block(
+              MONTHS,
+              { nuclear: MONTHS.map(() => 500) },
+              MONTHS.map(() => 1),
+            ),
+            years,
+          },
+        },
+      },
+    });
+    // nine months of 250 MWh against nine of 1 200 MWh
+    expect(words(cardPictures(reported).get("izvjestaji/2026-09/kartica.png"))).toContain(
+      "Krško, oko 2,3 GWh (20,8 % potrošnje)",
+    );
   });
 });

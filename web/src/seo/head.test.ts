@@ -69,6 +69,24 @@ describe("the head of every page", () => {
     expect(html).toContain('<meta property="og:image:height" content="630">');
   });
 
+  it("gives a page's own picture its own description and size (the monthly card)", () => {
+    const card = {
+      ...page,
+      image: "/izvjestaji/2026-11/kartica.png",
+      imageAlt: "Hrvatska energetika u brojkama & više",
+      imageSize: { width: 2400, height: 1260 },
+    };
+    const html = renderPage(card, site);
+    expect(html).toContain(
+      `<meta property="og:image" content="${String(site.siteUrl)}/izvjestaji/2026-11/kartica.png">`,
+    );
+    expect(html).toContain('<meta property="og:image:width" content="2400">');
+    expect(html).toContain('<meta property="og:image:height" content="1260">');
+    expect(html).toContain(
+      '<meta property="og:image:alt" content="Hrvatska energetika u brojkama &amp; više">',
+    );
+  });
+
   it("dates a text by the day its content changed, not by the data build", () => {
     const article = {
       ...page,

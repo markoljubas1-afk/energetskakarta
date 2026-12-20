@@ -149,6 +149,10 @@ export interface StaticPage {
   breadcrumbs: Crumb[];
   /** the picture a shared link to the page shows, as a path; absent: the site's own (seo/ogImages.ts) */
   image?: string;
+  /** what the page's own picture says, for those who cannot see it; absent: the site picture's (ogImages.ts) */
+  imageAlt?: string;
+  /** the pixel size of the page's own picture; absent: the site pictures' 1200 × 630 */
+  imageSize?: { width: number; height: number };
   /**
    * The day the page's content last changed ("2026-11-19", the SEO manifest's `lastmod`, set by prerender):
    * an Article's dateModified, which must not move with every data build (Faza 51-2).
@@ -200,6 +204,8 @@ interface Paths {
   reports: string;
   /** a month's report: "2026-10" */
   report: (month: string) => string;
+  /** a month's card for sharing, a PNG beside its report (todo: „Nacrt: mjesečna kartica”) */
+  reportCard: (month: string) => string;
   projections: (code: string) => string;
   country: (code: string) => string;
   hub: (code: string, key: HubKey) => string;
@@ -269,6 +275,7 @@ export const PATHS: Record<Lang, Paths> = {
     support: "/podrska/",
     reports: "/izvjestaji/",
     report: (month) => `/izvjestaji/${month}/`,
+    reportCard: (month) => `/izvjestaji/${month}/kartica.png`,
     projections: (code) => `/projekcije/${code}/`,
     country: (code) => `/zemlja/${code}/`,
     hub: (code, key) => `/zemlja/${code}/${HUB_SLUGS.hr[key]}/`,
@@ -293,6 +300,7 @@ export const PATHS: Record<Lang, Paths> = {
     support: "/en/support/",
     reports: "/en/reports/",
     report: (month) => `/en/reports/${month}/`,
+    reportCard: (month) => `/en/reports/${month}/card.png`,
     projections: (code) => `/en/projections/${code}/`,
     country: (code) => `/en/country/${code}/`,
     hub: (code, key) => `/en/country/${code}/${HUB_SLUGS.en[key]}/`,

@@ -103,7 +103,18 @@ test("the reports lead to the comparisons, the list and each month", async ({ pa
   await expect(page).toHaveURL(/\/\?p=compare&/);
   await expect(page.getByRole("heading", { name: "Usporedbe: mjeseci, godine, zemlje" })).toBeVisible();
 
+  // the monthly card: a download beside the report, served as a PNG (todo: „Nacrt: mjesečna kartica”).
+  // The fixture's March 2025 is reported in part, so January–February is the year so far that has figures.
+  await page.goto("/izvjestaji/2025-02/");
+  const card = page.getByRole("link", { name: "Preuzmi karticu (PNG)" });
+  await expect(card).toHaveAttribute("download", "");
+  const picture = await page.request.get("/izvjestaji/2025-02/kartica.png");
+  expect(picture.status()).toBe(200);
+  expect(picture.headers()["content-type"]).toBe("image/png");
+
+  // from March on the year so far has no figure: no card is offered rather than an empty one
   await page.goto("/izvjestaji/2025-10/");
+  await expect(page.getByRole("heading", { name: "Kartica za objavu" })).toHaveCount(0);
   await page.getByRole("link", { name: "Otvori usporedbe" }).click();
   await expect(page).toHaveURL(/\/\?p=compare&cm=10&cy=2024%2C2025&cp=2025-10$/);
   await expect(
