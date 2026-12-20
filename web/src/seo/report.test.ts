@@ -441,6 +441,29 @@ describe("the monthly cards", () => {
     expect(report("/izvjestaji/").imageAlt).toBeUndefined();
   });
 
+  it("are left out for a month with no figure to show; its report keeps the general picture (review of #186)", () => {
+    const hr = energy.countries.HR;
+    if (!hr) throw new Error("the fixture has Croatia");
+    // February half reported: every figure from March to September of 2026 is unknown, and no price is loaded
+    const half = MONTHS.map((m) => (m === "2026-02" || m === "2026-10" ? 0.5 : 1));
+    const gap = bareSite({
+      energy: {
+        ...energy,
+        countries: {
+          ...energy.countries,
+          HR: { ...hr, months: { ...hr.months, coverage: { generation: half, load: half } } },
+        },
+      },
+    });
+    expect(cardPictures(gap).has("izvjestaji/2026-09/kartica.png")).toBe(false);
+    expect(cardPictures(gap).has("izvjestaji/2026-01/kartica.png")).toBe(true);
+    const page = report("/izvjestaji/2026-09/", gap);
+    expect(page.image).toBe("/og-izvjestaj.png");
+    expect(page.imageAlt).toBeUndefined();
+    expect(page.imageSize).toBeUndefined();
+    expect(page.sections.map((s) => s.heading)).not.toContain("Kartica za objavu");
+  });
+
   it("can be downloaded from the report, with their figures written out beside the button", () => {
     const section = report("/izvjestaji/2026-09/").sections.find((s) => s.heading === "Kartica za objavu");
     expect(section?.html).toContain(
@@ -459,12 +482,14 @@ describe("the monthly cards", () => {
 
   it("are one picture per report month in each language, beside the report", () => {
     const pictures = cardPictures(site);
-    expect(pictures.size).toBe(2 * reportMonths(site).length);
+    // the data begins in September 2024: November and December 2024 have no year so far, so no card
+    expect(pictures.size).toBe(2 * (reportMonths(site).length - 2));
     expect(words(pictures.get("izvjestaji/2026-09/kartica.png"))).toContain(
       "siječanj–rujan 2026. prema istom razdoblju 2025.",
     );
     expect(words(pictures.get("en/reports/2026-09/card.png"))).toContain("January–September 2026");
-    expect(pictures.has("izvjestaji/2024-11/kartica.png")).toBe(true);
+    expect(pictures.has("izvjestaji/2024-11/kartica.png")).toBe(false);
+    expect(pictures.has("izvjestaji/2025-01/kartica.png")).toBe(true);
   });
 
   it("name Croatia's half of Krško only when Slovenia reported every month of the year so far", () => {

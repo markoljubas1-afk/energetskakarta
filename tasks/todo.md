@@ -8468,6 +8468,13 @@ uz stranice. Stranica izvještaja dobiva sliku, opis slike i odjeljak s gumbom.
   odjeljak „Kartica za objavu” stoji iza „Ukratko” (sažetak ostaje prvi), citiranje se ne ponavlja jer stranica već
   ima „Kako citirati”; napomena o Krškom samo kad je Slovenija prijavila svaki mjesec razdoblja (L-138 uz provedbu).
 - [ ] Commit, PR; DoD: tsc, eslint, prettier, vitest, e2e u CI-ju; lekcija ako se pojavi greška.
+- Završni pregled (svježi recenzent, PR #186): ispravljeno (1) izvor koji mjesec ne navodi više se ne broji kao 0
+  nego mjesec nema tu brojku (poništava raniju odluku; na stvarnim HR podacima 95 potpunih mjeseci, nijednom ne
+  nedostaje sunčana ni hidro serija); (2) mjesec bez ijedne brojke nema karticu, izvještaj zadržava opću sliku.
+  Odgođeno (sitno): +0,0 sa znakom i bojom; lani 0 → „nema usporedbe”; lanjske rupe u cijeni bez napomene; opis
+  slike može prijeći 420 znakova (X); isto ime preuzete datoteke za svaki mjesec; naslovna brojka bez usporedbe
+  blizu širine pločice; oznaka „Udio obnovljivih izvora” bez „u proizvodnji”; fontovi se učitavaju po kartici;
+  IndexNow posao sad učitava resvg.
 
 
 ## Cijene koje nedostaju za dio dana (2026-12-19, vlasnik: „da, napravi napomenu i zapis djelomičnih rupa u cijenama”)

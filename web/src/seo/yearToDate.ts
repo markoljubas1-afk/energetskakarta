@@ -120,8 +120,9 @@ export function yearToDate(
     generation,
     load: figure(rows, months, load),
     share,
-    solar: figure(rows, months, (row) => row.byTech.solar ?? 0),
-    hydro: figure(rows, months, (row) => row.byTech.hydro ?? 0),
+    // a month that lists no solar (or hydro) has no figure for it, not zero: nothing is estimated
+    solar: figure(rows, months, (row) => row.byTech.solar ?? null),
+    hydro: figure(rows, months, (row) => row.byTech.hydro ?? null),
     price: now === null ? null : { now: now.mean, before: before?.mean ?? null, missingHours: now.missing },
   };
 }

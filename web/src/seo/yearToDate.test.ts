@@ -89,10 +89,15 @@ describe("yearToDate", () => {
     expect(yearToDate(thisYear, null, "2026-03").generation).toBeNull();
   });
 
-  it("counts a source a complete month does not list as zero", () => {
-    const data = rows(months(2026, 2));
+  it("leaves out a source a month does not list, rather than counting it as zero (review of #186)", () => {
+    const data = rows(months(2025, 2), months(2026, 2));
     data.set("2026-02", row("2026-02", 1, { byTech: { hydro: 500, gas: 400 } }));
-    expect(yearToDate(data, null, "2026-02").solar).toEqual({ now: 60, before: null });
+    expect(yearToDate(data, null, "2026-02").solar).toBeNull();
+    // last year's January without solar or hydro: this year's figure stands, the change goes
+    data.set("2026-02", row("2026-02"));
+    data.set("2025-01", row("2025-01", 1, { byTech: { gas: 400 } }));
+    expect(yearToDate(data, null, "2026-02").solar).toEqual({ now: 120, before: null });
+    expect(yearToDate(data, null, "2026-02").hydro).toEqual({ now: 1000, before: null });
   });
 
   it("counts consumption only when every month reported it in full", () => {

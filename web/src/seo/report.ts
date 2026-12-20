@@ -14,7 +14,7 @@ import { trend } from "../data/hep";
 import { SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode } from "../domain";
 import { createI18n } from "../i18n";
 import { LANGS, type Lang } from "../state/url";
-import { CARD_PIXELS, cardPeriod, cardText } from "./shareCard";
+import { CARD_PIXELS, cardPeriod, cardText, hasFigures } from "./shareCard";
 import { yearToDate } from "./yearToDate";
 import { SOURCE_TERMS } from "./license";
 import {
@@ -496,9 +496,11 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
   const trendOf = trendSection(lang, ctx, month);
   const ytd = yearToDate(ctx.byCountry.get("HR") ?? new Map(), site.priceMonths, month);
   const lines = cardText(ytd, lang);
+  // the same test as the picture writer's (cardPictures.ts), so the page never points at a missing card
+  const card = hasFigures(ytd);
   const sections: Section[] = [
     ...(brief ? [brief] : []),
-    cardSection(lang, month, lines),
+    ...(card ? [cardSection(lang, month, lines)] : []),
     sourcesSection(lang, ctx, month),
     ...(trendOf ? [trendOf] : []),
     regionSection(lang, ctx, month),
@@ -569,10 +571,14 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
       },
     ],
     lastModified: site.energyUpdatedAt ?? site.current.createdAt,
-    image: PATHS[lang].reportCard(month),
-    // a dash, not a colon: the Croatian period ends with the year's full stop
-    imageAlt: `${i18n.t("cardTitle")}, ${cardPeriod(ytd, lang)} — ${lines.join("; ")}`,
-    imageSize: { ...CARD_PIXELS },
+    ...(card
+      ? {
+          image: PATHS[lang].reportCard(month),
+          // a dash, not a colon: the Croatian period ends with the year's full stop
+          imageAlt: `${i18n.t("cardTitle")}, ${cardPeriod(ytd, lang)} — ${lines.join("; ")}`,
+          imageSize: { ...CARD_PIXELS },
+        }
+      : { image: ogImage("report", lang) }),
     breadcrumbs: [homeCrumb(lang), { name: copy.indexTitle, path: PATHS[lang].reports }],
   };
 }

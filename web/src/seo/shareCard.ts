@@ -73,6 +73,10 @@ function relative(i18n: I18n, value: YtdValue): string | null {
   return signed(i18n.percent(Math.abs(change), true), change);
 }
 
+/** Whether the year so far has a figure to draw: a card without a tile is not published (review of #186). */
+export const hasFigures = (ytd: YearToDate): boolean =>
+  [ytd.generation, ytd.load, ytd.share, ytd.solar, ytd.hydro, ytd.price].some((value) => value !== null);
+
 /** The tiles in the agreed order (owner, 2026-12-20); a figure this year cannot give is left out. */
 export function cardTiles(ytd: YearToDate, lang: Lang): CardTile[] {
   const i18n = createI18n(lang);

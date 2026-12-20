@@ -12,7 +12,7 @@ import { createI18n } from "../i18n";
 import { LANGS } from "../state/url";
 import { periodRows } from "./energyPages";
 import { reportMonths } from "./report";
-import { CARD_PIXELS, cardSvg, type CardMeta } from "./shareCard";
+import { CARD_PIXELS, cardSvg, hasFigures, type CardMeta } from "./shareCard";
 import { PATHS, type SiteData } from "./site";
 import { periodMonths, yearToDate, type YearToDate } from "./yearToDate";
 
@@ -49,6 +49,7 @@ export function cardPictures(site: SiteData): Map<string, string> {
   const asOf = site.energyUpdatedAt ?? site.current.createdAt;
   for (const month of reportMonths(site)) {
     const ytd = yearToDate(byMonth, site.priceMonths, month);
+    if (!hasFigures(ytd)) continue;
     for (const lang of LANGS) {
       const meta: CardMeta = {
         link: `${host}${PATHS[lang].report(month)}`,
