@@ -944,6 +944,18 @@ export const en: Dictionary = {
   airLineLayerMin: "Lowest boundary layer (m)",
   airLineWind: "Wind (m/s)",
   airNoEpisode: "No winter week has enough measured days.",
+  airRecentTitle: "The last 12 months",
+  airRecentLead:
+    "Every day of the last 12 months: {pollutant}, temperature, boundary layer and wind. Particles to {measured}, weather to {weather} (ERA5 lags a few days). The data is updated once a week.",
+  airRecentPm10:
+    "{city} has no current PM2.5: its station sends it to the European Environment Agency verified only, once a year. PM10 is shown instead.",
+  airRecentUnverified:
+    "Particles from {from} on are not verified yet (EEA up-to-date data); verification may change them.",
+  airRecentParticles: "Daily {pollutant} over the last 12 months, {city}",
+  airRecentTemperature: "Mean daily temperature over the last 12 months, {city}",
+  airRecentLayer: "Highest and lowest daily boundary layer over the last 12 months, {city}",
+  airRecentWind: "Mean daily wind speed over the last 12 months, {city}",
+  airLinePm10: "PM10 (µg/m³)",
   airNotCause:
     "Coincidence is not cause: this shows what the weather was like when the air was bad, not how much each thing contributes.",
   airOnePoint: "One sampling point is not the city's average.",

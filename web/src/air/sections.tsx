@@ -20,6 +20,7 @@ import {
   loadAirPatterns,
   type AirEpisode,
   type AirPatterns,
+  type AirRecent,
   type AirPatternsLoad,
   type Group,
 } from "../data/airPatterns";
@@ -485,6 +486,82 @@ export function episodeTitle(i18n: I18n, episode: AirEpisode): string {
   return i18n.t("airEpisodeTitle", { from: i18n.date(`${episode.peakFirstDay}T12:00:00Z`) });
 }
 
+/**
+ * Day labels with the year ("27. pro 2024."), so a chart of days never leaves a reader guessing which winter.
+ * The month as a short word: the numeric style pads some days and not others ("31. 12." but "01. 01.").
+ */
+export function dayLabels(i18n: I18n, firstDay: string, count: number): string[] {
+  const day = new Intl.DateTimeFormat(i18n.locale, { dateStyle: "medium", timeZone: "UTC" });
+  return Array.from({ length: count }, (_, index) => day.format(episodeDay({ firstDay }, index)));
+}
+
+interface DayColumns {
+  firstDay: string;
+  particles: readonly (number | null)[];
+  temperatureMean: readonly (number | null)[];
+  boundaryLayerMax: readonly (number | null)[];
+  boundaryLayerMin: readonly (number | null)[];
+  windMean: readonly (number | null)[];
+}
+
+/** Four small charts over the same days, one per unit (never two scales on one chart). */
+function DayCharts({
+  columns,
+  particleLine,
+  descriptions,
+  mark,
+  theme,
+  tall,
+}: {
+  columns: DayColumns;
+  particleLine: string;
+  descriptions: { particles: string; temperature: string; layer: string; wind: string };
+  mark?: number;
+  theme: Theme;
+  tall?: boolean | undefined;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const palette = PALETTES[theme];
+  const { ink, grid } = chartInk(theme);
+  const labels = dayLabels(i18n, columns.firstDay, columns.particles.length);
+  const charts = [
+    {
+      description: descriptions.particles,
+      format: (value: number) => `${i18n.number(value, 1)} µg/m³`,
+      lines: [{ label: particleLine, color: palette.air.medianSteps[3], values: [...columns.particles] }],
+      ...(mark === undefined ? {} : { mark }),
+    },
+    {
+      description: descriptions.temperature,
+      format: (value: number) => `${i18n.number(value, 1)} °C`,
+      lines: [{ label: t("airLineTemperature"), color: palette.gas, values: [...columns.temperatureMean] }],
+    },
+    {
+      description: descriptions.layer,
+      format: (value: number) => `${i18n.number(value)} m`,
+      lines: [
+        { label: t("airLineLayerMax"), color: palette.traveller, values: [...columns.boundaryLayerMax] },
+        { label: t("airLineLayerMin"), color: palette.charger, values: [...columns.boundaryLayerMin] },
+      ],
+    },
+    {
+      description: descriptions.wind,
+      format: (value: number) => `${i18n.number(value, 1)} m/s`,
+      lines: [{ label: t("airLineWind"), color: palette.flow, values: [...columns.windMean] }],
+    },
+  ];
+  return (
+    <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
+      {charts.map((chart) => (
+        <div key={chart.description} className={tall ? styles.chartMedium : styles.chartSmall}>
+          <Lines labels={labels} ink={ink} grid={grid} points={false} {...chart} />
+        </div>
+      ))}
+    </Suspense>
+  );
+}
+
 /** the worst winter week with the weeks either side: PM2.5, temperature, boundary layer and wind */
 export function EpisodeCharts({
   episode,
@@ -499,48 +576,77 @@ export function EpisodeCharts({
 }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const palette = PALETTES[theme];
-  const { ink, grid } = chartInk(theme);
-  const day = new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "numeric", timeZone: "UTC" });
-  const labels = episode.pm25.map((_, index) => day.format(episodeDay(episode, index)));
+  // the worst day carries a dot, so the sentence above it can be found on the line
   const worst = worstDay(episode);
-  const charts = [
-    {
-      description: t("airEpisodePm25", { city }),
-      format: (value: number) => `${i18n.number(value, 1)} µg/m³`,
-      lines: [{ label: t("airLinePm25"), color: palette.air.medianSteps[3], values: episode.pm25 }],
-      // the worst day carries a dot, so the sentence above it can be found on the line
-      ...(worst ? { mark: worst.index } : {}),
-    },
-    {
-      description: t("airEpisodeTemperature", { city }),
-      format: (value: number) => `${i18n.number(value, 1)} °C`,
-      lines: [{ label: t("airLineTemperature"), color: palette.gas, values: episode.temperatureMean }],
-    },
-    {
-      description: t("airEpisodeLayer", { city }),
-      format: (value: number) => `${i18n.number(value)} m`,
-      lines: [
-        { label: t("airLineLayerMax"), color: palette.traveller, values: episode.boundaryLayerMax },
-        { label: t("airLineLayerMin"), color: palette.charger, values: episode.boundaryLayerMin },
-      ],
-    },
-    {
-      description: t("airEpisodeWind", { city }),
-      format: (value: number) => `${i18n.number(value, 1)} m/s`,
-      lines: [{ label: t("airLineWind"), color: palette.flow, values: episode.windMean }],
-    },
-  ];
   return (
     <>
       <p className={styles.muted}>{t("airEpisodeLead", { mean: i18n.number(episode.peakMean, 1) })}</p>
-      <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
-        {charts.map((chart) => (
-          <div key={chart.description} className={tall ? styles.chartMedium : styles.chartSmall}>
-            <Lines labels={labels} ink={ink} grid={grid} points={false} {...chart} />
-          </div>
-        ))}
-      </Suspense>
+      <DayCharts
+        columns={{ ...episode, particles: episode.pm25 }}
+        particleLine={t("airLinePm25")}
+        descriptions={{
+          particles: t("airEpisodePm25", { city }),
+          temperature: t("airEpisodeTemperature", { city }),
+          layer: t("airEpisodeLayer", { city }),
+          wind: t("airEpisodeWind", { city }),
+        }}
+        {...(worst ? { mark: worst.index } : {})}
+        theme={theme}
+        tall={tall}
+      />
+    </>
+  );
+}
+
+/** The particle line's name: PM2.5, or PM10 standing in for it. */
+export const recentLine = (i18n: I18n, recent: AirRecent): string =>
+  i18n.t(recent.pollutant === "pm25" ? "airLinePm25" : "airLinePm10");
+
+/**
+ * The last twelve months, every day: the particles (PM2.5, or PM10 when the city has no current PM2.5, said
+ * so), the temperature, the boundary layer and the wind; how far each reaches, and from when the particles are
+ * unverified.
+ */
+export function RecentCharts({
+  recent,
+  city,
+  theme,
+  tall,
+}: {
+  recent: AirRecent;
+  city: string;
+  theme: Theme;
+  tall?: boolean;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const date = (day: string | null) => (day === null ? "–" : i18n.date(`${day}T12:00:00Z`));
+  const pollutant = recent.pollutant === "pm25" ? "PM2.5" : "PM10";
+  return (
+    <>
+      <p className={styles.muted}>
+        {t("airRecentLead", {
+          pollutant,
+          measured: date(recent.measuredThrough),
+          weather: date(recent.weatherThrough),
+        })}
+      </p>
+      {recent.pollutant === "pm10" && <p className={styles.muted}>{t("airRecentPm10", { city })}</p>}
+      {recent.unverifiedFrom !== null && (
+        <p className={styles.muted}>{t("airRecentUnverified", { from: date(recent.unverifiedFrom) })}</p>
+      )}
+      <DayCharts
+        columns={{ ...recent, particles: recent.values }}
+        particleLine={recentLine(i18n, recent)}
+        descriptions={{
+          particles: t("airRecentParticles", { pollutant, city }),
+          temperature: t("airRecentTemperature", { city }),
+          layer: t("airRecentLayer", { city }),
+          wind: t("airRecentWind", { city }),
+        }}
+        theme={theme}
+        tall={tall}
+      />
     </>
   );
 }

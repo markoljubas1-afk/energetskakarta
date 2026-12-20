@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { parsePatterns } from "../data/airPatterns";
-import { AIR_PATTERNS_RAW } from "../data/airPatterns.fixture";
+import { AIR_PATTERNS_RAW, AIR_RECENT_RAW as RECENT } from "../data/airPatterns.fixture";
 import { createI18n } from "../i18n";
+import { dayLabels } from "./sections";
 import {
+  recentTable,
   episodeTable,
   monthsTable,
   regimesTable,
@@ -24,6 +26,31 @@ const other = parsePatterns(
   },
   "slavonski-brod",
 );
+
+describe("the last twelve months", () => {
+  it("labels every day with its year, so a chart never leaves the winter to guess", () => {
+    expect(dayLabels(hr, "2024-12-30", 4)).toEqual([
+      "30. pro 2024.",
+      "31. pro 2024.",
+      "1. sij 2025.",
+      "2. sij 2025.",
+    ]);
+    expect(dayLabels(createI18n("en"), "2024-12-31", 2)).toEqual(["31 Dec 2024", "1 Jan 2025"]);
+  });
+
+  it("names the particle column for what it is, a row a day, gaps kept", () => {
+    const withRecent = { ...JSON.parse(JSON.stringify(AIR_PATTERNS_RAW)), recent: RECENT } as unknown;
+    const recent = parsePatterns(withRecent, "zagreb").recent;
+    if (!recent) throw new Error("the copy has the last twelve months");
+    const table = recentTable(recent, hr);
+    expect(table.header[1]).toBe("PM10 (µg/m³)");
+    expect(table.rows).toEqual([
+      ["2025-12-19", 30.5, 1.5, 400, 20, 1.2],
+      ["2025-12-20", null, 2.5, 600, 30, 2.2],
+      ["2025-12-21", 75.2, null, null, null, null],
+    ]);
+  });
+});
 
 describe("the air page's tables (Z3b)", () => {
   it("lists every weather cell of every city with its days, median and 90th percentile", () => {

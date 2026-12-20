@@ -3,7 +3,14 @@
  * cities, numbers unformatted (share/csv.ts writes them). A group with too few days has an empty median and
  * 90th percentile, never a made-up one.
  */
-import { episodeDay, hasStats, type AirEpisode, type AirPatterns, type Group } from "../data/airPatterns";
+import {
+  episodeDay,
+  hasStats,
+  type AirEpisode,
+  type AirPatterns,
+  type AirRecent,
+  type Group,
+} from "../data/airPatterns";
 import type { I18n } from "../i18n";
 import type { Cell, Table } from "../share/csv";
 import { winterLength } from "./facts";
@@ -134,6 +141,29 @@ export function weekTable(cities: readonly AirPatterns[], i18n: I18n): Table {
 }
 
 /** the worst week with the weeks either side, a day per row */
+/** The last twelve months as a table: one row a day, the particle column named for what it is. */
+export function recentTable(recent: AirRecent, i18n: I18n): Table {
+  const { t } = i18n;
+  return {
+    header: [
+      t("airCsvDay"),
+      t(recent.pollutant === "pm25" ? "airLinePm25" : "airLinePm10"),
+      t("airLineTemperature"),
+      t("airLineLayerMax"),
+      t("airLineLayerMin"),
+      t("airLineWind"),
+    ],
+    rows: recent.values.map((value, index) => [
+      episodeDay(recent, index).toISOString().slice(0, 10),
+      value,
+      recent.temperatureMean[index] ?? null,
+      recent.boundaryLayerMax[index] ?? null,
+      recent.boundaryLayerMin[index] ?? null,
+      recent.windMean[index] ?? null,
+    ]),
+  };
+}
+
 export function episodeTable(episode: AirEpisode, i18n: I18n): Table {
   const { t } = i18n;
   return {

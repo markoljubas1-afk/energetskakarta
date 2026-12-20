@@ -173,6 +173,11 @@ def _validate_patterns(name: str, patterns: dict[str, Any] | None) -> None:
     length = EPISODE_DAYS + 2 * EPISODE_PAD
     if episode is not None and {len(v) for k, v in episode.items() if isinstance(v, list)} != {length}:
         raise eea.AirDataError(f"{name}: episode columns are not {length} days")
+    recent = patterns.get("recent")
+    if recent is None or len({len(v) for v in recent.values() if isinstance(v, list)}) != 1:
+        raise eea.AirDataError(
+            f"{name}: the last twelve months are missing or their columns differ in length"
+        )
 
 
 def write_local(directory: Path, files: dict[str, dict[str, Any]]) -> None:

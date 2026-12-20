@@ -37,6 +37,11 @@ MIN_DAYS = 30
 #: the EU daily limit value for PM2.5 from 2030 (Directive (EU) 2024/2881), µg/m³;
 #: checked at the source before Z5
 DAILY_LIMIT = 25.0
+#: the last twelve months on the air page (tasks/todo.md, „Zrak: zadnjih 12 mjeseci”): this many days up to
+#: the document's last day, every value drawn, unverified ones too
+RECENT_DAYS = 365
+#: a series is current when it has a value in this many last days of the window
+CURRENT_DAYS = 14
 #: the worst episode: the winter week with the highest mean, drawn with a week either side
 EPISODE_DAYS = 7
 EPISODE_MIN_DAYS = 6
@@ -220,6 +225,77 @@ def _episode(pm: _Column, daily: Mapping[str, Any], days: Sequence[date]) -> dic
     }
 
 
+def _all_values(series: Mapping[str, Any], days: Sequence[date]) -> dict[date, float]:
+    return {day: float(v) for day, v in zip(days, series["values"], strict=True) if v is not None}
+
+
+def _unverified_day(series: Mapping[str, Any]) -> date | None:
+    cut = series["unverifiedFrom"]
+    return None if cut is None else eea_day(datetime.fromisoformat(cut.replace("Z", "+00:00")))
+
+
+def _recent(daily: Mapping[str, Any], days: Sequence[date], pm: _Column) -> dict[str, Any]:
+    """The last RECENT_DAYS of the document: one particle series and the day's weather, gaps kept.
+
+    The series is a current PM2.5 one (a value in the last CURRENT_DAYS), else a current PM10 one, else the
+    winter patterns' PM2.5 series; among current ones the most values in the window, then a daily one before
+    an hourly one. Unverified values are drawn (this is a picture of the last months, not a statistic); the
+    page says from when they are unverified. Two sampling points are never joined."""
+    window = list(days[-RECENT_DAYS:])
+    recent_start = window[-CURRENT_DAYS] if len(window) >= CURRENT_DAYS else window[0]
+
+    def current(pollutant: str) -> Mapping[str, Any] | None:
+        found = [
+            (s, values)
+            for s in daily["series"]
+            if s["pollutant"] == pollutant
+            for values in [_all_values(s, days)]
+            if any(day >= recent_start for day in values)
+        ]
+        if not found:
+            return None
+        best: Mapping[str, Any] = max(
+            found,
+            key=lambda sv: (
+                sum(1 for d in sv[1] if d >= window[0]),
+                sv[0]["kind"] == "day",
+                sv[0]["samplingPoint"],
+            ),
+        )[0]
+        return best
+
+    series = current("pm25") or current("pm10")
+    if series is None:
+        series = next(
+            s for s in daily["series"] if s["pollutant"] == "pm25" and s["samplingPoint"] == pm.sampling_point
+        )
+    values = _all_values(series, days)
+    unverified = _unverified_day(series)
+    index = {day: i for i, day in enumerate(days)}
+
+    def weather(name: str) -> list[float | None]:
+        column = daily["weather"][name]
+        return [column[index[day]] for day in window]
+
+    measured = [day for day in window if day in values]
+    weathered = [day for day in window if daily["weather"]["windMean"][index[day]] is not None]
+    return {
+        "firstDay": window[0].isoformat(),
+        "lastDay": window[-1].isoformat(),
+        "pollutant": series["pollutant"],
+        "samplingPoint": series["samplingPoint"],
+        "kind": series["kind"],
+        "unverifiedFrom": None if unverified is None or unverified > window[-1] else unverified.isoformat(),
+        "measuredThrough": measured[-1].isoformat() if measured else None,
+        "weatherThrough": weathered[-1].isoformat() if weathered else None,
+        "values": [values.get(day) for day in window],
+        "temperatureMean": weather("temperatureMean"),
+        "boundaryLayerMax": weather("boundaryLayerMax"),
+        "boundaryLayerMin": weather("boundaryLayerMin"),
+        "windMean": weather("windMean"),
+    }
+
+
 def patterns_document(daily: Mapping[str, Any], now: datetime) -> dict[str, Any]:
     days = _days(daily)
     pm = _pm25(daily, days)
@@ -259,5 +335,6 @@ def patterns_document(daily: Mapping[str, Any], now: datetime) -> dict[str, Any]
             "no2": [{"samplingPoint": c.sampling_point, **_split(c.values.items())} for c in no2 if c.values],
         },
         "episode": _episode(pm, daily, days),
+        "recent": _recent(daily, days, pm),
         "sources": daily["sources"],
     }

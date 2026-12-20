@@ -12,9 +12,11 @@ import pytest
 from energymap.air.eea import AirDataError
 from energymap.air.patterns import (
     BOUNDARY_LAYER_EDGES,
+    CURRENT_DAYS,
     EPISODE_DAYS,
     EPISODE_PAD,
     MIN_DAYS,
+    RECENT_DAYS,
     TEMPERATURE_EDGES,
     band,
     patterns_document,
@@ -283,3 +285,88 @@ def test_on_a_tie_the_earlier_week_is_the_episode() -> None:
     assert doc["episode"]["peakFirstDay"] == "2024-12-01"
     # the days before the record are blanks, not borrowed values
     assert doc["episode"]["pm25"][:EPISODE_PAD] == [None] * EPISODE_PAD
+
+
+# --- the last twelve months (tasks/todo.md, „Zrak: zadnjih 12 mjeseci”) ------------------------------------
+
+YEAR_FIRST = date(2024, 1, 1)
+YEAR_COUNT = 800  # 2024-01-01 … 2026-03-10
+
+
+def _with(daily: dict[str, Any], pollutant: str, point: str, values: list[float | None]) -> dict[str, Any]:
+    daily["series"].append(
+        {
+            "samplingPoint": point,
+            "pollutant": pollutant,
+            "kind": "hourMean",
+            "unverifiedFrom": None,
+            "values": values,
+        }
+    )
+    return daily
+
+
+def _last_day(daily: dict[str, Any]) -> date:
+    return date.fromisoformat(daily["firstDay"]) + timedelta(days=daily["days"] - 1)
+
+
+def test_the_last_twelve_months_end_on_the_documents_last_day() -> None:
+    daily = _daily(YEAR_FIRST, YEAR_COUNT)
+    recent = patterns_document(daily, NOW)["recent"]
+    last = _last_day(daily)
+    assert recent["lastDay"] == last.isoformat()
+    assert recent["firstDay"] == (last - timedelta(days=RECENT_DAYS - 1)).isoformat()
+    for column in ("values", "temperatureMean", "boundaryLayerMax", "boundaryLayerMin", "windMean"):
+        assert len(recent[column]) == RECENT_DAYS
+
+
+def test_a_current_pm25_series_is_drawn_unverified_days_included() -> None:
+    # unverified from the last 40 days: the winter patterns leave them out, the last twelve months keep them
+    cut = YEAR_FIRST + timedelta(days=YEAR_COUNT - 40)
+    daily = _daily(
+        YEAR_FIRST, YEAR_COUNT, unverified_from=f"{(cut - timedelta(days=1)).isoformat()}T23:00:00Z"
+    )
+    recent = patterns_document(daily, NOW)["recent"]
+    assert recent["pollutant"] == "pm25"
+    assert recent["samplingPoint"] == POINT
+    assert recent["unverifiedFrom"] == cut.isoformat()
+    assert recent["values"][-1] == QUIET["pm25"]
+    assert recent["measuredThrough"] == _last_day(daily).isoformat()
+
+
+def test_pm10_stands_in_when_pm25_has_stopped_and_says_so() -> None:
+    stop = YEAR_FIRST + timedelta(days=YEAR_COUNT - CURRENT_DAYS - 10)
+    daily = _daily(YEAR_FIRST, YEAR_COUNT, lambda d: {"pm25": None} if d > stop else {})
+    days = [YEAR_FIRST + timedelta(days=i) for i in range(YEAR_COUNT)]
+    _with(daily, "pm10", "HR/PM10", [20.0 for _ in days])
+    recent = patterns_document(daily, NOW)["recent"]
+    assert recent["pollutant"] == "pm10"
+    assert recent["samplingPoint"] == "HR/PM10"
+    assert recent["values"][-1] == 20.0
+    assert recent["unverifiedFrom"] is None
+
+
+def test_without_a_current_series_the_winter_series_is_drawn_with_its_gap() -> None:
+    stop = YEAR_FIRST + timedelta(days=YEAR_COUNT - 60)
+    daily = _daily(YEAR_FIRST, YEAR_COUNT, lambda d: {"pm25": None} if d > stop else {})
+    recent = patterns_document(daily, NOW)["recent"]
+    assert recent["pollutant"] == "pm25"
+    assert recent["values"][-1] is None
+    assert recent["measuredThrough"] == stop.isoformat()
+
+
+def test_weather_gaps_stay_gaps_and_the_last_weather_day_is_named() -> None:
+    lag = _last_day(_daily(YEAR_FIRST, YEAR_COUNT)) - timedelta(days=5)
+    none = {"temperatureMean": None, "boundaryLayerMax": None, "boundaryLayerMin": None, "windMean": None}
+    daily = _daily(YEAR_FIRST, YEAR_COUNT, lambda d: none if d > lag else {})
+    recent = patterns_document(daily, NOW)["recent"]
+    assert recent["temperatureMean"][-5:] == [None] * 5
+    assert recent["windMean"][-6] == QUIET["windMean"]
+    assert recent["weatherThrough"] == lag.isoformat()
+
+
+def test_a_document_shorter_than_a_year_is_drawn_whole() -> None:
+    daily = _daily(YEAR_FIRST, 100)
+    recent = patterns_document(daily, NOW)["recent"]
+    assert recent["firstDay"] == YEAR_FIRST.isoformat()
+    assert len(recent["values"]) == 100
