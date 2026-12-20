@@ -357,7 +357,12 @@ def test_without_a_current_series_the_winter_series_is_drawn_with_its_gap() -> N
 
 def test_weather_gaps_stay_gaps_and_the_last_weather_day_is_named() -> None:
     lag = _last_day(_daily(YEAR_FIRST, YEAR_COUNT)) - timedelta(days=5)
-    none = {"temperatureMean": None, "boundaryLayerMax": None, "boundaryLayerMin": None, "windMean": None}
+    none: dict[str, float | None] = {
+        "temperatureMean": None,
+        "boundaryLayerMax": None,
+        "boundaryLayerMin": None,
+        "windMean": None,
+    }
     daily = _daily(YEAR_FIRST, YEAR_COUNT, lambda d: none if d > lag else {})
     recent = patterns_document(daily, NOW)["recent"]
     assert recent["temperatureMean"][-5:] == [None] * 5

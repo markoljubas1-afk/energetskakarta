@@ -1004,3 +1004,8 @@
 - What happened: #179 je stajao na grani #178 (isti kod oznaka). Spajanje #178 s `--delete-branch` obrisalo je tu granu, GitHub je zatvorio #179, a zatvorenom PR-u ne može se promijeniti baza ni ponovno ga otvoriti; isti posao otvoren je kao #180. Prvi pokušaj iste promjene (`Marker({ offset })` za cijene) usput je pomaknuo cijene na tokove u sredini karte; vidjelo se tek na snimci.
 - Root cause: na složenom PR-u treba prvo promijeniti bazu gornjeg PR-a na `main`, pa tek onda brisati donju granu. „Popravak” mrtvog CSS-a promijenio je izgled koji su svi već gledali kao ispravan.
 - Rule going forward: prije spajanja PR-a na kojem stoji drugi: `gh pr edit <gornji> --base main`, pa spoji donji, pa rebase gornjeg. Kad kod koji nikad nije djelovao „proradi”, to je promjena izgleda: snimka prije i poslije, i radije ga ukloniti nego oživjeti.
+
+### L-137 — Lokalna provjera tipova samo nad kodom, CI i nad testovima (2026-12-20)
+- What happened: #184 je pao na CI-ju: `mypy` nije prihvatio rječnik `{…: None}` u novom testu. Lokalno sam pokrenuo `mypy --strict src/energymap/air`, a CI pokreće `mypy src tests scripts`. Isto se dogodilo s `ruff` na #176.
+- Root cause: provjeravao sam ono što sam mijenjao, a ne ono što CI provjerava.
+- Rule going forward: prije pusha pipelinea pokrenuti točno CI-jeve naredbe: `ruff check .`, `ruff format --check .`, `mypy src tests scripts`, uz testove koje je promjena dirnula.
