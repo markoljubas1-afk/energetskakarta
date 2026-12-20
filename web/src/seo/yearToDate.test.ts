@@ -122,7 +122,17 @@ describe("yearToDate", () => {
       "2026-01": { hours: 744, reported: 738, average: 200 },
     });
     const ytd = yearToDate(rows(months(2025, 1), months(2026, 1)), january, "2026-01");
-    expect(ytd.price).toEqual({ now: 200, before: 100, missingHours: 6 });
+    expect(ytd.price).toEqual({ now: 200, before: 100, missingHours: 6, missingHoursBefore: 0 });
+  });
+
+  it("counts last year's hours without a price too", () => {
+    const january = priceDoc({
+      "2025-01": { hours: 744, reported: 741, average: 100 },
+      "2026-01": { hours: 744, reported: 744, average: 200 },
+    });
+    const ytd = yearToDate(rows(months(2025, 1), months(2026, 1)), january, "2026-01");
+    expect(ytd.price?.missingHours).toBe(0);
+    expect(ytd.price?.missingHoursBefore).toBe(3);
   });
 
   it("weights each month's price by its hours with a price", () => {

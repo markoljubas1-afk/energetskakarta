@@ -149,7 +149,18 @@ interface ReportCopy {
   };
   method: { heading: string; items: string[] };
   /** the monthly card for publication (todo: „Nacrt: mjesečna kartica”) */
-  card: { heading: string; intro: string; download: string; file: (month: string) => string };
+  card: {
+    heading: string;
+    intro: string;
+    download: string;
+    file: (month: string) => string;
+    /** December's card is the year's (todo: „Godišnja kartica”): its heading, also the index's link text */
+    yearHeading: (year: string) => string;
+    yearIntro: (year: string, before: string) => string;
+    yearFile: (year: string) => string;
+    /** the index's list of the years' cards */
+    years: { heading: string; lead: string };
+  };
   nav: { heading: string; previous: (name: string) => string; next: (name: string) => string };
   variables: string[];
 }
@@ -248,6 +259,14 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       download: "Preuzmi karticu (PNG)",
       // each month keeps its own name in the downloads folder
       file: (month) => `gridatlas-kartica-${month}.png`,
+      yearHeading: (year) => `${year}. u brojkama`,
+      yearIntro: (year, before) =>
+        `Cijela ${year}. prema cijeloj ${before}., kao slika za objavu uz navođenje GridAtlasa. Brojke su operativni podaci ENTSO-E-a, ne godišnja statistika DZS-a i Eurostata, koja stiže mjesecima kasnije. Iste brojke:`,
+      yearFile: (year) => `gridatlas-kartica-${year}.png`,
+      years: {
+        heading: "Godine u brojkama",
+        lead: "Godišnja kartica za objavu, na izvještaju za prosinac:",
+      },
     },
     method: {
       heading: "Izvori i metodologija",
@@ -363,6 +382,14 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
         "The year to the end of this month against the same period last year, as a picture to publish crediting GridAtlas. The same figures:",
       download: "Download the card (PNG)",
       file: (month) => `gridatlas-card-${month}.png`,
+      yearHeading: (year) => `${year} in figures`,
+      yearIntro: (year, before) =>
+        `The whole of ${year} against ${before}, as a picture to publish crediting GridAtlas. The figures are ENTSO-E's operational data, not the yearly statistics of the national office and Eurostat, which come months later. The same figures:`,
+      yearFile: (year) => `gridatlas-card-${year}.png`,
+      years: {
+        heading: "Years in figures",
+        lead: "The year's card for publication, on the December report:",
+      },
     },
     method: {
       heading: "Sources and methodology",

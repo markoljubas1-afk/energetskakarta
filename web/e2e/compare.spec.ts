@@ -112,6 +112,21 @@ test("the reports lead to the comparisons, the list and each month", async ({ pa
   expect(picture.status()).toBe(200);
   expect(picture.headers()["content-type"]).toBe("image/png");
 
+  // December's card is the year's, listed on the index: the fixture's 2024 is complete, its 2025 is not
+  await page.goto("/izvjestaji/");
+  await page.getByRole("link", { name: "2024. u brojkama" }).click();
+  await expect(page).toHaveURL(/\/izvjestaji\/2024-12\/$/);
+  await expect(page.getByRole("heading", { name: "2024. u brojkama" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Preuzmi karticu (PNG)" })).toHaveAttribute(
+    "download",
+    "gridatlas-kartica-2024.png",
+  );
+  const year = await page.request.get("/izvjestaji/2024-12/kartica.png");
+  expect(year.status()).toBe(200);
+  expect(year.headers()["content-type"]).toBe("image/png");
+  await page.goto("/izvjestaji/2025-12/");
+  await expect(page.getByRole("heading", { name: "2025. u brojkama" })).toHaveCount(0);
+
   // from March on the year so far has no figure: no card is offered rather than an empty one
   await page.goto("/izvjestaji/2025-10/");
   await expect(page.getByRole("heading", { name: "Kartica za objavu" })).toHaveCount(0);

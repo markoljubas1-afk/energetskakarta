@@ -1,7 +1,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, it } from "vitest";
 import { CARD_FONTS } from "./cardPictures";
-import { cardSvg, cardText, cardTiles, type CardMeta } from "./shareCard";
+import { cardHeading, cardPeriod, cardSvg, cardText, cardTiles, type CardMeta } from "./shareCard";
 import type { YearToDate } from "./yearToDate";
 
 /** Intl puts a no-break space before the percent sign. */
@@ -14,7 +14,7 @@ const NOVEMBER: YearToDate = {
   share: { now: 0.611, before: 0.581 },
   solar: { now: 1_000_000, before: 620_000 },
   hydro: { now: 5_000_000, before: 5_430_000 },
-  price: { now: 99.4, before: 112.1, missingHours: 24 },
+  price: { now: 99.4, before: 112.1, missingHours: 24, missingHoursBefore: 0 },
 };
 
 const META: CardMeta = {
@@ -55,7 +55,10 @@ describe("the monthly card's tiles", () => {
 
   it("say how many hours the price misses, in the right plural", () => {
     const note = (missingHours: number, lang: "hr" | "en" = "hr") =>
-      cardTiles({ ...NOVEMBER, price: { now: 99, before: 112, missingHours } }, lang)[5]?.note;
+      cardTiles(
+        { ...NOVEMBER, price: { now: 99, before: 112, missingHours, missingHoursBefore: 0 } },
+        lang,
+      )[5]?.note;
     expect(note(1)).toBe("bez 1 sata koji ENTSO-E nema");
     expect(note(24)).toBe("bez 24 sata koje ENTSO-E nema");
     expect(note(25)).toBe("bez 25 sati koje ENTSO-E nema");
@@ -65,7 +68,7 @@ describe("the monthly card's tiles", () => {
 
   it("leave a figure out when this year has none, and the change when last year has none", () => {
     const tiles = cardTiles(
-      { ...NOVEMBER, solar: null, price: { now: 99, before: null, missingHours: 0 } },
+      { ...NOVEMBER, solar: null, price: { now: 99, before: null, missingHours: 0, missingHoursBefore: 0 } },
       "hr",
     );
     expect(tiles.map((tile) => tile.label)).not.toContain("Sunčane elektrane");
@@ -73,6 +76,61 @@ describe("the monthly card's tiles", () => {
     expect(price?.headline).toBe("99 €/MWh");
     expect(price?.detail).toBe("nema usporedbe s 2025.");
     expect(price?.change).toBeNull();
+  });
+
+  it("write a change that rounds to nothing without a sign or a colour", () => {
+    const tiles = cardTiles(
+      {
+        ...NOVEMBER,
+        generation: { now: 10_004_000, before: 10_000_000 },
+        load: { now: 9_996_000, before: 10_000_000 },
+        share: { now: 0.5804, before: 0.58 },
+      },
+      "hr",
+    );
+    expect(tiles[0]?.headline).toBe(`0,0${NB}%`);
+    expect(tiles[1]?.headline).toBe(`0,0${NB}%`);
+    expect(tiles[2]?.headline).toBe("0,0 p. b.");
+    expect(tiles[2]?.tone).toBe("neutral");
+  });
+
+  it("compare with a real zero last year without a percentage, and never call it no comparison", () => {
+    const zero = { ...NOVEMBER, solar: { now: 120_000, before: 0 } };
+    const solar = cardTiles(zero, "hr")[3];
+    expect(solar?.headline).toBe("0,12 TWh");
+    expect(solar?.detail).toBe("0,00 → 0,12 TWh");
+    expect(solar?.change).toBeNull();
+    expect(cardText(zero, "hr")[3]).toBe("Sunčane elektrane: 0,12 TWh (2025.: 0)");
+    expect(cardText(zero, "en")[3]).toBe("Solar power plants: 0.12 TWh (2025: 0)");
+  });
+
+  it("say how many hours the price misses in either year", () => {
+    const note = (missingHours: number, missingHoursBefore: number, lang: "hr" | "en" = "hr") =>
+      cardTiles({ ...NOVEMBER, price: { now: 99, before: 112, missingHours, missingHoursBefore } }, lang)[5]
+        ?.note;
+    expect(note(24, 5)).toBe("sati bez cijene: 24 (2025.: 5)");
+    expect(note(0, 5)).toBe("sati bez cijene: 0 (2025.: 5)");
+    expect(note(24, 5, "en")).toBe("hours without a price: 24 (2025: 5)");
+    expect(note(24, 0)).toBe("bez 24 sata koje ENTSO-E nema");
+  });
+});
+
+describe("the December card, the year's card", () => {
+  const DECEMBER: YearToDate = { ...NOVEMBER, month: "2026-12" };
+
+  it("is headed with the year and compares whole years, in both languages", () => {
+    expect(cardHeading(DECEMBER, "hr")).toBe("Hrvatska energetika u 2026.");
+    expect(cardHeading(DECEMBER, "en")).toBe("Croatia's energy in 2026");
+    expect(cardPeriod(DECEMBER, "hr")).toBe("2026. prema 2025.");
+    expect(cardPeriod(DECEMBER, "en")).toBe("2026 compared with 2025");
+    const svg = cardSvg(DECEMBER, META, "hr");
+    expect(svg).toContain("Hrvatska energetika u 2026.");
+    expect(svg).toContain("2026. prema 2025.");
+  });
+
+  it("leaves the other months as they were", () => {
+    expect(cardHeading(NOVEMBER, "hr")).toBe("Hrvatska energetika u brojkama");
+    expect(cardSvg(NOVEMBER, META, "hr")).toContain("Hrvatska energetika u brojkama");
   });
 });
 
@@ -115,7 +173,9 @@ describe("the monthly card as a picture", () => {
     // a tile is 352 px wide with 24 px either side
     const inner = 352 - 48;
     for (const lang of ["hr", "en"] as const) {
-      for (const tile of cardTiles(NOVEMBER, lang)) {
+      // the longest price note: hours missing in both years
+      const gaps = { ...NOVEMBER, price: { now: 99, before: 112, missingHours: 72, missingHoursBefore: 68 } };
+      for (const tile of [...cardTiles(NOVEMBER, lang), ...cardTiles(gaps, lang)]) {
         expect(width(tile.label, 18, 500)).toBeLessThanOrEqual(inner);
         expect(width(tile.headline, 44, 600)).toBeLessThanOrEqual(inner);
         expect(width(tile.detail, 18, 400)).toBeLessThanOrEqual(inner);

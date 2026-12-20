@@ -959,6 +959,8 @@ export const en: Dictionary = {
   airRecentWind: "Mean daily wind speed over the last 12 months, {city}",
   airLinePm10: "PM10 (µg/m³)",
   cardTitle: "Croatia's energy in figures",
+  cardTitleYear: "Croatia's energy in {year}",
+  cardPeriodYear: "{year} compared with {before}",
   cardPeriod: "{from}–{to} {year} against the same period of {before}",
   cardPeriodOne: "{from} {year} against the same period of {before}",
   cardGeneration: "Electricity generation",
@@ -972,11 +974,13 @@ export const en: Dictionary = {
   cardPriceGap_one: "excluding {count} hour ENTSO-E lacks",
   cardPriceGap_few: "excluding {count} hours ENTSO-E lacks",
   cardPriceGap_other: "excluding {count} hours ENTSO-E lacks",
+  cardPriceGaps: "hours without a price: {now} ({year}: {before})",
   cardSource:
     "Source: ENTSO-E Transparency Platform, operational data; may differ from official statistics. Hydropower without pumped storage.",
   cardAsOf: "data as of {date}",
   cardLine: "{label}: {value} ({change} against {year})",
   cardLineAlone: "{label}: {value}",
+  cardLineFromZero: "{label}: {value} ({year}: 0)",
   airNotCause:
     "Coincidence is not cause: this shows what the weather was like when the air was bad, not how much each thing contributes.",
   airOnePoint: "One sampling point is not the city's average.",

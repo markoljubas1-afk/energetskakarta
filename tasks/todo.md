@@ -7705,7 +7705,7 @@ projekt je nekomercijalan.
     2024. 820 GWh. ENTSO-E očito ne vidi većinu krovnih elektrana, pa sunce u GWh iz ENTSO-E na godišnjoj
     kartici treba jasnu napomenu ili drugi izvor.
 
-  **G: godišnja kartica (nakon P, da koristi iste provjere):**
+  **G: godišnja kartica (nakon P, da koristi iste provjere):** ZAMIJENJENO 2026-12-20 planom „Godišnja kartica: prosinačka kartica kao …” (put A).
   - **Gdje:** nova vrsta `year` u `DayCardDialog` („Godina u brojkama”), formati `wide` i `story`, obje teme i
     jezika. Otvara se i poveznicom `?pic=year`, pa je stranice izvještaja mogu ponuditi.
   - **Razdoblje:**
@@ -8473,7 +8473,7 @@ uz stranice. Stranica izvještaja dobiva sliku, opis slike i odjeljak s gumbom.
   lomi na 0,5 em po znaku (izmjereno 0,42); fontovi Regular, Medium i SemiBold (IBM/plex `@ibm/plex-sans@1.3.6`);
   odjeljak „Kartica za objavu” stoji iza „Ukratko” (sažetak ostaje prvi), citiranje se ne ponavlja jer stranica već
   ima „Kako citirati”; napomena o Krškom samo kad je Slovenija prijavila svaki mjesec razdoblja (L-138 uz provedbu).
-- [ ] Commit, PR; DoD: tsc, eslint, prettier, vitest, e2e u CI-ju; lekcija ako se pojavi greška.
+- [x] Commit, PR #186 (spojen 2026-12-20); DoD: tsc, eslint, prettier, vitest, e2e u CI-ju; lekcija L-139.
 - Završni pregled (svježi recenzent, PR #186): ispravljeno (1) izvor koji mjesec ne navodi više se ne broji kao 0
   nego mjesec nema tu brojku (poništava raniju odluku; na stvarnim HR podacima 95 potpunih mjeseci, nijednom ne
   nedostaje sunčana ni hidro serija); (2) mjesec bez ijedne brojke nema karticu, izvještaj zadržava opću sliku.
@@ -8664,3 +8664,90 @@ distribucijskih vodova i 520 trafostanica (Austrija 32 447 / 11 876, Italija 44 
   trafostanice i vodovi vidljivi). Gumb se zove „Približi kartu”, jer MapLibreov gumb „+” već nosi ime „Približi”.
   Lokalni e2e ne dočeka kartu ni na `main` (zastarjeli `e2e/.data`), pa je mjerodavan CI.
 - [x] PR #189; spojen 2026-12-20 nakon zelenog CI-ja, na zahtjev vlasnika.
+
+## Godišnja kartica: prosinačka kartica kao „Hrvatska energetika u 2026.”, uz sitne popravke kartice — PLAN 2026-12-20 (vlasnik: „da, napiši plan za godišnju karticu i provjeru slika”; odabran put A: „da, prosinačka kartica kao godišnja, s popravcima”)
+
+**Polazište:** provjera slika (P) napravljena je 2026-12-18 i popravljena u #160. Stari plan G (kartica „Godina u
+brojkama” u `DayCardDialog`, deset zemalja, s plinom) **zamijenjen je ovim planom**: mjesečna kartica (#186) već
+računa godinu do kraja mjeseca, pa je kartica za prosinac godišnja kartica; treba joj samo godišnji naslov i
+mjesto na stranicama.
+
+**Cilj:**
+- Kartica za prosinac (`/izvjestaji/2026-12/kartica.png`, `/en/reports/2026-12/card.png`, adrese se ne mijenjaju)
+  piše naslov „Hrvatska energetika u 2026.” / „Croatia's energy in 2026” i razdoblje „2026. prema 2025.” /
+  „2026 compared with 2025”, umjesto „siječanj–prosinac 2026. prema istom razdoblju 2025.”.
+- Na izvještaju za prosinac odjeljak kartice je prvi (ispred „Ukratko”), s naslovom „2026. u brojkama” /
+  „2026 in figures” i uvodom o cijeloj godini; preuzeta datoteka je `gridatlas-kartica-2026.png` /
+  `gridatlas-card-2026.png`.
+- Indeks izvještaja ima odjeljak „Godine u brojkama” s poveznicom na svaki prosinac koji ima karticu (najnoviji
+  prvi), da novinar godišnju karticu nađe bez traženja mjeseca.
+- Opis slike (`og:image:alt`) za prosinac počinje godišnjim naslovom.
+
+**Sitni popravci kartice (odgođeni u pregledu #186):**
+- M1 „+0,0”: predznak i boja određuju se iz zaokružene brojke koja se prikazuje. Promjena koja se zaokruži na
+  0,0 % ili 0,0 p. b. piše se bez predznaka i neutralno.
+- M2 lani 0: kad je lanjska brojka stvarno 0 (npr. sunce prije prvih elektrana), kartica ne piše „nema usporedbe
+  s 2025.” nego „0,00 → 0,12 TWh”, naslovna brojka je ovogodišnja vrijednost, bez postotka (rast od nule nema
+  postotak); redak teksta: „Sunčane elektrane: 0,12 TWh (2025.: 0)”.
+- M3 lanjske rupe u cijeni: `YtdPrice.missingHoursBefore`; napomena se piše kad bilo koja godina ima rupe:
+  „bez 24 sata koje ENTSO-E nema (2025.: 5)”, a samo lanjske: „2025. bez 5 sati koje ENTSO-E nema”.
+- M4 opis slike preko 420 znakova: `twitter:image:alt` (X prima najviše 420 znakova) dobiva skraćeni opis,
+  rezan na zadnjem „; ” prije granice, s „…”; `og:image:alt` ostaje cijeli.
+- Ostali odgođeni sitni nalazi (naslovna brojka bez usporedbe blizu širine pločice, fontovi po kartici, resvg u
+  IndexNow poslu) ostaju odgođeni; nisu dio ove odluke.
+
+**Nije cilj:** deset zemalja; plin; vjetar i razlika potrošnje i proizvodnje (put B, nije odabran); kartica u
+pregledniku (`DayCardDialog`); nove adrese slika.
+
+**Pristup i datoteke:**
+1. `web/src/seo/shareCard.ts`: `cardHeading(ytd, lang)` (prosinac → godišnji naslov, inače `cardTitle`);
+   `cardPeriod` za `last === 12` piše godinu prema godini; `signed` prima zaokruženu vrijednost (M1); `tile`
+   razlikuje „lani nema brojke” od „lani 0” (M2); napomena cijene s obje godine (M3).
+   i18n (`hr.ts`, `en.ts`): `cardTitleYear`, `cardPeriodYear`, `cardLineFromZero`, `cardPriceGapBefore_*`.
+2. `web/src/seo/yearToDate.ts`: `missingHoursBefore` uz `missingHours`.
+3. `web/src/seo/reportCopy.ts`: `card` dobiva `yearHeading(year)`, `yearIntro(year, before)`, `yearFile(year)`;
+   indeks dobiva `yearsHeading` i tekst poveznice.
+4. `web/src/seo/report.ts`: u prosincu odjeljak kartice ide prvi i nosi godišnje tekstove; `imageAlt` iz
+   `cardHeading`; indeks dobiva odjeljak „Godine u brojkama” (isti uvjet `hasFigures` kao slika, da poveznica
+   nikad ne vodi na izvještaj bez kartice).
+5. `web/src/seo/ogImages.ts`: `ogImageTags` piše `twitter:image:alt` skraćen na 420 znakova (M4).
+6. Markdown blizanac izvještaja slijedi isti redoslijed i naslove (ide iz istih odjeljaka).
+
+**Alternative:**
+- Zasebna stranica `/izvjestaji/2026/` s vlastitom karticom: odbačeno, ista bi brojka živjela na dvije adrese.
+- Poseban godišnji izgled kartice (veći naslov, druga boja): odbačeno, kartica ostaje prepoznatljiva iz mjeseca u
+  mjesec; mijenjaju se samo tekstovi.
+- Godišnja kartica tek kad Eurostat objavi godišnje brojke: odbačeno, kasni mjesecima; ENTSO-E je izvor cijele
+  kartice i to piše na njoj.
+
+**Rizici:**
+- Kartica za prosinac postoji tek kad je cijeli prosinac u ENTSO-E potpun (početak siječnja); do tada indeks nema
+  2026. To je ispravno, ne greška.
+- ENTSO-E podbrojava krovne sunčane elektrane (nalaz P, 2026-12-18): godišnja brojka sunca bit će manja od
+  Eurostatove; izvor je na kartici, a uvod u prosincu kaže da su brojke ENTSO-E-ove.
+- e2e podaci: 2024. je potpuna (prosinac 2024. ima karticu, bez usporedbe jer 2023. nema podataka), 2025. nema
+  potpun ožujak (prosinac 2025. nema karticu). L-139: e2e otvara `/izvjestaji/2024-12/` i provjerava i da
+  `/izvjestaji/2025-12/` nema karticu; oba prije pusha lokalno na e2e podacima.
+
+**Provjera:**
+- [x] Testovi crveno → zeleno: `shareCard.test.ts` (godišnji naslov i razdoblje u oba jezika; studeni ostaje
+  kakav je; M1 s 0,0004 i 0,04 p. b.; M2 s lani 0; M3 s rupama ove, lanjske i obje godine), `yearToDate.test.ts`
+  (`missingHoursBefore`), `report.test.ts` (prosinac: odjeljak prvi, godišnji naslov, ime datoteke, opis slike;
+  studeni nepromijenjen; indeks ima „Godine u brojkama” samo za prosince s karticom), `head.test.ts` (opis preko
+  420 znakova skraćen samo za X).
+- [x] e2e `compare.spec.ts`: `/izvjestaji/2024-12/` ima „2024. u brojkama” i PNG s 200 `image/png`;
+  `/izvjestaji/2025-12/` nema karticu; indeks vodi na 2024-12.
+- [x] Stvarni podaci: kartica za prosinac 2025. (HR 2025. prema 2024.) iz objavljenih podataka, pogledana kao
+  slika u oba jezika; brojke uspoređene s neovisnim izračunom iz `daily/2025.json` i `daily/2024.json`.
+  **Napravljeno 2026-12-20:** kartica nacrtana iz objavljenih podataka (R2), pogledana na oba jezika, bez
+  prelijevanja. Brojke uspoređene s godišnjim blokom istog izvora (`years`, zbroj pipelinea, ne `yearToDate`):
+  proizvodnja 13,46 → 12,61 TWh (−6,3 %), potrošnja 18,29 → 18,23 TWh, sunce 0,24 → 0,55 TWh, hidro
+  5,51 → 4,56 TWh, udio 66,6 → 69,6 %. Cijena 2025. 105 €/MWh bez usporedbe: objavljene cijene za HR počinju
+  u listopadu 2024., pa 2024. nema cijenu za cijelu godinu (ispravno).
+  **Odluke pri provedbi:** napomena o satima bez cijene kad i lani ima rupa glasi kratko „sati bez cijene: 24
+  (2025.: 5)” da stane u pločicu (izmjereno fontom kartice); predznak i boja promjene određuju se iz brojke
+  zaokružene na jednu decimalu.
+- [x] tsc, eslint, prettier (samo promijenjene datoteke), vitest (`--no-file-parallelism --testTimeout=30000`
+  lokalno). Vitest: 186 datoteka, 1447 testova. e2e lokalno: novi koraci prolaze na desktopu i mobitelu; mobilni
+  korak „Otvori usporedbe” (stari, nepromijenjen) lokalno ne dočeka podatke (poznato, zastarjeli `e2e/.data`); CI je mjerodavan.
+- [ ] PR; spajanje kad vlasnik kaže i kad CI prođe.

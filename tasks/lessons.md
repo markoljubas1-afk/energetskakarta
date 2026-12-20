@@ -1024,3 +1024,8 @@
 - What happened: pozadinski nadzornik za #188 trebao je spojiti PR kad CI prođe i ako je glava PR-a ista kao moj zadnji push. Glavu je uspoređivao s `git rev-parse HEAD`, a ja sam u međuvremenu prešao na drugu granu, pa se usporedba nikad ne bi poklopila i PR se ne bi spojio. Primijetio sam, zaustavio nadzornika i spojio #188 ručno (CI zelen, vlasnik odobrio).
 - Root cause: provjera je čitala stanje radne kopije u trenutku provjere, a ne stanje zabilježeno pri pokretanju nadzornika.
 - Rule going forward: nadzornik pri pokretanju zabilježi SHA koji je pushao (`git rev-parse <grana>` odmah nakon pusha) i uspoređuje ga s `gh pr view <br> --json headRefOid`; nikad s `HEAD` radne kopije, koja se mijenja s promjenom grane.
+
+### L-141 — Privremeni test-proba ušao u cijeli paket testova (2026-12-20)
+- What happened: za provjeru godišnje kartice na stvarnim podacima napisao sam privremeni `probe.tmp.test.ts` u `web/src/seo/`, a istodobno u pozadini pokrenuo cijeli paket testova. Paket je pokupio i probu: dohvatio je podatke s R2 i zapisao dvije PNG slike u `web/` (premještene u scratchpad, ništa nije commitano). Paket je uz to prekoračio 10 minuta pozadinskog ograničenja s `--no-file-parallelism`.
+- Root cause: proba je imala ime `*.test.ts`, pa je dio svakog pokretanja vitesta, a izlazna mapa joj je bila zadano „.”.
+- Rule going forward: proba se pokreće sama i briše prije cijelog paketa; izlaz joj nikad nije zadano „.” nego scratchpad. Cijeli paket u pozadini pokretati bez vremenskog ograničenja (`--maxWorkers=4 --testTimeout=60000`).
