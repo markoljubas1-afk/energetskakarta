@@ -952,6 +952,9 @@ export const hr = {
   airRecentWind: "Srednja dnevna brzina vjetra u zadnjih 12 mjeseci, {city}",
   airLinePm10: "PM10 (µg/m³)",
   cardTitle: "Hrvatska energetika u brojkama",
+  /** the December card, the whole year's */
+  cardTitleYear: "Hrvatska energetika u {year}.",
+  cardPeriodYear: "{year}. prema {before}.",
   cardPeriod: "{from}–{to} {year}. prema istom razdoblju {before}.",
   cardPeriodOne: "{from} {year}. prema istom razdoblju {before}.",
   cardGeneration: "Proizvodnja struje",
@@ -965,11 +968,15 @@ export const hr = {
   cardPriceGap_one: "bez {count} sata koji ENTSO-E nema",
   cardPriceGap_few: "bez {count} sata koje ENTSO-E nema",
   cardPriceGap_other: "bez {count} sati koje ENTSO-E nema",
+  /** hours without a price when last year has some too */
+  cardPriceGaps: "sati bez cijene: {now} ({year}.: {before})",
   cardSource:
     "Izvor: ENTSO-E Transparency Platform, operativni podaci; mogu se razlikovati od službene statistike (DZS). Hidroelektrane bez reverzibilnih.",
   cardAsOf: "stanje {date}",
   cardLine: "{label}: {value} ({change} prema {year}.)",
   cardLineAlone: "{label}: {value}",
+  /** last year's figure was a real zero: a rise from nothing has no percentage */
+  cardLineFromZero: "{label}: {value} ({year}.: 0)",
   airNotCause:
     "Podudaranje nije uzrok: ovo pokazuje kakvo je vrijeme bilo kad je zrak bio loš, ne koliko što pridonosi.",
   airOnePoint: "Jedna mjerna točka nije prosjek grada.",

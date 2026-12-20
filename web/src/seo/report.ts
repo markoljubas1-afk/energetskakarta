@@ -14,7 +14,7 @@ import { trend } from "../data/hep";
 import { SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode } from "../domain";
 import { createI18n } from "../i18n";
 import { LANGS, type Lang } from "../state/url";
-import { CARD_PIXELS, cardPeriod, cardText, hasFigures } from "./shareCard";
+import { CARD_PIXELS, cardHeading, cardPeriod, cardText, hasFigures } from "./shareCard";
 import { yearToDate } from "./yearToDate";
 import { SOURCE_TERMS } from "./license";
 import {
@@ -462,17 +462,44 @@ function regionSection(lang: Lang, ctx: Context, month: string): Section {
   };
 }
 
-/** The monthly card's section: the download and the card's figures written out (todo: „Nacrt: mjesečna kartica”). */
+/**
+ * The monthly card's section: the download and the card's figures written out (todo: „Nacrt: mjesečna kartica”).
+ * December's card is the year's, and its section says so (todo: „Godišnja kartica”).
+ */
 function cardSection(lang: Lang, month: string, lines: readonly string[]): Section {
   const copy = REPORT_COPY[lang].card;
+  const year = month.slice(0, 4);
+  const whole = isDecember(month);
   return {
-    heading: copy.heading,
+    heading: whole ? copy.yearHeading(year) : copy.heading,
     html:
-      callout(copy.intro, {
+      callout(whole ? copy.yearIntro(year, String(Number(year) - 1)) : copy.intro, {
         href: PATHS[lang].reportCard(month),
         label: copy.download,
-        download: copy.file(month),
+        download: whole ? copy.yearFile(year) : copy.file(month),
       }) + list(lines.map((line) => e(line))),
+  };
+}
+
+const isDecember = (month: string): boolean => month.endsWith("-12");
+
+/** The index's list of the years' cards, newest first: each December report that has a card. */
+function yearsSection(site: SiteData, lang: Lang, ctx: Context): Section | null {
+  const copy = REPORT_COPY[lang].card;
+  const hr = ctx.byCountry.get("HR") ?? new Map<string, PeriodRow>();
+  const decembers = [...ctx.months]
+    .reverse()
+    .filter((month) => isDecember(month) && hasFigures(yearToDate(hr, site.priceMonths, month)));
+  if (decembers.length === 0) return null;
+  return {
+    heading: copy.years.heading,
+    html:
+      `<p>${e(copy.years.lead)}</p>` +
+      list(
+        decembers.map(
+          (month) => `<a href="${PATHS[lang].report(month)}">${e(copy.yearHeading(month.slice(0, 4)))}</a>`,
+        ),
+      ),
   };
 }
 
@@ -501,9 +528,12 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
   const lines = cardText(ytd, lang);
   // the same test as the picture writer's (cardPictures.ts), so the page never points at a missing card
   const card = hasFigures(ytd);
+  const cardOf = card ? [cardSection(lang, month, lines)] : [];
+  // December's card is the year's: the year leads its report, the brief follows
   const sections: Section[] = [
+    ...(isDecember(month) ? cardOf : []),
     ...(brief ? [brief] : []),
-    ...(card ? [cardSection(lang, month, lines)] : []),
+    ...(isDecember(month) ? [] : cardOf),
     sourcesSection(lang, ctx, month),
     ...(trendOf ? [trendOf] : []),
     regionSection(lang, ctx, month),
@@ -578,7 +608,7 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
       ? {
           image: PATHS[lang].reportCard(month),
           // a dash, not a colon: the Croatian period ends with the year's full stop
-          imageAlt: `${i18n.t("cardTitle")}, ${cardPeriod(ytd, lang)} — ${lines.join("; ")}`,
+          imageAlt: `${cardHeading(ytd, lang)}, ${cardPeriod(ytd, lang)} — ${lines.join("; ")}`,
           imageSize: { ...CARD_PIXELS },
         }
       : { image: ogImage("report", lang) }),
@@ -604,7 +634,11 @@ function indexPage(site: SiteData, lang: Lang, ctx: Context): StaticPage {
     ];
   });
   const [c0, c1, c2, c3] = copy.indexColumns;
-  const sections: Section[] = [{ heading: copy.indexSection, html: linkedTable([c0, c1, c2, c3], rows) }];
+  const years = yearsSection(site, lang, ctx);
+  const sections: Section[] = [
+    ...(years ? [years] : []),
+    { heading: copy.indexSection, html: linkedTable([c0, c1, c2, c3], rows) },
+  ];
   // the official yearly share changes once a year: here, not on every report, so the reports stay as they were
   const official = site.renewables ? latestShare(site.renewables, "HR", "REN") : null;
   if (official) {

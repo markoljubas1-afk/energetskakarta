@@ -476,6 +476,50 @@ describe("the monthly cards", () => {
     );
   });
 
+  it("make December's card the year's card, first on the December report", () => {
+    const december = report("/izvjestaji/2025-12/");
+    const first = december.sections[0];
+    expect(first?.heading).toBe("2025. u brojkama");
+    expect(first?.html).toContain(
+      '<a href="/izvjestaji/2025-12/kartica.png" download="gridatlas-kartica-2025.png">Preuzmi karticu (PNG)</a>',
+    );
+    expect(plain(first?.html ?? "")).toContain("Cijela 2025. prema cijeloj 2024.");
+    expect(plain(first?.html ?? "")).toContain("operativni podaci ENTSO-E-a");
+    expect(plain(december.imageAlt ?? "")).toMatch(/^Hrvatska energetika u 2025\., 2025\. prema 2024\. — /);
+    const english = report("/en/reports/2025-12/");
+    expect(english.sections[0]?.heading).toBe("2025 in figures");
+    expect(english.sections[0]?.html).toContain('download="gridatlas-card-2025.png"');
+    // the other months keep the brief first and the monthly card's heading
+    const november = report("/izvjestaji/2025-11/");
+    expect(november.sections[0]?.heading).not.toBe("Kartica za objavu");
+    expect(november.sections[1]?.heading).toBe("Kartica za objavu");
+  });
+
+  it("are listed by year on the reports' index, only for a December that has a card", () => {
+    const index = report("/izvjestaji/");
+    const years = index.sections.find((s) => s.heading === "Godine u brojkama");
+    expect(years?.html).toContain('<a href="/izvjestaji/2025-12/">2025. u brojkama</a>');
+    expect(index.sections[0]).toBe(years);
+    expect(report("/en/reports/").sections.find((s) => s.heading === "Years in figures")?.html).toContain(
+      '<a href="/en/reports/2025-12/">2025 in figures</a>',
+    );
+
+    const hr = energy.countries.HR;
+    if (!hr) throw new Error("the fixture has Croatia");
+    // February 2025 half reported: the year 2025 has no figure, so no year's card
+    const half = MONTHS.map((m) => (m === "2025-02" || m === "2026-10" ? 0.5 : 1));
+    const gap = bareSite({
+      energy: {
+        ...energy,
+        countries: {
+          ...energy.countries,
+          HR: { ...hr, months: { ...hr.months, coverage: { generation: half, load: half } } },
+        },
+      },
+    });
+    expect(report("/izvjestaji/", gap).sections.map((s) => s.heading)).not.toContain("Godine u brojkama");
+  });
+
   /** the card's words in order, without the drawing */
   const words = (svg: string | undefined): string =>
     plain((svg ?? "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");

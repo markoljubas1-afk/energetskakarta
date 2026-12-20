@@ -46,6 +46,21 @@ export const OG_ALL_IMAGES: readonly string[] = [
  * The `og:image` tags of a page: the picture, its size and its description (also for X/Twitter). A page with a
  * picture of its own (a report's monthly card) gives its description and size; the site's pictures have theirs.
  */
+/** X takes a picture's description of at most this many characters. */
+export const X_ALT_LIMIT = 420;
+
+/**
+ * The description cut for X: whole while it fits, else at the last figure's end ("; ") that leaves room
+ * for "…", else at the last space. Other sites get the whole description.
+ */
+export function shortAlt(alt: string, limit: number = X_ALT_LIMIT): string {
+  if (alt.length <= limit) return alt;
+  const room = alt.slice(0, limit - 1);
+  const figure = room.lastIndexOf("; ");
+  const cut = figure > 0 ? figure : room.lastIndexOf(" ");
+  return `${room.slice(0, cut > 0 ? cut : room.length)}…`;
+}
+
 export function ogImageTags(
   url: string,
   path: string,
@@ -63,7 +78,7 @@ export function ogImageTags(
     ...(alt
       ? [
           `<meta property="og:image:alt" content="${escape(alt)}">`,
-          `<meta name="twitter:image:alt" content="${escape(alt)}">`,
+          `<meta name="twitter:image:alt" content="${escape(shortAlt(alt))}">`,
         ]
       : []),
   ];

@@ -16,6 +16,8 @@ export interface YtdValue {
 export interface YtdPrice extends YtdValue {
   /** hours of this year's period with no price at ENTSO-E (fewer than 1 %, or there would be no price) */
   missingHours: number;
+  /** the same for last year's period; 0 when last year has no price */
+  missingHoursBefore: number;
 }
 
 export interface YearToDate {
@@ -123,6 +125,14 @@ export function yearToDate(
     // a month that lists no solar (or hydro) has no figure for it, not zero: nothing is estimated
     solar: figure(rows, months, (row) => row.byTech.solar ?? null),
     hydro: figure(rows, months, (row) => row.byTech.hydro ?? null),
-    price: now === null ? null : { now: now.mean, before: before?.mean ?? null, missingHours: now.missing },
+    price:
+      now === null
+        ? null
+        : {
+            now: now.mean,
+            before: before?.mean ?? null,
+            missingHours: now.missing,
+            missingHoursBefore: before?.missing ?? 0,
+          },
   };
 }

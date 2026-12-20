@@ -8730,15 +8730,24 @@ pregledniku (`DayCardDialog`); nove adrese slika.
   `/izvjestaji/2025-12/` nema karticu; oba prije pusha lokalno na e2e podacima.
 
 **Provjera:**
-- [ ] Testovi crveno → zeleno: `shareCard.test.ts` (godišnji naslov i razdoblje u oba jezika; studeni ostaje
+- [x] Testovi crveno → zeleno: `shareCard.test.ts` (godišnji naslov i razdoblje u oba jezika; studeni ostaje
   kakav je; M1 s 0,0004 i 0,04 p. b.; M2 s lani 0; M3 s rupama ove, lanjske i obje godine), `yearToDate.test.ts`
   (`missingHoursBefore`), `report.test.ts` (prosinac: odjeljak prvi, godišnji naslov, ime datoteke, opis slike;
   studeni nepromijenjen; indeks ima „Godine u brojkama” samo za prosince s karticom), `head.test.ts` (opis preko
   420 znakova skraćen samo za X).
-- [ ] e2e `compare.spec.ts`: `/izvjestaji/2024-12/` ima „2024. u brojkama” i PNG s 200 `image/png`;
+- [x] e2e `compare.spec.ts`: `/izvjestaji/2024-12/` ima „2024. u brojkama” i PNG s 200 `image/png`;
   `/izvjestaji/2025-12/` nema karticu; indeks vodi na 2024-12.
-- [ ] Stvarni podaci: kartica za prosinac 2025. (HR 2025. prema 2024.) iz objavljenih podataka, pogledana kao
+- [x] Stvarni podaci: kartica za prosinac 2025. (HR 2025. prema 2024.) iz objavljenih podataka, pogledana kao
   slika u oba jezika; brojke uspoređene s neovisnim izračunom iz `daily/2025.json` i `daily/2024.json`.
-- [ ] tsc, eslint, prettier (samo promijenjene datoteke), vitest (`--no-file-parallelism --testTimeout=30000`
-  lokalno).
+  **Napravljeno 2026-12-20:** kartica nacrtana iz objavljenih podataka (R2), pogledana na oba jezika, bez
+  prelijevanja. Brojke uspoređene s godišnjim blokom istog izvora (`years`, zbroj pipelinea, ne `yearToDate`):
+  proizvodnja 13,46 → 12,61 TWh (−6,3 %), potrošnja 18,29 → 18,23 TWh, sunce 0,24 → 0,55 TWh, hidro
+  5,51 → 4,56 TWh, udio 66,6 → 69,6 %. Cijena 2025. 105 €/MWh bez usporedbe: objavljene cijene za HR počinju
+  u listopadu 2024., pa 2024. nema cijenu za cijelu godinu (ispravno).
+  **Odluke pri provedbi:** napomena o satima bez cijene kad i lani ima rupa glasi kratko „sati bez cijene: 24
+  (2025.: 5)” da stane u pločicu (izmjereno fontom kartice); predznak i boja promjene određuju se iz brojke
+  zaokružene na jednu decimalu.
+- [x] tsc, eslint, prettier (samo promijenjene datoteke), vitest (`--no-file-parallelism --testTimeout=30000`
+  lokalno). Vitest: 186 datoteka, 1447 testova. e2e lokalno: novi koraci prolaze na desktopu i mobitelu; mobilni
+  korak „Otvori usporedbe” (stari, nepromijenjen) lokalno ne dočeka podatke (poznato, zastarjeli `e2e/.data`); CI je mjerodavan.
 - [ ] PR; spajanje kad vlasnik kaže i kad CI prođe.

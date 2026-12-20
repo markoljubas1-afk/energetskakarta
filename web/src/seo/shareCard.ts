@@ -34,7 +34,9 @@ export interface CardTile {
   tone: CardTone;
   /** this year's figure ("11,70 TWh") */
   value: string;
-  /** the change, or null when last year has no figure */
+  /** last year's figure was a real zero: compared, but without a percentage */
+  fromZero: boolean;
+  /** the change, or null when last year has no figure (or a zero) */
   change: string | null;
   /** what the figure leaves out (the price's missing hours) */
   note?: string;
@@ -53,9 +55,13 @@ const CARD_COLOURS = {
 
 const MINUS = "−";
 
-/** "+4,1 %", "−7,9 %", "0,0 %": the sign is the change's, the text is its size. */
+/** Whether `value` shows as zero at `decimals` decimals ("0,0"): such a change has no sign and no colour. */
+const showsZero = (value: number, decimals: number): boolean =>
+  Math.round(Math.abs(value) * 10 ** decimals) === 0;
+
+/** "+4,1 %", "−7,9 %", "0,0 %": the sign is the change's, the text is its size shown to one decimal. */
 const signed = (text: string, change: number): string =>
-  change > 0 ? `+${text}` : change < 0 ? `${MINUS}${text}` : text;
+  showsZero(change, 1) ? text : change > 0 ? `+${text}` : `${MINUS}${text}`;
 
 /** "11,24 → 11,70 TWh": the unit once, at the end, when both sides share it. */
 function pair(before: string, now: string): string {
@@ -70,7 +76,8 @@ function pair(before: string, now: string): string {
 function relative(i18n: I18n, value: YtdValue): string | null {
   if (value.before === null || value.before <= 0) return null;
   const change = (value.now - value.before) / value.before;
-  return signed(i18n.percent(Math.abs(change), true), change);
+  // `signed` reads the change as shown, in percent
+  return signed(i18n.percent(Math.abs(change), true), change * 100);
 }
 
 /** Whether the year so far has a figure to draw: a card without a tile is not published (review of #186). */
@@ -81,7 +88,8 @@ export const hasFigures = (ytd: YearToDate): boolean =>
 export function cardTiles(ytd: YearToDate, lang: Lang): CardTile[] {
   const i18n = createI18n(lang);
   const { t } = i18n;
-  const noComparison = t("cardNoComparison", { year: String(Number(ytd.month.slice(0, 4)) - 1) });
+  const lastYear = String(Number(ytd.month.slice(0, 4)) - 1);
+  const noComparison = t("cardNoComparison", { year: lastYear });
   // always TWh with two decimals, so "before → now" never mixes GWh and TWh
   const twh = (mwh: number) => `${i18n.fixed(mwh / 1e6, 2)} ${t("unitTwh")}`;
   const share = (part: number) => i18n.percent(part, true);
@@ -96,13 +104,16 @@ export function cardTiles(ytd: YearToDate, lang: Lang): CardTile[] {
     note?: string,
   ): CardTile => {
     const now = format(value.now);
-    const before = change === null ? null : value.before;
+    // a real zero last year is compared too, only without a percentage (a rise from nothing has none)
+    const fromZero = change === null && value.before === 0;
+    const before = change === null && !fromZero ? null : value.before;
     return {
       label,
       headline: change ?? now,
       detail: before === null ? noComparison : pair(format(before), now),
       tone: change === null ? "neutral" : tone,
       value: now,
+      fromZero,
       change,
       ...(note === undefined ? {} : { note }),
     };
@@ -118,13 +129,25 @@ export function cardTiles(ytd: YearToDate, lang: Lang): CardTile[] {
     const points = before === null ? null : (now - before) * 100;
     const change =
       points === null ? null : signed(`${i18n.fixed(Math.abs(points), 1)} ${t("cardPoints")}`, points);
-    const tone: CardTone = points === null || points === 0 ? "neutral" : points > 0 ? "good" : "bad";
+    // a change that shows as 0,0 is neither good nor bad
+    const tone: CardTone = points === null || showsZero(points, 1) ? "neutral" : points > 0 ? "good" : "bad";
     tiles.push(tile(t("cardShare"), ytd.share, share, change, tone));
   }
   if (ytd.solar) tiles.push(tile(t("cardSolar"), ytd.solar, twh, relative(i18n, ytd.solar)));
   if (ytd.hydro) tiles.push(tile(t("cardHydro"), ytd.hydro, twh, relative(i18n, ytd.hydro)));
   if (ytd.price) {
-    const gap = ytd.price.missingHours > 0 ? i18n.plural("cardPriceGap", ytd.price.missingHours) : undefined;
+    const { missingHours, missingHoursBefore } = ytd.price;
+    // last year's missing hours are said too, so both means are read with what they leave out
+    const gap =
+      missingHoursBefore > 0
+        ? t("cardPriceGaps", {
+            now: i18n.number(missingHours),
+            year: lastYear,
+            before: i18n.number(missingHoursBefore),
+          })
+        : missingHours > 0
+          ? i18n.plural("cardPriceGap", missingHours)
+          : undefined;
     tiles.push(tile(t("cardPrice"), ytd.price, eur, relative(i18n, ytd.price), "neutral", gap));
   }
   return tiles;
@@ -134,22 +157,35 @@ export function cardTiles(ytd: YearToDate, lang: Lang): CardTile[] {
 export function cardText(ytd: YearToDate, lang: Lang): string[] {
   const { t } = createI18n(lang);
   const year = String(Number(ytd.month.slice(0, 4)) - 1);
-  return cardTiles(ytd, lang).map(({ label, value, change, note }) => {
-    if (change === null) {
+  return cardTiles(ytd, lang).map(({ label, value, change, fromZero, note }) => {
+    if (change === null && !fromZero) {
       const alone = t("cardLineAlone", { label, value });
       return note === undefined ? alone : `${alone} (${note})`;
     }
-    const line = t("cardLine", { label, value, change, year });
+    const line =
+      change === null
+        ? t("cardLineFromZero", { label, value, year })
+        : t("cardLine", { label, value, change, year });
     // the note goes inside the closing bracket the sentence ends with
     return note === undefined ? line : `${line.slice(0, -1)}; ${note})`;
   });
 }
 
-/** "siječanj–studeni 2026. prema istom razdoblju 2025.", or January alone. */
+/** Whether the card covers its whole year: December's card is the year's card (owner, 2026-12-20). */
+export const isWholeYear = (ytd: YearToDate): boolean => ytd.month.endsWith("-12");
+
+/** "Hrvatska energetika u brojkama", or "Hrvatska energetika u 2026." on December's card. */
+export function cardHeading(ytd: YearToDate, lang: Lang): string {
+  const { t } = createI18n(lang);
+  return isWholeYear(ytd) ? t("cardTitleYear", { year: ytd.month.slice(0, 4) }) : t("cardTitle");
+}
+
+/** "siječanj–studeni 2026. prema istom razdoblju 2025.", January alone, or "2026. prema 2025." in December. */
 export function cardPeriod(ytd: YearToDate, lang: Lang): string {
   const i18n = createI18n(lang);
   const year = Number(ytd.month.slice(0, 4));
   const last = Number(ytd.month.slice(5, 7));
+  if (isWholeYear(ytd)) return i18n.t("cardPeriodYear", { year: String(year), before: String(year - 1) });
   const month = new Intl.DateTimeFormat(i18n.locale, { month: "long", timeZone: "UTC" });
   const name = (m: number) => month.format(new Date(Date.UTC(year, m - 1, 1)));
   const values = { from: name(1), to: name(last), year: String(year), before: String(year - 1) };
@@ -205,7 +241,7 @@ export function cardSvg(ytd: YearToDate, meta: CardMeta, lang: Lang): string {
   const toneFill: Record<CardTone, string> = { good: c.good, bad: c.bad, neutral: c.accent };
   const parts = [
     `<rect width="${String(CARD_WIDTH)}" height="${String(CARD_HEIGHT)}" fill="${c.background}"/>`,
-    text(PAD, 66, t("cardTitle"), { size: 34, fill: c.ink, weight: 600 }),
+    text(PAD, 66, cardHeading(ytd, lang), { size: 34, fill: c.ink, weight: 600 }),
     text(PAD, 100, cardPeriod(ytd, lang), { size: 19, fill: c.muted }),
   ];
   cardTiles(ytd, lang).forEach((tile, index) => {

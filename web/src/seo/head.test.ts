@@ -87,6 +87,21 @@ describe("the head of every page", () => {
     );
   });
 
+  it("cuts the picture's description to X's 420 characters at a figure's end, and only for X", () => {
+    const figures = Array.from({ length: 30 }, (_, i) => `Brojka ${String(i)}: 12,34 TWh (+5 %)`);
+    const alt = `Hrvatska energetika u 2026., 2026. prema 2025. — ${figures.join("; ")}`;
+    const html = renderPage({ ...page, image: "/x.png", imageAlt: alt }, site);
+    expect(html).toContain(`<meta property="og:image:alt" content="${alt}">`);
+    const x = /<meta name="twitter:image:alt" content="([^"]*)">/.exec(html)?.[1] ?? "";
+    expect(x.length).toBeLessThanOrEqual(420);
+    expect(x).toMatch(/^Hrvatska energetika u 2026\., 2026\. prema 2025\. — Brojka 0: /);
+    expect(x).toMatch(/\(\+5 %\)…$/);
+    // a short one stays whole
+    expect(renderPage({ ...page, image: "/x.png", imageAlt: "Kratko" }, site)).toContain(
+      '<meta name="twitter:image:alt" content="Kratko">',
+    );
+  });
+
   it("dates a text by the day its content changed, not by the data build", () => {
     const article = {
       ...page,
