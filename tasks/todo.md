@@ -8752,7 +8752,7 @@ pregledniku (`DayCardDialog`); nove adrese slika.
   korak „Otvori usporedbe” (stari, nepromijenjen) lokalno ne dočeka podatke (poznato, zastarjeli `e2e/.data`); CI je mjerodavan.
 - [ ] PR; spajanje kad vlasnik kaže i kad CI prođe.
 
-### Z4b — zapadni Balkan (RS, BA, ME, AL, XK) — PLAN 2026-12-20 (vlasnik: „da, popravi okruženje pa napiši plan za Z4”; čeka dvije odluke)
+### Z4b — zapadni Balkan (RS, BA, ME, AL, XK) — PLAN 2026-12-20 (vlasnik: „da, popravi okruženje pa napiši plan za Z4”; odluke: „da, kreni sa sedam gradova i spremanjem vremena”) — KOD GOTOV, PR otvoren
 
 **Izviđanje 2026-12-20** (samo čitanje: EEA `/ParquetFile/urls` po zemlji, 63 validirane E1a PM2.5 datoteke,
 36 MB u scratchpadu; Zenodo tablica postaja):
@@ -8828,3 +8828,44 @@ dnevni run za 18 gradova prvo se mjeri ručnim runom uz odobrenje vlasnika.
 Kosovu); lokalni pravi `collect` za nove gradove u scratchpad s mjerenjem vremena i broja poziva Open-Meteo;
 neovisni izračun zima za Beograd i Prištinu; brojke 11 postojećih gradova nepromijenjene; pregled stranice
 HR/EN i mobitel. Ručni `air-update` tek uz odobrenje vlasnika.
+
+**Provedba 2026-12-20** (grana `feat/air-z4b`):
+- [x] `series.py`: `Station(code, lon, lat, area)`, `City.eea_city` / `City.stations`; sedam gradova: Beograd
+  (RS0028A, RS0032A, RS0036A), Sarajevo (BA0029A, BA0043A, BA0061A), Tuzla (BA0031A, BA0032A, BA0044A, BA0046A),
+  Zenica (BA0038A), Priština (XK0001A, XK0002A, XK0010A–XK0012A), Prizren (XK0006A), Korçë (AL0203A). Središta:
+  Wikidata P625 (provjereno 20. 12.); postaje gradske ili prigradske, sve unutar 10 km (test). Gradovi s postajama
+  nose Zenodo (CC BY 4.0) u `sources` svojih datoteka.
+- [x] `eea.city_file_urls`: grad s EEA imenom traži se po imenu kao dosad; inače po zemlji, uz filtriranje po
+  kodu postaje iz imena datoteke (`SPO-<kod>_…`); neprepoznato ime datoteke je greška (`AirDataError`), ne tihi propust.
+- [x] `weather.py`: spremljene godine `air/weather/<grad>/<godina>.json` (verzija, točka, model, varijable, godina,
+  odgovor). Godina se sprema samo kad je završena (prošla godina tek od 1. travnja, ERA5T) i cijela (svaki sat,
+  nijedna praznina). Kriva, tuđa (druga točka ili model), nepotpuna ili nečitljiva datoteka → zapis u log i dohvat
+  iznova. `air fetch --kept-weather-url`; `air-update.yml` mu daje `DATA_BASE_URL`.
+- [x] Sažetak runa: stupac „Weather years asked”.
+- [x] Web: imena Priština/Korča (hr), Belgrade (en); EU-ova napomena o Kosovu (`KOSOVO_NOTE`) na stranici „Zrak”
+  kad je kosovski grad na popisu.
+- [x] Provjere: `ruff check`, `ruff format --check`, `mypy src tests scripts` čisto; pytest prolazi osim dva
+  poznata samo-Windows testa pločica; 15 novih testova (`test_air_z4b.py`). Web: puni vitest, tsc, eslint; Prettier
+  razlike samo CRLF radne kopije.
+- [x] Pravi lokalni `collect` za sedam gradova (scratchpad, ništa objavljeno): 11–48 s po gradu, 9–15 godina
+  vremena pitano prvi put; drugi prolaz za Beograd s spremljenim godinama pita 2 godine (2024, 2026), a sati su
+  jednaki punom dohvatu (96 192). Spremljene godine ≈ 0,43 MB po gradu i godini (77 datoteka, 33 MB) → prvi run
+  za 18 gradova ≈ 100 MB na R2.
+- [x] Neovisni izračun zima iz sirovih E1a datoteka (dani, medijan, dani iznad 25) za Beograd RS0032A i Prištinu
+  XK0001A: 0 razlika.
+
+**Odluke tijekom provedbe:**
+- Pravilo negativnih dana **nije uvedeno**: nijedna balkanska serija nema više od 0,1 % negativnih dana, a pravilo
+  bi moglo promijeniti već izabrane serije postojećih gradova. Ostaje prijedlog ako se pojavi serija koja ga treba.
+- **2024. se nikad ne sprema**: Open-Meteo ERA5 nema `boundary_layer_height` za 1. 1.–30. 6. 2024. (4 368 sati),
+  pa godina nije cijela i pita se svaki run (jeftino, ≈ 26 poziva po gradu).
+- **Zenica i Korçë** imaju validirane podatke samo do 2024. (zadnja cijela zima 2023/24): stranica to pokazuje
+  kroz „validirano do”; grad ostaje jer ima ≥ 3 cijele zime.
+- Izabrane serije (pravilo B): Beograd RS0032A, Sarajevo BA0043A, Tuzla BA0031A, Zenica BA0038A, Priština XK0001A,
+  Prizren XK0006A, Korçë AL0203A.
+- Brojke 11 postojećih gradova: njihov EEA put (po imenu) se ne mijenja, a sastavljeno vrijeme jednako je punom
+  dohvatu (test i Beograd); puni pravi run za svih 18 tek ručnim `air-update` uz odobrenje vlasnika.
+
+**Nakon spajanja (čeka vlasnika):**
+- [ ] Ručni `air-update` (prvi run sprema ≈ 13 godina × 18 gradova vremena); izmjeriti trajanje i pozive.
+- [ ] Pregled stranice „Zrak” HR/EN i mobitel s novim gradovima (tek kad su podaci objavljeni).

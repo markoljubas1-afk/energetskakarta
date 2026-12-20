@@ -14,6 +14,15 @@ describe("air city names", () => {
     expect(airCityName("hr", { id: "budapest", name: "Budapest" })).toBe("Budimpešta");
   });
 
+  it("names the western Balkan cities as each language does (Z4b)", () => {
+    expect(airCityName("en", { id: "beograd", name: "Beograd" })).toBe("Belgrade");
+    expect(airCityName("hr", { id: "beograd", name: "Beograd" })).toBe("Beograd");
+    expect(airCityName("hr", { id: "pristina", name: "Pristina" })).toBe("Priština");
+    expect(airCityName("en", { id: "pristina", name: "Pristina" })).toBe("Pristina");
+    expect(airCityName("hr", { id: "korce", name: "Korçë" })).toBe("Korča");
+    expect(airCityName("en", { id: "korce", name: "Korçë" })).toBe("Korçë");
+  });
+
   it("keeps the file's name for every other city", () => {
     expect(airCityName("en", { id: "slavonski-brod", name: "Slavonski Brod" })).toBe("Slavonski Brod");
     expect(airCityName("hr", { id: "graz", name: "Graz" })).toBe("Graz");

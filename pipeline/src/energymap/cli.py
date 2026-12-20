@@ -512,6 +512,12 @@ def parser() -> argparse.ArgumentParser:
         _data_dir(step)
         if name.endswith("publish-dir"):
             step.add_argument("--out", type=Path, required=True, help="target directory, e.g. ../web/.data")
+        if name == "fetch":
+            step.add_argument(
+                "--kept-weather-url",
+                default=None,
+                help="public base URL of the data bucket: final ERA5 years kept there are not asked again",
+            )
 
     geo = groups.add_parser(
         "geothermal", help="geothermal sites (overrides/geothermal.yaml) and heat-flow potential"
@@ -956,7 +962,7 @@ def run(args: argparse.Namespace) -> None:
             air_now.publish_now(now_store, read_json(now_file))
         elif args.step == "fetch":
             with make_client() as client:
-                collected = air_publish.collect(client)
+                collected = air_publish.collect(client, kept_base=args.kept_weather_url or None)
             air_publish.write_local(paths.root, collected.files)
             # Markdown: the workflow appends it to the run's summary page
             print(air_publish.collect_summary(collected))

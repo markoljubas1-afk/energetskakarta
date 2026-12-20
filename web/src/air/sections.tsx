@@ -26,6 +26,7 @@ import {
 } from "../data/airPatterns";
 import { localAirPatterns } from "../data/airCityNames";
 import { useI18n, type I18n } from "../i18n";
+import { KOSOVO_NOTE } from "../seo/kosovo";
 import type { Limit } from "../energy/charts";
 import { PALETTES, type Theme } from "../map/palette";
 import { isPartialWinter, partialWinters, WHOLE_WINTER_SHARE, worstDay } from "./facts";
@@ -653,7 +654,9 @@ export function RecentCharts({
 
 /** what the figures cannot say, and where they come from (each source once, for one city or two) */
 export function AirNotes({ cities }: { cities: readonly AirPatterns[] }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  // the EU's footnote wherever Kosovo is named (Faza AX; Z4b): here, under a city in Kosovo
+  const kosovo = cities.some((patterns) => patterns.city.country === "XK");
   const sources = [
     ...new Map(cities.flatMap((patterns) => patterns.sources).map((source) => [source.url, source])).values(),
   ];
@@ -674,6 +677,7 @@ export function AirNotes({ cities }: { cities: readonly AirPatterns[] }) {
           </span>
         ))}
       </p>
+      {kosovo && <p className={styles.note}>{KOSOVO_NOTE[lang]}</p>}
     </>
   );
 }

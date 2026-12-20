@@ -27,15 +27,29 @@ HOUR = timedelta(hours=1)
 
 
 @dataclass(frozen=True, slots=True)
+class Station:
+    """A station of a city the EEA service has no name for (Z4b): its code, as in the sampling points' file
+    names (``SPO-RS0032A_06001_100``), and where it stands, from the EEA's station table on Zenodo."""
+
+    code: str
+    lon: float
+    lat: float
+    #: the EEA's station area: urban or suburban here
+    area: str
+
+
+@dataclass(frozen=True, slots=True)
 class City:
     id: str
     name: str
-    #: the city as the EEA service names it
-    eea_city: str
+    #: the city as the EEA service names it, or None when the service has no name for it (the western Balkans)
+    eea_city: str | None
     country: str
     #: the point the weather is asked for: the city centre
     lon: float
     lat: float
+    #: when the service has no name for the city: its stations, whose files are taken from the country's
+    stations: tuple[Station, ...] = ()
 
 
 #: the pilot (tasks/todo.md, Faza Z, owner 2026-12-17: Zagreb with EEA data plus Slavonski Brod), then Z4a
@@ -55,6 +69,72 @@ CITIES: tuple[City, ...] = (
     City("budapest", "Budapest", "Budapest", "HU", 19.041, 47.498),
     City("trieste", "Trieste", "Trieste", "IT", 13.770, 45.650),
     City("udine", "Udine", "Udine", "IT", 13.233, 46.067),
+    # Z4b (owner 2026-12-20: seven cities, those with at least three whole validated winters, Peć and
+    # Mitrovica left out so Kosovo does not outweigh the rest). The EEA service names no city here: each city
+    # lists its urban and suburban stations within 10 km of its centre, placed by the EEA's station table on
+    # Zenodo (doi 10.5281/zenodo.17085064, CC BY 4.0), and the usual rule picks the PM2.5 series among them.
+    # Centres are Wikidata's P625, checked 2026-12-20. Montenegro and Tirana have at most one whole validated
+    # winter.
+    City(
+        "beograd",
+        "Beograd",
+        None,
+        "RS",
+        20.457,
+        44.818,
+        (
+            Station("RS0028A", 20.4502, 44.7987, "urban"),
+            Station("RS0032A", 20.4591, 44.8211, "urban"),
+            Station("RS0036A", 20.4002, 44.8032, "urban"),
+        ),
+    ),
+    City(
+        "sarajevo",
+        "Sarajevo",
+        None,
+        "BA",
+        18.413,
+        43.856,
+        (
+            Station("BA0029A", 18.4231, 43.8675, "urban"),
+            Station("BA0043A", 18.3111, 43.8301, "urban"),
+            Station("BA0061A", 18.342, 43.9, "urban"),
+        ),
+    ),
+    # no background station: a traffic one (BA0031A) and industrial ones
+    City(
+        "tuzla",
+        "Tuzla",
+        None,
+        "BA",
+        18.675,
+        44.539,
+        (
+            Station("BA0031A", 18.6733, 44.5406, "urban"),
+            Station("BA0032A", 18.6617, 44.5347, "suburban"),
+            Station("BA0044A", 18.6002, 44.5237, "suburban"),
+            Station("BA0046A", 18.6485, 44.4541, "urban"),
+        ),
+    ),
+    # one industrial station; BA0051A, 10 km north, is rural
+    City("zenica", "Zenica", None, "BA", 17.904, 44.202, (Station("BA0038A", 17.8911, 44.2254, "suburban"),)),
+    City(
+        "pristina",
+        "Pristina",
+        None,
+        "XK",
+        21.167,
+        42.667,
+        (
+            Station("XK0001A", 21.1371, 42.6488, "suburban"),
+            Station("XK0002A", 21.1573, 42.6596, "urban"),
+            Station("XK0010A", 21.0528, 42.6779, "suburban"),
+            Station("XK0011A", 21.0733, 42.6839, "urban"),
+            Station("XK0012A", 21.0833, 42.6597, "suburban"),
+        ),
+    ),
+    City("prizren", "Prizren", None, "XK", 20.740, 42.230, (Station("XK0006A", 20.7279, 42.2199, "urban"),)),
+    City("korce", "Korçë", None, "AL", 20.767, 40.617, (Station("AL0203A", 20.7802, 40.6259, "suburban"),)),
 )
 
 SOURCES = (
@@ -68,6 +148,17 @@ SOURCES = (
         "license": "CC-BY-4.0",
     },
 )
+#: where the stations of a city without an EEA name stand (Z4b)
+STATIONS_SOURCE = {
+    "name": "European Environment Agency, Air Quality In-Situ Measurement Station Data (station table)",
+    "url": "https://doi.org/10.5281/zenodo.17085064",
+    "license": "CC-BY-4.0",
+}
+
+
+def city_sources(city: City) -> list[dict[str, str]]:
+    """The sources of a city's documents: the station table too when the city is found by its stations."""
+    return [*SOURCES, *([STATIONS_SOURCE] if city.stations else [])]
 
 
 def eea_day(start: datetime) -> date:
@@ -198,7 +289,7 @@ def daily_document(
             column: [_round(weather_days[column].get(day), digits) for day in days]
             for column, (_, _, digits) in DAILY_WEATHER.items()
         },
-        "sources": list(SOURCES),
+        "sources": city_sources(city),
     }
 
 
@@ -240,6 +331,6 @@ def hourly_documents(
                 "wind": [_round(None if w is None else w.wind_ms, 1) for w in ends],
                 "boundaryLayer": [_round(None if w is None else w.boundary_layer_m, 0) for w in ends],
             },
-            "sources": list(SOURCES),
+            "sources": city_sources(city),
         }
     return documents
