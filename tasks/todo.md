@@ -8640,3 +8640,27 @@ bez krajeva → test pada.
   danas bez boje i broja; to je podatak, ne ova promjena.
 
 - [ ] Z5 objava na zahtjev vlasnika
+
+## Distribucijska mreža „ništa ne prikazuje” (2026-12-20, vlasnik: „provjeri distribucijska mreža - kako da ništa ne prikazuje?”, odabrana opcija 1: „da”)
+
+**Nalaz:** sloj radi (arhiva 200, bez grešaka). Ispod zooma 10 nema pločica, pa je karta prazna i piše općenito
+„nema ničega iz ovog sloja”. Na zoomu 12 u Zagrebu vide se točke i rijetke linije: OSM u Hrvatskoj ima 1 777
+distribucijskih vodova i 520 trafostanica (Austrija 32 447 / 11 876, Italija 44 419 / 29 613; naš build 20261217).
+
+**Cilj:** čitatelj zna zašto ne vidi ništa i kako doći do prikaza. **Pristup:**
+- `map/inView.ts`: `InView.zoomIn: ReadonlyMap<LayerKey, number>`. Za prazan sloj čiji se svi prikazani stilski slojevi
+  crtaju tek od većeg zooma, najmanji takav zoom (veći od `minzoom` sloja i izvora). Računa se iz karte, ništa
+  ručno upisano. Čista funkcija `closerZoom(zoom, starts)` s testom.
+- `FiltersPanel`: za takav sloj poruka „Sloj se crta tek kad kartu približite.” i gumb „Približi”. On šalje
+  `onZoomTo(zoom)`; `App` leti na sredinu trenutnog prikaza. Za prazan sloj na dovoljnom zoomu ostaje dosadašnja poruka.
+- Napomena distribucije kaže da je u Hrvatskoj ucrtan tek mali dio (stotine trafostanica, prema desecima
+  tisuća u Austriji i Italiji). Brojke su zaokružene, da ne zastare s OSM-om.
+
+**Alternative:** sloj od zooma 8 (izmjena pipelinea i veća arhiva; Hrvatska bi i dalje bila gotovo prazna). Nije odabrano.
+**Datoteke:** `map/inView.ts` (+ test), `panels/FiltersPanel.tsx` (+ test), `panels/SidePanel.tsx`, `app/App.tsx`, i18n.
+**Rizici:** gumb za sloj koji je prazan i zbog mjesta i zbog zooma. Nakon približavanja vrijedi stara poruka, što je točno.
+**Provjera:** vitest (inView, FiltersPanel, i18n), tsc, eslint, snimka na živoj gradnji, e2e `distribution.spec.ts`.
+- [x] Testovi (prvo padaju), provedba, snimka na gradnji sa živim podacima (zoom 8 → „Približi kartu” → zoom 10,
+  trafostanice i vodovi vidljivi). Gumb se zove „Približi kartu”, jer MapLibreov gumb „+” već nosi ime „Približi”.
+  Lokalni e2e ne dočeka kartu ni na `main` (zastarjeli `e2e/.data`), pa je mjerodavan CI.
+- [ ] PR; spajanje kad vlasnik kaže.

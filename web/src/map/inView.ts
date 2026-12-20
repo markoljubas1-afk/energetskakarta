@@ -29,6 +29,11 @@ export interface InView {
    * layer list says so, instead of leaving a ticked box next to an empty map.
    */
   emptyLayers: ReadonlySet<LayerKey>;
+  /**
+   * Of the empty layers, those the map is too far out for, with the zoom their drawing starts at: the layer
+   * list offers to bring the map there (2026-12-20, the distribution network looked broken from further out).
+   */
+  zoomIn: ReadonlyMap<LayerKey, number>;
   /** west, south, east, north of what is on screen; null until the map has settled once */
   bounds: [number, number, number, number] | null;
 }
@@ -38,6 +43,7 @@ export const NOTHING_IN_VIEW: InView = {
   substances: null,
   extractionKinds: null,
   emptyLayers: new Set(),
+  zoomIn: new Map(),
   bounds: null,
 };
 
@@ -67,15 +73,40 @@ export function nothingShown(layers: ReadonlySet<LayerKey>, empty: ReadonlySet<L
   return [...layers].every((layer) => DRAWN_BY[layer] !== undefined && empty.has(layer));
 }
 
-function emptyLayers(map: MapLibreMap): ReadonlySet<LayerKey> {
+/**
+ * The zoom a layer's drawing starts at, when the map is further out than all of it; null when the map is
+ * close enough (then an empty layer has nothing here) or nothing is known.
+ */
+export function closerZoom(zoom: number, starts: readonly number[]): number | null {
+  if (starts.length === 0) return null;
+  const first = Math.min(...starts);
+  return zoom < first ? first : null;
+}
+
+/** Where one style layer starts to draw: its own minzoom or its source's, whichever is later. */
+function drawsFrom(map: MapLibreMap, id: string): number {
+  const layer = map.getLayer(id);
+  const source = layer?.source === undefined ? undefined : map.getSource(layer.source);
+  return Math.max(layer?.minzoom ?? 0, source?.minzoom ?? 0);
+}
+
+function emptyLayers(map: MapLibreMap): Pick<InView, "emptyLayers" | "zoomIn"> {
   const empty = new Set<LayerKey>();
+  const zoomIn = new Map<LayerKey, number>();
   for (const [key, names] of Object.entries(DRAWN_BY) as [LayerKey, readonly string[]][]) {
     const shown = names
       .map((name) => `${LAYER_PREFIX}${name}`)
       .filter((id) => map.getLayer(id) !== undefined && map.getLayoutProperty(id, "visibility") !== "none");
-    if (shown.length > 0 && map.queryRenderedFeatures({ layers: shown }).length === 0) empty.add(key);
+    if (shown.length > 0 && map.queryRenderedFeatures({ layers: shown }).length === 0) {
+      empty.add(key);
+      const closer = closerZoom(
+        map.getZoom(),
+        shown.map((id) => drawsFrom(map, id)),
+      );
+      if (closer !== null) zoomIn.set(key, closer);
+    }
   }
-  return empty;
+  return { emptyLayers: empty, zoomIn };
 }
 
 function values<T extends string>(
@@ -104,7 +135,7 @@ export function inView(map: MapLibreMap): InView {
     ),
     substances: values(map, [`${LAYER_PREFIX}extraction`], "substance", SUBSTANCES),
     extractionKinds: values(map, [`${LAYER_PREFIX}extraction`], "kind", EXTRACTION_KINDS),
-    emptyLayers: emptyLayers(map),
+    ...emptyLayers(map),
     bounds: [
       coordinate(map.getBounds().getWest()),
       coordinate(map.getBounds().getSouth()),
@@ -122,6 +153,8 @@ export function sameInView(a: InView, b: InView): boolean {
     same(a.substances, b.substances) &&
     same(a.extractionKinds, b.extractionKinds) &&
     same(a.emptyLayers, b.emptyLayers) &&
+    a.zoomIn.size === b.zoomIn.size &&
+    [...a.zoomIn].every(([key, zoom]) => b.zoomIn.get(key) === zoom) &&
     (a.bounds === b.bounds ||
       (a.bounds !== null &&
         b.bounds !== null &&

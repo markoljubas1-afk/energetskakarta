@@ -138,6 +138,24 @@ describe("layer groups and notes", () => {
     renderWithI18n(<FiltersPanel state={state} theme="dark" setState={() => undefined} />);
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
   });
+  it("says when a layer waits for a closer view, and brings the map there", async () => {
+    const state = { ...defaultState("hr"), layers: new Set(["lines", "distribution"] as const) };
+    const onZoomTo = vi.fn();
+    renderWithI18n(
+      <FiltersPanel
+        state={state}
+        theme="dark"
+        setState={() => undefined}
+        emptyLayers={new Set(["distribution"] as const)}
+        zoomIn={new Map([["distribution", 10]] as const)}
+        onZoomTo={onZoomTo}
+      />,
+    );
+    expect(screen.getByText("Sloj se crta tek kad kartu približite.")).toBeVisible();
+    expect(screen.queryByText(/nema ničega iz ovog sloja/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Približi kartu" }));
+    expect(onZoomTo).toHaveBeenCalledWith(10);
+  });
   it("says how much is under construction and planned, so those switches are not a mystery", async () => {
     const stats = {
       version: 1,

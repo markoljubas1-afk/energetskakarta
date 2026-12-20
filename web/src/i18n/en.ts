@@ -100,6 +100,8 @@ export const en: Dictionary = {
     "From OpenStreetMap. Capacity is only summed where it is recorded, so figures are incomplete for now.",
   overviewMissing: "{count} without recorded capacity",
   layerNothingHere: "Nothing from this layer in this part of the map. Zoom in or move the map.",
+  layerTooFar: "This layer is drawn only once you zoom in.",
+  layerZoomIn: "Zoom the map in",
   overviewEmpty: "No power plant data for this area yet.",
   overviewFailed: "The overview did not load.",
   detailsLabel: "Asset details",
@@ -1351,7 +1353,7 @@ export const en: Dictionary = {
     "Location from OpenStreetMap. There are no production figures: the status only says the site is not tagged as closed.",
   layer_distribution: "Distribution network",
   layer_distribution_note:
-    "Medium and low voltage from OpenStreetMap. Coverage varies by country, so this layer is incomplete. Shown from closer zoom levels.",
+    "Medium and low voltage from OpenStreetMap. In Croatia only a small part is mapped: a few hundred substations and fewer than two thousand lines, where Austria and Italy have tens of thousands. That is why the map is mostly empty here. Shown from closer zoom levels.",
   legendDistribution: "Distribution network (thin lines, from closer zoom levels)",
   kind_pipeline: "Pipeline",
   kind_datacenter: "Data centre",

@@ -100,6 +100,8 @@ export const hr = {
   overviewNote: "Prema OpenStreetMapu. Snaga se zbraja samo gdje je upisana, pa su brojke za sada nepotpune.",
   overviewMissing: "{count} bez upisane snage",
   layerNothingHere: "Na ovom dijelu karte nema ničega iz ovog sloja. Približite kartu ili je pomaknite.",
+  layerTooFar: "Sloj se crta tek kad kartu približite.",
+  layerZoomIn: "Približi kartu",
   overviewEmpty: "Za ovo područje još nema podataka o elektranama.",
   overviewFailed: "Pregled se nije učitao.",
   detailsLabel: "Detalji objekta",
@@ -1343,7 +1345,7 @@ export const hr = {
     "Lokacija iz OpenStreetMapa. Podataka o proizvodnji nema: status kaže samo da objekt nije označen kao zatvoren.",
   layer_distribution: "Distribucijska mreža",
   layer_distribution_note:
-    "Srednji i niski napon prema OpenStreetMapu. Pokrivenost je neujednačena po zemljama, pa sloj nije potpun. Vidljiv od bližeg zumiranja.",
+    "Srednji i niski napon prema OpenStreetMapu. U Hrvatskoj je ucrtan tek mali dio: nekoliko stotina trafostanica i manje od dvije tisuće vodova, dok ih Austrija i Italija imaju desetke tisuća. Zato je karta ovdje većinom prazna. Vidljiv od bližeg zumiranja.",
   legendDistribution: "Distribucijska mreža (tanke linije, od bližeg zumiranja)",
   kind_pipeline: "Cjevovod",
   kind_datacenter: "Podatkovni centar",

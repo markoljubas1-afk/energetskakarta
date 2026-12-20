@@ -32,6 +32,10 @@ interface Props {
   /** for "what is on the map" in the overview: the plant grid of this build and the map's current extent */
   plantGridUrl?: string | null;
   viewBounds?: [number, number, number, number] | null;
+  /** layers the map is too far out for, and the zoom their drawing starts at (map/inView.ts) */
+  zoomIn?: ReadonlyMap<LayerKey, number>;
+  /** brings the map to a zoom where it is now */
+  onZoomTo?: (zoom: number) => void;
 }
 
 const ICONS = { filters: SlidersHorizontal, overview: ChartColumn, changes: Sparkles } as const;
@@ -54,6 +58,8 @@ export function SidePanel({
   onSpotlight,
   plantGridUrl = null,
   viewBounds = null,
+  zoomIn,
+  onZoomTo,
 }: Props) {
   const { t } = useI18n();
   const id = useId();
@@ -115,6 +121,8 @@ export function SidePanel({
             unpublished={unpublished}
             statsUrl={statsUrl}
             air={air}
+            {...(zoomIn ? { zoomIn } : {})}
+            {...(onZoomTo ? { onZoomTo } : {})}
           />
         )}
         {current === "overview" && (

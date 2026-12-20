@@ -214,6 +214,18 @@
   line-height: 1.4;
 }
 
+/* "zoom in" next to a layer the map is too far out for (2026-12-20) */
+.zoomIn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* time machine entry (Faza 18-3) */
 .hint {
   margin: 0 0 8px;
