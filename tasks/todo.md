@@ -8937,6 +8937,27 @@ odražavaju i to (kartica „Što zapravo mjerimo” kaže tip postaje).
 pravi lokalni `collect` za četiri grada u scratchpad (trajanje, izabrana serija, zime); neovisni izračun zima iz
 sirovih E1a datoteka za Rijeku i Kutinu; ostalih 18 gradova nepromijenjeno.
 
+**Provedba 2026-12-20** (vlasnik: „di smo još stali, pa da nastavimo”, grana `feat/air-z4c`):
+- [x] `Station.points`; `city_file_urls` za grad s točkama zadržava datoteke po imenu (bez čitanja koda postaje);
+  ime datoteke koje se ne da pročitati je greška. Gradovi Z4b nepromijenjeni.
+- [x] Četiri grada iza Splita; `POINTS_SOURCE` (EEA servis postaja) u izvorima gradova s točkama.
+- [x] 8 novih testova (`test_air_z4c.py`); ruff, format, mypy čisti; pytest prolazi osim dva poznata samo-Windows
+  testa pločica (`test_gem_build` lokalno traži `PYTHONUTF8=1`, kodna stranica Windowsa; CI je Linux).
+- [x] Pravi lokalni `collect` (scratchpad, ništa objavljeno): 2–4 s po gradu; izabrane serije Rijeka SPO_941
+  (dnevna), Osijek SPO_1028 (dnevna), Kutina SPO_1011 i Koprivnica SPO_1015 (satni prosjek), sve validirane do
+  31. 12. 2025.; pitano 6–11 godina vremena.
+- [x] Neovisni izračun zima iz sirovih E1a datoteka (dani, medijan, dani iznad 25): Rijeka i Kutina, 0 razlika.
+  Kutina ima zimske medijane 33–43 µg/m³ (od 2021/22), Rijeka 5–7.
+- [x] Web bez izmjene: imena su ista na oba jezika, `airCityName` uzima ime iz datoteke.
+
+**Pitanje vlasnika tijekom provedbe** („ako nemamo sve zime, možda da ostavimo, ali da definiramo da nisu ostala
+mjerenja dostupna?”): četiri grada imaju po 3–4 cijele zime i ulaze; stranica već navodi razdoblje validiranih
+mjerenja i kaže kad nema svježeg PM2.5. Gradovi s 1–2 cijele zime (Novi Sad, Niš, Banja Luka, Podgorica, Velika
+Gorica) u skraćenom obliku (dani bez analize obrazaca, uz napomenu) — prijedlog za zaseban korak, čeka vlasnika.
+
+**Nakon spajanja (čeka vlasnika):**
+- [ ] Ručni `air-update`, zatim ručni `air-hourly` (popis gradova na stranici).
+
 ### Plin: jedna kartica (PLAN 2026-12-20, vlasnik: „prvo plin, napiši plan za jednu karticu”) — SPOJENO #193 (c0e8a54)
 
 **Što vlasnik vidi** (gridatlas.eu, `?l=gas`, snimke 1400×900 i Pixel 7): kad uključi „Plin: proizvodnja,

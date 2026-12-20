@@ -36,6 +36,9 @@ class Station:
     lat: float
     #: the EEA's station area: urban or suburban here
     area: str
+    #: the station's files by name, for a country whose file names carry no station code (Croatia's are
+    #: ``HR_DOC_TYPE_D_SPO_941``; Z4c): read off the EEA's station service, where each station links its files
+    points: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,12 +58,54 @@ class City:
 #: the pilot (tasks/todo.md, Faza Z, owner 2026-12-17: Zagreb with EEA data plus Slavonski Brod), then Z4a
 #: (owner 2026-12-19: Croatia and its EU neighbours, each with a current PM2.5 series counted beforehand). The
 #: name is the city's own (the page puts it in the reader's language); the point is the city's Wikidata
-#: coordinate (P625), checked 2026-12-19. Rijeka is left out: its only current PM2.5 series (an hourly
-#: monitor, SPO_1018) has negative daily means on 137 of 1713 days and winter medians of 3-6 µg/m³ (Z4a).
+#: coordinate (P625), checked 2026-12-19. Z4a left Rijeka out: the series the EEA ties to its name are an
+#: hourly monitor (SPO_1018) with negative daily means on 137 of 1713 days, and a daily one ending in 2021.
 CITIES: tuple[City, ...] = (
     City("zagreb", "Zagreb", "Zagreb", "HR", 15.977, 45.813),
     City("slavonski-brod", "Slavonski Brod", "Slavonski Brod", "HR", 18.016, 45.160),
     City("split", "Split", "Split", "HR", 16.440, 43.510),
+    # Z4c (owner 2026-12-20: "da, napiši plan za četiri hrvatska grada"): Croatian PM2.5 points the EEA ties
+    # to no city, placed by the EEA's station service (each station links its files there), the area from the
+    # station table on Zenodo. Each station has one PM2.5 point, at least three whole validated winters and no
+    # negative daily mean. Rijeka's is the reference daily series (gravimetric), not the hourly monitor above.
+    # Centres are Wikidata's P625, checked 2026-12-20.
+    City(
+        "rijeka",
+        "Rijeka",
+        None,
+        "HR",
+        14.433,
+        45.333,
+        (Station("HR0031A", 14.4835, 45.3208, "suburban", ("HR_DOC_TYPE_D_SPO_941",)),),
+    ),
+    City(
+        "osijek",
+        "Osijek",
+        None,
+        "HR",
+        18.670,
+        45.560,
+        (Station("HR0039A", 18.7309, 45.5577, "suburban", ("HR_DOC_TYPE_D_SPO_1028",)),),
+    ),
+    # an industrial town (the petrochemical plant): the station is an urban background one
+    City(
+        "kutina",
+        "Kutina",
+        None,
+        "HR",
+        16.777,
+        45.479,
+        (Station("HR0035A", 16.7685, 45.4856, "urban", ("HR_DOC_TYPE_D_SPO_1011",)),),
+    ),
+    City(
+        "koprivnica",
+        "Koprivnica",
+        None,
+        "HR",
+        16.817,
+        46.150,
+        (Station("HR0037A", 16.8432, 46.1613, "suburban", ("HR_DOC_TYPE_D_SPO_1015",)),),
+    ),
     City("ljubljana", "Ljubljana", "Ljubljana", "SI", 14.506, 46.051),
     City("maribor", "Maribor", "Maribor", "SI", 15.633, 46.550),
     City("wien", "Wien", "Wien", "AT", 16.373, 48.208),
@@ -156,9 +201,23 @@ STATIONS_SOURCE = {
 }
 
 
+#: which files are a station's, for a city found by its stations' points (Z4c)
+POINTS_SOURCE = {
+    "name": "European Environment Agency, Air Quality Download Service, monitoring stations (map service)",
+    "url": "https://air.discomap.eea.europa.eu/arcgis/rest/services/AirQuality/"
+    "AirQualityDownloadServiceEUMonitoringStations/MapServer",
+}
+
+
 def city_sources(city: City) -> list[dict[str, str]]:
-    """The sources of a city's documents: the station table too when the city is found by its stations."""
-    return [*SOURCES, *([STATIONS_SOURCE] if city.stations else [])]
+    """The sources of a city's documents: the station table too when the city is found by its stations, and
+    the EEA's station service when its stations are known by their files."""
+    points = any(station.points for station in city.stations)
+    return [
+        *SOURCES,
+        *([STATIONS_SOURCE] if city.stations else []),
+        *([POINTS_SOURCE] if points else []),
+    ]
 
 
 def eea_day(start: datetime) -> date:
