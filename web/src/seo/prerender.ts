@@ -48,6 +48,7 @@ import { llmsFull, markdownPath, pageMarkdown } from "./markdown";
 import { renderNotFound, renderPage } from "./html";
 import { movedPages, redirectsFile, type Moved } from "./moved";
 import { isValidKey, keyFileName } from "./indexnow";
+import { cardPictures, renderCard } from "./cardPictures";
 import { APP_FILE_ALLOWANCE, PAGES_FILE_LIMIT, type SiteData, type StaticPage } from "./site";
 import { buildPages } from "./pages";
 import { llmsTxt, robotsTxt, sitemapFiles } from "./sitemap";
@@ -422,10 +423,13 @@ export async function writeStaticFiles(
   const template = await readFile(path.resolve(outDir, "index.html"), "utf8");
   const previous = await loadPreviousManifest(site.siteUrl);
   const files = staticFiles(site, options.indexNowKey, { template, previous });
+  // the monthly cards, drawn here because a PNG is not text (shareCard.ts)
+  const pictures = cardPictures(site);
+  const count = files.size + pictures.size;
   // Said here, with numbers, rather than by the upload failing after the tests and the build have run.
-  if (files.size + APP_FILE_ALLOWANCE > PAGES_FILE_LIMIT) {
+  if (count + APP_FILE_ALLOWANCE > PAGES_FILE_LIMIT) {
     throw new Error(
-      `The site would have ${String(files.size)} static files plus the application's; a Cloudflare Pages ` +
+      `The site would have ${String(count)} static files plus the application's; a Cloudflare Pages ` +
         `deployment takes ${String(PAGES_FILE_LIMIT)}. Raise a page threshold in seo/site.ts or drop a kind of file.`,
     );
   }
@@ -434,5 +438,10 @@ export async function writeStaticFiles(
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, content, "utf8");
   }
-  return { count: files.size, buildId: site.current.buildId };
+  for (const [relative, svg] of pictures) {
+    const target = path.resolve(outDir, relative);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, renderCard(svg));
+  }
+  return { count, buildId: site.current.buildId };
 }

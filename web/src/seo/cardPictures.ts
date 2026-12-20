@@ -40,7 +40,7 @@ function krskoYear(site: SiteData, ytd: YearToDate, lang: (typeof LANGS)[number]
 }
 
 /** Every report month's card in both languages: path without the leading slash → SVG. */
-export function cardPictures(site: SiteData, look: "dark" | "light"): Map<string, string> {
+export function cardPictures(site: SiteData): Map<string, string> {
   const pictures = new Map<string, string>();
   const rows = site.energy ? periodRows(site.energy, "HR", "month") : null;
   if (!rows) return pictures;
@@ -55,7 +55,7 @@ export function cardPictures(site: SiteData, look: "dark" | "light"): Map<string
         note: krskoYear(site, ytd, lang),
         asOf: createI18n(lang).date(asOf),
       };
-      pictures.set(PATHS[lang].reportCard(month).slice(1), cardSvg(ytd, meta, lang, look));
+      pictures.set(PATHS[lang].reportCard(month).slice(1), cardSvg(ytd, meta, lang));
     }
   }
   return pictures;

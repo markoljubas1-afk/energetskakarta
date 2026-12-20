@@ -38,37 +38,16 @@ export interface CardTile {
   note?: string;
 }
 
-export interface CardTheme {
-  background: string;
-  panel: string;
-  ink: string;
-  muted: string;
-  accent: string;
-  good: string;
-  bad: string;
-}
-
-/** Both looks until the owner picks one on a picture (plan, step 3). */
-export const CARD_THEME: Record<"dark" | "light", CardTheme> = {
-  dark: {
-    background: "#121a23",
-    panel: "#1c2632",
-    ink: "#eef2f6",
-    muted: "#9aa8b6",
-    accent: "#7cc7e3",
-    good: "#62c98f",
-    bad: "#ef7a66",
-  },
-  light: {
-    background: "#f4f6f8",
-    panel: "#ffffff",
-    ink: "#15202b",
-    muted: "#56636f",
-    accent: "#1c6f93",
-    good: "#1b7f46",
-    bad: "#b8392a",
-  },
-};
+/** The card's colours: dark, chosen by the owner on drawn cards (2026-12-20). */
+const CARD_COLOURS = {
+  background: "#121a23",
+  panel: "#1c2632",
+  ink: "#eef2f6",
+  muted: "#9aa8b6",
+  accent: "#7cc7e3",
+  good: "#62c98f",
+  bad: "#ef7a66",
+} as const;
 
 const MINUS = "−";
 
@@ -213,10 +192,10 @@ function text(x: number, y: number, body: string, style: TextStyle): string {
   );
 }
 
-/** The card as an SVG document, 1200 × 630, in one of the two looks. */
-export function cardSvg(ytd: YearToDate, meta: CardMeta, lang: Lang, look: "dark" | "light"): string {
+/** The card as an SVG document, 1200 × 630. */
+export function cardSvg(ytd: YearToDate, meta: CardMeta, lang: Lang): string {
   const { t } = createI18n(lang);
-  const c = CARD_THEME[look];
+  const c = CARD_COLOURS;
   const toneFill: Record<CardTone, string> = { good: c.good, bad: c.bad, neutral: c.accent };
   const parts = [
     `<rect width="${String(CARD_WIDTH)}" height="${String(CARD_HEIGHT)}" fill="${c.background}"/>`,

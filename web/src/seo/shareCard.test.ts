@@ -76,18 +76,14 @@ describe("the monthly card's tiles", () => {
 
 describe("the monthly card as a picture", () => {
   it("names the period, January alone, in both languages", () => {
-    expect(cardSvg(NOVEMBER, META, "hr", "dark")).toContain(
-      "siječanj–studeni 2026. prema istom razdoblju 2025.",
-    );
+    expect(cardSvg(NOVEMBER, META, "hr")).toContain("siječanj–studeni 2026. prema istom razdoblju 2025.");
     const january = { ...NOVEMBER, month: "2026-01" };
-    expect(cardSvg(january, META, "hr", "dark")).toContain("siječanj 2026. prema istom razdoblju 2025.");
-    expect(cardSvg(NOVEMBER, META, "en", "light")).toContain(
-      "January–November 2026 against the same period of 2025",
-    );
+    expect(cardSvg(january, META, "hr")).toContain("siječanj 2026. prema istom razdoblju 2025.");
+    expect(cardSvg(NOVEMBER, META, "en")).toContain("January–November 2026 against the same period of 2025");
   });
 
   it("is 1200 × 630, carries the source, the link and the date, and escapes what it is given", () => {
-    const svg = cardSvg(NOVEMBER, { ...META, note: "Krško <half> & more" }, "hr", "dark");
+    const svg = cardSvg(NOVEMBER, { ...META, note: "Krško <half> & more" }, "hr");
     expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 1200 630"/);
     expect(svg).toContain("ENTSO-E Transparency Platform");
     expect(svg).toContain("GridAtlas · gridatlas.eu/izvjestaji/2026-11/");
@@ -98,7 +94,7 @@ describe("the monthly card as a picture", () => {
 
   it("keeps the source and a long note above the link line", () => {
     const note = "Krško ".repeat(40).trim();
-    const svg = cardSvg(NOVEMBER, { ...META, note }, "hr", "light");
+    const svg = cardSvg(NOVEMBER, { ...META, note }, "hr");
     const footer = [...svg.matchAll(/<text x="48" y="(\d+)" font-size="14"/g)].map((m) => Number(m[1]));
     expect(footer.length).toBeGreaterThan(2);
     // the link's baseline is 606; a 14 px line ends well above its 20 px capitals

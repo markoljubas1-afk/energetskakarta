@@ -16,7 +16,6 @@ const SVG = cardSvg(
   YTD,
   { link: "gridatlas.eu/izvjestaji/2026-11/", note: null, asOf: "20. prosinca 2026." },
   "hr",
-  "dark",
 );
 
 describe("the card as a PNG", () => {

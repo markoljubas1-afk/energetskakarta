@@ -434,7 +434,7 @@ describe("the monthly cards", () => {
     plain((svg ?? "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
 
   it("are one picture per report month in each language, beside the report", () => {
-    const pictures = cardPictures(site, "dark");
+    const pictures = cardPictures(site);
     expect(pictures.size).toBe(2 * reportMonths(site).length);
     expect(words(pictures.get("izvjestaji/2026-09/kartica.png"))).toContain(
       "siječanj–rujan 2026. prema istom razdoblju 2025.",
@@ -445,7 +445,7 @@ describe("the monthly cards", () => {
 
   it("name Croatia's half of Krško only when Slovenia reported every month of the year so far", () => {
     // Slovenia reported only September in full
-    expect(words(cardPictures(site, "dark").get("izvjestaji/2026-09/kartica.png"))).not.toContain("Krško");
+    expect(words(cardPictures(site).get("izvjestaji/2026-09/kartica.png"))).not.toContain("Krško");
     const reported = bareSite({
       energy: {
         ...energy,
@@ -463,7 +463,7 @@ describe("the monthly cards", () => {
       },
     });
     // nine months of 250 MWh against nine of 1 200 MWh
-    expect(words(cardPictures(reported, "dark").get("izvjestaji/2026-09/kartica.png"))).toContain(
+    expect(words(cardPictures(reported).get("izvjestaji/2026-09/kartica.png"))).toContain(
       "Krško, oko 2,3 GWh (20,8 % potrošnje)",
     );
   });
