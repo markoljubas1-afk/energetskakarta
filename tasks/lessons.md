@@ -1014,3 +1014,8 @@
 - What happened: na kartici sam mijenjao `web/src/seo/markup.ts` Python skriptom oblika `open(p, "w").write(f(s))`. Provjera unutar `f` (zamjena koja mora postojati točno jednom) pala je, ali je `open(p, "w")` već bio pozvan, pa je datoteka ostala prazna (0 bajtova); tsc je javio „not a module”. Vraćena iz zadnjeg commita, a izgubljena izmjena (moja) ponovljena.
 - Root cause: u izrazu `open(...).write(f(...))` datoteka se otvara (i skraćuje) prije nego se izračuna novi sadržaj.
 - Rule going forward: skripta za izmjenu najprije izračuna i provjeri cijeli novi sadržaj svih datoteka, a tek onda piše (`with open(p, "w")` nakon provjera); za jednostavne izmjene radije alat Edit.
+
+### L-139 — Ispravak ponašanja promijenio ono što e2e test pretpostavlja o testnim podacima (2026-12-20)
+- What happened: nakon pregleda #186 kartica se ne objavljuje za mjesec bez ijedne brojke. e2e test je tražio gumb kartice na `/izvjestaji/2025-10/`, a u izmišljenim e2e podacima ožujak 2025. je nepotpun, pa listopad nema karticu: CI je pao, PR nije spojen.
+- Root cause: ispravak sam provjerio jediničnim testovima, a nisam provjerio vrijedi li e2e pretpostavka ("ovaj mjesec ima karticu") i na e2e podacima (`pipeline/scripts/web_fixture.py`).
+- Rule going forward: kad ispravak suzi kad se nešto prikazuje, provjeriti stvarne e2e podatke za stranice koje e2e otvara (npr. pokrivenost mjeseci u `e2e/.data`) i pokrenuti taj e2e test lokalno prije pusha.
