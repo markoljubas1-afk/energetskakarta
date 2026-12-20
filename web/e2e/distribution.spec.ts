@@ -42,6 +42,19 @@ test("the archive is left alone until the layer is switched on", async ({ page }
   await expect.poll(() => requests.length, { timeout: 15_000 }).toBeGreaterThan(0);
 });
 
+test("from further out the layer says it waits for a closer view, and brings the map there", async ({
+  page,
+}) => {
+  await open(page, `l=lines,distribution&v=45.30,16.05,8`);
+  const toggle = page.getByRole("button", { name: "Filtri i pregled" });
+  if (await toggle.isVisible()) await toggle.click();
+  await expect(page.getByText("Sloj se crta tek kad kartu približite.")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Približi kartu" }).click();
+  // the archive starts at zoom 10: the map goes there (flyTo keeps the place clear of the side panel)
+  await expect(page).toHaveURL(/v=45\.\d+%2C1[56]\.\d+%2C10\.00/, { timeout: 15_000 });
+  await expect(page.getByText("Sloj se crta tek kad kartu približite.")).toHaveCount(0, { timeout: 15_000 });
+});
+
 test("a distribution line can be opened from a shared link, with its own voltage class", async ({ page }) => {
   await open(page, `l=${ALL_LAYERS}&v=45.30,16.05,12&sel=${encodeURIComponent(MINOR_LINE)}`);
   const details = page.getByRole("complementary", { name: "Detalji objekta" });

@@ -38,6 +38,10 @@ interface Props {
   timeMachine?: boolean;
   /** layers that are on but have nothing on screen right now (map/inView.ts) */
   emptyLayers?: ReadonlySet<LayerKey>;
+  /** of those, the ones the map is too far out for, with the zoom their drawing starts at (map/inView.ts) */
+  zoomIn?: ReadonlyMap<LayerKey, number>;
+  /** brings the map to a zoom, where it is now; without it no "zoom in" button is offered */
+  onZoomTo?: (zoom: number) => void;
   /** layers this build does not publish: they have no switch */
   unpublished?: ReadonlySet<LayerKey>;
   /** per-country totals, for the line under the status switches; without it the line is left out */
@@ -165,6 +169,7 @@ function Chip({
 }
 
 const NO_LAYERS: ReadonlySet<LayerKey> = new Set();
+const NO_ZOOMS: ReadonlyMap<LayerKey, number> = new Map();
 
 export function FiltersPanel({
   state,
@@ -172,6 +177,8 @@ export function FiltersPanel({
   theme,
   timeMachine = false,
   emptyLayers = NO_LAYERS,
+  zoomIn = NO_ZOOMS,
+  onZoomTo,
   unpublished = NO_LAYERS,
   statsUrl = null,
   air = false,
@@ -200,6 +207,8 @@ export function FiltersPanel({
     const Icon = LAYER_ICONS[layer];
     const note = LAYER_NOTES[layer];
     const noteOpen = note !== undefined && openNotes.has(layer);
+    // the map is too far out for this layer: say so and offer to go closer, rather than "nothing here"
+    const closer = zoomIn.get(layer);
     return (
       <div key={layer} className={styles.layerRow}>
         <label className={styles.toggle}>
@@ -235,7 +244,24 @@ export function FiltersPanel({
         )}
         {state.layers.has(layer) && emptyLayers.has(layer) && (
           <p className={styles.layerHint} role="status">
-            {t("layerNothingHere")}
+            {closer === undefined ? (
+              t("layerNothingHere")
+            ) : (
+              <>
+                {t("layerTooFar")}{" "}
+                {onZoomTo && (
+                  <button
+                    type="button"
+                    className={styles.zoomIn}
+                    onClick={() => {
+                      onZoomTo(closer);
+                    }}
+                  >
+                    {t("layerZoomIn")}
+                  </button>
+                )}
+              </>
+            )}
           </p>
         )}
       </div>

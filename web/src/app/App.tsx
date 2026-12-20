@@ -1040,6 +1040,21 @@ function Explorer({
   );
   // what is on screen, for the legend; the map reports it only when it changes
   const [seen, setSeen] = useState<InView>(NOTHING_IN_VIEW);
+  // a layer the map is too far out for: go to where its drawing starts, over the same place. The view in the
+  // link is where the reader looks (the side panel covers part of the bounds); the bounds' middle only before
+  // the map has written a view.
+  const zoomTo = useMemo(() => {
+    const bounds = seen.bounds;
+    const centre = state.view
+      ? { lng: state.view.lng, lat: state.view.lat }
+      : bounds
+        ? { lng: (bounds[0] + bounds[2]) / 2, lat: (bounds[1] + bounds[3]) / 2 }
+        : null;
+    if (!mapApi || !centre) return undefined;
+    return (zoom: number) => {
+      mapApi.flyTo(centre.lng, centre.lat, zoom);
+    };
+  }, [mapApi, seen.bounds, state.view]);
   // what a legend or overview row lights on the map while it is pointed at; never part of the link
   const [spotlight, setSpotlight] = useState<Spotlight>(null);
 
@@ -1457,6 +1472,8 @@ function Explorer({
                   theme={theme}
                   timeMachine={current.timeline !== undefined}
                   emptyLayers={seen.emptyLayers}
+                  zoomIn={seen.zoomIn}
+                  {...(zoomTo ? { onZoomTo: zoomTo } : {})}
                   unpublished={unpublished}
                   air={__FEATURE_AIR__}
                   onSpotlight={setSpotlight}
