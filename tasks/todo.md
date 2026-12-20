@@ -8894,7 +8894,7 @@ Kopački rit, Višnjan, Polača (447, 465, 471) 1,6–3 % negativnih dana; 748 i
 nepoznata). Izmjena koda: hrvatske datoteke nemaju kod postaje u imenu, pa grad nosi brojeve točaka umjesto kodova
 postaja (isti mehanizam kao Z4b).
 
-### Plin: jedna kartica (PLAN 2026-12-20, vlasnik: „prvo plin, napiši plan za jednu karticu”)
+### Plin: jedna kartica (PLAN 2026-12-20, vlasnik: „prvo plin, napiši plan za jednu karticu”) — SPOJENO #193 (c0e8a54)
 
 **Što vlasnik vidi** (gridatlas.eu, `?l=gas`, snimke 1400×900 i Pixel 7): kad uključi „Plin: proizvodnja,
 skladišta i LNG (dnevno)”, otvore se tri kartice jedna ispod druge (tokovi, skladišta, LNG). Dijele visinu doka

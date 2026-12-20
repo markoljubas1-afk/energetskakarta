@@ -1029,3 +1029,14 @@
 - What happened: za provjeru godišnje kartice na stvarnim podacima napisao sam privremeni `probe.tmp.test.ts` u `web/src/seo/`, a istodobno u pozadini pokrenuo cijeli paket testova. Paket je pokupio i probu: dohvatio je podatke s R2 i zapisao dvije PNG slike u `web/` (premještene u scratchpad, ništa nije commitano). Paket je uz to prekoračio 10 minuta pozadinskog ograničenja s `--no-file-parallelism`.
 - Root cause: proba je imala ime `*.test.ts`, pa je dio svakog pokretanja vitesta, a izlazna mapa joj je bila zadano „.”.
 - Rule going forward: proba se pokreće sama i briše prije cijelog paketa; izlaz joj nikad nije zadano „.” nego scratchpad. Cijeli paket u pozadini pokretati bez vremenskog ograničenja (`--maxWorkers=4 --testTimeout=60000`).
+
+### L-142 — Novi e2e test rasporeda pao je dvaput na mobitelu (2026-12-20)
+- What happened: novi e2e test za karticu plina (#193) pao je u CI-ju dvaput, oba puta samo u projektu „mobile”.
+  Prvo je provjerio da kartica nije viša od pola karte, a to ograničenje namjerno vrijedi samo na širokom zaslonu.
+  Zatim je kliknuo sredinu karte izmjerenu prije sakrivanja kartica; na mobitelu se karta tada poveća, pa klik nije
+  pogodio terminal. Lokalno ga nisam mogao pokrenuti (stari e2e podaci, karta se ne učita), pa je CI bio prva provjera.
+- Root cause: test sam pisao gledajući samo raspored na računalu, a e2e se vrti i na računalu i na mobitelu, s
+  drugačijim dokom.
+- Rule going forward: svaka mjera rasporeda u e2e testu (visina, položaj, klik na koordinatu) ili vrijedi za oba
+  projekta ili je izričito vezana uz jedan (`testInfo.project.name`); koordinate se mjere nakon zadnje promjene
+  rasporeda (sakrivanje kartica, otvaranje panela), nikad unaprijed.
