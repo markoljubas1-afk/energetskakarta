@@ -8663,4 +8663,4 @@ distribucijskih vodova i 520 trafostanica (Austrija 32 447 / 11 876, Italija 44 
 - [x] Testovi (prvo padaju), provedba, snimka na gradnji sa živim podacima (zoom 8 → „Približi kartu” → zoom 10,
   trafostanice i vodovi vidljivi). Gumb se zove „Približi kartu”, jer MapLibreov gumb „+” već nosi ime „Približi”.
   Lokalni e2e ne dočeka kartu ni na `main` (zastarjeli `e2e/.data`), pa je mjerodavan CI.
-- [ ] PR; spajanje kad vlasnik kaže.
+- [x] PR #189; spojen 2026-12-20 nakon zelenog CI-ja, na zahtjev vlasnika.
