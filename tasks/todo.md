@@ -8866,6 +8866,78 @@ HR/EN i mobitel. Ručni `air-update` tek uz odobrenje vlasnika.
 - Brojke 11 postojećih gradova: njihov EEA put (po imenu) se ne mijenja, a sastavljeno vrijeme jednako je punom
   dohvatu (test i Beograd); puni pravi run za svih 18 tek ručnim `air-update` uz odobrenje vlasnika.
 
-**Nakon spajanja (čeka vlasnika):**
-- [ ] Ručni `air-update` (prvi run sprema ≈ 13 godina × 18 gradova vremena); izmjeriti trajanje i pozive.
-- [ ] Pregled stranice „Zrak” HR/EN i mobitel s novim gradovima (tek kad su podaci objavljeni).
+**Nakon spajanja (#192, 00442b3):**
+- [x] Ručni `air-update` (vlasnik: „da, pokreni air-update”), run 50674162177: 10 min 11 s (dohvat 8,6 min,
+  objava 69 s, 555 datoteka, 289 MB). Pitano 304 godine vremena, spremljeno 268; sljedeći run pita 36 (2024. i 2026.).
+- [x] Ručni `air-hourly` (vlasnik: „da, pokreni air-hourly”), run 50676067198: `now.json` sa svih 18 gradova.
+  Popis gradova na stranici „Zrak” čita se iz `now.json`; dok je raspored satnog posla isključen, novi grad se
+  vidi tek nakon ručnog `air-hourly`.
+- [x] Pregled na pregledu PR-a (HR/EN, računalo): 18 gumba, napomena o Kosovu za Prištinu, bez grešaka.
+
+### Z4c — još hrvatskih gradova (IZVIĐANJE 2026-12-20, vlasnik: „da, istraži gdje su tih 8 točaka”; čeka red)
+
+EEA zna šest hrvatskih gradova (Zagreb, Slavonski Brod, Split, Rijeka, Osijek, Pula-Pola); Osijek i Pula nemaju
+nijednu validiranu PM2.5 datoteku vezanu uz grad. Od 24 hrvatske E1a PM2.5 datoteke 18 nije vezano ni uz jedan grad.
+Lokacije: EEA-ov servis postaja (`air.discomap.eea.europa.eu/arcgis/rest/services/AirQuality/
+AirQualityDownloadServiceEUMonitoringStations/MapServer/0`, polje `PopupInfo` nosi poveznice na datoteke postaje);
+tip postaje iz Zenodo tablice. `metadata.csv` EEA-e za HR ima stare oznake bez koordinata (neupotrebljivo).
+
+| Točka | Postaja | Tip | Cijele zime | Negativni dani |
+|---|---|---|---|---|
+| SPO_941 | RIJEKA - PPI PM2,5 (HR0031A), dnevna | prigradska pozadinska | 3 (do 2024/25) | 0 % |
+| SPO_1028 | OSIJEK-2 PPI PM2,5 (HR0039A), dnevna | prigradska pozadinska | 3 | 0 % |
+| SPO_1011 | KUTINA-2 (HR0035A), satna | gradska pozadinska | 4 | 0 % |
+| SPO_1015 | KOPRIVNICA-2 (HR0037A), satna | prigradska pozadinska | 4 | 0 % |
+
+Izvan: Plitvička jezera (460) i Desinić (927) su ruralne postaje; Velika Gorica (795) zadnja cijela zima 2022/23;
+Kopački rit, Višnjan, Polača (447, 465, 471) 1,6–3 % negativnih dana; 748 i 1136 nisu u EEA servisu (lokacija
+nepoznata). Izmjena koda: hrvatske datoteke nemaju kod postaje u imenu, pa grad nosi brojeve točaka umjesto kodova
+postaja (isti mehanizam kao Z4b).
+
+### Plin: jedna kartica (PLAN 2026-12-20, vlasnik: „prvo plin, napiši plan za jednu karticu”)
+
+**Što vlasnik vidi** (gridatlas.eu, `?l=gas`, snimke 1400×900 i Pixel 7): kad uključi „Plin: proizvodnja,
+skladišta i LNG (dnevno)”, otvore se tri kartice jedna ispod druge (tokovi, skladišta, LNG). Dijele visinu doka
+(`.liveSlot { flex: 0 1 auto }`, svaka se pomiče iznutra), pa je svaka odrezana usred sadržaja: Sankey na „iz
+skladišta”, tekst skladišta u pola retka, LNG bez zadnje rečenice. Dok (lijevo 364 px, desno 300 px, do vrha karte)
+pokriva cijelu Hrvatsku, pa krugovi skladišta, LNG-a i strelice na granicama ostaju ispod kartica: karta izgleda
+prazno. Na mobitelu se oznake krugova preklapaju s trakom datuma, a Sankey ide ispod ruba.
+
+**Cilj:** plin je jedna kartica koja se nikad ne reže i ne skriva kartu; čitatelj vidi kartu s plinom i jednu
+jasnu priču o plinskom danu.
+
+**Pristup:**
+1. **`GasBar` (novo, `web/src/panels/GasBar.tsx`)**: jedna kartica s naslovom „Plin”, gumbom za zatvaranje i
+   tri kartice (`role="tablist"`, uzorak kao `AirBar`): **Tokovi** (sadržaj `GasFlowBar`), **Skladišta**
+   (`GasStorageBar`, s „Danas / Analiza” unutar), **LNG** (`LngBar`). Postojeće komponente ostaju i gube samo
+   svoje zaglavlje i gumb za zatvaranje (prop `embedded`), da testovi i logika ostanu isti.
+2. **Klik na karti bira karticu:** krug skladišta → Skladišta, krug LNG-a → LNG, strelica na granici → Tokovi (i
+   dalje otvara `GasCrossingBar` kao sada). Kartica koja nema podatke ne prikazuje se kao tab; bez ijednog —
+   kartice nema.
+3. **Visina:** na računalu jedna kartica ima najviše ≈ 45 % visine karte i pomiče se cijela (nema rezanja usred
+   bloka); na mobitelu ostaje postojeći jedan scroll doka. Složena kartica: zaglavlje i tabovi uvijek vidljivi.
+4. **Karta ne nestaje:** kad se plin uključi, karta se prilagodi točkama plina u vidljivom dijelu (padding prema
+   izmjerenoj visini kartice), kao što dok već radi za druge kartice; provjeriti postoji li već `fitBounds` s
+   paddingom doka i iskoristiti ga.
+5. **Mobitel:** oznake krugova ne idu ispod trake s datumom (pomak ili `text-allow-overlap: false` za oznake
+   plina), Sankey se smanji na širinu kartice.
+6. **Presavijeno („Sakrij kartice”):** ostaje jedan red s danom i reprodukcijom tokova, kao sada.
+
+**Alternative:**
+- Samo povećati visinu triju kartica: i dalje tri zaglavlja i karta pokrivena. Odbačeno.
+- Accordion (tri sklopiva bloka): kraće, ali opet duga kartica čim se dva otvore. Odbačeno.
+- Spojiti sve u jedan dugi pregled bez tabova: najviše rezanja. Odbačeno.
+
+**Otvoreno za vlasnika:** uz plin na karti prikazati i plinske cjevovode (sloj „Cjevovodi” danas je zaseban i
+isključen), da strelice i krugovi imaju mrežu ispod sebe. Prijedlog: da, samo plinski, prigušeno.
+
+**Datoteke:** `web/src/panels/{GasBar.tsx,GasBar.module.css,GasBar.test.tsx}` (novo); `GasFlowBar.tsx`,
+`GasStorageBar.tsx`, `LngBar.tsx` (prop `embedded`); `web/src/app/App.tsx` (jedan slot umjesto tri, tab po kliku);
+`App.module.css`; i18n hr/en (naslov „Plin”, nazivi tabova); `web/e2e/gas.spec.ts`; `tasks/todo.md`.
+
+**Rizici:** e2e `gas.spec.ts` i `DayCardDialog` traže naslove kartica (prilagoditi); dubinske poveznice i klikovi
+na karti koji danas otvaraju točno jednu karticu; presavijeni red tokova mora i dalje upravljati strelicama.
+
+**Provjera:** testovi `GasBar` (tabovi, tab po kliku na karti, tab bez podataka skriven, zatvaranje gasi sloj),
+postojeći testovi triju komponenti, puni vitest, tsc, eslint, prettier; e2e `gas.spec.ts` lokalno; Playwright
+snimke prije/poslije, 1400×900 i Pixel 7, HR i EN: nijedan blok odrezan, krugovi plina vidljivi.
