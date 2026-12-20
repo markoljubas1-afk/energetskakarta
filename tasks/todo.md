@@ -8289,7 +8289,7 @@ prije koda).
   oba. Nakon spajanja uključen samo `SCHEDULE_AIR`; satni ostaje isključen do vlasnikove odluke.
   (Prije razdvajanja `SCHEDULE_AIR` je bio uključen ~2 min i vraćen jer bi pokrenuo i satni; satni se nije pokrenuo.)
 
-## Brojke i grafikoni za dijeljenje, po uzoru na Lider (ČEKA, vlasnik 2026-12-19: „A naše za sad … stavi A na čekanje nakon ovoga”)
+## Brojke i grafikoni za dijeljenje, po uzoru na Lider (nastavljeno 2026-12-20; prvi dio: mjesečna kartica, nacrt niže)
 
 **Zahtjev:** slike poput Liderove „Hrvatska energetika u brojkama” (6 pločica: velika promjena u %, oznaka, „prije → sad”,
 razdoblje siječanj–listopad prema istom razdoblju lani, izvor) i sjajni grafikoni za usporedbe i preglede, sve
@@ -8302,7 +8302,91 @@ dijeljivo da nas novinari mogu citirati.
   plin, LNG, sunce po stanovniku i izvore.
 - Nemamo: pločice kao jednu sliku; razdoblje „od početka godine”; izvoz karte s naslovom i legendom (izvoz s karte
   je gola karta s potpisom).
-- Otvoreno pitanje (postavljeno, bez odgovora): za koga su slike prvenstveno, za novinare o Hrvatskoj ili i za regiju.
+- ~~Otvoreno pitanje: za koga su slike~~ → **hrvatski novinari** (vlasnik, 2026-12-20).
+
+### Nacrt: mjesečna kartica „Hrvatska energetika u brojkama” (2026-12-20, odobren: „prosjek s napomenom, kreni”)
+
+**Zašto:** hrvatski novinar treba gotovu sliku s brojkama koju preuzme i objavi s potpisom GridAtlas, kao Liderovu
+karticu; brojke putuju same, i kad netko podijeli samo poveznicu izvještaja. Cilj je da nas se citira.
+
+**Odluke vlasnika (2026-12-20):**
+- Gotova kartica svaki mjesec, razdoblje **od početka godine**: „siječanj–studeni 2026. prema siječnju–studenom
+  2025.” Ne alat u kojem novinar bira razdoblje.
+- Šest pločica, ovim redom: **proizvodnja struje**, **potrošnja struje**, **udio obnovljivih u proizvodnji**,
+  **sunčane elektrane** (proizvodnja), **hidroelektrane** (proizvodnja), **prosječna cijena na burzi** (dan
+  unaprijed, hrvatska zona). Svaka: velika promjena (% ili, za udio, postotni bodovi), oznaka, „lani → sad”.
+- Izrada: **gotova PNG slika pri izradi stranica** (put 1), ne crtanje u pregledniku (put 2: nema stalne adrese ni
+  slike poveznice) ni SVG (put 3: urednički sustavi i mreže ga ne primaju).
+
+**Ciljevi:**
+- Za svaki mjesec s izvještajem, u oba jezika, PNG kartica sa stalnom adresom uz izvještaj:
+  `/izvjestaji/2026-11/kartica.png`, `/en/reports/2026-11/card.png` (točan oblik puta: graditelj, uz `PATHS`).
+- Na stranici izvještaja gumb „Preuzmi karticu (PNG)”, ispod njega istih šest brojki kao tekst (da ih novinar
+  može kopirati; isti tekst je i opis slike) i kratka rečenica kako citirati (postojeći `cite.ts`). Poseban
+  odjeljak „od početka godine” u izvještaju nije cilj.
+- Kartica je slika poveznice (`og:image`) stranice izvještaja, s opisom za one koji ne vide (`og:image:alt` =
+  brojke riječima).
+- Na kartici: naslov „Hrvatska energetika u brojkama”, razdoblje, šest pločica, izvor i napomena „ENTSO-E,
+  operativni podaci; mogu se razlikovati od službene statistike (DZS)”, napomena o Krškom (postojeći
+  `krskoNote`), GridAtlas i adresa izvještaja, datum stanja podataka.
+
+**Nije cilj:** DZS-ove brojke; druge zemlje; plin (punjenost skladišta je stanje na dan, a ne zbroj; možda kasnije
+zasebna kartica); neto uvoz (Eurostat kasni 2–3 mjeseca); alat za odabir razdoblja; ugradnja (iframe).
+
+**Ne smije se dogoditi (anti-ciljevi):**
+- Kartica zbraja drugačije od izvještaja: zbraja iste mjesečne redove (`periodRows`) kojima izvještaj puni tablice,
+  pa zbroj mjesečnih vrijednosti iz tablica izvještaja daje brojku s kartice. (Izvještaj danas nema odjeljak „od
+  početka godine”; ne dodaje se, vidi niže.)
+- Kartica za nepotpun mjesec ili s lanjskim razdobljem kojemu fali mjesec, a da to ne piše.
+- Kartica koja izgleda kao službena statistika.
+- Objava builda u kojem kartica nije nacrtana (gradnja pada glasno, zadnji dobar build ostaje).
+
+**Brojke (pravila):**
+- Zbroj od početka godine: mjeseci 01…M godine G i isti mjeseci godine G−1, iz istih mjesečnih redova kao izvještaj
+  (`periodRows`, `byTech`, `load`), samo potpuni mjeseci (`COMPLETE_COVERAGE`).
+- Udio obnovljivih = zbroj obnovljivih / zbroj proizvodnje (ne prosjek mjesečnih udjela); promjena u postotnim
+  bodovima.
+- Cijena: prosjek po satima, tj. zbroj (`average` × `reported`) / zbroj `reported` preko mjeseci. Kad ENTSO-E nema
+  sve sate (studeni 2026.: 696 od 720), prosjek je preko sati koji imaju cijenu, ako ih fali manje od 1 % razdoblja,
+  a na kartici piše „bez N sati koje ENTSO-E nema” (vlasnik, 2026-12-20: „prosjek s napomenom”). Ako fali 1 % ili
+  više, pločica za to razdoblje nema vrijednost (danas: izostaje; lani: bez promjene). Isto pravilo za lanjsko
+  razdoblje.
+- Ako lanjskom razdoblju fali mjesec, pločica pokazuje samo današnju vrijednost, bez promjene, i ne izmišlja; ako
+  fali današnji, pločica izostaje (kartica ima pet). Cijene na R2 sežu do 2024-10, pa kartice za 2025. imaju
+  cijenu bez promjene.
+- Hidroelektrane = samo `hydro`, bez reverzibilnih (`pumped_storage`): one su spremnik, a ne izvor, i ni udio
+  obnovljivih ih ne broji (`RENEWABLE`). (Odluka graditelja; napomena u opisu slike.)
+- Promjene se računaju iz nezaokruženih brojeva (kao pločice izvještaja, L-ovi uz Fazu 54-2).
+- Krško: hrvatska polovica nije u ENTSO-E proizvodnji za HR; napomena kao u izvještaju.
+
+**Izgled:** 1200 × 630 (omjer slike poveznice), crtano dvostruko (2400 × 1260) da je oštro u tisku; tamna pozadina
+uvoda ili svijetla: graditelj predlaže obje, vlasnik bira na snimci. Brojke fontom stranice (IBM Plex Sans), bez
+ovisnosti o fontovima stroja. Boje promjene: rast/pad bez „dobro/loše” osim za udio obnovljivih (kao pločice
+izvještaja, `rise`).
+
+**Kako (odluke graditelja, uz razlog):**
+- Kartica se slaže kao SVG niz u čistoj TS funkciji (testabilno bez platna), PNG iz nje u `prerender` s
+  `@resvg/resvg-js` (MPL-2.0, bez preglednika; nova ovisnost samo za izradu). Playwright/Chromium u `prerender`
+  odbačen: izrada stranica nakon svake objave podataka ne smije ovisiti o pregledniku.
+- resvg ne čita woff2, a `@fontsource` nema TTF: IBM Plex Sans TTF (OFL) s **latin-ext** znakovima (č, ć, đ, š,
+  ž; postojeće OG skripte ugrađuju samo `latin`) ulazi u repozitorij ili kao paket; bez mreže pri izradi; licenca
+  fonta u bilješkama.
+- `prerender` danas piše samo tekst (`staticFiles()` je `Map<string, string>`): proširuje se na binarne datoteke.
+- Opis slike po mjesecu: `ogImageTags` danas zna samo stalne slike iz `OG_ALT`; dodaje se opis koji stranica sama
+  daje.
+- Svjesno odstupanje od odluke 2026-11-16 („slika poveznice nema brojki, da ne zastari”): vrijedi i dalje za
+  stranicu i teme; kartica mjeseca ne zastarijeva jer je mjesec zatvoren. Vlasnik je to odabrao s putem 1.
+- +2 datoteke po mjesecu (oko 52 danas) ulaze u `PAGES_FILE_LIMIT`.
+
+**Rizici:** tekst predug za pločicu (engleski, velike brojke) → test duljina najduljih tekstova na stvarnim
+podacima i snimka; vrijeme izrade (resvg ~desetci ms po slici); razlika prema DZS-u izaziva pitanja → napomena na
+samoj slici.
+
+**Provjera:** jedinični testovi zbroja (siječanj, prijelaz godine, mjesec koji fali, cijena s rupom); test da
+kartica i izvještaj daju iste brojke; test PNG-a (dimenzije iz zaglavlja, postoji za svaki mjesec i jezik);
+e2e: gumb preuzima sliku, `og:image` pokazuje na nju; snimke kartice za zadnji mjesec, hr i en.
+
+**Ostavljeno graditelju:** točan raspored i veličine slova, oblik puta datoteke, tekst gumba i rečenice za citiranje.
 
 ## Cijene koje nedostaju za dio dana (2026-12-19, vlasnik: „da, napravi napomenu i zapis djelomičnih rupa u cijenama”)
 
