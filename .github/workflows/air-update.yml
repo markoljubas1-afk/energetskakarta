@@ -1,11 +1,13 @@
 # Air quality (Faza Z, Z1): the pilot cities' PM2.5, PM10 and NO2 from the EEA and their weather from
-# Open-Meteo (ERA5), published under air/. The verified year arrives once a year and ERA5 a week late, so a
-# weekly rebuild is plenty; "now" is air-hourly.yml.
+# Open-Meteo (ERA5), published under air/. Rebuilt from the sources every morning, so the page's last twelve
+# months reach yesterday's measurements (owner, 2026-12-20: „da su ažurni”); the whole history each time, no
+# state kept between runs. About 4 000 of Open-Meteo's 10 000 daily calls; ERA5 still lags some five days and
+# the page says so. "Now" is air-hourly.yml.
 name: air-update
 
 on:
   schedule:
-    - cron: "50 4 * * 1" # Mondays, 04:50 UTC
+    - cron: "50 4 * * *" # every day, 04:50 UTC
   workflow_dispatch:
 
 permissions:

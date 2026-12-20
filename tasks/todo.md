@@ -7002,6 +7002,12 @@ slučaj blizu 1,5 km; brojači u manifestu to pokazuju.
   cjelovitu provjeru. Repozitorij je javan (minute se ne naplaćuju). Otvoreno: zadnjih ~5 dana vremena (ERA5 kasni)
   prazno s natpisom ili popunjeno modelom prognoze (GFS), drugačije iscrtano. Plan dnevnog posla piše se nakon
   odgovora.
+- [x] Dnevno osvježavanje (vlasnik, 2026-12-20: „ostavi prazno s natpisom”, „spoji i PR za dnevno osvježavanje”):
+  `air-update` svako jutro u 04:50 UTC umjesto ponedjeljkom; cijela povijest svaki put (bez stanja između
+  runova; spajanje samo zadnja dva tjedna odbačeno jer uvodi stanje koje se može razići s izvorima koji naknadno
+  ispravljaju podatke). ~23 min po runu (javni repozitorij, minute se ne naplaćuju), ~4 000 od 10 000 dnevnih
+  Open-Meteo poziva. Zadnjih ~5 dana vremena ostaje prazno, s natpisom „vrijeme do …”. Tekst na stranici: „svako
+  jutro”.
 
 ## Faza Z — kvaliteta zraka i vremenski uvjeti (pod „Uživo”) — PLAN 2026-12-17 (vlasnik: „ajmo dodati još jednu stavku pod uživo … graditi hoćemo ali nećemo pustit van dok ne završimo”; okosnica odobrena: „analiza obrazaca iz prošlih zima kao glavna okosnica, a ‚sada’ na karti kao dodatak … Zagreb kao pilot s 2–3 godine povijesnih/validiranih podataka + satno osvježavanje i mehanizam skrivanja sloja”; čeka potvrdu plana)
 

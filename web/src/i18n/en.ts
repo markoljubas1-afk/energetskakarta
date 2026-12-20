@@ -946,7 +946,7 @@ export const en: Dictionary = {
   airNoEpisode: "No winter week has enough measured days.",
   airRecentTitle: "The last 12 months",
   airRecentLead:
-    "Every day of the last 12 months: {pollutant}, temperature, boundary layer and wind. Particles to {measured}, weather to {weather} (ERA5 lags a few days). The data is updated once a week.",
+    "Every day of the last 12 months: {pollutant}, temperature, boundary layer and wind. Particles to {measured}, weather to {weather} (ERA5 lags a few days). The data is updated every morning.",
   airRecentPm10:
     "{city} has no current PM2.5: its station sends it to the European Environment Agency verified only, once a year. PM10 is shown instead.",
   airRecentUnverified:

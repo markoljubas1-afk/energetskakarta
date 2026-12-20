@@ -939,7 +939,7 @@ export const hr = {
   airNoEpisode: "Nema zimskog tjedna s dovoljno izmjerenih dana.",
   airRecentTitle: "Zadnjih 12 mjeseci",
   airRecentLead:
-    "Svaki dan zadnjih 12 mjeseci: {pollutant}, temperatura, granični sloj i vjetar. Čestice do {measured}, vrijeme do {weather} (ERA5 kasni nekoliko dana). Podaci se osvježavaju jednom tjedno.",
+    "Svaki dan zadnjih 12 mjeseci: {pollutant}, temperatura, granični sloj i vjetar. Čestice do {measured}, vrijeme do {weather} (ERA5 kasni nekoliko dana). Podaci se osvježavaju svako jutro.",
   airRecentPm10:
     "{city} nema svjež PM2.5: postaja ga Europskoj agenciji za okoliš šalje samo provjerenog, jednom godišnje. Zato je ovdje PM10.",
   airRecentUnverified:
