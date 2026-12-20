@@ -8388,6 +8388,84 @@ e2e: gumb preuzima sliku, `og:image` pokazuje na nju; snimke kartice za zadnji m
 
 **Ostavljeno graditelju:** točan raspored i veličine slova, oblik puta datoteke, tekst gumba i rečenice za citiranje.
 
+### Plan provedbe: mjesečna kartica (2026-12-20)
+
+**Cilj:** za svaki mjesec s izvještajem i oba jezika PNG kartica sa šest pločica od početka godine, na stalnoj
+adresi uz izvještaj, kao slika poveznice izvještaja i s gumbom za preuzimanje.
+**Arhitektura:** čista funkcija zbraja razdoblje iz istih mjesečnih redova kao izvještaj (`yearToDate.ts`); čista
+funkcija slaže karticu kao SVG niz (`shareCard.ts`); `prerender` iz SVG-a crta PNG s `@resvg/resvg-js` i piše ga
+uz stranice. Stranica izvještaja dobiva sliku, opis slike i odjeljak s gumbom.
+**Tehnika:** TypeScript (strict), vitest, `@resvg/resvg-js` 2.6.x (MPL-2.0, samo za izradu), IBM Plex Sans TTF
+(OFL) u repozitoriju.
+
+**Opća ograničenja (vrijede za svaki korak):**
+- Šest pločica ovim redom: proizvodnja, potrošnja, udio obnovljivih (postotni bodovi), sunčane, hidro (samo
+  `hydro`), prosječna cijena (HR zona). Promjene iz nezaokruženih brojeva.
+- Samo potpuni mjeseci (`COMPLETE_COVERAGE`, `PeriodRow.complete`); lanjsko razdoblje kojem fali mjesec → pločica bez
+  promjene; današnje → pločica izostaje.
+- Cijena: prosjek po satima preko sati s cijenom; fali < 1 % sati razdoblja → vrijednost + „bez N sati koje
+  ENTSO-E nema”; fali ≥ 1 % ili mjesec nema zapisa → nema vrijednosti.
+- Na kartici: „ENTSO-E, operativni podaci; mogu se razlikovati od službene statistike (DZS)”, napomena o Krškom
+  (`krskoNote`), GridAtlas, adresa izvještaja, datum stanja. Hrvatski i engleski.
+- 1200 × 630 (viewBox), crtano u 2400 × 1260; font samo iz repozitorija (`loadSystemFonts: false`), latin-ext.
+- Gradnja pada glasno ako se kartica ne može nacrtati; ništa se ne objavljuje.
+
+**Na što paziti (Review Focus):**
+1. Siječanj: razdoblje od jednog mjeseca („siječanj 2026. prema siječnju 2025.”), ne „siječanj–siječanj”.
+2. Množina sati u napomeni (1 sat, 24 sata, 25 sati; en 1 hour / 24 hours) preko `_one/_few/_other` ključeva.
+3. Najdulji tekstovi (en oznake, „bez 24 sata koje ENTSO-E nema”, velike brojke) staju u pločicu.
+4. Posebni znakovi u SVG-u (&, <) iz prijevoda su escapeani.
+5. Mjesec izvještaja kojem lani nema nijednog podatka (izvještaji od 2024-11): kartica nastaje, sve bez promjene.
+
+#### Korak 1: zbroj od početka godine — `web/src/seo/yearToDate.ts` (+ `yearToDate.test.ts`)
+- Proizvodi: `interface YtdValue { now: number; before: number | null }`; `interface YtdPrice extends YtdValue
+  { missingHours: number }`; `interface YearToDate { month: string; generation: YtdValue | null; load: YtdValue |
+  null; share: YtdValue | null; solar: YtdValue | null; hydro: YtdValue | null; price: YtdPrice | null }`;
+  `yearToDate(rows: ReadonlyMap<string, PeriodRow>, prices: PriceMonths | null | undefined, month: string):
+  YearToDate`. `share` je 0–1 (zbroj `renewable` / zbroj `total`); cijena iz `prices.zones.HR.months` (sirovi
+  mjeseci, ne `priceMonth`, jer on odbacuje nepotpune).
+- [ ] Testovi (prvo padaju): siječanj = samo siječanj; siječanj–studeni zbroj `total`, `load`, `byTech.solar`,
+  `byTech.hydro` (a `pumped_storage` se ne broji); udio iz zbrojeva, ne prosjek udjela; lani nepotpun mjesec →
+  `before: null`; danas nepotpun → `null`; cijena 696/720 + 744/744 → prosjek po satima, `missingHours: 24`; cijena
+  s 2 % rupe → `price: null`; mjesec bez zapisa cijene → `null`; isti brojevi kao zbroj redova izvještaja.
+- [ ] Provedba, testovi prolaze, commit.
+
+#### Korak 2: kartica kao SVG — `web/src/seo/shareCard.ts` (+ test), tekstovi u `reportCopy.ts` i i18n
+- Troši: `YearToDate` iz koraka 1.
+- Proizvodi: `interface CardMeta { lang: Lang; credits: string; link: string; note: string | null; asOf: string }`;
+  `cardSvg(ytd: YearToDate, meta: CardMeta, theme: "dark" | "light"): string`; `cardText(ytd: YearToDate, lang:
+  Lang): string[]` (šest redaka „Proizvodnja struje: 11,7 TWh (+4,1 % prema 2025.)”, isti za opis slike i tekst na
+  stranici); `CARD_THEME` s obje inačice dok vlasnik ne odabere.
+- [ ] Testovi: oznake u zadanom redu; pločica bez vrijednosti izostaje, bez lanjske nema promjene; napomena o
+  satima s množinom (1/24/25); escape `&` i `<`; najdulji tekst po jeziku stane (procjena širine 0,6 em po znaku
+  ≤ širina pločice); razdoblje za siječanj i za studeni u oba jezika.
+- [ ] Provedba, testovi prolaze, commit.
+
+#### Korak 3: PNG pri izradi — `@resvg/resvg-js`, fontovi, `web/src/seo/cardPictures.ts`, `prerender.ts`
+- Fontovi: `web/src/seo/fonts/IBMPlexSans-Regular.ttf`, `-SemiBold.ttf` i `OFL.txt` iz službenog izdanja IBM/plex
+  (GitHub release; npm `@ibm/plex-sans` 2.0.0 nema TTF); kopija u zasebnu mapu, provjera da su TTF.
+- Proizvodi: `PATHS[lang].reportCard(month)` → `/izvjestaji/2026-11/kartica.png`, `/en/reports/2026-11/card.png`;
+  `cardPictures(site: SiteData): Map<string, string>` (put bez kose crte → SVG, čisto);
+  `renderCard(svg: string): Buffer` (Resvg, `fitTo: { mode: "width", value: 2400 }`, samo naši fontovi).
+  `writeStaticFiles` crta i piše binarno; broj datoteka ulazi u provjeru `PAGES_FILE_LIMIT`.
+- [ ] Testovi: `cardPictures` ima ključ za svaki mjesec izvještaja × 2 jezika; `renderCard` daje PNG (potpis +
+  IHDR 2400 × 1260); `staticFiles` se ne mijenja (ostaje tekst).
+- [ ] Snimka: zadnji mjesec, hr i en, tamna i svijetla → **vlasnik bira temu**; izabrana ostaje, druga se briše.
+- [ ] Commit.
+
+#### Korak 4: stranica izvještaja — `report.ts`, `site.ts` (`StaticPage`), `ogImages.ts`, `html.ts`, markdown
+- Troši: `PATHS[lang].reportCard`, `cardText`.
+- `StaticPage.image` = put kartice; nova polja `imageAlt?: string` i `imageSize?: { width: number; height: number }`;
+  `ogImageTags(url, path, escape, alt?, size?)`: stranica daje opis i veličinu, inače kao dosad.
+- Odjeljak ispod pločica: gumb „Preuzmi karticu (PNG)” (`<a download>`), šest redaka `cardText`, rečenica za
+  citiranje iz `pageCitation`. Markdown blizanac ima šest redaka i poveznicu na sliku.
+- [ ] Testovi (`report.test.ts`, `html` test): `og:image` je kartica mjeseca, širina 2400, opis = `cardText`;
+  odjeljak ima gumb s `download`; indeks izvještaja i dalje ima opću sliku.
+- [ ] e2e (`compare.spec.ts` već otvara `/izvjestaji/2025-10/`): gumb postoji i slika se poslužuje (status 200,
+  `image/png`).
+- [ ] Commit, PR; DoD: tsc, eslint, prettier, vitest, e2e u CI-ju; lekcija ako se pojavi greška.
+
+
 ## Cijene koje nedostaju za dio dana (2026-12-19, vlasnik: „da, napravi napomenu i zapis djelomičnih rupa u cijenama”)
 
 **Nalaz:** u objavljenom `live/current.json` HR i HU nemaju nijedan sat 19. 12., a ostale zemlje imaju. Energy-Charts
