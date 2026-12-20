@@ -467,12 +467,12 @@ describe("the monthly cards", () => {
   it("can be downloaded from the report, with their figures written out beside the button", () => {
     const section = report("/izvjestaji/2026-09/").sections.find((s) => s.heading === "Kartica za objavu");
     expect(section?.html).toContain(
-      '<a href="/izvjestaji/2026-09/kartica.png" download>Preuzmi karticu (PNG)</a>',
+      '<a href="/izvjestaji/2026-09/kartica.png" download="gridatlas-kartica-2026-09.png">Preuzmi karticu (PNG)</a>',
     );
     expect(plain(section?.html ?? "")).toContain("<li>Proizvodnja struje:");
     const english = report("/en/reports/2026-09/").sections.find((s) => s.heading === "Card for publication");
     expect(english?.html).toContain(
-      '<a href="/en/reports/2026-09/card.png" download>Download the card (PNG)</a>',
+      '<a href="/en/reports/2026-09/card.png" download="gridatlas-card-2026-09.png">Download the card (PNG)</a>',
     );
   });
 

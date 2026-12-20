@@ -1,4 +1,6 @@
+import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, it } from "vitest";
+import { CARD_FONTS } from "./cardPictures";
 import { cardSvg, cardText, cardTiles, type CardMeta } from "./shareCard";
 import type { YearToDate } from "./yearToDate";
 
@@ -27,7 +29,7 @@ describe("the monthly card's tiles", () => {
     expect(tiles.map((tile) => tile.label)).toEqual([
       "Proizvodnja struje",
       "Potrošnja struje",
-      "Udio obnovljivih izvora",
+      "Udio obnovljivih u proizvodnji",
       "Sunčane elektrane",
       "Hidroelektrane",
       "Prosječna cijena na burzi",
@@ -101,15 +103,23 @@ describe("the monthly card as a picture", () => {
     expect(Math.max(...footer)).toBeLessThanOrEqual(580);
   });
 
-  it("fits its words into a tile in both languages", () => {
-    // about 0.6 em a character: a tile is 352 px wide with 24 px either side
+  it("fits its words into a tile in both languages, measured in the card's own font", () => {
+    /** the drawn width of one line, as resvg lays it out with our fonts */
+    const width = (text: string, size: number, weight: number): number => {
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="100"><text x="0" y="60" font-size="${String(size)}" ` +
+        `font-weight="${String(weight)}" font-family="IBM Plex Sans">${text}</text></svg>`;
+      const resvg = new Resvg(svg, { font: { fontFiles: [...CARD_FONTS], loadSystemFonts: false } });
+      return resvg.getBBox()?.width ?? Infinity;
+    };
+    // a tile is 352 px wide with 24 px either side
     const inner = 352 - 48;
     for (const lang of ["hr", "en"] as const) {
       for (const tile of cardTiles(NOVEMBER, lang)) {
-        expect(tile.label.length * 18 * 0.6).toBeLessThanOrEqual(inner);
-        expect(tile.headline.length * 44 * 0.6).toBeLessThanOrEqual(inner);
-        expect(tile.detail.length * 18 * 0.6).toBeLessThanOrEqual(inner);
-        expect((tile.note ?? "").length * 14 * 0.6).toBeLessThanOrEqual(inner);
+        expect(width(tile.label, 18, 500)).toBeLessThanOrEqual(inner);
+        expect(width(tile.headline, 44, 600)).toBeLessThanOrEqual(inner);
+        expect(width(tile.detail, 18, 400)).toBeLessThanOrEqual(inner);
+        if (tile.note !== undefined) expect(width(tile.note, 14, 400)).toBeLessThanOrEqual(inner);
       }
     }
   });
@@ -120,7 +130,7 @@ describe("the monthly card as text", () => {
     expect(cardText(NOVEMBER, "hr")).toEqual([
       `Proizvodnja struje: 11,70 TWh (+4,1${NB}% prema 2025.)`,
       `Potrošnja struje: 17,13 TWh (+1,2${NB}% prema 2025.)`,
-      `Udio obnovljivih izvora: 61,1${NB}% (+3,0 p. b. prema 2025.)`,
+      `Udio obnovljivih u proizvodnji: 61,1${NB}% (+3,0 p. b. prema 2025.)`,
       `Sunčane elektrane: 1,00 TWh (+61,3${NB}% prema 2025.)`,
       `Hidroelektrane: 5,00 TWh (−7,9${NB}% prema 2025.)`,
       `Prosječna cijena na burzi: 99 €/MWh (−11,3${NB}% prema 2025.; bez 24 sata koje ENTSO-E nema)`,

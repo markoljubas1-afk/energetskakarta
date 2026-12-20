@@ -107,7 +107,7 @@ test("the reports lead to the comparisons, the list and each month", async ({ pa
   // The fixture's March 2025 is reported in part, so January–February is the year so far that has figures.
   await page.goto("/izvjestaji/2025-02/");
   const card = page.getByRole("link", { name: "Preuzmi karticu (PNG)" });
-  await expect(card).toHaveAttribute("download", "");
+  await expect(card).toHaveAttribute("download", "gridatlas-kartica-2025-02.png");
   const picture = await page.request.get("/izvjestaji/2025-02/kartica.png");
   expect(picture.status()).toBe(200);
   expect(picture.headers()["content-type"]).toBe("image/png");

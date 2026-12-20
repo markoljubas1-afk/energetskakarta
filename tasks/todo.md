@@ -8481,6 +8481,9 @@ uz stranice. Stranica izvještaja dobiva sliku, opis slike i odjeljak s gumbom.
   slike može prijeći 420 znakova (X); isto ime preuzete datoteke za svaki mjesec; naslovna brojka bez usporedbe
   blizu širine pločice; oznaka „Udio obnovljivih izvora” bez „u proizvodnji”; fontovi se učitavaju po kartici;
   IndexNow posao sad učitava resvg.
+- [x] Nakon #186 (vlasnik, 2026-12-20): oznaka „Udio obnovljivih u proizvodnji” / „Renewable share of generation”
+  (da se ne miješa s Eurostatovim udjelom); preuzeta datoteka nosi mjesec (`gridatlas-kartica-2026-11.png`,
+  `gridatlas-card-2026-11.png`); test širine sad mjeri tekst fontom kartice (resvg), umjesto 0,6 em po znaku.
 
 
 ## Cijene koje nedostaju za dio dana (2026-12-19, vlasnik: „da, napravi napomenu i zapis djelomičnih rupa u cijenama”)

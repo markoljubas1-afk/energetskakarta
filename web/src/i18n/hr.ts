@@ -954,7 +954,7 @@ export const hr = {
   cardPeriodOne: "{from} {year}. prema istom razdoblju {before}.",
   cardGeneration: "Proizvodnja struje",
   cardLoad: "Potrošnja struje",
-  cardShare: "Udio obnovljivih izvora",
+  cardShare: "Udio obnovljivih u proizvodnji",
   cardSolar: "Sunčane elektrane",
   cardHydro: "Hidroelektrane",
   cardPrice: "Prosječna cijena na burzi",
