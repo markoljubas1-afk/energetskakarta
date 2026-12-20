@@ -468,8 +468,11 @@ function cardSection(lang: Lang, month: string, lines: readonly string[]): Secti
   return {
     heading: copy.heading,
     html:
-      callout(copy.intro, { href: PATHS[lang].reportCard(month), label: copy.download, download: true }) +
-      list(lines.map((line) => e(line))),
+      callout(copy.intro, {
+        href: PATHS[lang].reportCard(month),
+        label: copy.download,
+        download: copy.file(month),
+      }) + list(lines.map((line) => e(line))),
   };
 }
 

@@ -223,12 +223,13 @@ export function glossary(rows: [string, string][]): string {
 /** One thing to do, set apart from the text around it: a sentence and a link that looks like a button. */
 export function callout(
   text: string,
-  link: { href: string; label: string; external?: boolean; download?: boolean },
+  link: { href: string; label: string; external?: boolean; download?: string },
   icon = "",
 ): string {
   const attributes =
     (link.external === true ? ' target="_blank" rel="noopener noreferrer"' : "") +
-    (link.download === true ? " download" : "");
+    // the file name a download is saved under
+    (link.download === undefined ? "" : ` download="${e(link.download)}"`);
   return `<p class="callout">${icon}<span>${e(text)}</span> <a href="${e(link.href)}"${attributes}>${e(link.label)}</a></p>`;
 }
 

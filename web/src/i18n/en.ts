@@ -961,7 +961,7 @@ export const en: Dictionary = {
   cardPeriodOne: "{from} {year} against the same period of {before}",
   cardGeneration: "Electricity generation",
   cardLoad: "Electricity consumption",
-  cardShare: "Renewable share",
+  cardShare: "Renewable share of generation",
   cardSolar: "Solar power plants",
   cardHydro: "Hydropower plants",
   cardPrice: "Average day-ahead price",

@@ -149,7 +149,7 @@ interface ReportCopy {
   };
   method: { heading: string; items: string[] };
   /** the monthly card for publication (todo: „Nacrt: mjesečna kartica”) */
-  card: { heading: string; intro: string; download: string };
+  card: { heading: string; intro: string; download: string; file: (month: string) => string };
   nav: { heading: string; previous: (name: string) => string; next: (name: string) => string };
   variables: string[];
 }
@@ -246,6 +246,8 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       intro:
         "Godina do kraja ovog mjeseca prema istom razdoblju lani, kao slika za objavu uz navođenje GridAtlasa. Iste brojke:",
       download: "Preuzmi karticu (PNG)",
+      // each month keeps its own name in the downloads folder
+      file: (month) => `gridatlas-kartica-${month}.png`,
     },
     method: {
       heading: "Izvori i metodologija",
@@ -360,6 +362,7 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       intro:
         "The year to the end of this month against the same period last year, as a picture to publish crediting GridAtlas. The same figures:",
       download: "Download the card (PNG)",
+      file: (month) => `gridatlas-card-${month}.png`,
     },
     method: {
       heading: "Sources and methodology",
