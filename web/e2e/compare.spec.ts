@@ -27,6 +27,14 @@ test("a month across the years: the choice goes into the link, and a month repor
   await expect(page).toHaveURL(/[?&]cm=3(&|$)/);
   await expect(card.getByRole("row", { name: /^2025 nepotpuno/ })).toBeVisible();
   await expect(card.getByRole("row", { name: /^2024 / })).toBeVisible();
+  // the finding is about the newest month reported in full: March 2025 is partial, so it is March 2024, alone
+  await expect(
+    card.getByText(/^Hrvatska, ožujak 2024\.: proizvodnja struje [\d,]+\s\S+\. Udio obnovljivih/),
+  ).toBeVisible();
+  await expect(card.getByRole("button", { name: "Kopiraj rečenicu" })).toBeVisible();
+  await expect(
+    card.getByRole("list", { name: "Ključne brojke usporedbe" }).getByRole("listitem"),
+  ).toHaveCount(3);
 
   // the same link opens the same comparison
   await page.reload();

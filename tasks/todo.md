@@ -9315,4 +9315,20 @@ i EN, svijetla i tamna tema; brojke jedne usporedbe neovisno izračunate iz obja
 - **Provjera slike:** lokalni build nema prerender, pa ondje piše „Slika za ovaj mjesec nije objavljena.”;
   prava slika provjerava se na preview adresi PR-a.
 
+**Korak 2, provedba (2026-12-21, grana `feat/compare-findings`):**
+- [x] `reports/compareFindings.ts`: `monthFinding`, `yearsFinding`, `countriesFinding`; 11 testova.
+- [x] `CompareView`: iznad grafikona rečenica, gumb „Kopiraj rečenicu” i pločice (proizvodnja, udio obnovljivih,
+  CO₂). Boje pločica: zeleno i crveno kartice u tamnoj temi, tamnije nijanse u svijetloj.
+- [x] e2e `compare.spec.ts`: nalaz za mjesec čiji je zadnji unos nepotpun govori o zadnjem potpunom.
+- [x] Na objavljenim podacima (studeni 2026. prema 2025., Hrvatska): +16,9 %, 1,17 → 1,36 TWh; udio 64,7 → 63,3 %
+  (−1,4 p. b.); CO₂ 205 → 203 g/kWh. Jednako tablici ispod grafikona.
+
+**Odluke tijekom provedbe:**
+- **Rečenice bez glagola koji se slaže s rodom zemlje** („Hrvatska, studeni 2026.: proizvodnja struje …”), da
+  vrijede za svaku zemlju i regiju bez popisa rodova.
+- **Promjena koja se zaokruži na nulu nema predznak ni boju.**
+- **Kod „godina prema godini” rečenica govori o kasnijoj godini,** kojim god redom bile izabrane.
+- **„Zemlje usporedno”: najveći i najmanji udio obnovljivih, te Hrvatska ako nije ni jedno ni drugo;** bez pločica.
+- **Slika još ne nosi nalaz ni pločice:** to je korak 3.
+
 **Nakon ovoga na popisu:** vođena priča za zrak; SEO i GEO pregled.
