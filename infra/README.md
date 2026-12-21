@@ -291,8 +291,12 @@ energy/periods-<sha>.json             mjeseci i godine
 GitHubov vlastiti raspored je „kad stigne": 16. 11. 2026. satni `live-hourly` pokrenut je tri puta u dvadesetak
 sati, a dnevni poslovi osam do deset sati kasnije. Zato raspored drži mali Cloudflare Worker
 (`infra/trigger-worker/`): svaki sat u 12. minuti zatraži od GitHuba da pokrene poslove kojima je vrijeme
-(`live-hourly` svaki sat; `energy-daily`, `hep-daily`, `gas-daily` i `prices-daily` jednom dnevno). Ne čita i ne
-objavljuje nikakve podatke. GitHubov raspored ostaje kao rezerva.
+(`live-hourly` i `air-hourly` svaki sat; `air-update`, `energy-daily`, `hep-daily`, `gas-daily` i `prices-daily`
+jednom dnevno). Ne čita i ne objavljuje nikakve podatke. GitHubov raspored ostaje kao rezerva.
+
+Zračnim poslovima Worker šalje ulaz `trigger: worker`, pa ih i tada propušta samo uključen prekidač
+(`SCHEDULE_AIR_HOURLY`, `SCHEDULE_AIR`): isključena varijabla gasi zrak bez obzira tko ga pokreće (Z5 korak 3b).
+Ručno pokretanje ostaje uvijek moguće.
 
 ## 1. GitHub token (samo za pokretanje poslova)
 

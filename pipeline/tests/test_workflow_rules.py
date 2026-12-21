@@ -45,6 +45,13 @@ EXPECTED = {
 }
 # keepalive keeps every schedule alive, so it runs when any switch is on
 KEEPALIVE = "keepalive.yml"
+# the trigger worker (infra/trigger-worker) starts these with `trigger: worker`; their switch gates that run
+# too, so switching a variable off stops the job however it is started (tasks/todo.md, Z5 step 3b)
+WORKER_GATE = re.compile(
+    r"^\(github\.event_name != 'schedule' && inputs\.trigger != 'worker'\) \|\| "
+    r"vars\.(?P<switch>SCHEDULE_[A-Z]+(?:_[A-Z]+)*) == 'true'$"
+)
+WORKER_GATED = {"air-hourly.yml", "air-update.yml"}
 
 
 def load(path: Path) -> dict[Any, Any]:
@@ -81,10 +88,28 @@ def test_every_job_runs_on_schedule_only_when_switched_on(name: str) -> None:
         for switch in set(EXPECTED.values()):
             assert f"vars.{switch} == 'true'" in condition, f"keepalive ignores {switch}"
         return
+    gate = WORKER_GATE if name in WORKER_GATED else GATE
     for job_id, job in jobs.items():
-        match = GATE.match(" ".join(str(job.get("if", "")).split()))
+        match = gate.match(" ".join(str(job.get("if", "")).split()))
         assert match is not None, f"{name}: job {job_id} has no schedule switch"
         assert match.group("switch") == EXPECTED[name]
+
+
+@pytest.mark.parametrize("name", sorted(WORKER_GATED))
+def test_a_workflow_the_worker_starts_declares_its_input(name: str) -> None:
+    # GitHub refuses a dispatch whose input the workflow does not declare (HTTP 422)
+    dispatch = triggers(load(WORKFLOWS / name))["workflow_dispatch"]
+    assert isinstance(dispatch, dict)
+    trigger = dispatch["inputs"]["trigger"]
+    assert trigger["required"] is False
+    assert trigger.get("default", "") == ""
+
+
+def test_the_worker_gate_lets_a_person_through_and_stops_the_worker_without_its_switch() -> None:
+    assert WORKER_GATE.match(
+        "(github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_AIR == 'true'"
+    )
+    assert not WORKER_GATE.match("github.event_name != 'schedule' || vars.SCHEDULE_AIR == 'true'")
 
 
 def test_the_switch_cannot_be_hidden_in_a_longer_condition() -> None:
@@ -325,7 +350,13 @@ def test_the_trigger_worker_only_starts_workflows_a_person_could_start() -> None
         "hep-daily.yml",
         "gas-daily.yml",
         "prices-daily.yml",
+        "air-hourly.yml",
+        "air-update.yml",
     }
+    # the ones it tells that it starts them are exactly the ones whose switch gates it
+    gated = re.search(r"const GATED = new Set\(\[([^\]]*)\]\)", worker.read_text(encoding="utf-8"))
+    assert gated is not None
+    assert set(re.findall(r'"([a-z-]+\.yml)"', gated.group(1))) == WORKER_GATED
     for name in named:
         triggers = yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8"))[True]
         assert "workflow_dispatch" in triggers, name

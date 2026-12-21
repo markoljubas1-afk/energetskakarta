@@ -58,6 +58,39 @@
   font-size: 12px;
 }
 
+/* the same options laid out in the card (layout="row"): buttons side by side, panels and notes under them */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.row > .action {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.row > .action:hover {
+  background: var(--surface-2);
+}
+
+.row > .hint,
+.row > .panel {
+  flex-basis: 100%;
+}
+
+@media (pointer: coarse) {
+  .row > .action {
+    min-height: 44px;
+  }
+}
+
 .panel {
   display: grid;
   gap: 10px;

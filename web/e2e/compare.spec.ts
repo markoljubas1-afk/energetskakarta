@@ -27,6 +27,14 @@ test("a month across the years: the choice goes into the link, and a month repor
   await expect(page).toHaveURL(/[?&]cm=3(&|$)/);
   await expect(card.getByRole("row", { name: /^2025 nepotpuno/ })).toBeVisible();
   await expect(card.getByRole("row", { name: /^2024 / })).toBeVisible();
+  // the finding is about the newest month reported in full: March 2025 is partial, so it is March 2024, alone
+  await expect(
+    card.getByText(/^Hrvatska, ožujak 2024\.: proizvodnja struje [\d,]+\s\S+\. Udio obnovljivih/),
+  ).toBeVisible();
+  await expect(card.getByRole("button", { name: "Kopiraj rečenicu" })).toBeVisible();
+  await expect(
+    card.getByRole("list", { name: "Ključne brojke usporedbe" }).getByRole("listitem"),
+  ).toHaveCount(3);
 
   // the same link opens the same comparison
   await page.reload();
@@ -70,7 +78,7 @@ test("every comparison is passed on as a link, a citation, a CSV and a picture",
   await openCompare(page, "&cm=6");
   const card = page.getByRole("region", { name: "Jedan mjesec kroz godine" });
   await expect(card.getByRole("img", { name: /Složeni stupci/ })).toBeVisible();
-  await card.getByText("Podijeli").click();
+  // on this page the share controls stand open in a row under each chart: nothing to unfold
   await card.getByRole("button", { name: "Citiraj" }).click();
   await expect(card.getByText(/^Izvor: GridAtlas \(.+\), prema podacima ENTSO-E/)).toBeVisible();
   const csv = page.waitForEvent("download");
@@ -87,7 +95,6 @@ test("a link copied without choosing anything still holds what is on screen", as
   // the latest of everything is written into the address as soon as the data is there
   await expect(page).toHaveURL(/[?&]cm=12&cy=2024%2C2025&cp=2025-12/);
   const card = page.getByRole("region", { name: "Godina prema godini" });
-  await card.getByText("Podijeli").click();
   await card.getByRole("button", { name: "Kopiraj poveznicu na graf" }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/\?p=compare&cm=12&cy=2024%2C2025&cp=2025-12#years$/);

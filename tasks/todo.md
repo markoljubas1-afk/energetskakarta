@@ -9624,3 +9624,138 @@ Sadržaj (traži izvore, pa plan):
    očito ne pokriva ono što već radi (toplice, staklenici, grijanje). Dopuniti samo uz javni izvor po lokaciji.
 8. Statistika ima godine po zemlji, a stranica pokazuje samo 2024.: grafikon kroz godine (struja i toplina).
 9. Nema slike za dijeljenje ni vođene priče za geotermalnu (ima tablicu za CSV).
+
+## Dijeljenje za novinare: kartica u „Slikama za dijeljenje” i modernije „Usporedbe” (PLAN 2026-12-21, vlasnik: „slike za dijeljenje … Hrvatska energetika u brojkama … trebalo bi i u usporedbama”, „radi sve prema prijedlozima”) — ODOBRENO 2026-12-21 („da, radi”: usporedbe jedna ispod druge, ostale zemlje samo struja); korak 1 NAPRAVLJEN
+
+**Cilj:** novinar na jednom mjestu dobiva nalaz (rečenicu s brojkom i izvorom), sliku koja ga nosi i gotov citat.
+Ne ovisi o zraku: ide na main.
+
+**Stanje danas:**
+- Kartica „Hrvatska energetika u brojkama” (`seo/shareCard.ts`, 6 pločica: godina do sada prema istim mjesecima
+  lani) postoji samo kao slika na stranici mjesečnog izvještaja (`/izvjestaji/<mjesec>/kartica.png`). Prozor
+  „Slike za dijeljenje” (`DayCardDialog`) je ne nudi.
+- „Usporedbe” (`reports/CompareView.tsx`) imaju tri kartice jednu ispod druge, s općim naslovima i bez nalaza.
+  Grafikon slaže do 11 izvora, a os miješa GWh i TWh. Dijeljenje (poveznica, PNG, CSV, citat) je iza gumba
+  „Podijeli”; slika je snimka grafikona s naslovom i izvorom.
+- Ugradnja u tuđe stranice je dopuštena (`frame-ancestors *`) i postoji za kartice „Proizvodnje kroz vrijeme”
+  (`embed=1`), ali ne za „Usporedbe”.
+
+**Nacrt 1 — kartica u „Slikama za dijeljenje”:**
+```
+┌ Slike za dijeljenje ────────────────────────────────────┐
+│ Što je na slici: [Hrvatska energetika u brojkama ▾]      │
+│ Mjesec:          [studeni 2026. ▾]                       │
+│ ┌──────────────────────────────────────────────────────┐ │
+│ │  (ista slika kao na izvještaju, 1200 × 630)          │ │
+│ └──────────────────────────────────────────────────────┘ │
+│ Proizvodnja 11,70 TWh (+4,1 %) · Obnovljivi 65,2 % …     │
+│ [Spremi sliku] [Kopiraj tekst] [Citiraj] [Izvještaj →]   │
+└──────────────────────────────────────────────────────────┘
+```
+**Nacrt 2 — kartica usporedbe:**
+```
+┌ Studeni 2026. prema studenom 2025. · Hrvatska ───────────┐
+│ Hrvatska je u studenom 2026. proizvela 1,36 TWh struje,  │
+│ 17 % više nego u studenom 2025. Obnovljivi: 65 % (lani   │
+│ 58 %).                              [Kopiraj rečenicu]   │
+│ ┌ Proizvodnja ┐ ┌ Obnovljivi ┐ ┌ CO₂ (izračun) ┐         │
+│ │  +17,0 %    │ │ +7 p. b.   │ │  −12 %        │         │
+│ │ 1,16→1,36   │ │ 58 → 65 %  │ │ 142→125 g/kWh │         │
+│ └─────────────┘ └────────────┘ └───────────────┘         │
+│  ▇▇ ▇▇ ▇▇ ▇▇ ▇▇ ▇▇ ▇▇ ▇█   (6 izvora + Ostalo, TWh)      │
+│ [Slika] [Citiraj] [CSV] [Poveznica] [Ugradi]             │
+│ Izvor: ENTSO-E Transparency Platform · stanje 21. 12.    │
+└──────────────────────────────────────────────────────────┘
+```
+
+**Koraci (svaki zaseban PR):**
+1. **Kartica u prozoru slika.** Nova vrsta `card` u `DayCardDialog` s izborom mjeseca (mjeseci koji imaju
+   izvještaj). Prikazuje se **ista PNG datoteka** koju gradi prerender, pa se prozor i izvještaj ne mogu razići.
+   Ispod su rečenice kartice (`cardText`), izračunate u aplikaciji iz istih podataka. Gumbi: spremi sliku, kopiraj
+   tekst, citiraj, otvori izvještaj. Ako slike nema (mjesec bez brojki, lokalni razvoj), piše to, a ne prazan okvir.
+   - Odbačeno: crtati karticu u pregledniku iz SVG-a. Slova bi se razlikovala od objavljene slike, jer SVG u
+     slici ne vidi fontove stranice.
+2. **Nalaz i pločice u „Usporedbama”.** Čista funkcija `reports/compareFindings.ts`: iz redaka koje stranica već
+   ima daje rečenicu i tri pločice (proizvodnja, udio obnovljivih, CO₂) za „mjesec kroz godine” i „godinu prema
+   godini”. Pločice dijele model i boje s karticom (`CardTile`, ton dobro/loše/neutralno). Udio se uspoređuje u
+   postotnim bodovima, ne u postocima. „Zemlje usporedno” dobivaju rečenicu, bez pločica (više zemalja nema
+   „prije i poslije”).
+   - Pravila: nepotpuno razdoblje ne ulazi u rečenicu; bez usporednog razdoblja nema promjene, samo brojka;
+     hrvatska polovica Krškog ostaje napomena kao i danas.
+3. **Slika i vidljivo dijeljenje.** Slika grafikona (`share/chartImage.ts`) dobiva red pločica i nalaz iznad
+   grafikona, u dva formata (vodoravno 1200 × 675, kvadrat 1080 × 1080). Gumbi „Slika”, „Citiraj”, „CSV”,
+   „Poveznica”, „Ugradi” stoje u redu ispod nalaza umjesto iza „Podijeli”. Citat je gotov tekst („GridAtlas prema
+   ENTSO-E, stanje …, poveznica”). „Ugradi” daje `<iframe>` na istu usporedbu s `embed=1`.
+4. **Čitljiviji grafikon i izbor.** Šest najvećih izvora i „Ostalo” (tablica i CSV i dalje imaju sve izvore);
+   jedna jedinica na osi; izabrano razdoblje istaknuto. Mjesec i godine kao gumbi umjesto padajućih izbornika;
+   područje ostaje izbornik (ima ih previše za gumbe).
+
+**Otvoreno za vlasnika:**
+- **Tri usporedbe kao tabovi ili jedna ispod druge?** Tabovi skraćuju stranicu, ali skrivaju dvije usporedbe.
+  Preporuka: ostaju jedna ispod druge, jer nalaz na vrhu svake ionako skraćuje čitanje, a stare poveznice na
+  kartice rade bez promjene.
+- **Zemlje osim Hrvatske:** pločice samo za struju (proizvodnja, obnovljivi, CO₂), bez plina i cijene. Kartica
+  „Hrvatska energetika u brojkama” ostaje samo za Hrvatsku.
+
+**Rizici:**
+- Rečenice iz predložaka u dva jezika: padeži mjeseci („u studenom”) već postoje u izvještajima
+  (`seo/grammar.ts`), koriste se isti oblici; svaka rečenica se čita na stvarnim brojkama prije PR-a.
+- Slika s pločicama mijenja zajednički crtač slika: postojeće slike ostalih grafikona moraju ostati iste
+  (test rasporeda `pictureLayout`).
+- Šest izvora + „Ostalo” ne smije sakriti izvor koji je u toj zemlji važan: bira se po veličini u prikazanom
+  razdoblju, ne po stalnom popisu.
+
+**Provjera:** tsc, eslint, puni vitest, prettier, CI e2e (`compare.spec.ts` postoji); snimke računalo i mobitel, HR
+i EN, svijetla i tamna tema; brojke jedne usporedbe neovisno izračunate iz objavljenih datoteka.
+
+**Korak 1, provedba (2026-12-21, grana `feat/card-in-pictures`):**
+- [x] `share/monthCard.ts`: `cardMonths` (mjeseci s izvještajem i brojkama, najnoviji prvi) i `monthCard` (naslov,
+  razdoblje, rečenice, adresa slike, ime datoteke, izvještaj), iz istih funkcija kao izvještaj. 4 testa.
+- [x] `panels/MonthCardPanel.tsx`, lijeno učitan: izbor mjeseca, slika izvještaja, rečenice, „Preuzmi sliku”,
+  „Kopiraj tekst” (naslov, rečenice, redak s izvorom, adresa izvještaja), „Citiraj” (za objavu i APA),
+  „Otvori izvještaj”. 6 testova.
+- [x] `DayCardDialog`: nova vrsta `card`; bez izbora zemlje (kartica je samo za Hrvatsku); cijene se čitaju tek
+  kad se kartica zatraži. Pokvarena datoteka cijena zadržava karticu („nije se učitalo”), ne daje karticu bez
+  cijene.
+- **Izvan opsega, zapisano:** izravna adresa `?pic=card`. Prozor za svaku sliku iz adrese ima zasebno stanje u
+  `App.tsx`; još jedno bi ga zapetljalo, a izvještaj već vodi na svoju karticu. Vraća se ako korak 3 zatreba
+  poveznicu na karticu.
+- **Provjera slike:** lokalni build nema prerender, pa ondje piše „Slika za ovaj mjesec nije objavljena.”;
+  prava slika provjerava se na preview adresi PR-a.
+
+**Korak 2, provedba (2026-12-21, grana `feat/compare-findings`):**
+- [x] `reports/compareFindings.ts`: `monthFinding`, `yearsFinding`, `countriesFinding`; 11 testova.
+- [x] `CompareView`: iznad grafikona rečenica, gumb „Kopiraj rečenicu” i pločice (proizvodnja, udio obnovljivih,
+  CO₂). Boje pločica: zeleno i crveno kartice u tamnoj temi, tamnije nijanse u svijetloj.
+- [x] e2e `compare.spec.ts`: nalaz za mjesec čiji je zadnji unos nepotpun govori o zadnjem potpunom.
+- [x] Na objavljenim podacima (studeni 2026. prema 2025., Hrvatska): +16,9 %, 1,17 → 1,36 TWh; udio 64,7 → 63,3 %
+  (−1,4 p. b.); CO₂ 205 → 203 g/kWh. Jednako tablici ispod grafikona.
+
+**Odluke tijekom provedbe:**
+- **Rečenice bez glagola koji se slaže s rodom zemlje** („Hrvatska, studeni 2026.: proizvodnja struje …”), da
+  vrijede za svaku zemlju i regiju bez popisa rodova.
+- **Promjena koja se zaokruži na nulu nema predznak ni boju.**
+- **Kod „godina prema godini” rečenica govori o kasnijoj godini,** kojim god redom bile izabrane.
+- **„Zemlje usporedno”: najveći i najmanji udio obnovljivih, te Hrvatska ako nije ni jedno ni drugo;** bez pločica.
+- **Slika još ne nosi nalaz ni pločice:** to je korak 3.
+
+**Korak 3, podijeljen na 3a i 3b (odluka 2026-12-21):** kvadratni format i ugradnja traže više nego što je plan
+pretpostavio. Grafikon se za sliku crta ponovno u svom obliku (`pictureOfChart`), pa kvadrat traži novi raspored
+crtanja; „Usporedbe” nemaju prikaz jedne kartice za `<iframe>` (stranica „Proizvodnja kroz vrijeme” ima `ec`).
+Ako je krivo: novinar do 3b nema kvadratnu sliku ni kôd za ugradnju usporedbe; vodoravna slika i poveznica rade.
+
+**Korak 3a, provedba (2026-12-21, grana `feat/compare-share`):**
+- [x] `share/chartImage.ts`: slika može nositi nalaz (rečenica iznad grafikona) i red pločica; boja promjene po
+  smjeru, zelena i crvena kartice na tamnoj slici, tamnije na svijetloj (`toneColour`, `isDarkColour`).
+  `pictureLayout` za slike bez nalaza daje isti raspored kao prije (test).
+- [x] `ChartShare`: `layout="row"` stavlja iste mogućnosti u karticu, bez izbornika; `finding` i `tiles` idu u
+  sliku. Zadani izgled (izbornik „Podijeli”) nepromijenjen za sve ostale kartice.
+- [x] „Usporedbe”: gumbi „Kopiraj poveznicu”, „Spremi sliku (PNG)”, „Preuzmi podatke (CSV)”, „Citiraj” ispod
+  nalaza u sve tri kartice.
+- [x] Spremljena slika pregledana (studeni, Hrvatska): naslov, nalaz, tri pločice, grafikon, napomena o Krškom,
+  izvor i poveznica.
+
+**Korak 3b (otvoreno):** kvadratni format slike (1080 × 1080); ugradnja jedne kartice usporedbe (`embed=1` uz
+novi parametar kartice, „Ugradi” u redu gumba).
+
+**Nakon ovoga na popisu:** vođena priča za zrak; SEO i GEO pregled.

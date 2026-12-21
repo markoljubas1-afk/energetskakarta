@@ -7,6 +7,13 @@ on:
   schedule:
     - cron: "25 * * * *"
   workflow_dispatch:
+    inputs:
+      # set only by the trigger worker (infra/trigger-worker), so that its runs obey the switch below like the
+      # schedule's; a person starting the run leaves it empty
+      trigger:
+        description: "Who starts the run (the trigger worker sends 'worker'; leave empty)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -19,8 +26,9 @@ jobs:
   now:
     # The schedule is opt-in (SCHEDULE_AIR_HOURLY=true under Settings → Variables): switching it on starts
     # publishing to the public bucket every hour and spending Open-Meteo's free quota (owner's decision, tasks/todo.md
-    # Z2). It is apart from SCHEDULE_AIR, the weekly air-update (owner, 2026-12-19).
-    if: github.event_name != 'schedule' || vars.SCHEDULE_AIR_HOURLY == 'true'
+    # Z2). It is apart from SCHEDULE_AIR, the daily air-update (owner, 2026-12-19). The trigger worker starts it
+    # every hour and obeys the same switch (Z5 step 3b); GitHub's own schedule is the fallback.
+    if: (github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_AIR_HOURLY == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
