@@ -9409,3 +9409,23 @@ napravljena (u Z3b zapisana kao „nakon Z5”); dolazi na red nakon ovog plana 
 - [x] Testovi: grafikon s opisom i vrijednostima, sat bez podatka je praznina. Snimke na računalu i mobitelu.
 - **Uočeno, nije dirano:** os grafikona onečišćenja počinje na −50 µg/m³ iako koncentracija ne može biti
   negativna; test „Zime u kartici” (`AirBar.test.tsx`) padne kad je računalo opterećeno (čeka lijeni uvoz 1 s).
+
+**Korak 3, provedba (2026-12-21, grana `feat/air-winter-grid`):**
+- [x] `air/winterGrid.ts`: `winterGrid` (zime od prve do zadnje bez preskakanja, gradovi po zemljama, ćelija je
+  medijan iz `patterns.json`, nepotpuna zima označena, zima bez mjerenja `null`) i `winterGridTable` (CSV: jedan
+  redak po gradu i zimi, sa stupcem „Nepotpuna zima”). 5 testova.
+- [x] Stranica „Zrak”: kartica „Svi gradovi, sve zime” ispod kartica grada. Datoteke ostalih gradova dohvaćaju se
+  tek na gumb „Prikaži sve gradove i zime” (izmjereno: 3,5–3,9 s za 22 grada). Grad bez datoteke naveden je ispod
+  mreže. Ćelije u bojama postojećih stupnjeva (`air/steps.ts`), nepotpuna zima bez boje, uz legendu i napomenu.
+- [x] `/zrak/`: ista mreža kao obična tablica (brojevi, „*”, prazno), bez boja.
+- [x] Snimke nad objavljenim podacima: 22 retka, 14 zima (2012/13–2025/26), računalo i mobitel, bez grešaka.
+
+**Odluke tijekom provedbe:**
+- **CSV je u dugom obliku** (zemlja, grad, zima, medijan, dani, nepotpuna): u širokom obliku zvjezdica uz broj
+  pokvarila bi stupac brojeva.
+- **Mreža se na uskom ekranu otvara na najnovijim zimama:** najstariji stupci su većinom prazni.
+- **Na `/zrak/` zemlja je stupac, ne naslov skupine,** i nema boja: obična tablica kakvu čitaju tražilice i
+  Markdown kopija stranice.
+- **Zaglavlja stupaca su „24/25”,** s punom zimom za čitače ekrana; puno ime ne stane u 44 px.
+- **Uočeno:** 3,5 s za 22 dohvata je sporo; ako zasmeta, uvodi se zbirna datoteka iz pipelinea (alternativa iz
+  plana).

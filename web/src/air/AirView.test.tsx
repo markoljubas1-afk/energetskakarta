@@ -65,6 +65,37 @@ describe("the air page (Z3b)", () => {
     expect(within(compare).queryByRole("option", { name: "Zagreb" })).toBeNull();
   });
 
+  it("shows every city against every winter once asked, and names a city whose file is missing", async () => {
+    const user = userEvent.setup();
+    const fetched = vi.fn(
+      routeFetch({
+        [AIR_NOW_KEY]: AIR_NOW_RAW,
+        [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
+      }),
+    );
+    vi.stubGlobal("fetch", fetched);
+    renderWithI18n(<AirView dataBaseUrl={BASE} city="zagreb" vs={null} setState={vi.fn()} theme="light" />);
+    const open = await screen.findByRole("button", { name: "Prikaži sve gradove i zime" });
+    // nothing of the other cities is fetched before the grid is asked for
+    const brod = String(new URL(airPatternsKey("slavonski-brod"), BASE));
+    const asked = (): string[] =>
+      fetched.mock.calls.map(([input]) => (input instanceof Request ? input.url : input.toString()));
+    expect(asked().some((url) => url.startsWith(brod))).toBe(false);
+    await user.click(open);
+    const grid = await screen.findByRole("table", {
+      name: "Medijan dnevnog PM2.5 po zimi (µg/m³), gradovi po zemljama",
+    });
+    expect(within(grid).getByRole("rowheader", { name: "Zagreb" })).toBeVisible();
+    expect(within(grid).getByRole("columnheader", { name: "2013/14" })).toBeVisible();
+    // a whole winter is a number; a partial one carries its mark
+    expect(within(grid).getByRole("cell", { name: "Zagreb, zima 2013/14: 27,8" })).toHaveTextContent("27,8");
+    expect(within(grid).getByRole("cell", { name: /^Zagreb, zima 2012\/13: 36,9\*/ })).toHaveTextContent(
+      "36,9*",
+    );
+    expect(screen.getByText("Bez podataka o zimama: Slavonski Brod.")).toBeVisible();
+    expect(screen.getByText(/prosjeka po državi nema, a mreža nije ljestvica/)).toBeVisible();
+  });
+
   it("lists the published cities and shows the first one's winters in cards", async () => {
     const user = userEvent.setup();
     const setState = page(null, {

@@ -117,11 +117,31 @@ describe("airPages", () => {
   });
 
   it("lists the cities by name in the reader's alphabet, not as a ranking", () => {
+    // the first table; the grid of all winters below it lists the cities by country
+    const overview = body("/zrak/").split("Medijan dnevnog PM2.5 po zimi (µg/m³), za svaku zimu")[0] ?? "";
     const names = [
-      ...body("/zrak/").matchAll(/<th scope="row"><a href="\/zrak\/[a-z-]+\/">([^<]+)<\/a><\/th>/g),
+      ...overview.matchAll(/<th scope="row"><a href="\/zrak\/[a-z-]+\/">([^<]+)<\/a><\/th>/g),
     ].map((match) => match[1]);
     expect(names).toEqual(["Beč", "Priština", "Zagreb"]);
     expect(body("/zrak/")).toContain("Popis je po abecedi, nije ljestvica");
+  });
+
+  it("shows every city against every winter on the overview: a figure, a marked partial winter, or nothing", () => {
+    const html = body("/zrak/");
+    // the section's heading is the page's; its opening line marks where the grid begins
+    const start = html.indexOf("Medijan dnevnog PM2.5 po zimi (µg/m³), za svaku zimu");
+    expect(start).toBeGreaterThan(0);
+    expect(page("/zrak/").sections.map((section) => section.heading)).toContain("Svi gradovi, sve zime");
+    const row = /<tr><th scope="row"><a href="\/zrak\/zagreb\/">Zagreb<\/a><\/th>(.*?)<\/tr>/.exec(
+      html.slice(start),
+    )?.[1];
+    const cells = [...(row ?? "").matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((match) => match[1]);
+    // the country, then one cell per winter of the series
+    expect(cells[0]).toBe("Hrvatska");
+    expect(cells.slice(1)).toHaveLength(zagreb.winters.length);
+    expect(cells[1]).toBe("36,9*");
+    expect(cells[2]).toBe("27,8");
+    expect(html).toContain("Prazno polje: zima bez mjerenja.");
   });
 
   it("answers its questions with the sentences of the page, word for word", () => {

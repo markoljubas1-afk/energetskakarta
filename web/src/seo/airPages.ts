@@ -13,6 +13,7 @@
 import { incompleteNote, isPartialWinter, WHOLE_WINTER_SHARE } from "../air/facts";
 import { GLOSSARY } from "../air/glossary";
 import { storyLeads, wholeWinters, type Winter } from "../air/story";
+import { winterGrid } from "../air/winterGrid";
 import { airCityName } from "../data/airCityNames";
 import { hasStats, type AirPatterns } from "../data/airPatterns";
 import { isOneOf, SCOPE_COUNTRIES } from "../domain";
@@ -49,6 +50,7 @@ interface AirCopy {
     columns: [string, string, string, string, string];
     note: string;
     notRanked: string;
+    grid: { heading: string; intro: string; note: (share: string) => string };
     overOf: (over: string, days: string) => string;
   };
   city: {
@@ -97,6 +99,12 @@ const AIR_COPY: Record<Lang, AirCopy> = {
       notRanked:
         "Popis je po abecedi, nije ljestvica: s jednom mjernom točkom po gradu poredak gradova ne bi bio pouzdan.",
       overOf: (over, days) => `${over} od ${days}`,
+      grid: {
+        heading: "Svi gradovi, sve zime",
+        intro: "Medijan dnevnog PM2.5 po zimi (µg/m³), za svaku zimu u kojoj grad ima mjerenja.",
+        note: (share) =>
+          `* Nepotpuna zima (mjereno manje od ${share} % njezinih dana): broj nije usporediv s cijelim zimama. Prazno polje: zima bez mjerenja. Prosjeka po državi nema: jedna mjerna točka nije prosjek grada.`,
+      },
     },
     city: {
       heading: (name, season, median) => `${name}: zimi ${season} medijan PM2.5 bio je ${median} µg/m³`,
@@ -156,6 +164,12 @@ const AIR_COPY: Record<Lang, AirCopy> = {
       notRanked:
         "The list is alphabetical, not a ranking: with one sampling point per city, an order of cities would not be reliable.",
       overOf: (over, days) => `${over} of ${days}`,
+      grid: {
+        heading: "Every city, every winter",
+        intro: "Median daily PM2.5 by winter (µg/m³), for every winter a city has measurements for.",
+        note: (share) =>
+          `* Partial winter (measured on fewer than ${share} % of its days): the figure is not comparable with whole winters. Empty cell: a winter without measurements. There is no average per country: one sampling point is not a city average.`,
+      },
     },
     city: {
       heading: (name, season, median) => `${name}: in winter ${season} the median PM2.5 was ${median} µg/m³`,
@@ -428,6 +442,33 @@ function cityPage(site: SiteData, city: City, lang: Lang): StaticPage {
   };
 }
 
+/** Every city against every winter (air/winterGrid.ts), as a plain table: the app's grid colours the same cells. */
+function gridSection(shown: readonly City[], lang: Lang, i18n: I18n): Section {
+  const copy = AIR_COPY[lang].index;
+  const grid = winterGrid(
+    shown.map((city) => city.patterns),
+    i18n,
+  );
+  const rows = grid.groups.flatMap((group) =>
+    group.rows.map((row): [string, ...string[]] => [
+      `<a href="${e(PATHS[lang].airCity(row.id))}">${e(row.name)}</a>`,
+      group.name,
+      ...row.cells.map((cell) =>
+        cell === null
+          ? ""
+          : `${cell.median === null ? "" : i18n.number(cell.median, 1)}${cell.partial ? "*" : ""}`,
+      ),
+    ]),
+  );
+  return {
+    heading: copy.grid.heading,
+    html:
+      paragraph(copy.grid.intro) +
+      linkedTable([copy.columns[0], copy.columns[1], ...grid.seasons], rows) +
+      paragraph(copy.grid.note(i18n.number(WHOLE_WINTER_SHARE * 100))),
+  };
+}
+
 function indexPage(site: SiteData, shown: readonly City[], lang: Lang): StaticPage {
   const copy = AIR_COPY[lang].index;
   const i18n = createI18n(lang);
@@ -466,6 +507,7 @@ function indexPage(site: SiteData, shown: readonly City[], lang: Lang): StaticPa
           paragraph(`${copy.note} ${copy.notRanked}`) +
           (hasKosovo(shown) ? paragraph(KOSOVO_NOTE[lang]) : ""),
       },
+      gridSection(shown, lang, i18n),
       termsSection(lang, i18n),
     ],
     jsonLd: [
