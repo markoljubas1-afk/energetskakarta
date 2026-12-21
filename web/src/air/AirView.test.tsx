@@ -30,6 +30,12 @@ afterEach(() => {
 });
 
 describe("the air page (Z3b)", () => {
+  it("no longer calls itself a preview (released in Z5)", async () => {
+    page(null, { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
+    await screen.findByRole("heading", { name: "Zimski zrak" });
+    expect(screen.queryByText(/u izradi|samo u pregledu/)).toBeNull();
+  });
+
   it("lists the published cities and shows the first one's winters in cards", async () => {
     const user = userEvent.setup();
     const setState = page(null, {

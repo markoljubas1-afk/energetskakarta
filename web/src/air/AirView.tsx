@@ -164,7 +164,6 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
       <header className={styles.header}>
         <h2>{t("airPageTitle")}</h2>
         <p className={styles.intro}>{t("airPageIntro")}</p>
-        <p className={styles.preview}>{t("airPagePreview")}</p>
       </header>
       {body}
     </div>
