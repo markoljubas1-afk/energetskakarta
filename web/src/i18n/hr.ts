@@ -750,8 +750,10 @@ export const hr = {
   airChartAir: "Satne vrijednosti onečišćenja u zadnjih 7 dana, {city}",
   airChartLayer: "Visina graničnog sloja u zadnjih 7 dana, {city}",
   airLayerLine: "Granični sloj (m)",
+  airChartWind: "Brzina vjetra u zadnjih 7 dana, {city}",
+  airWindLine: "Vjetar (m/s)",
   airWeatherModel:
-    "Vrijeme je model (NOAA GFS preko Open-Meteo), ne mjerenje na postaji. Nizak granični sloj drži zrak uz tlo.",
+    "Vrijeme je model (NOAA GFS preko Open-Meteo), ne mjerenje na postaji. Nizak granični sloj drži zrak uz tlo. Podudaranje nije uzrok.",
   airUnverified:
     "Satni podaci EEA-e još nisu validirani (E2a) i mogu se naknadno ispraviti. Razredi: EEA, revizija 2024. (ETC HE 2024/17), na satnim vrijednostima. Ozon nije uključen, a boja grada je njegova najlošija mjerna točka.",
   airWhere: "Točka na karti je središte grada, ne položaj postaje; mjerna točka nije prosjek grada.",

@@ -9400,3 +9400,12 @@ tema; brojke jedne zemlje neovisno izračunate iz `patterns.json`.
 
 **Dodano na popis (vlasnik, 2026-12-21: „jesmo li radili i vođene priče za zrak?”):** vođena priča za zrak nije
 napravljena (u Z3b zapisana kao „nakon Z5”); dolazi na red nakon ovog plana i plana „Dijeljenje za novinare”.
+
+**Korak 2, provedba (2026-12-21, grana `feat/air-wind-now`):**
+- [x] Treći grafikon u kartici „Sada”: satna brzina vjetra u zadnjih 7 dana (`weather.wind` iz `now.json`), na
+  istim satima kao onečišćenje i granični sloj. Bez novog dohvata.
+- [x] Napomena o vremenu dobila je „Podudaranje nije uzrok.” Tvrdnja o tome što vjetar radi nije dodana, jer za
+  nju nema provjerenog izvora.
+- [x] Testovi: grafikon s opisom i vrijednostima, sat bez podatka je praznina. Snimke na računalu i mobitelu.
+- **Uočeno, nije dirano:** os grafikona onečišćenja počinje na −50 µg/m³ iako koncentracija ne može biti
+  negativna; test „Zime u kartici” (`AirBar.test.tsx`) padne kad je računalo opterećeno (čeka lijeni uvoz 1 s).

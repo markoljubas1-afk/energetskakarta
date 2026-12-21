@@ -12,8 +12,14 @@ import { AirBar, type AirBarLoad } from "./AirBar";
 
 vi.mock("../energy/charts", () => ({
   StackedChart: (props: { description: string }) => <div role="img" aria-label={props.description} />,
-  LinesChart: (props: { lines: { label: string }[]; description: string }) => (
-    <div role="img" aria-label={props.description} data-lines={props.lines.map((l) => l.label).join("|")} />
+  // the first line's values too, a gap as "" (never a zero), so a test can read what a chart draws
+  LinesChart: (props: { lines: { label: string; values: (number | null)[] }[]; description: string }) => (
+    <div
+      role="img"
+      aria-label={props.description}
+      data-lines={props.lines.map((l) => l.label).join("|")}
+      data-values={props.lines[0]?.values.map((value) => value ?? "").join("|")}
+    />
   ),
 }));
 
@@ -185,8 +191,28 @@ describe("AirBar", () => {
       "PM10 SPO 1077|NO₂ SPO 402|NO₂ SPO 412",
     );
     expect(screen.getByRole("img", { name: /graničnog sloja/ })).toBeInTheDocument();
+    // the wind of the same hours on a chart of its own (owner, 2026-12-21): a lull and bad air read one under the other
+    const wind = screen.getByRole("img", { name: "Brzina vjetra u zadnjih 7 dana, Zagreb" });
+    expect(wind).toHaveAttribute("data-lines", "Vjetar (m/s)");
+    expect(wind.getAttribute("data-values")).toBe("2.9|2.6|2.5|2.5|2.6|2.7");
     expect(screen.getByText(/granični sloj 320 m/)).toBeInTheDocument();
     expect(screen.getByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeInTheDocument();
+  });
+
+  it("leaves an hour without a wind figure as a gap in the chart, never a zero", async () => {
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb, ...rest] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const gappy = { ...zagreb, weather: { ...zagreb.weather, wind: [2.9, null, 2.5, 2.5, 2.6, 2.7] } };
+    bar(
+      {
+        status: "ready",
+        value: { kind: "ready", air: { ...air, cities: [gappy, ...rest] }, loadedAt: AIR_NOW_LOADED },
+      },
+      "zagreb",
+    );
+    const wind = await screen.findByRole("img", { name: "Brzina vjetra u zadnjih 7 dana, Zagreb" });
+    expect(wind.getAttribute("data-values")).toBe("2.9||2.5|2.5|2.6|2.7");
   });
 
   it("marks values too old to colour the city, and greys the city", () => {

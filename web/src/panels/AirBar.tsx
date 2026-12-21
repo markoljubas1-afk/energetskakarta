@@ -428,6 +428,19 @@ function CityNow({
               points={false}
             />
           </div>
+          {/* the wind of the same hours, on a chart of its own (never two scales on one): a lull and bad air
+              then read one under the other; an hour without a figure is a gap, not a zero */}
+          <div className={styles.chart}>
+            <Lines
+              labels={labels}
+              lines={[{ label: t("airWindLine"), color: palette.flow, values: city.weather.wind }]}
+              description={t("airChartWind", { city: city.name })}
+              format={(value) => `${i18n.number(value, 1)} m/s`}
+              ink={ink}
+              grid={grid}
+              points={false}
+            />
+          </div>
         </Suspense>
       )}
       <p className={styles.note}>{t("airWeatherModel")}</p>

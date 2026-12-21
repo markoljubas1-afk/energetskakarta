@@ -755,8 +755,10 @@ export const en: Dictionary = {
   airChartAir: "Hourly pollution in the last 7 days, {city}",
   airChartLayer: "Boundary layer height in the last 7 days, {city}",
   airLayerLine: "Boundary layer (m)",
+  airChartWind: "Wind speed in the last 7 days, {city}",
+  airWindLine: "Wind (m/s)",
   airWeatherModel:
-    "The weather is a model (NOAA GFS through Open-Meteo), not a measurement at the station. A low boundary layer keeps the air near the ground.",
+    "The weather is a model (NOAA GFS through Open-Meteo), not a measurement at the station. A low boundary layer keeps the air near the ground. A match is not a cause.",
   airUnverified:
     "EEA's hourly data is not yet verified (E2a) and may be corrected later. Bands: EEA, 2024 revision (ETC HE 2024/17), on hourly values. Ozone is not included, and a city's colour is its worst sampling point.",
   airWhere:
