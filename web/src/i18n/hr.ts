@@ -763,7 +763,6 @@ export const hr = {
   airPageTitle: "Zimski zrak",
   airPageIntro:
     "Kad je zrak u gradu loš i zašto: validirana mjerenja sitnih čestica PM2.5 uz vrijeme iz meteorološkog modela, zima po zima.",
-  airPagePreview: "Stranica je u izradi i vidi se samo u pregledu.",
   airPageCity: "Grad",
   airPageNone: "Podaci o kvaliteti zraka trenutno nisu objavljeni.",
   airPageFailed: "Popis gradova nije se učitao.",

@@ -769,7 +769,6 @@ export const en: Dictionary = {
   airPageTitle: "Winter air",
   airPageIntro:
     "When a city's air is bad, and why: validated measurements of fine particles (PM2.5) beside the weather from a forecast model, winter by winter.",
-  airPagePreview: "This page is being built and is shown only in previews.",
   airPageCity: "City",
   airPageNone: "No air quality data is published at the moment.",
   airPageFailed: "The list of cities did not load.",
