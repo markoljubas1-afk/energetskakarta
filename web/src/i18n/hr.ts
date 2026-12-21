@@ -764,6 +764,7 @@ export const hr = {
   airPageIntro:
     "Kad je zrak u gradu loš i zašto: validirana mjerenja sitnih čestica PM2.5 uz vrijeme iz meteorološkog modela, zima po zima.",
   airPageCity: "Grad",
+  airTextPage: "Brojke ovog grada kao tekst, s izvorima",
   airPageNone: "Podaci o kvaliteti zraka trenutno nisu objavljeni.",
   airPageFailed: "Popis gradova nije se učitao.",
   airOpenPage: "Cijela analiza na stranici „Zrak”",
@@ -931,6 +932,8 @@ export const hr = {
   airWeekNo2: "NO₂ {point}, cijela godina",
   airWeekNote: "Medijan dnevne vrijednosti (µg/m³). Vikend je subota i nedjelja po srednjoeuropskom vremenu.",
   airEpisodeTitle: "Najgori tjedan: od {from}",
+  airEpisodePeriod: "Najgori zimski tjedan u cijelom nizu mjerenja, ne nedavni. Prikazano: {from} – {to}",
+  airMonthsPeriod: "Svaki mjesec zbraja iste mjesece svih godina: {years} Ne mijenja se s datumom.",
   airEpisodeLead:
     "Prosjek PM2.5 u tom tjednu bio je {mean} µg/m³. Prikazana su tri tjedna: tjedan prije, taj tjedan i tjedan poslije.",
   airEpisodePm25: "Dnevni PM2.5 u tri tjedna oko najgoreg tjedna, {city}",

@@ -43,6 +43,7 @@ import { reportPages } from "./report";
 import { supportPages } from "./support";
 import { transitionPages } from "./transition";
 import { projectionPages } from "./projectionPages";
+import { airPages } from "./airPages";
 import { gasPages } from "./gasPages";
 import { gasPlacePages } from "./gasPlaces";
 import { lngPages } from "./lngPages";
@@ -78,6 +79,7 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...gasPages(site));
   pages.push(...gasPlacePages(site));
   pages.push(...lngPages(site));
+  pages.push(...airPages(site));
   pages.push(...tradePages(site));
   pages.push(...reportPages(site));
   pages.push(...geothermalPages(site));

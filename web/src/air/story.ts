@@ -43,7 +43,8 @@ export interface Winter {
   daysOver: number;
 }
 
-function wholeWinters(patterns: AirPatterns): Winter[] {
+/** the winters measured on enough of their days to be compared, oldest first */
+export function wholeWinters(patterns: AirPatterns): Winter[] {
   return patterns.winters.flatMap((winter) =>
     hasStats(winter) && !isPartialWinter(winter, patterns.basis)
       ? [{ season: winter.season, days: winter.days, median: winter.median, daysOver: winter.daysOver }]

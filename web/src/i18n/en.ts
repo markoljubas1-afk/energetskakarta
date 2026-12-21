@@ -770,6 +770,7 @@ export const en: Dictionary = {
   airPageIntro:
     "When a city's air is bad, and why: validated measurements of fine particles (PM2.5) beside the weather from a forecast model, winter by winter.",
   airPageCity: "City",
+  airTextPage: "This city's figures as text, with sources",
   airPageNone: "No air quality data is published at the moment.",
   airPageFailed: "The list of cities did not load.",
   airOpenPage: "The full analysis on the Air page",
@@ -937,6 +938,9 @@ export const en: Dictionary = {
   airWeekNo2: "NO₂ {point}, whole year",
   airWeekNote: "Median daily value (µg/m³). The weekend is Saturday and Sunday, Central European Time.",
   airEpisodeTitle: "The worst week: from {from}",
+  airEpisodePeriod: "The worst winter week of the whole series, not a recent one. Shown: {from} – {to}.",
+  airMonthsPeriod:
+    "Each month pools the same month of every year: {years}. It does not change with the date.",
   airEpisodeLead:
     "Mean PM2.5 that week was {mean} µg/m³. Three weeks are shown: the week before, that week and the week after.",
   airEpisodePm25: "Daily PM2.5 over the three weeks around the worst week, {city}",

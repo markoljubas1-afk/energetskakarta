@@ -24,6 +24,11 @@
   color: var(--muted);
 }
 
+.textPage {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

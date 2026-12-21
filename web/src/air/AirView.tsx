@@ -19,6 +19,7 @@ import { localAirNow } from "../data/airCityNames";
 import type { AirPatterns } from "../data/airPatterns";
 import { Segmented } from "../energy/Card";
 import { useI18n, type I18n } from "../i18n";
+import { PATHS } from "../seo/site";
 import type { Theme } from "../map/palette";
 import { ChartShare } from "../share/ChartShare";
 import type { Table } from "../share/csv";
@@ -27,6 +28,7 @@ import type { AppState } from "../state/url";
 import { ExplainBody, Glossary, lidColours, lidWords, Terms } from "./Explain";
 import type { TermId } from "./glossary";
 import { GRID_SCALE, paintGrids } from "./gridPicture";
+import { incompleteNote } from "./facts";
 import { gridLegend, regimeBlocks, windBlocks } from "./gridSpecs";
 import {
   AirIntro,
@@ -34,7 +36,6 @@ import {
   EpisodeCharts,
   RecentCharts,
   episodeTitle,
-  incompleteNote,
   MonthsChart,
   RegimeGrid,
   StepLegend,
@@ -56,7 +57,7 @@ import {
   wintersTable,
 } from "./tables";
 import { paintLid } from "./lidPicture";
-import { storyLeads } from "./story";
+import { storyLeads, wholeWinters } from "./story";
 import styles from "./AirView.module.css";
 
 interface Props {
@@ -381,6 +382,12 @@ function Analysis({
         <div key={patterns.city.id}>
           {two && <strong className={styles.cityName}>{patterns.city.name}</strong>}
           <AirIntro patterns={patterns} />
+          {/* the same winters as text a reader can cite; a city without a whole winter has no such page */}
+          {wholeWinters(patterns).length > 0 && (
+            <p className={styles.textPage}>
+              <a href={PATHS[i18n.lang].airCity(patterns.city.id)}>{t("airTextPage")}</a>
+            </p>
+          )}
         </div>
       ))}
       <div className={styles.cards}>

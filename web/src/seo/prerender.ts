@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { CityRegisterSchema } from "../data/cities";
 import { CurrentSchema, type Current } from "../data/current";
@@ -38,6 +38,7 @@ import { checkLive, LiveSchema } from "../data/live";
 import { checkTimeline, TimelineSchema } from "../data/timeline";
 import { SearchIndexSchema, toHit, type SearchIndex } from "../data/search";
 import { StatsSchema } from "../data/stats";
+import { loadAirSite } from "./airData";
 import { apiFiles } from "./api";
 import { pageWorthy } from "./assetPages";
 import { checkPlantStatuses, parseRecords, type AssetRecord } from "./records";
@@ -214,6 +215,10 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
   const energy = energyPointer ? await loadJson(options, energyPointer.periods.key, PeriodsSchema) : null;
   const records = await loadRecords(options, current, index);
+  const { air, missing } = await loadAirSite((key) => loadOptionalJson(options, key, z.unknown()));
+  if (missing.length > 0) {
+    console.warn(`[prerender] no air patterns for ${missing.join(", ")}: these cities get no air page`);
+  }
   return {
     siteUrl: options.siteUrl,
     dataBaseUrl: options.dataBaseUrl,
@@ -238,6 +243,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     gasStorage,
     // the same check as the map's loader: a column short of a day must not reach a page
     lng: lng ? parseLng(lng) : null,
+    air,
     exchange: exchange ? parseExchange(exchange) : null,
     trade,
     installed,

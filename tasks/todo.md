@@ -9236,7 +9236,7 @@ poslove okidačem `infra/trigger-worker/` (Cloudflare Worker `energetska-karta-o
 - [x] `infra/README.md` dio D.
 - [ ] Objava Workera nakon spajanja (vlasnik ili uz njegovo odobrenje), zatim provjera runova u :12 i u 05:12.
 
-### Z5 korak 5 — stranice zraka za tražilice (PLAN 2026-12-21, vlasnik: „da, radi”) — ČEKA ODOBRENJE
+### Z5 korak 5 — stranice zraka za tražilice (PLAN 2026-12-21, vlasnik: „da, radi”; ODOBRENO: „da, odobreno, po abecedi, kreni”) — NAPRAVLJENO na grani `feat/z5-air-pages`, čeka #199
 
 **Cilj:** zimski zrak svakog grada kao tekst koji tražilica i AI asistent mogu pročitati. Danas ti nalazi žive
 samo u aplikaciji (`?p=air&grad=zagreb`), koju tražilice ne izvršavaju.
@@ -9296,3 +9296,31 @@ spaja se prije #199, dakle ni prije licence EEA.
 
 **Provjera:** tsc, eslint, puni vitest, prettier; CI e2e; HTML stranica kroz postojeće testove `seo.test.ts`
 (kanonske poveznice, hreflang parovi, sitemap).
+
+**Provedba (2026-12-21):**
+- [x] `seo/airData.ts` (`loadAirSite`) i `SiteData.air`; prerender javlja gradove bez `patterns.json`. Testovi:
+  nema podataka, grad bez datoteke, neispravna datoteka i datoteka drugog grada ruše gradnju.
+- [x] `seo/airPages.ts`: pregled i stranica grada, HR i EN; 9 testova (`airPages.test.ts`).
+- [x] `PATHS.air` i `PATHS.airCity`; poveznice s naslovnice, iz izbornika „Više”, iz vodiča za AI (`llms.txt`) i iz
+  stranice „Zrak” u aplikaciji („Brojke ovog grada kao tekst, s izvorima”); slike `og-zrak.png` i `og-air.png`.
+- [x] `incompleteNote` premješten iz `air/sections.tsx` u `air/facts.ts`, `wholeWinters` izvezen iz `air/story.ts`,
+  da ih statične stranice koriste bez React datoteke.
+- [x] Pravi prerender nad objavljenim R2 podacima: 22 grada na oba jezika, 322 s ukupno. Brojke Kutine jednake
+  `patterns.json` (zima 2024/25: medijan 38,2, 62 od 90 dana). Snimke stranice na računalu i mobitelu.
+
+**Odluke tijekom provedbe:**
+- **Pregled daje zadnju cijelu zimu svakog grada, ne zadnju zajedničku (`sharedLastWinter`):** uz 22 grada
+  zajednička zima seže daleko unatrag ili je nema (Korča, Maribor, Priština, Prizren, Tuzla i Zenica završavaju s
+  2023/24). Zima je navedena uz svaki grad. Ako je krivo: redci tablice nisu iz iste zime, što napomena kaže.
+- **Naslov stranice grada je nalaz bez padeža** („Kutina: zimi 2024/25 medijan PM2.5 bio je 38,2 µg/m³”), a
+  popis gradova stoji iza dvotočke, jer bi iza prijedloga trebali padeži („za Budimpeštu”).
+- **Bez natpisa „nema medijana” ispod stupca nepotpune zime:** na mobitelu je virio 20 px izvan ekrana; zvjezdica i
+  napomena ispod grafikona kažu isto.
+- **Popravljeno čitanjem pravih stranica:** dvostruka točka iza hrvatskog datuma („2025..”); test sada to hvata
+  na svim stranicama.
+
+**Uz to, na zahtjev vlasnika (2026-12-21, „da, dodaj retke s razdobljem”):** u kartici „Zime” ispod „Kroz godinu”
+piše da svaki mjesec zbraja iste mjesece svih validiranih godina i da se ne mijenja s datumom, a ispod „Najgori
+tjedan” da je to najgori tjedan cijelog niza, ne nedavni, s prikazanim razdobljem. Test u `AirWinters.test.tsx`.
+
+**Popravak u #199:** stranica „Zrak” u aplikaciji više ne kaže „Stranica je u izradi i vidi se samo u pregledu”.

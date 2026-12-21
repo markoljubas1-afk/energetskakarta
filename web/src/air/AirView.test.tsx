@@ -36,6 +36,12 @@ describe("the air page (Z3b)", () => {
     expect(screen.queryByText(/u izradi|samo u pregledu/)).toBeNull();
   });
 
+  it("links to the city's page of text, where its figures can be read and cited (Z5 step 5)", async () => {
+    page("zagreb", { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
+    const link = await screen.findByRole("link", { name: "Brojke ovog grada kao tekst, s izvorima" });
+    expect(link).toHaveAttribute("href", "/zrak/zagreb/");
+  });
+
   it("lists the published cities and shows the first one's winters in cards", async () => {
     const user = userEvent.setup();
     const setState = page(null, {

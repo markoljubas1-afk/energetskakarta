@@ -50,6 +50,8 @@ const TOPICS = {
   "og-transition.png": ["Energy transition", "indicators for Croatia, from open data"],
   "og-izvjestaj.png": ["Mjesečni izvještaj", "struja u Hrvatskoj, mjesec po mjesec"],
   "og-report.png": ["Monthly report", "electricity in Croatia, month by month"],
+  "og-zrak.png": ["Zimski zrak", "PM2.5 po gradovima, zima po zima"],
+  "og-air.png": ["Winter air", "PM2.5 by city, winter by winter"],
 };
 
 const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
