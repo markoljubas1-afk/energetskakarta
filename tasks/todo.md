@@ -9119,5 +9119,25 @@ nakon Z5); O3 i SO2.
   Kosovo, konzola bez grešaka; nakon objave isto na gridatlas.eu.
 - Korak 1: izvor citiran s datumom čitanja.
 
+**Odobreno 2026-12-21** (vlasnik: „da, odobreno uz A, kreni s provjerom EAQI”): pristup A, satno osvježavanje u
+koraku 3, stranice za tražilice kasnije.
+
+**Korak 1, nalaz (2026-12-21):**
+- Izvor: González Ortiz i sur. (2025), „EEA's revision of the European Air Quality Index bands”, ETC HE Report
+  2024/17, DOI 10.5281/zenodo.15781195, CC BY 4.0. EEA i Eionet su vraćali „Temporary disruption to European
+  Environment Agency online services” (503). PDF je preuzet iz repozitorija UBA-e (openumwelt.de) i jednak je
+  datoteci pod DOI-jem na Zenodu (md5 583c77e0…, 2 158 562 B). Pročitao sam ga sam.
+- **Granice se slažu:** tablica 5.2 („Final agreed updated EEA European air quality index”) daje PM2.5 0-5 / 6-15
+  / 16-50 / 51-90 / 91-140 / >140, PM10 0-15 / 16-45 / 46-120 / 121-195 / 196-270 / >270, NO2 0-10 / 11-25 /
+  26-60 / 61-100 / 101-150 / >150 µg/m³. To su točno `EAQI_LIMITS`.
+- **Razdoblje se slaže:** „Reference time 1h” za sve tvari; odjeljak 2: „hourly values to categorize the pollutant
+  sub-indexes also for PM”. Naše računanje na zadnjoj satnoj vrijednosti je ispravno.
+- **Razlika:** EEA indeks daje po postaji, prema tvari s najvišim podindeksom, i samo uz najmanji skup tvari.
+  Prometna postaja mora imati PM2.5 ili PM10 te NO2. Pozadinska i industrijska mora imati još i O3. Ostale EEA
+  crta prozirno („not calculated with the minimum number of required pollutants”). Mi ne čitamo O3 i dajemo jedan
+  razred po gradu (najlošiji među točkama). Zato naša točka nije „Europski indeks kvalitete zraka” u EEA-inu
+  smislu, nego razredi tog indeksa primijenjeni na PM2.5, PM10 i NO2. Natpis `airBands` to danas prešućuje.
+  Ide na odluku vlasnika.
+
 **Odluke za vlasnika:** (1) pristup A ili B; (2) uključivanje `SCHEDULE_AIR_HOURLY` u koraku 3; (3) stranice za
 tražilice u Z5 ili kasnije.
