@@ -9184,3 +9184,115 @@ Ne spaja se dok se ne pročita licenca EEA skupa podataka o zraku i dok dva zaka
 
 **Odluke za vlasnika:** (1) pristup A ili B; (2) uključivanje `SCHEDULE_AIR_HOURLY` u koraku 3; (3) stranice za
 tražilice u Z5 ili kasnije.
+
+### Z5 korak 3b — zrak u okidaču (PLAN 2026-12-21, vlasnik: „da” na prijedlog Workera) — ČEKA ODOBRENJE
+
+**Nalaz:** GitHub pokreće zakazani `air-hourly` (cron `25 * * * *`) samo svakih 3–7 sati: od 18. do 21. 12. bilo je
+14 zakazanih pokretanja, ne ~70. Dnevni `air-update` (cron `50 4 * * *`, `SCHEDULE_AIR=true` od 19. 12.) po rasporedu
+se nije pokrenuo nijednom; svi njegovi runovi su ručni. Isti problem je 16. 11. riješen za `live-hourly` i dnevne
+poslove okidačem `infra/trigger-worker/` (Cloudflare Worker `energetska-karta-okidac`, svaki sat u :12). On radi:
+`live-hourly` je zadnjih 8 sati krenuo točno u :12. Zrak u njemu nije naveden.
+
+**Cilj:** `air-hourly` svaki sat i `air-update` jednom dnevno, pouzdano, a prekidači `SCHEDULE_AIR_HOURLY` i
+`SCHEDULE_AIR` i dalje gase zrak.
+
+**Pristup:**
+- Worker: `air-hourly.yml` u `EVERY_HOUR`, `air-update.yml` u `DAILY[5]` (prvo pokretanje Workera nakon 04:50 je
+  05:12).
+- **Prekidači ostaju jedini gumb za gašenje:** Worker pokreće posao kao `workflow_dispatch`, a uvjet posla danas
+  gleda prekidač samo kod `schedule`. Bez promjene bi Worker zaobišao prekidač. Zato Worker zračnim poslovima šalje
+  ulaz `trigger: "worker"`. Oba posla taj ulaz deklariraju (GitHub odbija nepoznat ulaz s HTTP 422), a uvjet postaje:
+  zakazano ili od Workera samo uz uključen prekidač; ručno uvijek.
+- Odbačeno: dodati zrak bez ulaza (prekidač bi tada gasio samo GitHubov rezervni raspored, ne Worker); isto za sve
+  poslove (`live-hourly` i dnevni rade ovako od 16. 11., izvan opsega).
+- GitHubov cron ostaje kao rezerva. Ako Worker i cron krenu blizu jedan drugome, `concurrency` (`air-now`,
+  `cancel-in-progress`) ostavlja noviji run.
+
+**Datoteke:** `infra/trigger-worker/src/index.js` i `index.test.mjs`; `.github/workflows/air-hourly.yml` i
+`air-update.yml`; `pipeline/tests/test_workflow_rules.py` (ako pravila poslova to traže); `infra/README.md`
+(dio D i tablica rasporeda).
+
+**Provjera:**
+- `node --test infra/trigger-worker/index.test.mjs`: zrak je na redu svaki sat i u 5 h, s ulazom `trigger`;
+  ostali poslovi bez ulaza.
+- Pipeline testovi pravila poslova, `ruff`, `mypy`.
+- Nakon spajanja: **objava Workera** (`npx wrangler deploy --config ../infra/trigger-worker/wrangler.toml`) mijenja
+  produkciju, pa traži tvoje odobrenje ili je radiš sam. Token se ne mijenja: već smije pokretati sve poslove.
+- Zatim dva uzastopna `air-hourly` runa u :12 s oznakom `workflow_dispatch`, `air/now.json` mlađi od sat vremena, a
+  sutra u 05:12 `air-update`.
+
+**Rizici:**
+- `air-update` traje ~25 min, a u 06:12 dolazi `energy-daily`: različiti `concurrency`, ne smetaju si.
+- Open-Meteo: `air-update` ~4 000 + `air-hourly` ~530 poziva dnevno, ispod 10 000.
+- Ako token istekne, svi poslovi padaju natrag na GitHubov raspored (već opisano u dijelu D).
+
+**Odobreno 2026-12-21** (vlasnik: „da, radi”). **Napravljeno na grani `feat/air-trigger`:**
+- [x] Worker: `air-hourly.yml` u `EVERY_HOUR`, `air-update.yml` u `DAILY[5]`, skup `GATED` šalje
+  `inputs: { trigger: "worker" }`. Testovi: `node --test infra/trigger-worker/index.test.mjs` (4/4).
+- [x] `air-hourly.yml` i `air-update.yml`: ulaz `trigger` (nije obavezan, prazan); uvjet
+  `(github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_AIR… == 'true'`.
+- [x] `test_workflow_rules.py`: `WORKER_GATE` za te poslove; oba deklariraju ulaz; skup `GATED` u Workeru jednak
+  je tim poslovima; popis poslova koje Worker smije pokretati.
+- [x] `infra/README.md` dio D.
+- [ ] Objava Workera nakon spajanja (vlasnik ili uz njegovo odobrenje), zatim provjera runova u :12 i u 05:12.
+
+### Z5 korak 5 — stranice zraka za tražilice (PLAN 2026-12-21, vlasnik: „da, radi”) — ČEKA ODOBRENJE
+
+**Cilj:** zimski zrak svakog grada kao tekst koji tražilica i AI asistent mogu pročitati. Danas ti nalazi žive
+samo u aplikaciji (`?p=air&grad=zagreb`), koju tražilice ne izvršavaju.
+
+**Što nastaje:**
+- `/zrak/` i `/en/air/`: pregled svih gradova s poveznicom na svaki.
+- `/zrak/<grad>/` i `/en/air/<grad>/`: stranica grada. Uz 22 grada to je 46 stranica.
+
+**Pristup (po uzoru na `seo/gasPages.ts`):**
+- Novi `web/src/seo/airPages.ts`, čista funkcija `airPages(site)`. Prerender (`loadSiteData`) dohvaća
+  `air/now.json` samo radi popisa gradova, pa `air/<grad>/patterns.json` za svaki (oko 13 kB po gradu).
+- **Brojke i rečenice iste kao u aplikaciji:** `storyFacts` i `storyLeads` iz `air/story.ts`, te `isPartialWinter`
+  iz `air/facts.ts`. Stranica i aplikacija se tako ne mogu razići, a nepotpuna zima nije ni u jednoj (L-126).
+- **Samo validirani podaci:** zime, mjeseci, režimi i epizoda iz `patterns.json`. Satne vrijednosti i današnji
+  indeks ne idu na statičnu stranicu, jer bi zastarjeli do sljedeće gradnje; njih ima karta, na koju stranica vodi.
+- **Sadržaj stranice grada:** naslov-nalaz; odlomak koji stoji sam za sebe (brojka, zima, izvor); tablica zima
+  (medijan, dani iznad 25 µg/m³, dani s mjerenjem, oznaka nepotpune zime); grafikon medijana po zimama
+  (`seo/charts.ts`); što kaže vrijeme (hladno uz nizak granični sloj prema toplom uz visok); najgori tjedan;
+  granice EU i SZO s izvorima iz `air/glossary.ts`; napomene (jedna postaja nije prosjek grada; podudaranje nije
+  uzrok; vrijeme je model); izvori s atribucijom iz koraka 2; poveznica „Otvori u karti”. Pitanja i odgovori su
+  iste rečenice, i kao FAQ strukturirani podaci.
+- **Pregled:** tablica gradova s medijanom zadnje zajedničke cijele zime (`sharedLastWinter`), poredana po
+  abecedi, ne kao ljestvica: jedna postaja po gradu nije prosjek grada, pa poredak „najzagađenijih” ne bismo
+  mogli braniti. Ako želiš ljestvicu, to je tvoja odluka.
+- Fusnota o Kosovu na stranicama Prištine i Prizrena i na pregledu (`kosovoNote`).
+- Sitemap i IndexNow nastaju sami iz popisa stranica. Slika za dijeljenje: jedna po jeziku za temu zraka
+  (`og-zrak.png`, `og-air.png`, `scripts/og-topics.mjs`), bez brojke, pa ne zastarijeva.
+- Poveznice: „Zrak” u izborniku statičnih stranica (pod „Više”) i na „O karti”; stranica zraka u aplikaciji vodi na
+  stranicu grada.
+
+**Odbačeno:**
+- Današnji indeks na statičnoj stranici: zastario bi unutar sata.
+- Ponovna gradnja weba nakon svakog `air-update`: validirane zime mijenjaju se nekoliko puta godišnje, a web se
+  ionako gradi svaki dan nakon drugih poslova, pa stranice kasne najviše dan.
+- Zaseban predložak rečenica za stranice: dva teksta o istim brojkama s vremenom se raziđu.
+
+**Kad nema podataka:** bez `air/now.json` nema nijedne stranice zraka; grad bez `patterns.json` ili bez cijele
+zime nema svoju stranicu i nije u pregledu. Gradnja zbog toga ne pada, ali broj izostavljenih gradova piše u
+dnevniku prerendera. Neispravan JSON ruši gradnju, pa zadnja dobra objava ostaje živa.
+
+**Ovisnosti:** grana se slaže na `feat/z5-release` (#199), jer stranice vode na stranicu zraka u aplikaciji. Ne
+spaja se prije #199, dakle ni prije licence EEA.
+
+**Koraci:**
+1. `SiteData.air` i dohvat u prerenderu, sa shemama koje već postoje (`AirNowSchema`, `AirPatternsSchema`); testovi
+   za „nema now.json”, „grad bez patterns.json” i neispravan JSON.
+2. `airPages.ts`: stranica grada i pregled, HR i EN; testovi na fixtureu (`airPatterns.fixture.ts`): brojke jednake
+   `storyFacts`, nepotpuna zima označena i izvan usporedbe, fusnota Kosova, FAQ jednak tekstu.
+3. Putanje (`PATHS.air`, `PATHS.airCity`), izbornik, „O karti”, poveznica iz aplikacije, og slike.
+4. Provjera na pravim podacima: lokalni prerender nad objavljenim R2 podacima; pročitati Zagreb, Kutinu i Prištinu
+   na oba jezika; brojke jednog grada neovisno izračunati iz `patterns.json`.
+
+**Rizici:**
+- Rečenice iz predložaka mogu zvučati kruto u duljem tekstu: čitaju se na stvarnim brojkama prije PR-a.
+- Svaka zdravstvena tvrdnja i granica samo iz izvora provjerenih 19. 12. (`glossary.ts`); novih tvrdnji nema.
+- 23 dodatna dohvata u prerenderu: mjeri se trajanje gradnje prije i poslije.
+
+**Provjera:** tsc, eslint, puni vitest, prettier; CI e2e; HTML stranica kroz postojeće testove `seo.test.ts`
+(kanonske poveznice, hreflang parovi, sitemap).
