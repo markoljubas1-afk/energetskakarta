@@ -78,7 +78,7 @@ test("every comparison is passed on as a link, a citation, a CSV and a picture",
   await openCompare(page, "&cm=6");
   const card = page.getByRole("region", { name: "Jedan mjesec kroz godine" });
   await expect(card.getByRole("img", { name: /Složeni stupci/ })).toBeVisible();
-  await card.getByText("Podijeli").click();
+  // on this page the share controls stand open in a row under each chart: nothing to unfold
   await card.getByRole("button", { name: "Citiraj" }).click();
   await expect(card.getByText(/^Izvor: GridAtlas \(.+\), prema podacima ENTSO-E/)).toBeVisible();
   const csv = page.waitForEvent("download");
@@ -95,7 +95,6 @@ test("a link copied without choosing anything still holds what is on screen", as
   // the latest of everything is written into the address as soon as the data is there
   await expect(page).toHaveURL(/[?&]cm=12&cy=2024%2C2025&cp=2025-12/);
   const card = page.getByRole("region", { name: "Godina prema godini" });
-  await card.getByText("Podijeli").click();
   await card.getByRole("button", { name: "Kopiraj poveznicu na graf" }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/\?p=compare&cm=12&cy=2024%2C2025&cp=2025-12#years$/);
