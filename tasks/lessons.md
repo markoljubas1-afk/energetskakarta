@@ -1060,3 +1060,8 @@
 - What happened: čitač OpenAQ-a prošao je sve testove, a prvi pravi poziv za cijeli tjedan je odbijen: OpenAQ sat bez mjerenja vraća s `value: null`, što primjer od zadnjih šest sati nije sadržavao.
 - Root cause: primjer za test izrezan je iz najsvježijeg, urednog kraja odgovora; strogi model je oblik izveo iz njega.
 - Rule going forward: prije nego se čitač vanjskog izvora proglasi gotovim, pustiti ga na cijeli pravi odgovor za puni prozor koji će se u radu tražiti, i svaki nađeni oblik (prazno, null, oznaka) dodati u test.
+
+### L-146 — Promijenjen raspored kontrola, a e2e je i dalje klikao stari gumb (2026-12-21)
+- What happened: na #210 kontrole za dijeljenje na stranici usporedbi stoje otvorene u retku, bez gumba „Podijeli”. Dva testa u `e2e/compare.spec.ts` i dalje su ga klikala i istekla (desktop i mobitel). Otkrio je tek CI, jer lokalni e2e na ovom stroju ne radi.
+- Root cause: jedinični testovi komponente su ažurirani, a e2e nisam pretražio po tekstu kontrole koju sam uklonio.
+- Rule going forward: kad promjena uklanja ili preimenuje vidljivu kontrolu, prije pusha `grep -rn "<stari tekst>" web/e2e` i uskladiti svaki pogodak; budući da se e2e lokalno ne može pustiti, grana nije gotova dok CI e2e ne prođe.
