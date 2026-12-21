@@ -9165,3 +9165,54 @@ koraku 3, stranice za tražilice kasnije.
 
 **Odluke za vlasnika:** (1) pristup A ili B; (2) uključivanje `SCHEDULE_AIR_HOURLY` u koraku 3; (3) stranice za
 tražilice u Z5 ili kasnije.
+
+### Z5 korak 3b — zrak u okidaču (PLAN 2026-12-21, vlasnik: „da” na prijedlog Workera) — ČEKA ODOBRENJE
+
+**Nalaz:** GitHub pokreće zakazani `air-hourly` (cron `25 * * * *`) samo svakih 3–7 sati: od 18. do 21. 12. bilo je
+14 zakazanih pokretanja, ne ~70. Dnevni `air-update` (cron `50 4 * * *`, `SCHEDULE_AIR=true` od 19. 12.) po rasporedu
+se nije pokrenuo nijednom; svi njegovi runovi su ručni. Isti problem je 16. 11. riješen za `live-hourly` i dnevne
+poslove okidačem `infra/trigger-worker/` (Cloudflare Worker `energetska-karta-okidac`, svaki sat u :12). On radi:
+`live-hourly` je zadnjih 8 sati krenuo točno u :12. Zrak u njemu nije naveden.
+
+**Cilj:** `air-hourly` svaki sat i `air-update` jednom dnevno, pouzdano, a prekidači `SCHEDULE_AIR_HOURLY` i
+`SCHEDULE_AIR` i dalje gase zrak.
+
+**Pristup:**
+- Worker: `air-hourly.yml` u `EVERY_HOUR`, `air-update.yml` u `DAILY[5]` (prvo pokretanje Workera nakon 04:50 je
+  05:12).
+- **Prekidači ostaju jedini gumb za gašenje:** Worker pokreće posao kao `workflow_dispatch`, a uvjet posla danas
+  gleda prekidač samo kod `schedule`. Bez promjene bi Worker zaobišao prekidač. Zato Worker zračnim poslovima šalje
+  ulaz `trigger: "worker"`. Oba posla taj ulaz deklariraju (GitHub odbija nepoznat ulaz s HTTP 422), a uvjet postaje:
+  zakazano ili od Workera samo uz uključen prekidač; ručno uvijek.
+- Odbačeno: dodati zrak bez ulaza (prekidač bi tada gasio samo GitHubov rezervni raspored, ne Worker); isto za sve
+  poslove (`live-hourly` i dnevni rade ovako od 16. 11., izvan opsega).
+- GitHubov cron ostaje kao rezerva. Ako Worker i cron krenu blizu jedan drugome, `concurrency` (`air-now`,
+  `cancel-in-progress`) ostavlja noviji run.
+
+**Datoteke:** `infra/trigger-worker/src/index.js` i `index.test.mjs`; `.github/workflows/air-hourly.yml` i
+`air-update.yml`; `pipeline/tests/test_workflow_rules.py` (ako pravila poslova to traže); `infra/README.md`
+(dio D i tablica rasporeda).
+
+**Provjera:**
+- `node --test infra/trigger-worker/index.test.mjs`: zrak je na redu svaki sat i u 5 h, s ulazom `trigger`;
+  ostali poslovi bez ulaza.
+- Pipeline testovi pravila poslova, `ruff`, `mypy`.
+- Nakon spajanja: **objava Workera** (`npx wrangler deploy --config ../infra/trigger-worker/wrangler.toml`) mijenja
+  produkciju, pa traži tvoje odobrenje ili je radiš sam. Token se ne mijenja: već smije pokretati sve poslove.
+- Zatim dva uzastopna `air-hourly` runa u :12 s oznakom `workflow_dispatch`, `air/now.json` mlađi od sat vremena, a
+  sutra u 05:12 `air-update`.
+
+**Rizici:**
+- `air-update` traje ~25 min, a u 06:12 dolazi `energy-daily`: različiti `concurrency`, ne smetaju si.
+- Open-Meteo: `air-update` ~4 000 + `air-hourly` ~530 poziva dnevno, ispod 10 000.
+- Ako token istekne, svi poslovi padaju natrag na GitHubov raspored (već opisano u dijelu D).
+
+**Odobreno 2026-12-21** (vlasnik: „da, radi”). **Napravljeno na grani `feat/air-trigger`:**
+- [x] Worker: `air-hourly.yml` u `EVERY_HOUR`, `air-update.yml` u `DAILY[5]`, skup `GATED` šalje
+  `inputs: { trigger: "worker" }`. Testovi: `node --test infra/trigger-worker/index.test.mjs` (4/4).
+- [x] `air-hourly.yml` i `air-update.yml`: ulaz `trigger` (nije obavezan, prazan); uvjet
+  `(github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_AIR… == 'true'`.
+- [x] `test_workflow_rules.py`: `WORKER_GATE` za te poslove; oba deklariraju ulaz; skup `GATED` u Workeru jednak
+  je tim poslovima; popis poslova koje Worker smije pokretati.
+- [x] `infra/README.md` dio D.
+- [ ] Objava Workera nakon spajanja (vlasnik ili uz njegovo odobrenje), zatim provjera runova u :12 i u 05:12.

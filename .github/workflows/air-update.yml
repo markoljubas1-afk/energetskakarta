@@ -10,6 +10,13 @@ on:
   schedule:
     - cron: "50 4 * * *" # every day, 04:50 UTC
   workflow_dispatch:
+    inputs:
+      # set only by the trigger worker (infra/trigger-worker), so that its runs obey the switch below like the
+      # schedule's; a person starting the run leaves it empty
+      trigger:
+        description: "Who starts the run (the trigger worker sends 'worker'; leave empty)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -21,8 +28,9 @@ concurrency:
 jobs:
   update:
     # The schedule is opt-in (SCHEDULE_AIR=true under Settings → Variables): switching it on starts publishing
-    # to the public bucket and spending Open-Meteo's free quota (owner's decision, tasks/todo.md Z2).
-    if: github.event_name != 'schedule' || vars.SCHEDULE_AIR == 'true'
+    # to the public bucket and spending Open-Meteo's free quota (owner's decision, tasks/todo.md Z2). The trigger
+    # worker starts it at 05:12 and obeys the same switch (Z5 step 3b); GitHub's own schedule is the fallback.
+    if: (github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_AIR == 'true'
     runs-on: ubuntu-24.04
     # the whole region took 1,931 s to collect locally (2026-12-19); 45 min leaves room (tasks/todo.md)
     timeout-minutes: 45
