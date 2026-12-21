@@ -9601,3 +9601,26 @@ cijele zime validiranog PM2.5 iz EEA-e, jer sve stranice zraka računaju na zime
 traži da popis gradova razlikuje te dvije vrste. Ide kao zaseban korak B-4, nakon B-2 i B-3.
 
 **Nakon zraka (vlasnik, 21. 12.):** pogledati što se može poboljšati oko geotermalne energije.
+
+## Geotermalna energija: pregled što se može poboljšati (2026-12-21, vlasnik: „pogledaj možemo li što poboljšati”)
+
+Pregledano: živa stranica `/geotermalna-energija/`, objavljeni `geothermal/current.json` (19 lokacija, popis
+provjeren 8. 12. 2026.), `overrides/geothermal.yaml`, `seo/geothermal.ts`. Traka na karti nije gledana u pregledniku.
+**Prijedlog, čeka odluku vlasnika; ništa nije mijenjano.**
+
+Greške (mali PR, bez novih podataka):
+1. Temperature s decimalnom točkom u hrvatskom tekstu: „≈ 84.3 °C”, „≈ 100.5 °C”, „≈ 70.6 °C”, „≈ 79.5 °C”
+   (`seo/geothermal.ts`, redak s `site.temperatureC`, bez `formatNumber`).
+2. Toplinska snaga iz podatka se ne ispisuje: Velika Gorica 7,6 MW, Osijek 5 MW, Bjelovar 6 MW, Križevci 3 MW
+   stoje samo u bilješci ili nigdje.
+3. Ime ponovljeno kao mjesto: „Velika Gorica (Velika Gorica)”, „Lipik (Lipik)”.
+4. „Izvori” nabrajaju samo domene, pa ista piše više puta (azu.hr 7 puta, tportal.hr, thinkgeoenergy.com):
+   grupirati po domeni ili imenovati članak.
+5. U tablici elektrana izvan Hrvatske: „Slovenija: nije objavljena”, bez objašnjenja o kojem je objektu riječ.
+
+Sadržaj (traži izvore, pa plan):
+6. Četiri lokalna projekta bez ijedne rečenice (Lipik, Kutina, Slavonski Brod, Dugo Selo).
+7. „U pogonu” ima samo Topusko, a Eurostat za Hrvatsku vodi 48 GWh izravno korištene topline u 2024.: popis
+   očito ne pokriva ono što već radi (toplice, staklenici, grijanje). Dopuniti samo uz javni izvor po lokaciji.
+8. Statistika ima godine po zemlji, a stranica pokazuje samo 2024.: grafikon kroz godine (struja i toplina).
+9. Nema slike za dijeljenje ni vođene priče za geotermalnu (ima tablicu za CSV).
