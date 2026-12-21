@@ -593,7 +593,8 @@ export const en: Dictionary = {
   compareSaidYear: "{year}",
   compareSaidShare: "The renewable share was {share}.",
   compareSaidShareBoth: "The renewable share was {share} ({year}: {before}).",
-  compareSaidCountries: "Renewable share of electricity generation, {period}: highest {top}, lowest {bottom}.",
+  compareSaidCountries:
+    "Renewable share of electricity generation, {period}: highest {top}, lowest {bottom}.",
   compareFindingCopy: "Copy the sentence",
   compareTiles: "The comparison's key figures",
   compareIncomplete: "incomplete",
