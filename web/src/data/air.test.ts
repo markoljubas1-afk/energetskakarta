@@ -74,6 +74,9 @@ describe("air quality now", () => {
     expect(pointName({ samplingPoint: "HR/HR_DOC_TYPE_D_SPO_402" })).toBe("SPO 402");
     const zagrebNow = mixed.cities[0] && cityNow(mixed, mixed.cities[0], AIR_NOW_LOADED);
     expect(zagrebNow?.readings[0]).toMatchObject({ source: "iszz", station: "ZAGREB-3" });
+    // Sarajevo's monitor comes through OpenAQ: a source the map knows too
+    Object.assign(first, { source: "openaq", station: "Sarajevo (AirNow)" });
+    expect(parseAirNow(raw).cities[0]?.series[0]?.source).toBe("openaq");
     // a source the map does not know is a broken file, not a silent EEA
     Object.assign(first, { source: "elsewhere" });
     expect(() => parseAirNow(raw)).toThrow(/source/);

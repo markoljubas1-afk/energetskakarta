@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 import pytest
 
-from energymap.air import eea, iszz
+from energymap.air import eea, iszz, openaq
 from energymap.air.eea import Aggregation, AirDataError
 from energymap.air.now import (
     FORECAST_MODEL,
@@ -26,6 +26,7 @@ from energymap.air.now import (
     extra_sources,
     fetch_recent_measurements,
     fetch_recent_weather,
+    fill_from_openaq,
     fill_gaps,
     measured,
     now_document,
@@ -255,8 +256,41 @@ def test_a_second_source_that_fails_is_reported_and_takes_nothing_else_down(
 
 
 def test_the_switch_names_the_sources_and_a_typo_stops_the_run() -> None:
-    assert extra_sources(None) == extra_sources("") == frozenset({"iszz"})
+    assert extra_sources(None) == extra_sources("") == frozenset({"iszz", "openaq"})
     assert extra_sources(" ISZZ ") == frozenset({"iszz"})
+    assert extra_sources("openaq,iszz") == frozenset({"iszz", "openaq"})
     assert extra_sources("none") == frozenset()
     with pytest.raises(AirDataError, match="iszzz"):
         extra_sources("iszzz")
+
+
+def test_sarajevo_gets_its_pm25_through_openaq_named_as_what_it_is(fixtures: Path) -> None:
+    sarajevo = next(city for city in CITIES if city.id == "sarajevo")
+    answer = json.loads((fixtures / "air" / "openaq_sarajevo_hours.json").read_text(encoding="utf-8"))
+    now = datetime(2026, 12, 21, 17, 30, tzinfo=UTC)
+    with httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=answer))) as c:
+        found, failed = fill_from_openaq(c, sarajevo, [], now, "k")
+    assert failed is None and len(found) == 6
+    reads = [CityRead(city, found if city is sarajevo else [], [], []) for city in CITIES]
+    doc = now_document(reads, now)
+    validate_now(doc)
+    [series] = next(city for city in doc["cities"] if city["id"] == "sarajevo")["series"]
+    assert (series["source"], series["station"], series["pollutant"]) == (
+        "openaq",
+        "Sarajevo (AirNow)",
+        "pm25",
+    )
+    assert series["values"][-1] == 10.0
+    assert openaq.SOURCE in doc["sources"] and iszz.SOURCE not in doc["sources"]
+
+
+def test_without_a_key_sarajevo_is_skipped_and_the_report_says_so(caplog: pytest.LogCaptureFixture) -> None:
+    sarajevo = next(city for city in CITIES if city.id == "sarajevo")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"unexpected request {request.url}")
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        found, failed = fill_from_openaq(client, sarajevo, [], NOW, None)
+    assert found == [] and failed == "openaq: no OPENAQ_API_KEY"
+    assert "second source skipped" in caplog.text

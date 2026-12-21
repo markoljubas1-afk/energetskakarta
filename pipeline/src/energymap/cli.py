@@ -952,7 +952,9 @@ def run(args: argparse.Namespace) -> None:
         if args.step == "now-fetch":
             with make_client() as client:
                 now_doc, now_report = air_now.collect_now(
-                    client, extra=air_now.extra_sources(os.environ.get("AIR_EXTRA_SOURCES"))
+                    client,
+                    extra=air_now.extra_sources(os.environ.get("AIR_EXTRA_SOURCES")),
+                    openaq_key=os.environ.get("OPENAQ_API_KEY") or None,
                 )
             write_json_atomic(now_file, now_doc, compact=True)
             print(json.dumps({"cities": now_report}))

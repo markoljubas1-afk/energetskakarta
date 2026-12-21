@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from energymap.air import eea, iszz
+from energymap.air import eea, iszz, openaq
 from energymap.air.eea import AirDataError, Measurement
 from energymap.air.publish import NOW_FILE, PREFIX
 from energymap.air.series import CITIES, VERSION, City, group_series
@@ -108,7 +108,7 @@ def fetch_recent_measurements(client: httpx.Client, city: City) -> tuple[list[Me
 
 
 #: The sources beside EEA (tasks/todo.md, „Zrak, korak B”): each fills what EEA's up-to-date flow lacks.
-EXTRA_SOURCES = ("iszz",)
+EXTRA_SOURCES = ("iszz", "openaq")
 #: the word that switches every one of them off
 NO_EXTRA_SOURCES = "none"
 
@@ -135,6 +135,29 @@ def measured(measurements: Sequence[Measurement], hours: Sequence[datetime]) -> 
     """The pollutants with an hourly value inside the window."""
     inside = set(hours)
     return {m.pollutant for m in measurements if m.aggregation is eea.Aggregation.HOUR and m.start in inside}
+
+
+def origin(point: str) -> tuple[str, str | None]:
+    """Where a sampling point's series comes from, and its station's name where the source gives one."""
+    for source, station in (("iszz", iszz.station_of(point)), ("openaq", openaq.station_of(point))):
+        if station is not None:
+            return source, station
+    return "eea", None
+
+
+def fill_from_openaq(
+    client: httpx.Client, city: City, measurements: Sequence[Measurement], now: datetime, key: str | None
+) -> tuple[list[Measurement], str | None]:
+    """What OpenAQ has for the city (openaq.py), and, when it could not be read, why. Without a key the city
+    is skipped and that is said; like any second source it fails on its own."""
+    try:
+        return openaq.fill(client, city, have=measured(measurements, window(now)), now=now, key=key), None
+    except openaq.NoKeyError as error:
+        log.warning("second source skipped", extra={"source": "openaq", "city": city.id, "why": str(error)})
+        return [], f"openaq: {error}"
+    except (httpx.HTTPError, AirDataError) as error:
+        log.error("second source failed", extra={"source": "openaq", "city": city.id, "error": str(error)})
+        return [], f"openaq: {error}"
 
 
 def fill_gaps(
@@ -174,13 +197,13 @@ def city_document(read: CityRead, hours: Sequence[datetime]) -> dict[str, Any]:
         if not present:
             continue
         latest = max(present[-1], latest) if latest else present[-1]
-        station = iszz.station_of(s.sampling_point)
+        source, station = origin(s.sampling_point)
         series.append(
             {
                 "samplingPoint": s.sampling_point,
                 "pollutant": s.pollutant,
                 # where the series comes from; the station's name where the source gives one
-                "source": "eea" if station is None else "iszz",
+                "source": source,
                 **({} if station is None else {"station": station}),
                 "values": values,
             }
@@ -218,7 +241,11 @@ def now_document(reads: Sequence[CityRead], now: datetime) -> dict[str, Any]:
         "weatherModel": FORECAST_MODEL,
         "cities": cities,
         # a second source is named only when something of it is in the document
-        "sources": [*SOURCES, *([iszz.SOURCE] if "iszz" in used else [])],
+        "sources": [
+            *SOURCES,
+            *([iszz.SOURCE] if "iszz" in used else []),
+            *([openaq.SOURCE] if "openaq" in used else []),
+        ],
     }
 
 
@@ -240,7 +267,10 @@ Report = list[dict[str, Any]]
 
 
 def collect_now(
-    client: httpx.Client, now: datetime | None = None, extra: frozenset[str] | None = None
+    client: httpx.Client,
+    now: datetime | None = None,
+    extra: frozenset[str] | None = None,
+    openaq_key: str | None = None,
 ) -> tuple[dict[str, Any], Report]:
     """The document, and per city what to report: the newest hour, when EEA last published, and any second
     source that could not be read. ``extra``: the second sources to use (all of them when not said)."""
@@ -254,6 +284,10 @@ def collect_now(
             found, why = fill_gaps(client, city, measurements, now)
             measurements = [*measurements, *found]
             failed = () if why is None else (why,)
+        if "openaq" in extra and city.id in openaq.SENSORS:
+            found, why = fill_from_openaq(client, city, measurements, now, openaq_key)
+            measurements = [*measurements, *found]
+            failed = failed if why is None else (*failed, why)
         reads.append(CityRead(city, measurements, fetch_recent_weather(client, city, now), published, failed))
     doc = now_document(reads, now)
     validate_now(doc)

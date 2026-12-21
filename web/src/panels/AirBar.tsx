@@ -62,7 +62,11 @@ const BAND_KEYS = {
 
 const POLLUTANT_NAMES = { pm25: "PM2.5", pm10: "PM10", no2: "NO₂" } as const;
 /** how each source of the hourly series is named next to them: names, the same in both languages */
-const SOURCE_NAMES = { eea: "EEA", iszz: "iszz.azo.hr" } as const satisfies Record<AirSource, string>;
+const SOURCE_NAMES = {
+  eea: "EEA",
+  iszz: "iszz.azo.hr",
+  openaq: "OpenAQ",
+} as const satisfies Record<AirSource, string>;
 
 export function AirBar({
   data,

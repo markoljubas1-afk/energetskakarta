@@ -9566,6 +9566,24 @@ puni vitest, prettier; CI e2e; nakon ručnog runa brojke jednog grada usporediti
   ne upiše. Ako je krivo: gašenje traži riječ `none` umjesto brisanja varijable.
 - **Zagreb uzima ZAGREB-3,** postaju s koje dolazi i EEA-in PM10 za grad, da PM2.5 i PM10 budu s istog mjesta.
 
+**Korak B-2, provedba (2026-12-21, grana `feat/air-openaq`):**
+- [x] `pipeline/src/energymap/air/openaq.py`: Sarajevo, senzor 5077681 (lokacija 9598, AirNow, „US Public
+  Domain”), sati PM2.5 za prozor od 7 dana u jednom pozivu. Sat bez vrijednosti, označen sat i vrijednost ispod
+  nule su praznina; druga tvar, druga jedinica ili razdoblje koje nije cijeli sat odbijaju cijeli odgovor.
+  4 testa na spremljenom odgovoru.
+- [x] `air/now.py`: `origin` (izvor i postaja po mjernoj točki), `fill_from_openaq`; bez ključa se grad preskače
+  uz upozorenje u dnevniku i redak u izvještaju („openaq: no OPENAQ_API_KEY”), run ne pada. 2 nova testa.
+- [x] `air-hourly.yml` čita tajnu `OPENAQ_API_KEY`; `infra/README.md`. **Tajnu upisuje vlasnik** (Settings →
+  Secrets and variables → Actions); ključ je dosad samo u datoteci izvan repozitorija.
+- [x] Web: izvor `openaq`, u tablici „Sarajevo (AirNow) · OpenAQ”; napomena kaže da je postaja izvan državne
+  mreže BiH.
+- [x] **Pravi dohvat s ključem vlasnika:** 151 sat PM2.5 u 7 dana, zadnji sat 10,0 µg/m³, najviši u tjednu 183.
+  Model CAMS za isto mjesto dao je najviše 18,5: potvrda odluke da model ne zamjenjuje mjerenje.
+- **Nađeno pravim dohvatom:** OpenAQ za sat bez mjerenja vraća `value: null`; spremljeni primjer od šest sati to
+  nije imao, pa je prvi pravi poziv bio odbijen. Čitač i test dopunjeni.
+- **Naziv postaje:** OpenAQ vlasnika navodi kao „Unknown Governmental Organization”, a davatelja kao AirNow. Zato
+  piše „Sarajevo (AirNow)”, bez tvrdnje čija je postaja, dok se to ne pročita na izvoru.
+
 **Pitanje vlasnika (21. 12.): „Možemo prikazati 10 najvećih gradova u Hrvatskoj?”** Od deset najvećih imamo pet
 (Zagreb, Split, Rijeka, Osijek, Slavonski Brod). Servis `iszz` u uputi iz 2016. ima postaje i za Veliku Goricu
 (121), Karlovac (KARLOVAC-1, 278) i Pulu (PULA FIŽELA, 286); Zadar i Varaždin u tom popisu nisu nađeni (popis je

@@ -765,7 +765,7 @@ export const en: Dictionary = {
   airWeatherModel:
     "The weather is a model (NOAA GFS through Open-Meteo), not a measurement at the station. A low boundary layer keeps the air near the ground. A match is not a cause.",
   airUnverified:
-    "The hourly data is not yet verified (EEA: the E2a flow; iszz.azo.hr: real-time data, which is not the testing laboratories' official data) and may be corrected later. Each sampling point names its source. Bands: EEA, 2024 revision (ETC HE 2024/17), on hourly values. Ozone is not included, and a city's colour is its worst sampling point.",
+    "The hourly data is not yet verified (EEA: the E2a flow; iszz.azo.hr: real-time data, which is not the testing laboratories' official data; Sarajevo: the AirNow monitor through OpenAQ, outside Bosnia and Herzegovina's own network) and may be corrected later. Each sampling point names its source. Bands: EEA, 2024 revision (ETC HE 2024/17), on hourly values. Ozone is not included, and a city's colour is its worst sampling point.",
   airWhere:
     "The point on the map is the city centre, not where the station stands; a sampling point is not the city's average.",
   airSources: "Sources:",

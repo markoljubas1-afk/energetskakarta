@@ -20,9 +20,10 @@ export type Pollutant = (typeof POLLUTANTS)[number];
 
 /**
  * Where an hourly series comes from: EEA's up-to-date flow, or, for what that flow lacks, Croatia's own portal
- * (pipeline/src/energymap/air/iszz.py). A word the map does not know is a broken file.
+ * (pipeline/src/energymap/air/iszz.py) and, for Sarajevo, the AirNow monitor there through OpenAQ (openaq.py).
+ * A word the map does not know is a broken file.
  */
-export const AIR_SOURCES = ["eea", "iszz"] as const;
+export const AIR_SOURCES = ["eea", "iszz", "openaq"] as const;
 export type AirSource = (typeof AIR_SOURCES)[number];
 
 /** The European Air Quality Index bands, best first (EEA, 2024 revision). */
