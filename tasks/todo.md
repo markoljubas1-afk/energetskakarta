@@ -8956,7 +8956,9 @@ mjerenja i kaže kad nema svježeg PM2.5. Gradovi s 1–2 cijele zime (Novi Sad,
 Gorica) u skraćenom obliku (dani bez analize obrazaca, uz napomenu) — prijedlog za zaseban korak, čeka vlasnika.
 
 **Nakon spajanja (čeka vlasnika):**
-- [ ] Ručni `air-update`, zatim ručni `air-hourly` (popis gradova na stranici).
+- [x] Ručni `air-update`, zatim ručni `air-hourly` (vlasnik: „da, pokreni air-update pa air-hourly”): runovi
+  50742156596 (27 min) i 50745883613 (1 min 10 s), oba uspješna; `air/now.json` ima 22 grada, a Rijeka, Osijek,
+  Kutina i Koprivnica imaju `patterns.json` na R2.
 
 ### Plin: jedna kartica (PLAN 2026-12-20, vlasnik: „prvo plin, napiši plan za jednu karticu”) — SPOJENO #193 (c0e8a54)
 
@@ -9036,3 +9038,86 @@ Plin je dnevni podatak (ENTSOG/GIE), kao tokovi i cijene uživo i zrak, pa ne sp
   skupine „Uživo”.
 
 **Provjera:** testovi FiltersPanel 15/15, puni vitest, tsc, eslint, prettier.
+
+### Z5 — objava zraka na gridatlas.eu (PLAN 2026-12-21, vlasnik: „da, napiši plan za Z5”) — ČEKA ODOBRENJE
+
+**Cilj:** sloj „Kvaliteta zraka”, stranica zraka (22 grada) i slike zime idu na javnu stranicu, s provjerenim
+granicama indeksa, atribucijom svakog izvora i satnim osvježavanjem, tako da prvi posjetitelj ne vidi zastarjele
+točke.
+
+**Stanje danas:**
+- Sve postoji samo na previewu (`FEATURES_PREVIEW=air`). Main zrak isključuje na tri mjesta: `VITE_FEATURES` je na
+  mainu prazan (`web.yml`), grep osigurač na `air/now.json` ruši main build, a e2e `air.spec.ts` traži da zraka
+  nema.
+- `SCHEDULE_AIR` (tjedni `air-update`) je uključen; `SCHEDULE_AIR_HOURLY` (satni `air-hourly`) nije, pa
+  `now.json` osvježavaju samo ručni runovi i nakon 8 h točke postaju sive.
+- Izvori objašnjenja na stranici (WHO, EEA, NOAA, ECMWF, Open-Meteo, Direktiva 2024/2881, Odluka 2011/850)
+  provjereni su 2026-12-19. Napomena u „Rizicima” Z3b da granica od 25 µg/m³ nije provjerena je zastarjela.
+- **Nije provjereno na izvoru:** granice razreda EAQI (`EAQI_LIMITS` u `web/src/data/air.ts`, iz dvaju prijepisa
+  jer je EEA 17. 12. vraćala 503), ni nad kojim razdobljem EEA računa indeks. Mi ga računamo na zadnjoj satnoj
+  vrijednosti. Ako EEA za čestice traži 24-satni klizni prosjek, natpis „Europski indeks kvalitete zraka (EEA)”
+  bio bi netočan i uz točne granice.
+- Nacionalne agencije nisu imenovane; svugdje piše samo EEA.
+- Nema stranica za tražilice za zrak (`web/src/seo/`).
+
+**Pristup (moj izbor, s alternativom):**
+- **A, zastavica se uklanja (preporuka):** `air` izlazi iz `FEATURES` u `web/vite/features.ts`, a s njim i grane
+  `__FEATURE_AIR__` u `App.tsx`. Lijeno učitavanje (`import()`) ostaje, jer dijeli kod. Grep osigurač i e2e testovi
+  „bez zastavice” brišu se, a zrak dobiva obične e2e testove na mainu. Ako drugih zastavica nema, briše se i
+  mehanizam (`features.ts`, `define`, `features.d.ts`, `VITE_FEATURES`, `FEATURES_PREVIEW`), jer kod bez korisnika
+  ne čuvamo (YAGNI). Za sljedeću značajku u izradi vraća se iz gita.
+- **B, zastavica uključena i na mainu:** `VITE_FEATURES=air` i za main, a osigurač i e2e se okreću. Povlačenje je
+  promjena jedne varijable bez novog koda. Cijena: dvije grane koda zauvijek, i preview i main grade isto pa
+  zastavica ništa ne štiti.
+- Zašto A: povlačenje je i kod A jedan `git revert` PR-a koraka 4 (zadnji dobri build ostaje živ dok novi ne
+  prođe). B čuva mrtvi prekidač.
+
+**Koraci (svaki zaseban PR; kod tek nakon odobrenja):**
+1. **Provjera EAQI na izvoru EEA** (bez koda, osim ako se brojke razlikuju): pročitati EEA-inu stranicu indeksa
+   ili ETC HE Report 2024/17 u izvornom tekstu, za granice PM2.5, PM10 i NO2 i za razdoblje računanja po tvari.
+   - Ako se slaže: komentar u `air.ts` dobiva izvor i datum; nalaz u todo.
+   - Ako se ne slaže: brojke ili računanje (npr. 24-satni prosjek iz 24 satne vrijednosti u `now.json`) idu u isti
+     PR, s testovima na granicama i natpisom koji kaže točno što je izračunato.
+   - Ako EEA ni sada nije dostupna, Z5 čeka; prijepisi nisu izvor.
+2. **Atribucija:**
+   - Iz EEA-ina vlastitog zapisa postaje (servis karte postaja `MapServer/0` ili metapodaci podataka) pročitati
+     tijelo koje izvještava za svaku od 22 točke. Imena se ne pišu napamet; npr. BiH ima agencije po entitetima.
+     Ako takvog polja nema, piše se samo „EEA (podaci država članica i suradničkih zemalja)”, a imena traže tvoju
+     odluku.
+   - Mjesta: opis izvora na karti (`credits.ts`, dok je sloj uključen), traka zraka, stranica zraka, „O karti”,
+     slike zime i PNG karte (`snapshot.ts`).
+   - Izvori: EEA (podaci i indeks), agencija grada, Open-Meteo s ERA5/Copernicusom (vrijeme, CC BY 4.0) i Zenodo
+     tablica postaja (CC BY 4.0) ako ijedno njezino polje dođe do čitatelja.
+3. **Satno osvježavanje:**
+   - Ti uključuješ `SCHEDULE_AIR_HOURLY=true` (Settings → Variables).
+   - Trošak: jedan poziv Open-Meteo `forecast` po gradu po runu (`air/now.py`), dakle 22 na sat i 528 dnevno, uz
+     limit od 10 000 dnevno. Uvjeti traže nekomercijalnu upotrebu, a projekt je nekomercijalan. Runovi traju
+     oko 70 s, a repozitorij je javan pa minute Actionsa nisu trošak.
+   - Broj poziva provjerava se u logu prvog zakazanog runa.
+   - **Vrata:** korak 4 se ne spaja dok barem dva uzastopna zakazana runa nisu uspješna i `now.json` nije mlađi od
+     sat vremena.
+4. **Objava (pristup A):** zastavica se uklanja, grep osigurač i e2e „bez zastavice” brišu se, a nova e2e provjera
+   na mainu traži prekidač u „Svježi podaci”, traku i stranicu. Prekidač gubi „(pregled)”, pa se imena mijenjaju u
+   i18n i testovima. „O karti” dobiva odlomak o zraku. Uz ovaj PR i `infra/README.md` (rasporedi).
+5. **Stranice za tražilice (`/zrak/<grad>`, HR i EN)** kao zasebni PR nakon objave: prerender iz `patterns.json`,
+   sitemap, IndexNow i og slike, po uzoru na stranice plina. Može i kasnije; objava ne ovisi o njemu.
+
+**Izvan opsega Z5 (zasebne odluke):** gradovi s 1–2 cijele zime u kraćem obliku (tvoj prijedlog, zaseban korak
+nakon Z5); O3 i SO2.
+
+**Rizici:**
+- EEA mijenja sučelje ili kasni s E2a: točke postaju sive s natpisom „nema svježeg mjerenja”, a satni run pada
+  glasno i ne objavljuje.
+- Pogrešna tvrdnja o indeksu: zato korak 1 blokira sve ostalo.
+- Više poziva prema EEA svaki sat (22 grada): odziv EEA-e prati se u logu prvog dana.
+- 22 gumba grada na mobitelu: snimka prije spajanja koraka 4.
+
+**Provjera:**
+- Svaki PR: tsc, eslint, puni vitest, CI e2e.
+- Korak 3: log zakazanih runova i starost `now.json`.
+- Korak 4: snimke s preview builda bez zastavice (desktop i mobitel, HR i EN, svijetla i tamna tema), fusnota za
+  Kosovo, konzola bez grešaka; nakon objave isto na gridatlas.eu.
+- Korak 1: izvor citiran s datumom čitanja.
+
+**Odluke za vlasnika:** (1) pristup A ili B; (2) uključivanje `SCHEDULE_AIR_HOURLY` u koraku 3; (3) stranice za
+tražilice u Z5 ili kasnije.
