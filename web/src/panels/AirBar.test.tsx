@@ -12,8 +12,14 @@ import { AirBar, type AirBarLoad } from "./AirBar";
 
 vi.mock("../energy/charts", () => ({
   StackedChart: (props: { description: string }) => <div role="img" aria-label={props.description} />,
-  LinesChart: (props: { lines: { label: string }[]; description: string }) => (
-    <div role="img" aria-label={props.description} data-lines={props.lines.map((l) => l.label).join("|")} />
+  // the first line's values too, a gap as "" (never a zero), so a test can read what a chart draws
+  LinesChart: (props: { lines: { label: string; values: (number | null)[] }[]; description: string }) => (
+    <div
+      role="img"
+      aria-label={props.description}
+      data-lines={props.lines.map((l) => l.label).join("|")}
+      data-values={props.lines[0]?.values.map((value) => value ?? "").join("|")}
+    />
   ),
 }));
 
@@ -91,6 +97,82 @@ describe("AirBar", () => {
     expect(shortPoint("AT/odd")).toBe("AT/odd");
   });
 
+  it("lists the cities by country: Croatia open, the others folded behind their name, count and worst band", async () => {
+    const user = userEvent.setup();
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const abroad = [
+      { ...zagreb, id: "sarajevo", name: "Sarajevo", country: "BA" },
+      { ...zagreb, id: "zenica", name: "Zenica", country: "BA" },
+    ];
+    const { onSelect } = bar({
+      status: "ready",
+      value: { kind: "ready", air: { ...air, cities: [...air.cities, ...abroad] }, loadedAt: AIR_NOW_LOADED },
+    });
+    const croatia = screen.getByRole("button", { name: /^Hrvatska/ });
+    expect(croatia).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Zagreb/ })).toBeVisible();
+    const bosnia = screen.getByRole("button", { name: /^Bosna i Hercegovina/ });
+    expect(bosnia).toHaveAttribute("aria-expanded", "false");
+    // folded, it still says how many cities it holds and how bad the worst of them is, in words
+    expect(bosnia).toHaveAccessibleName(/2.*Najlošiji razred: /);
+    expect(screen.queryByRole("button", { name: /^Sarajevo/ })).toBeNull();
+    await user.click(bosnia);
+    expect(bosnia).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: /^Sarajevo/ }));
+    expect(onSelect).toHaveBeenLastCalledWith("sarajevo");
+  });
+
+  it("says which pollutant coloured a city, and sends a city without hourly measurements to its winters", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb, ...rest] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const split = { ...zagreb, id: "split", name: "Split", series: [] };
+    const { onSelect } = bar(
+      {
+        status: "ready",
+        value: { kind: "ready", air: { ...air, cities: [zagreb, ...rest, split] }, loadedAt: AIR_NOW_LOADED },
+      },
+      "split",
+    );
+    // Zagreb's colour is NO2's: said on its button, since cities measure different things
+    expect(screen.getByRole("button", { name: /^Zagreb/ })).toHaveTextContent("Loše (NO₂)");
+    // Split has nothing hourly: not "no fresh measurement", which reads as a reading that is late
+    const button = screen.getByRole("button", { name: /^Split/ });
+    expect(button).toHaveTextContent("Bez satnih mjerenja");
+    expect(button).not.toHaveTextContent("Nema svježeg mjerenja");
+    // its card opens on the winters, with no empty "now" to click through
+    expect(screen.getByRole("tab", { name: "Zime" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Sada" })).toBeDisabled();
+    expect(screen.getByText(/EEA za ovaj grad ne objavljuje satna mjerenja/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Zagreb/ }));
+    expect(onSelect).toHaveBeenLastCalledWith("zagreb");
+    // one sentence for the whole list: the colours are not one measure
+    expect(screen.getByText(/Gradovi ne mjere iste tvari/)).toBeVisible();
+  });
+
+  it("opens the country of the city picked on the map", () => {
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const cities = [...air.cities, { ...zagreb, id: "sarajevo", name: "Sarajevo", country: "BA" }];
+    bar(
+      { status: "ready", value: { kind: "ready", air: { ...air, cities }, loadedAt: AIR_NOW_LOADED } },
+      "sarajevo",
+    );
+    expect(screen.getByRole("button", { name: /^Bosna i Hercegovina/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: /^Sarajevo/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("shows the bands and each city in its colour, and opens a city", async () => {
     const user = userEvent.setup();
     const { onSelect } = bar(ready());
@@ -126,9 +208,9 @@ describe("AirBar", () => {
     bar(ready(), "zagreb");
     const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual([
-      "PM10 SPO 1077",
-      "NO₂ SPO 402",
-      "NO₂ SPO 412",
+      "PM10 SPO 1077 · EEA",
+      "NO₂ SPO 402 · EEA",
+      "NO₂ SPO 412 · EEA",
     ]);
     expect(rows[1]).toHaveTextContent("63,8 µg/m³");
     expect(rows[1]).toHaveTextContent("Loše");
@@ -142,8 +224,76 @@ describe("AirBar", () => {
       "PM10 SPO 1077|NO₂ SPO 402|NO₂ SPO 412",
     );
     expect(screen.getByRole("img", { name: /graničnog sloja/ })).toBeInTheDocument();
+    // the wind of the same hours on a chart of its own (owner, 2026-12-21): a lull and bad air read one under the other
+    const wind = screen.getByRole("img", { name: "Brzina vjetra u zadnjih 7 dana, Zagreb" });
+    expect(wind).toHaveAttribute("data-lines", "Vjetar (m/s)");
+    expect(wind.getAttribute("data-values")).toBe("2.9|2.6|2.5|2.5|2.6|2.7");
     expect(screen.getByText(/granični sloj 320 m/)).toBeInTheDocument();
     expect(screen.getByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeInTheDocument();
+  });
+
+  it("names the station and the source of each series, and keeps one station's pollutants apart", async () => {
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb, ...rest] = air.cities;
+    const [first] = zagreb?.series ?? [];
+    if (!zagreb || !first) throw new Error("the fixture has Zagreb's series");
+    // Croatia's own portal fills what EEA's flow lacks: one station there gives several pollutants
+    const filled = {
+      ...zagreb,
+      series: [
+        ...zagreb.series,
+        {
+          ...first,
+          samplingPoint: "iszz:ZAGREB-3",
+          pollutant: "pm25" as const,
+          source: "iszz" as const,
+          station: "ZAGREB-3",
+        },
+        {
+          ...first,
+          samplingPoint: "iszz:ZAGREB-3",
+          pollutant: "no2" as const,
+          source: "iszz" as const,
+          station: "ZAGREB-3",
+        },
+      ],
+    };
+    bar(
+      {
+        status: "ready",
+        value: { kind: "ready", air: { ...air, cities: [filled, ...rest] }, loadedAt: AIR_NOW_LOADED },
+      },
+      "zagreb",
+    );
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
+      "PM10 SPO 1077 · EEA",
+      "NO₂ SPO 402 · EEA",
+      "NO₂ SPO 412 · EEA",
+      "PM2.5 ZAGREB-3 · iszz.azo.hr",
+      "NO₂ ZAGREB-3 · iszz.azo.hr",
+    ]);
+    expect(await screen.findByRole("img", { name: /onečišćenja u zadnjih 7 dana, Zagreb/ })).toHaveAttribute(
+      "data-lines",
+      "PM10 SPO 1077|NO₂ SPO 402|NO₂ SPO 412|PM2.5 ZAGREB-3|NO₂ ZAGREB-3",
+    );
+    expect(screen.getByText(/iszz\.azo\.hr: podaci u stvarnom vremenu/)).toBeVisible();
+  });
+
+  it("leaves an hour without a wind figure as a gap in the chart, never a zero", async () => {
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb, ...rest] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const gappy = { ...zagreb, weather: { ...zagreb.weather, wind: [2.9, null, 2.5, 2.5, 2.6, 2.7] } };
+    bar(
+      {
+        status: "ready",
+        value: { kind: "ready", air: { ...air, cities: [gappy, ...rest] }, loadedAt: AIR_NOW_LOADED },
+      },
+      "zagreb",
+    );
+    const wind = await screen.findByRole("img", { name: "Brzina vjetra u zadnjih 7 dana, Zagreb" });
+    expect(wind.getAttribute("data-values")).toBe("2.9||2.5|2.5|2.6|2.7");
   });
 
   it("marks values too old to colour the city, and greys the city", () => {

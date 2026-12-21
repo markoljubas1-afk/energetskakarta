@@ -4,7 +4,8 @@
  * opens the same comparison, a picture, the numbers as CSV, a citation). The figures are the monthly
  * reports' own (compare.ts); the monthly reports link here, and this page links back to them.
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { Copy } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { loadChunk } from "../app/chunks";
 import { useAsync } from "../app/useAsync";
@@ -37,6 +38,8 @@ import {
   yearsOf,
   type PeriodRow,
 } from "./compare";
+import { countriesFinding, monthFinding, yearsFinding, type Tile } from "./compareFindings";
+import { periodName as longPeriod } from "../share/sourcesText";
 import own from "./CompareView.module.css";
 
 let chartsModule: Promise<typeof import("../energy/charts")> | null = null;
@@ -275,33 +278,84 @@ function Card(props: {
   kit: Kit;
   /** Croatia's half of Krško, for Croatia and Slovenia: under the card and on its picture */
   note?: string | null;
+  /** what the comparison found (compareFindings.ts): a sentence to copy and, where two periods are compared, tiles */
+  finding?: { sentence: string; tiles?: readonly Tile[] } | null;
   children: ReactNode;
 }) {
-  const { id, title, subtitle, controls, table, kit, note = null, children } = props;
+  const { id, title, subtitle, controls, table, kit, note = null, finding = null, children } = props;
   const ref = useRef<HTMLElement>(null);
   return (
     <section id={id} ref={ref} className={styles.card} aria-label={title}>
       <div className={styles.cardHead}>
         <h3>{title}</h3>
-        <div className={styles.cardActions}>
-          <ChartShare
-            title={title}
-            subtitle={subtitle}
-            anchor={id}
-            sources={[SOURCE]}
-            dataDate={kit.dataDate}
-            sourceLine={kit.sourceLine}
-            table={table}
-            note={note}
-            canvas={() => ref.current?.querySelector("canvas") ?? null}
-          />
-        </div>
       </div>
       <div className={own.controls}>{controls}</div>
+      {finding && <Found sentence={finding.sentence} tiles={finding.tiles ?? []} />}
+      {/* passing the comparison on is what the card is for: the options stand in the card, not behind a menu,
+          and the picture carries the finding and its tiles */}
+      <ChartShare
+        layout="row"
+        title={title}
+        subtitle={subtitle}
+        anchor={id}
+        sources={[SOURCE]}
+        dataDate={kit.dataDate}
+        sourceLine={kit.sourceLine}
+        table={table}
+        note={note}
+        finding={finding?.sentence ?? null}
+        {...(finding?.tiles ? { tiles: finding.tiles } : {})}
+        canvas={() => ref.current?.querySelector("canvas") ?? null}
+      />
       {children}
       {note !== null && <p className={own.note}>{note}</p>}
       <p className={styles.cardSource}>{kit.sourceLine}</p>
     </section>
+  );
+}
+
+/**
+ * A comparison's finding above its chart: the sentence, a button that copies it, and the tiles. A tile's
+ * direction is said by its sign and its words; the colour only repeats it.
+ */
+function Found({ sentence, tiles }: { sentence: string; tiles: readonly Tile[] }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
+  const copy = (): void => {
+    navigator.clipboard.writeText(sentence).then(
+      () => {
+        setCopied("yes");
+      },
+      (error: unknown) => {
+        console.error("[share] the finding could not be copied", error);
+        setCopied("failed");
+      },
+    );
+  };
+  return (
+    <div className={own.finding}>
+      <p className={own.said}>{sentence}</p>
+      <button type="button" className={own.copy} onClick={copy}>
+        <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+        {t("compareFindingCopy")}
+      </button>
+      {copied !== "no" && (
+        <span className={own.copied} role="status">
+          {t(copied === "yes" ? "citeCopied" : "chartCopyFailed")}
+        </span>
+      )}
+      {tiles.length > 0 && (
+        <ul className={own.tiles} aria-label={t("compareTiles")}>
+          {tiles.map((tile) => (
+            <li key={tile.label} data-tone={tile.tone}>
+              <span className={own.tileLabel}>{tile.label}</span>
+              <strong>{tile.headline}</strong>
+              {tile.detail !== "" && <span className={own.tileDetail}>{tile.detail}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -388,6 +442,7 @@ function MonthCard(props: {
       table={table}
       kit={kit}
       note={note}
+      finding={monthFinding(years, areaName, i18n)}
       controls={
         <label className={styles.select}>
           <span>{t("compareMonth")}</span>
@@ -586,6 +641,7 @@ function YearsCard(props: {
       table={table}
       kit={kit}
       note={note}
+      finding={pair ? yearsFinding(pair, areaName, spanText, i18n) : null}
       controls={
         years.length >= 2 ? (
           <>
@@ -705,6 +761,17 @@ function CountriesCard(props: {
     return { ...base, rows: [...base.rows, [label, krskoMwh, ...base.header.slice(2).map(() => null)]] };
   };
   const reportable = unit === "month" && period !== null && period >= REPORTS_FROM;
+  // the period in full ("studeni 2026."), as a sentence names it; the controls keep the short form
+  const said =
+    period === null
+      ? null
+      : countriesFinding(
+          rows,
+          unit === "month"
+            ? longPeriod({ unit: "month", period }, i18n)
+            : t("compareSaidYear", { year: period }),
+          i18n,
+        );
   // Croatia's sentence when Croatia is among the countries, else Slovenia's; with the period's figure
   const krskoCountry = [KRSKO_PARTNER, KRSKO_HOST].find((code) => rows.some((each) => each.code === code));
   const krskoMwh = krskoCountry && period ? krskoHalfOfPeriod(periods, unit, period) : null;
@@ -724,6 +791,7 @@ function CountriesCard(props: {
       table={tableWithKrsko}
       kit={kit}
       note={note}
+      finding={said === null ? null : { sentence: said }}
       controls={
         <>
           <div className={styles.segmented} role="group" aria-label={t("energyUnit")}>

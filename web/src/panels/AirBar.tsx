@@ -1,6 +1,5 @@
 /**
- * The air quality layer's bar (Faza Z, Z2), only in a build with that feature: App.tsx loads this module behind
- * `__FEATURE_AIR__`, so no other build carries it.
+ * The air quality layer's bar (Faza Z, Z2): App.tsx loads this module when the layer is first switched on.
  *
  * What it shows: the index bands (the map's legend), each city with its colour, and for the picked city the
  * newest hourly value of every sampling point with its band and hour, then the last seven days of those values
@@ -8,7 +7,7 @@
  * not yet verified; a point on the map is the city centre, and a station is not the city's average; the weather
  * is a model (NOAA GFS through Open-Meteo), not a measurement.
  */
-import { X } from "lucide-react";
+import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { lazy, Suspense, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import type { AsyncState } from "../app/useAsync";
@@ -17,11 +16,13 @@ import {
   cityNow,
   EAQI_BANDS,
   hourStart,
-  shortPoint,
+  pointName,
   type AirCity,
   type AirNow,
+  type AirSource,
   type EaqiBand,
 } from "../data/air";
+import { cityGroups, HOME_COUNTRY, worstBand } from "../air/cityGroups";
 import { useI18n } from "../i18n";
 import { PALETTES, type Theme } from "../map/palette";
 import styles from "./AirBar.module.css";
@@ -60,6 +61,12 @@ const BAND_KEYS = {
 } as const satisfies Record<EaqiBand, string>;
 
 const POLLUTANT_NAMES = { pm25: "PM2.5", pm10: "PM10", no2: "NO₂" } as const;
+/** how each source of the hourly series is named next to them: names, the same in both languages */
+const SOURCE_NAMES = {
+  eea: "EEA",
+  iszz: "iszz.azo.hr",
+  openaq: "OpenAQ",
+} as const satisfies Record<AirSource, string>;
 
 export function AirBar({
   data,
@@ -76,6 +83,10 @@ export function AirBar({
   const palette = PALETTES[theme];
   // the tab stays when another city is picked: comparing two cities' winters is one click
   const [tab, setTab] = useState<Tab>("now");
+  // the countries shown open: Croatia from the start, and the country of a city once it is picked (on the map
+  // too); the reader folds and unfolds the rest
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set([HOME_COUNTRY]));
+  const [opened, setOpened] = useState<string | null>(null);
   const head = (
     <div className={styles.head}>
       <h2>{t("airTitle")}</h2>
@@ -119,6 +130,15 @@ export function AirBar({
     />
   );
   const city = air.cities.find((candidate) => candidate.id === selected) ?? null;
+  // a newly picked city opens its country, once: the reader may fold it again while the city stays picked
+  if (city && city.id !== opened) {
+    setOpened(city.id);
+    if (!open.has(city.country)) setOpen(new Set([...open, city.country]));
+  }
+  const groups = cityGroups(air.cities, i18n);
+  // a city with no hourly measurements has no "now": its card shows its winters, whichever tab was open
+  const hourly = city === null || city.series.length > 0;
+  const shownTab: Tab = hourly ? tab : "winters";
 
   return (
     <section className={styles.bar} aria-label={t("airTitle")}>
@@ -135,35 +155,92 @@ export function AirBar({
           <span>{bandName(null)}</span>
         </li>
       </ul>
-      <ul className={styles.cities}>
-        {air.cities.map((candidate) => {
-          const now = cityNow(air, candidate, loadedAt);
+      <ul className={styles.countries}>
+        {groups.map((group) => {
+          const shown = open.has(group.country);
+          const nows = group.cities.map((candidate) => ({
+            candidate,
+            now: cityNow(air, candidate, loadedAt),
+          }));
           return (
-            <li key={candidate.id}>
+            <li key={group.country} className={shown ? styles.openCountry : undefined}>
               <button
                 type="button"
-                className={styles.city}
-                aria-pressed={candidate.id === selected}
+                className={styles.country}
+                aria-expanded={shown}
                 onClick={() => {
-                  onSelect(candidate.id === selected ? null : candidate.id);
+                  const next = new Set(open);
+                  if (shown) next.delete(group.country);
+                  else next.add(group.country);
+                  setOpen(next);
                 }}
               >
-                {swatch(now.band)}
-                <strong>{candidate.name}</strong>
-                <span>{bandName(now.band)}</span>
-                {now.latest && (
-                  <span className={styles.muted}>{i18n.dateTime(now.latest.toISOString())}</span>
+                {shown ? (
+                  <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <strong>{group.name}</strong>
+                <span className={styles.count}>{i18n.number(group.cities.length)}</span>
+                {/* folded, the country still shows each city's colour, and says the worst of them in words */}
+                {!shown && (
+                  <>
+                    <span className={styles.dots}>
+                      {nows.map(({ candidate, now }) => (
+                        <span key={candidate.id}>
+                          {now.hourly ? swatch(now.band) : <i className={styles.ring} aria-hidden="true" />}
+                        </span>
+                      ))}
+                    </span>
+                    <span className={styles.hidden}>
+                      {t("airGroupWorst", { band: bandName(worstBand(nows.map(({ now }) => now.band))) })}
+                    </span>
+                  </>
                 )}
               </button>
+              {shown && (
+                <ul className={styles.cities}>
+                  {nows.map(({ candidate, now }) => (
+                    <li key={candidate.id}>
+                      <button
+                        type="button"
+                        className={styles.city}
+                        aria-pressed={candidate.id === selected}
+                        onClick={() => {
+                          onSelect(candidate.id === selected ? null : candidate.id);
+                        }}
+                      >
+                        {now.hourly ? swatch(now.band) : <i className={styles.ring} aria-hidden="true" />}
+                        <strong>{candidate.name}</strong>
+                        {/* cities measure different things: the pollutant that gave the colour is said with it.
+                            A city with nothing hourly says so, rather than read as a reading that is late */}
+                        <span>
+                          {!now.hourly
+                            ? t("airNoHourly")
+                            : now.by
+                              ? `${bandName(now.band)} (${POLLUTANT_NAMES[now.by]})`
+                              : bandName(now.band)}
+                        </span>
+                        {now.latest && (
+                          <span className={styles.muted}>{i18n.dateTime(now.latest.toISOString())}</span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           );
         })}
       </ul>
+      {/* about the list itself, so it stands whichever city and tab are open */}
+      <p className={styles.note}>{t("airMixed")}</p>
       {city ? (
         <div className={styles.card}>
           <h3>{city.name}</h3>
-          <CityTabs tab={tab} onTab={setTab}>
-            {tab === "now" ? (
+          <CityTabs tab={shownTab} onTab={setTab} hourly={hourly}>
+            {!hourly && <p className={styles.muted}>{t("airNoHourlyText")}</p>}
+            {shownTab === "now" ? (
               <CityNow air={air} city={city} loadedAt={loadedAt} theme={theme} bandName={bandName} />
             ) : (
               <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
@@ -185,7 +262,7 @@ export function AirBar({
         <p className={styles.muted}>{t("airPick")}</p>
       )}
       {/* what the hourly data is and where it comes from; the winters tab names its own (validated, ERA5) */}
-      {(!city || tab === "now") && (
+      {(!city || shownTab === "now") && (
         <>
           <p className={styles.note}>{t("airUnverified")}</p>
           <p className={styles.note}>{t("airWhere")}</p>
@@ -207,12 +284,23 @@ export function AirBar({
   );
 }
 
-function CityTabs({ tab, onTab, children }: { tab: Tab; onTab: (tab: Tab) => void; children: ReactNode }) {
+function CityTabs({
+  tab,
+  onTab,
+  hourly,
+  children,
+}: {
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  /** false: the city has nothing hourly, so "now" is there but cannot be opened */
+  hourly: boolean;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
   const id = useId();
   const names = { now: t("airTabNow"), winters: t("airTabWinters") } as const satisfies Record<Tab, string>;
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    if (!hourly || (event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
     const next = TABS[(TABS.indexOf(tab) + 1) % TABS.length] ?? "now";
     onTab(next);
     document.getElementById(`${id}-tab-${next}`)?.focus();
@@ -229,6 +317,7 @@ function CityTabs({ tab, onTab, children }: { tab: Tab; onTab: (tab: Tab) => voi
             aria-selected={candidate === tab}
             aria-controls={`${id}-panel`}
             tabIndex={candidate === tab ? 0 : -1}
+            disabled={candidate === "now" && !hourly}
             className={styles.tab}
             onClick={() => {
               onTab(candidate);
@@ -300,10 +389,14 @@ function CityNow({
           </thead>
           <tbody>
             {now.readings.map((reading) => (
-              <tr key={reading.samplingPoint} data-fresh={reading.fresh}>
+              // one station of the second source gives several pollutants: the point alone is not a key
+              <tr key={`${reading.samplingPoint}:${reading.pollutant}`} data-fresh={reading.fresh}>
                 <th scope="row">
                   {POLLUTANT_NAMES[reading.pollutant]}{" "}
-                  <span className={styles.point}>{shortPoint(reading.samplingPoint)}</span>
+                  {/* the place and where its figures come from: two sources stand side by side, never merged */}
+                  <span className={styles.point}>
+                    {pointName(reading)} · {SOURCE_NAMES[reading.source]}
+                  </span>
                 </th>
                 <td>{`${i18n.number(reading.value, 1)} µg/m³`}</td>
                 <td>
@@ -350,7 +443,7 @@ function CityNow({
             <Lines
               labels={labels}
               lines={city.series.map((series, index) => ({
-                label: `${POLLUTANT_NAMES[series.pollutant]} ${shortPoint(series.samplingPoint)}`,
+                label: `${POLLUTANT_NAMES[series.pollutant]} ${pointName(series)}`,
                 color: lineColours[index % lineColours.length] ?? palette.flow,
                 values: series.values,
               }))}
@@ -369,6 +462,19 @@ function CityNow({
               ]}
               description={t("airChartLayer", { city: city.name })}
               format={(value) => `${i18n.number(value)} m`}
+              ink={ink}
+              grid={grid}
+              points={false}
+            />
+          </div>
+          {/* the wind of the same hours, on a chart of its own (never two scales on one): a lull and bad air
+              then read one under the other; an hour without a figure is a gap, not a zero */}
+          <div className={styles.chart}>
+            <Lines
+              labels={labels}
+              lines={[{ label: t("airWindLine"), color: palette.flow, values: city.weather.wind }]}
+              description={t("airChartWind", { city: city.name })}
+              format={(value) => `${i18n.number(value, 1)} m/s`}
               ink={ink}
               grid={grid}
               points={false}

@@ -68,6 +68,42 @@ describe("ChartShare", () => {
     );
   });
 
+  it("laid out as a row, shows every way to pass the card on without a menu to open (the comparisons)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const chart = document.createElement("canvas");
+    const tiles = [
+      { label: "Proizvodnja", headline: "+16,9 %", detail: "1,17 → 1,36 TWh", tone: "neutral" as const },
+    ];
+    renderWithI18n(
+      <ChartShare
+        {...props({ canvas: () => chart, layout: "row", finding: "Hrvatska, studeni 2026.: …", tiles })}
+      />,
+    );
+    // no trigger: the buttons are there from the start, as one named group
+    expect(screen.queryByRole("button", { name: "Podijeli: Proizvodnja po izvoru i potrošnja" })).toBeNull();
+    const group = screen.getByRole("group", { name: "Podijeli: Proizvodnja po izvoru i potrošnja" });
+    expect(group).toBeVisible();
+    for (const name of [
+      "Kopiraj poveznicu na graf",
+      "Spremi sliku (PNG)",
+      "Preuzmi podatke (CSV)",
+      "Citiraj",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeVisible();
+    }
+    // the picture carries what the comparison found, and its tiles
+    fireEvent.click(screen.getByRole("button", { name: "Spremi sliku (PNG)" }));
+    await vi.waitFor(() => {
+      expect(vi.mocked(composeChartPicture)).toHaveBeenCalled();
+    });
+    expect(vi.mocked(composeChartPicture)).toHaveBeenCalledWith(
+      chart,
+      expect.objectContaining({ finding: "Hrvatska, studeni 2026.: …", tiles }),
+      expect.anything(),
+      expect.any(Number),
+    );
+  });
+
   it("frames a canvas drawn off the page in the page's theme (not the light default), at the scale it was drawn", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     document.documentElement.style.setProperty("--surface", "#343b42");

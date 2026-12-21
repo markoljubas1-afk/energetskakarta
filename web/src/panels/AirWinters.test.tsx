@@ -83,6 +83,21 @@ describe("AirWinters", () => {
     expect(within(wind).getByRole("cell", { name: /< 2 m\/s: medijan 32,2/ })).toBeInTheDocument();
   });
 
+  it("says which days the months and the worst week are made of, so neither reads as this year (owner, 2026-12-21)", async () => {
+    winters(AIR_PATTERNS_RAW);
+    expect(
+      await screen.findByText(
+        "Svaki mjesec zbraja iste mjesece svih godina: validirani dani 2012.–2025. Ne mijenja se s datumom.",
+      ),
+    ).toBeVisible();
+    expect(
+      // a Croatian date ends in its own full stop
+      screen.getByText(
+        "Najgori zimski tjedan u cijelom nizu mjerenja, ne nedavni. Prikazano: 27. prosinca 2015. – 16. siječnja 2016.",
+      ),
+    ).toBeVisible();
+  });
+
   it("draws the months, each winter, weekdays against weekends, and the worst week one unit per chart", async () => {
     winters(AIR_PATTERNS_RAW);
     const months = await screen.findByRole("img", { name: /po mjesecu, Zagreb/ });

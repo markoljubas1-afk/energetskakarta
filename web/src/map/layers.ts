@@ -197,8 +197,8 @@ export interface LayerOptions {
 }
 
 /**
- * The EAQI bands in the palette's order. Spelled out here rather than imported from data/air.ts, which only a
- * build with the air feature may carry (vite/features.ts); air.test.ts checks the two agree.
+ * The EAQI bands in the palette's order. Spelled out here rather than imported from data/air.ts, which is loaded
+ * only when the air layer is first switched on; air.test.ts checks the two agree.
  */
 export const EAQI_ORDER = ["good", "fair", "moderate", "poor", "veryPoor", "extremelyPoor"] as const;
 
@@ -1596,6 +1596,9 @@ export function dataLayers({
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 8, 10, 14],
         "circle-color": band,
+        // a city with no hourly measurements at all (data/air.ts `hourly`) keeps its ring and loses its fill:
+        // nothing is late there, there is only its winters to read. Still a target for a click.
+        "circle-opacity": ["case", ["boolean", ["get", "hourly"], true], 1, 0],
         "circle-stroke-color": palette.air.ring,
         "circle-stroke-width": 2,
       },

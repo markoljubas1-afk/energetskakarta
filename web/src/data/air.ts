@@ -18,6 +18,14 @@ export const AIR_NOW_KEY = "air/now.json";
 export const POLLUTANTS = ["pm25", "pm10", "no2"] as const;
 export type Pollutant = (typeof POLLUTANTS)[number];
 
+/**
+ * Where an hourly series comes from: EEA's up-to-date flow, or, for what that flow lacks, Croatia's own portal
+ * (pipeline/src/energymap/air/iszz.py) and, for Sarajevo, the AirNow monitor there through OpenAQ (openaq.py).
+ * A word the map does not know is a broken file.
+ */
+export const AIR_SOURCES = ["eea", "iszz", "openaq"] as const;
+export type AirSource = (typeof AIR_SOURCES)[number];
+
 /** The European Air Quality Index bands, best first (EEA, 2024 revision). */
 export const EAQI_BANDS = ["good", "fair", "moderate", "poor", "veryPoor", "extremelyPoor"] as const;
 export type EaqiBand = (typeof EAQI_BANDS)[number];
@@ -72,7 +80,16 @@ export const AirNowSchema = z.object({
       point: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
       latestHour: IsoHour.nullable(),
       series: z.array(
-        z.object({ samplingPoint: z.string().min(1), pollutant: z.enum(POLLUTANTS), values: Values }),
+        z.object({
+          samplingPoint: z.string().min(1),
+          pollutant: z.enum(POLLUTANTS),
+          // where the series comes from (tasks/todo.md, „Zrak, korak B”); a file from before the second
+          // source carries none and is EEA's throughout
+          source: z.enum(AIR_SOURCES).default("eea"),
+          /** the station's own name, where the source gives one */
+          station: z.string().min(1).optional(),
+          values: Values,
+        }),
       ),
       weather: z.object({
         temperature: Values,
@@ -119,6 +136,9 @@ export function hourStart(air: AirNow, index: number): Date {
 
 export interface Reading {
   samplingPoint: string;
+  source: AirSource;
+  /** the station's own name, where the source gives one */
+  station?: string;
   pollutant: Pollutant;
   value: number;
   band: EaqiBand;
@@ -134,6 +154,13 @@ export interface CityNow {
   readings: Reading[];
   /** the worst band among the fresh readings; null when none is fresh */
   band: EaqiBand | null;
+  /**
+   * the pollutant whose reading gave that band (the first of them, in the file's order). Cities measure
+   * different things, so a colour is only read rightly with it; null with no band
+   */
+  by: Pollutant | null;
+  /** the file carries hourly series for the city at all; false: nothing to wait for, only its winters */
+  hourly: boolean;
   /** the end of the newest measured hour; null when nothing was measured in the window */
   latest: Date | null;
 }
@@ -147,6 +174,8 @@ export function cityNow(air: AirNow, city: AirCity, now: Date): CityNow {
     const hourEnd = hourStart(air, index + 1);
     readings.push({
       samplingPoint: series.samplingPoint,
+      source: series.source,
+      ...(series.station === undefined ? {} : { station: series.station }),
       pollutant: series.pollutant,
       value,
       band: eaqiBand(series.pollutant, value),
@@ -154,14 +183,17 @@ export function cityNow(air: AirNow, city: AirCity, now: Date): CityNow {
       fresh: now.getTime() - hourEnd.getTime() <= STALE_AFTER_HOURS * HOUR_MS,
     });
   }
-  const band = readings
-    .filter((reading) => reading.fresh)
-    .reduce<EaqiBand | null>((worst, reading) => (worst ? worse(worst, reading.band) : reading.band), null);
+  const fresh = readings.filter((reading) => reading.fresh);
+  const band = fresh.reduce<EaqiBand | null>(
+    (worst, reading) => (worst ? worse(worst, reading.band) : reading.band),
+    null,
+  );
+  const by = fresh.find((reading) => reading.band === band)?.pollutant ?? null;
   const latest = readings.reduce<Date | null>(
     (newest, reading) => (newest && newest >= reading.hourEnd ? newest : reading.hourEnd),
     null,
   );
-  return { city, readings, band, latest };
+  return { city, readings, band, by, hourly: city.series.length > 0, latest };
 }
 
 export interface AirProperties {
@@ -169,20 +201,26 @@ export interface AirProperties {
   name: string;
   /** the index band, or "none" for a city without a recent measurement (drawn grey) */
   band: EaqiBand | "none";
+  /** false for a city with no hourly measurements at all: drawn as a ring, not as a late grey point */
+  hourly: boolean;
 }
 
 /** One point per city, at its centre, coloured by the band it is in at the moment the data was loaded. */
 export function airOverlay(loaded: { air: AirNow; loadedAt: Date }): FeatureCollection<Point, AirProperties> {
-  const features = loaded.air.cities.map<Feature<Point, AirProperties>>((city) => ({
-    type: "Feature",
-    geometry: { type: "Point", coordinates: [...city.point] },
-    properties: {
-      id: city.id,
-      name: city.name,
-      band: cityNow(loaded.air, city, loaded.loadedAt).band ?? "none",
-    },
-  }));
+  const features = loaded.air.cities.map<Feature<Point, AirProperties>>((city) => {
+    const now = cityNow(loaded.air, city, loaded.loadedAt);
+    return {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [...city.point] },
+      properties: { id: city.id, name: city.name, band: now.band ?? "none", hourly: now.hourly },
+    };
+  });
   return { type: "FeatureCollection", features };
+}
+
+/** A series' or a reading's place in words: its station's name, or EEA's number of the sampling point. */
+export function pointName(series: { samplingPoint: string; station?: string | undefined }): string {
+  return series.station ?? shortPoint(series.samplingPoint);
 }
 
 /** "HR/HR_DOC_TYPE_D_SPO_402" → "SPO 402": the reporting country's own number of the sampling point */

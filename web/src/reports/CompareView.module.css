@@ -32,6 +32,95 @@
   line-height: 1.45;
 }
 
+/* what the comparison found (compareFindings.ts): a sentence to copy, then tiles as on the monthly card */
+.finding {
+  margin: 2px 0 12px;
+}
+
+.said {
+  max-width: 78ch;
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: var(--surface-2);
+}
+
+.copied {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tiles {
+  /* dark enough on the light surface; the dark theme takes the monthly card's own greens and reds */
+  --tone-good: #1d7a46;
+  --tone-bad: #b3402e;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(:root[data-theme="dark"]) .tiles {
+  --tone-good: #62c98f;
+  --tone-bad: #ef7a66;
+}
+
+.tiles li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.tiles strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.tiles li[data-tone="good"] strong {
+  color: var(--tone-good);
+}
+
+.tiles li[data-tone="bad"] strong {
+  color: var(--tone-bad);
+}
+
+.tileLabel,
+.tileDetail {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+@media (pointer: coarse) {
+  .copy {
+    min-height: 44px;
+  }
+}
+
 .flag {
   color: var(--warn-ink);
   font-size: 12px;

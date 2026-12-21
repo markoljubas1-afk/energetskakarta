@@ -10,6 +10,7 @@ import {
   hourStart,
   loadAirNow,
   parseAirNow,
+  pointName,
   STALE_AFTER_HOURS,
 } from "./air";
 import { EAQI_ORDER } from "../map/layers";
@@ -54,6 +55,33 @@ describe("air quality now", () => {
     expect(hourStart(air, 3).toISOString()).toBe("2026-12-17T19:00:00.000Z");
   });
 
+  it("reads where each series comes from; a file from before the second source is EEA's throughout", () => {
+    expect(air.cities.flatMap((city) => city.series.map((series) => series.source))).toEqual([
+      "eea",
+      "eea",
+      "eea",
+      "eea",
+    ]);
+    const raw = structuredClone(AIR_NOW_RAW) as { cities: { series: Record<string, unknown>[] }[] };
+    const first = raw.cities[0]?.series[0];
+    if (!first) throw new Error("fixture");
+    Object.assign(first, { samplingPoint: "iszz:ZAGREB-3", source: "iszz", station: "ZAGREB-3" });
+    const mixed = parseAirNow(raw);
+    const [series] = mixed.cities[0]?.series ?? [];
+    expect([series?.source, series?.station]).toEqual(["iszz", "ZAGREB-3"]);
+    // a station's own name where the source gives one, EEA's sampling point number otherwise
+    expect(series && pointName(series)).toBe("ZAGREB-3");
+    expect(pointName({ samplingPoint: "HR/HR_DOC_TYPE_D_SPO_402" })).toBe("SPO 402");
+    const zagrebNow = mixed.cities[0] && cityNow(mixed, mixed.cities[0], AIR_NOW_LOADED);
+    expect(zagrebNow?.readings[0]).toMatchObject({ source: "iszz", station: "ZAGREB-3" });
+    // Sarajevo's monitor comes through OpenAQ: a source the map knows too
+    Object.assign(first, { source: "openaq", station: "Sarajevo (AirNow)" });
+    expect(parseAirNow(raw).cities[0]?.series[0]?.source).toBe("openaq");
+    // a source the map does not know is a broken file, not a silent EEA
+    Object.assign(first, { source: "elsewhere" });
+    expect(() => parseAirNow(raw)).toThrow(/source/);
+  });
+
   it("refuses a file whose columns do not match its hours", () => {
     const broken = structuredClone(AIR_NOW_RAW);
     broken.cities[0]?.weather.wind.pop();
@@ -72,6 +100,27 @@ describe("air quality now", () => {
     ]);
     expect(now.band).toBe("poor");
     expect(now.latest?.toISOString()).toBe("2026-12-17T20:00:00.000Z");
+    // the colour is NO2's here: cities measure different things, so the bar says which one coloured each
+    expect(now.by).toBe("no2");
+    expect(now.hourly).toBe(true);
+  });
+
+  it("tells a city that has no hourly measurements at all from one whose measurements are late", () => {
+    if (!zagreb || !brod) throw new Error("fixture");
+    // EEA's up-to-date flow carries nothing for it (Split, Rijeka, Osijek, the western Balkans)
+    const silent = cityNow(air, { ...zagreb, series: [] }, AIR_NOW_LOADED);
+    expect([silent.hourly, silent.band, silent.by, silent.latest]).toEqual([false, null, null, null]);
+    const late = cityNow(
+      air,
+      brod,
+      new Date(Date.parse("2026-12-17T20:00:00Z") + (STALE_AFTER_HOURS + 1) * HOUR),
+    );
+    expect([late.hourly, late.band, late.by]).toEqual([true, null, null]);
+    const points = airOverlay({
+      air: { ...air, cities: [{ ...zagreb, series: [] }, brod] },
+      loadedAt: AIR_NOW_LOADED,
+    });
+    expect(points.features.map((feature) => feature.properties.hourly)).toEqual([false, true]);
   });
 
   it("stops colouring a city once its newest hour is too old", () => {

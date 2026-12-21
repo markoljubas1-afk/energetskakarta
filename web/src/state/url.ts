@@ -33,8 +33,7 @@ export type Lang = (typeof LANGS)[number];
 export const PANELS = ["filters", "overview", "changes"] as const;
 export type Panel = (typeof PANELS)[number];
 /**
- * "air" is the air page (Faza Z, Z3b): like `air` below, read and written in every build and shown only in a
- * build with the air feature; elsewhere the map opens.
+ * "air" is the air page (Faza Z, Z3b).
  */
 export const PAGES = ["map", "energy", "compare", "air"] as const;
 export type Page = (typeof PAGES)[number];
@@ -103,8 +102,7 @@ export interface AppState {
   /** live flows and prices layer */
   live: boolean;
   /**
-   * the air quality layer under "Svježi podaci" (Faza Z, "zrak=1"); read and written in every build, acted on only in a
-   * build with that feature (vite/features.ts), so elsewhere it is a word in the address and nothing more
+   * the air quality layer under "Svježi podaci" (Faza Z, "zrak=1")
    */
   air: boolean;
   /** the air page's city ("grad=slavonski-brod"); null: the page's first city. Checked against the data there. */

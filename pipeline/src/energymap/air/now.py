@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from energymap.air import eea
+from energymap.air import eea, iszz, openaq
 from energymap.air.eea import AirDataError, Measurement
 from energymap.air.publish import NOW_FILE, PREFIX
 from energymap.air.series import CITIES, VERSION, City, group_series
@@ -61,6 +61,9 @@ class CityRead:
     weather: list[WeatherHour]
     #: ``Last-Modified`` of each EEA file, to learn how often the service publishes
     published: list[str]
+    #: the second sources that could not be read for the city, in words; the EEA part is published
+    #: all the same
+    failed: tuple[str, ...] = ()
 
 
 def window(now: datetime) -> list[datetime]:
@@ -104,6 +107,77 @@ def fetch_recent_measurements(client: httpx.Client, city: City) -> tuple[list[Me
     return measurements, published
 
 
+#: The sources beside EEA (tasks/todo.md, „Zrak, korak B”): each fills what EEA's up-to-date flow lacks.
+EXTRA_SOURCES = ("iszz", "openaq")
+#: the word that switches every one of them off
+NO_EXTRA_SOURCES = "none"
+
+
+def extra_sources(value: str | None) -> frozenset[str]:
+    """Which second sources a run uses, from the repository variable ``AIR_EXTRA_SOURCES``: a list separated
+    by commas; nothing set means all of them (an unset variable reads as empty in a workflow), "none" means
+    none. An unknown word stops the run, so a typo never passes silently as "off"."""
+    words = [word.strip().lower() for word in (value or "").split(",") if word.strip()]
+    if not words:
+        return frozenset(EXTRA_SOURCES)
+    if words == [NO_EXTRA_SOURCES]:
+        return frozenset()
+    unknown = [word for word in words if word not in EXTRA_SOURCES]
+    if unknown:
+        raise AirDataError(
+            f"AIR_EXTRA_SOURCES names unknown sources: {', '.join(unknown)} "
+            f"(known: {', '.join(EXTRA_SOURCES)}, or {NO_EXTRA_SOURCES})"
+        )
+    return frozenset(words)
+
+
+def measured(measurements: Sequence[Measurement], hours: Sequence[datetime]) -> set[str]:
+    """The pollutants with an hourly value inside the window."""
+    inside = set(hours)
+    return {m.pollutant for m in measurements if m.aggregation is eea.Aggregation.HOUR and m.start in inside}
+
+
+def origin(point: str) -> tuple[str, str | None]:
+    """Where a sampling point's series comes from, and its station's name where the source gives one."""
+    for source, station in (("iszz", iszz.station_of(point)), ("openaq", openaq.station_of(point))):
+        if station is not None:
+            return source, station
+    return "eea", None
+
+
+def fill_from_openaq(
+    client: httpx.Client, city: City, measurements: Sequence[Measurement], now: datetime, key: str | None
+) -> tuple[list[Measurement], str | None]:
+    """What OpenAQ has for the city (openaq.py), and, when it could not be read, why. Without a key the city
+    is skipped and that is said; like any second source it fails on its own."""
+    try:
+        return openaq.fill(client, city, have=measured(measurements, window(now)), now=now, key=key), None
+    except openaq.NoKeyError as error:
+        log.warning("second source skipped", extra={"source": "openaq", "city": city.id, "why": str(error)})
+        return [], f"openaq: {error}"
+    except (httpx.HTTPError, AirDataError) as error:
+        log.error("second source failed", extra={"source": "openaq", "city": city.id, "error": str(error)})
+        return [], f"openaq: {error}"
+
+
+def fill_gaps(
+    client: httpx.Client,
+    city: City,
+    measurements: Sequence[Measurement],
+    now: datetime,
+    *,
+    pause: float = iszz.PAUSE_SECONDS,
+) -> tuple[list[Measurement], str | None]:
+    """What iszz.azo.hr has for the pollutants EEA did not give the city in the window, and, when it could
+    not be read, why. A source fails on its own: nothing half-read is kept, and the run goes on with EEA's
+    part."""
+    try:
+        return iszz.fill(client, city, have=measured(measurements, window(now)), now=now, pause=pause), None
+    except (httpx.HTTPError, AirDataError) as error:
+        log.error("second source failed", extra={"source": "iszz", "city": city.id, "error": str(error)})
+        return [], f"iszz: {error}"
+
+
 def _iso(moment: datetime) -> str:
     return moment.isoformat().replace("+00:00", "Z")
 
@@ -123,7 +197,17 @@ def city_document(read: CityRead, hours: Sequence[datetime]) -> dict[str, Any]:
         if not present:
             continue
         latest = max(present[-1], latest) if latest else present[-1]
-        series.append({"samplingPoint": s.sampling_point, "pollutant": s.pollutant, "values": values})
+        source, station = origin(s.sampling_point)
+        series.append(
+            {
+                "samplingPoint": s.sampling_point,
+                "pollutant": s.pollutant,
+                # where the series comes from; the station's name where the source gives one
+                "source": source,
+                **({} if station is None else {"station": station}),
+                "values": values,
+            }
+        )
     # an hourly value is the mean over [start, end): the weather at its end
     at = {w.time: w for w in read.weather}
     ends = [at.get(t + HOUR) for t in hours]
@@ -146,6 +230,8 @@ def city_document(read: CityRead, hours: Sequence[datetime]) -> dict[str, Any]:
 
 def now_document(reads: Sequence[CityRead], now: datetime) -> dict[str, Any]:
     hours = window(now)
+    cities = [city_document(read, hours) for read in reads]
+    used = {series["source"] for city in cities for series in city["series"]}
     return {
         "version": VERSION,
         "generatedAt": now.isoformat(),
@@ -153,8 +239,13 @@ def now_document(reads: Sequence[CityRead], now: datetime) -> dict[str, Any]:
         "hours": len(hours),
         "unit": "µg/m³",
         "weatherModel": FORECAST_MODEL,
-        "cities": [city_document(read, hours) for read in reads],
-        "sources": list(SOURCES),
+        "cities": cities,
+        # a second source is named only when something of it is in the document
+        "sources": [
+            *SOURCES,
+            *([iszz.SOURCE] if "iszz" in used else []),
+            *([openaq.SOURCE] if "openaq" in used else []),
+        ],
     }
 
 
@@ -175,13 +266,29 @@ def validate_now(doc: dict[str, Any]) -> None:
 Report = list[dict[str, Any]]
 
 
-def collect_now(client: httpx.Client, now: datetime | None = None) -> tuple[dict[str, Any], Report]:
-    """The document, and per city what to report: the newest hour and when EEA last published."""
+def collect_now(
+    client: httpx.Client,
+    now: datetime | None = None,
+    extra: frozenset[str] | None = None,
+    openaq_key: str | None = None,
+) -> tuple[dict[str, Any], Report]:
+    """The document, and per city what to report: the newest hour, when EEA last published, and any second
+    source that could not be read. ``extra``: the second sources to use (all of them when not said)."""
     now = now or datetime.now(UTC)
+    extra = frozenset(EXTRA_SOURCES) if extra is None else extra
     reads = []
     for city in CITIES:
         measurements, published = fetch_recent_measurements(client, city)
-        reads.append(CityRead(city, measurements, fetch_recent_weather(client, city, now), published))
+        failed: tuple[str, ...] = ()
+        if "iszz" in extra and city.id in iszz.STATIONS:
+            found, why = fill_gaps(client, city, measurements, now)
+            measurements = [*measurements, *found]
+            failed = () if why is None else (why,)
+        if "openaq" in extra and city.id in openaq.SENSORS:
+            found, why = fill_from_openaq(client, city, measurements, now, openaq_key)
+            measurements = [*measurements, *found]
+            failed = failed if why is None else (*failed, why)
+        reads.append(CityRead(city, measurements, fetch_recent_weather(client, city, now), published, failed))
     doc = now_document(reads, now)
     validate_now(doc)
     report = [
@@ -190,6 +297,7 @@ def collect_now(client: httpx.Client, now: datetime | None = None) -> tuple[dict
             "latestHour": city["latestHour"],
             "series": len(city["series"]),
             "published": r.published,
+            "failed": list(r.failed),
         }
         for city, r in zip(doc["cities"], reads, strict=True)
     ]

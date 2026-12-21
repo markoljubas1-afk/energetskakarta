@@ -29,7 +29,7 @@ import { useI18n, type I18n } from "../i18n";
 import { KOSOVO_NOTE } from "../seo/kosovo";
 import type { Limit } from "../energy/charts";
 import { PALETTES, type Theme } from "../map/palette";
-import { isPartialWinter, partialWinters, WHOLE_WINTER_SHARE, worstDay } from "./facts";
+import { incompleteNote, isPartialWinter, worstDay } from "./facts";
 import { medianStep, stepNames, type MedianStep } from "./steps";
 import { bandNames, seasons } from "./tables";
 import styles from "./sections.module.css";
@@ -322,25 +322,6 @@ export function seasonMark(cities: readonly AirPatterns[], season: string): stri
     patterns.winters.some((winter) => winter.season === season && isPartialWinter(winter, patterns.basis)),
   );
   return partial ? `${season}*` : season;
-}
-
-/** what the "*" means, naming each partial winter and its days; null when every winter shown is whole */
-export function incompleteNote(cities: readonly AirPatterns[], i18n: I18n): string | null {
-  const list = partialWinters(cities);
-  if (list.length === 0) return null;
-  return i18n.t("airWinterIncomplete", {
-    share: i18n.number(WHOLE_WINTER_SHARE * 100),
-    list: list
-      .map((entry) => {
-        const item = i18n.t("airWinterIncompleteItem", {
-          season: entry.season,
-          days: i18n.number(entry.days),
-          total: i18n.number(entry.length),
-        });
-        return cities.length > 1 ? `${entry.city} ${item}` : item;
-      })
-      .join("; "),
-  });
 }
 
 /**

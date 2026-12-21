@@ -2,12 +2,14 @@
  * Renders a static page model as a complete HTML document: no script, one small inline stylesheet, and
  * everything a crawler wants in <head>. The look follows the app's tokens so the two feel like one site.
  */
+import { hasAirPages } from "./airPages";
 import { compareLink, reportMonths } from "./report";
 import {
   Braces,
   GitCompareArrows,
   Building2,
   Gauge,
+  Wind,
   FileText,
   GraduationCap,
   UserRound,
@@ -179,6 +181,7 @@ const ICONS = {
   author: icon(UserRound),
   cities: icon(Building2),
   capacity: icon(Gauge),
+  air: icon(Wind),
   api: icon(Braces),
   compare: icon(GitCompareArrows),
   language: icon(Globe),
@@ -257,6 +260,16 @@ function headerHtml(page: StaticPage, site: SiteData): string {
             label: lang === "hr" ? "Kapaciteti" : "Grid capacity",
             icon: ICONS.capacity,
             current: under(paths.capacity),
+          },
+        ]
+      : []),
+    ...(hasAirPages(site)
+      ? [
+          {
+            href: paths.air,
+            label: lang === "hr" ? "Zrak" : "Air",
+            icon: ICONS.air,
+            current: under(paths.air),
           },
         ]
       : []),
