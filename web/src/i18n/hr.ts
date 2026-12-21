@@ -739,6 +739,11 @@ export const hr = {
   airBand_veryPoor: "Vrlo loše",
   airBand_extremelyPoor: "Iznimno loše",
   airBand_none: "Nema svježeg mjerenja",
+  airNoHourly: "Bez satnih mjerenja",
+  airNoHourlyText:
+    "EEA za ovaj grad ne objavljuje satna mjerenja, pa ovdje nema prikaza „Sada”. Zime su iz validiranih dnevnih mjerenja.",
+  airMixed:
+    "Gradovi ne mjere iste tvari: uz svaki piše koja je tvar odredila boju, pa boje među gradovima nisu izravno usporedive. Isprekidani krug znači da grad nema satnih mjerenja.",
   airBand: "Indeks",
   airPoint: "Mjerna točka",
   airValue: "Satna vrijednost",

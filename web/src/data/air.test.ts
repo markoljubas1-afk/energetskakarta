@@ -72,6 +72,27 @@ describe("air quality now", () => {
     ]);
     expect(now.band).toBe("poor");
     expect(now.latest?.toISOString()).toBe("2026-12-17T20:00:00.000Z");
+    // the colour is NO2's here: cities measure different things, so the bar says which one coloured each
+    expect(now.by).toBe("no2");
+    expect(now.hourly).toBe(true);
+  });
+
+  it("tells a city that has no hourly measurements at all from one whose measurements are late", () => {
+    if (!zagreb || !brod) throw new Error("fixture");
+    // EEA's up-to-date flow carries nothing for it (Split, Rijeka, Osijek, the western Balkans)
+    const silent = cityNow(air, { ...zagreb, series: [] }, AIR_NOW_LOADED);
+    expect([silent.hourly, silent.band, silent.by, silent.latest]).toEqual([false, null, null, null]);
+    const late = cityNow(
+      air,
+      brod,
+      new Date(Date.parse("2026-12-17T20:00:00Z") + (STALE_AFTER_HOURS + 1) * HOUR),
+    );
+    expect([late.hourly, late.band, late.by]).toEqual([true, null, null]);
+    const points = airOverlay({
+      air: { ...air, cities: [{ ...zagreb, series: [] }, brod] },
+      loadedAt: AIR_NOW_LOADED,
+    });
+    expect(points.features.map((feature) => feature.properties.hourly)).toEqual([false, true]);
   });
 
   it("stops colouring a city once its newest hour is too old", () => {

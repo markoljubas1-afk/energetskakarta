@@ -744,6 +744,11 @@ export const en: Dictionary = {
   airBand_veryPoor: "Very poor",
   airBand_extremelyPoor: "Extremely poor",
   airBand_none: "No recent measurement",
+  airNoHourly: "No hourly measurements",
+  airNoHourlyText:
+    'EEA publishes no hourly measurements for this city, so there is no "Now" view here. The winters are from validated daily measurements.',
+  airMixed:
+    "The cities do not measure the same pollutants: each says which one gave its colour, so colours are not directly comparable between cities. A dashed ring means a city has no hourly measurements.",
   airBand: "Index",
   airPoint: "Sampling point",
   airValue: "Hourly value",

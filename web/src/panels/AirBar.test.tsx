@@ -124,6 +124,39 @@ describe("AirBar", () => {
     expect(onSelect).toHaveBeenLastCalledWith("sarajevo");
   });
 
+  it("says which pollutant coloured a city, and sends a city without hourly measurements to its winters", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb, ...rest] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const split = { ...zagreb, id: "split", name: "Split", series: [] };
+    const { onSelect } = bar(
+      {
+        status: "ready",
+        value: { kind: "ready", air: { ...air, cities: [zagreb, ...rest, split] }, loadedAt: AIR_NOW_LOADED },
+      },
+      "split",
+    );
+    // Zagreb's colour is NO2's: said on its button, since cities measure different things
+    expect(screen.getByRole("button", { name: /^Zagreb/ })).toHaveTextContent("Loše (NO₂)");
+    // Split has nothing hourly: not "no fresh measurement", which reads as a reading that is late
+    const button = screen.getByRole("button", { name: /^Split/ });
+    expect(button).toHaveTextContent("Bez satnih mjerenja");
+    expect(button).not.toHaveTextContent("Nema svježeg mjerenja");
+    // its card opens on the winters, with no empty "now" to click through
+    expect(screen.getByRole("tab", { name: "Zime" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Sada" })).toBeDisabled();
+    expect(screen.getByText(/EEA za ovaj grad ne objavljuje satna mjerenja/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Zagreb/ }));
+    expect(onSelect).toHaveBeenLastCalledWith("zagreb");
+    // one sentence for the whole list: the colours are not one measure
+    expect(screen.getByText(/Gradovi ne mjere iste tvari/)).toBeVisible();
+  });
+
   it("opens the country of the city picked on the map", () => {
     const air = parseAirNow(AIR_NOW_RAW);
     const [zagreb] = air.cities;

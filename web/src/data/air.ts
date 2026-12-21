@@ -134,6 +134,13 @@ export interface CityNow {
   readings: Reading[];
   /** the worst band among the fresh readings; null when none is fresh */
   band: EaqiBand | null;
+  /**
+   * the pollutant whose reading gave that band (the first of them, in the file's order). Cities measure
+   * different things, so a colour is only read rightly with it; null with no band
+   */
+  by: Pollutant | null;
+  /** the file carries hourly series for the city at all; false: nothing to wait for, only its winters */
+  hourly: boolean;
   /** the end of the newest measured hour; null when nothing was measured in the window */
   latest: Date | null;
 }
@@ -154,14 +161,17 @@ export function cityNow(air: AirNow, city: AirCity, now: Date): CityNow {
       fresh: now.getTime() - hourEnd.getTime() <= STALE_AFTER_HOURS * HOUR_MS,
     });
   }
-  const band = readings
-    .filter((reading) => reading.fresh)
-    .reduce<EaqiBand | null>((worst, reading) => (worst ? worse(worst, reading.band) : reading.band), null);
+  const fresh = readings.filter((reading) => reading.fresh);
+  const band = fresh.reduce<EaqiBand | null>(
+    (worst, reading) => (worst ? worse(worst, reading.band) : reading.band),
+    null,
+  );
+  const by = fresh.find((reading) => reading.band === band)?.pollutant ?? null;
   const latest = readings.reduce<Date | null>(
     (newest, reading) => (newest && newest >= reading.hourEnd ? newest : reading.hourEnd),
     null,
   );
-  return { city, readings, band, latest };
+  return { city, readings, band, by, hourly: city.series.length > 0, latest };
 }
 
 export interface AirProperties {
@@ -169,19 +179,20 @@ export interface AirProperties {
   name: string;
   /** the index band, or "none" for a city without a recent measurement (drawn grey) */
   band: EaqiBand | "none";
+  /** false for a city with no hourly measurements at all: drawn as a ring, not as a late grey point */
+  hourly: boolean;
 }
 
 /** One point per city, at its centre, coloured by the band it is in at the moment the data was loaded. */
 export function airOverlay(loaded: { air: AirNow; loadedAt: Date }): FeatureCollection<Point, AirProperties> {
-  const features = loaded.air.cities.map<Feature<Point, AirProperties>>((city) => ({
-    type: "Feature",
-    geometry: { type: "Point", coordinates: [...city.point] },
-    properties: {
-      id: city.id,
-      name: city.name,
-      band: cityNow(loaded.air, city, loaded.loadedAt).band ?? "none",
-    },
-  }));
+  const features = loaded.air.cities.map<Feature<Point, AirProperties>>((city) => {
+    const now = cityNow(loaded.air, city, loaded.loadedAt);
+    return {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [...city.point] },
+      properties: { id: city.id, name: city.name, band: now.band ?? "none", hourly: now.hourly },
+    };
+  });
   return { type: "FeatureCollection", features };
 }
 

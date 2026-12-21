@@ -9429,3 +9429,50 @@ napravljena (u Z3b zapisana kao „nakon Z5”); dolazi na red nakon ovog plana 
 - **Zaglavlja stupaca su „24/25”,** s punom zimom za čitače ekrana; puno ime ne stane u 44 px.
 - **Uočeno:** 3,5 s za 22 dohvata je sporo; ako zasmeta, uvodi se zbirna datoteka iz pipelinea (alternativa iz
   plana).
+
+### Zrak: satni prikaz je neujednačen — transparentnost i drugi izvori (2026-12-21, vlasnik: „negdje imamo pm10, negdje pm2.5 … neki gradovi nemaju mjerenja”; „treba vidjeti gdje možemo dobiti potpune podatke, može i više izvora, da napravimo ovo baš transparentnim i dobrim”)
+
+**Stanje (`air/now.json`, 21. 12. 2026.):** od 22 grada sedam ima PM2.5, PM10 i NO2 (Ljubljana, Maribor, Beč, Graz,
+Klagenfurt, Budimpešta, Udine); Kutina i Koprivnica samo PM2.5; Zagreb i Trst PM10 i NO2 bez PM2.5; Slavonski
+Brod samo NO2; deset gradova nema nijedan satni niz (Split, Rijeka, Osijek, Beograd, Sarajevo, Tuzla, Zenica,
+Priština, Prizren, Korča). Validirane zime (dnevni PM2.5) ima svih 22.
+
+**Korak A, transparentnost (grana `feat/air-now-clarity`) — NAPRAVLJENO:**
+- [x] `cityNow` daje `by` (tvar koja je odredila boju) i `hourly` (grad ima satne nizove); `airOverlay` nosi
+  `hourly`. Testovi u `air.test.ts`.
+- [x] Kartica: uz grad piše „Loše (NO₂)”; grad bez satnih nizova ima isprekidani krug i „Bez satnih mjerenja”
+  (ne „Nema svježeg mjerenja”, što znači da mjerenje kasni); njegova kartica se otvara na „Zime”, a „Sada” je
+  onemogućeno uz objašnjenje. Ispod popisa rečenica da gradovi ne mjere iste tvari.
+- [x] Karta: takav grad je prsten bez ispune (`circle-opacity`), i dalje se može kliknuti.
+
+**ODLUKA 2026-12-21 (vlasnik: „Može”): `iszz.azo.hr` se smije koristiti kao drugi izvor mjerenja, uz navođenje
+izvora.** Zamjenjuje ranije pravilo „ne koristiti iszz.azo.hr jer nema uvjete korištenja”. Temelj: stranica
+„Servisi” sama kaže „Podaci se mogu automatski preuzimati iz aplikacije korištenjem RESTful servisa u XML ili JSON
+obliku”, servis je javan, bez prijave, s uputom (`doc/servis_uputa.pdf`, pročitana 21. 12.). O daljnjem
+objavljivanju stranica i uputa ne kažu ništa; to je procjena, ne pročitana dozvola. Uvjeti koje si sami
+postavljamo: izvor uz svaki niz, napomena da su satni podaci nevalidirani (stranica: „nisu službeni podaci
+ispitnih laboratorija”), jedan poziv po postaji na sat, prekidač za gašenje, i obavijest Ministarstvu (šalje
+vlasnik).
+
+**Izviđanje izvora (21. 12. 2026.):**
+- **iszz.azo.hr, RESTful servis:** `…/iskzl/rs/podatak/export/json?postaja=&polutant=&tipPodatka=0&vrijemeOd=&vrijemeDo=`
+  (datumi `dd.MM.yyyy`). Postaje s popisa: 155–157 ZAGREB-1/2/3, 159 RIJEKA-2, 160 OSIJEK-1, 161 KUTINA-1,
+  165 SLAVONSKI BROD-1, 168 Split-1. Tvari: 1 NO2, 5 PM10, 28 PM2.5, 31 O3. Proba: KUTINA-1 PM2.5 i ZAGREB-1 PM10
+  vraćaju 16 satnih vrijednosti za tekući dan; vrijeme je u milisekundama epohe. Koja postaja mjeri koju tvar
+  treba utvrditi po postaji (Split-1 PM10 vratio je prazno).
+- **data.gov.hr „Geoportal Kvaliteta zraka”** (Otvorena dozvola): samo popis zagrebačkih postaja, bez mjerenja.
+- **OpenAQ (ključ vlasnika, čita se iz datoteke izvan repozitorija):** u krugu 15 km referentne postaje dolaze
+  uglavnom preko EEA-e i stare su 31 dan i više. Jedina svježa referentna: Sarajevo, postaja veleposlanstva SAD-a
+  (AirNow, „US Public Domain”), PM2.5 po satu. Jeftini senzori AirGradient (CC BY 4.0) s PM2.5 u zadnjih sat
+  vremena: Beograd 4, Zagreb 9, Osijek 1 (Tenja), Rijeka 1 (Kostrena), Priština 1. Tuzla, Zenica, Prizren, Korča
+  i Split nemaju ništa svježe.
+- **Copernicus CAMS preko Open-Metea** (CC BY 4.0, 11 km, model): satni PM2.5 za svaku točku. Usporedba s
+  izmjerenim PM2.5 kroz 7 dana u devet gradova: omjer medijana model/mjerenje od 0,72 (Koprivnica) do 2,09
+  (Ljubljana); Graz 1,09, Klagenfurt 1,02. Pogađa red veličine, u pojedinom gradu griješi i dvostruko: samo kao
+  jasno označena procjena, nikad u boji mjerenja.
+- **Nacionalne stranice (RS, BA, XK, AL):** uvjeti nisu nađeni; Srbija na portalu otvorenih podataka ima
+  validirane dnevne podatke; Kosovo i Albanija nisu provjereni.
+
+**Prijedlog za korak B (čeka plan i odobrenje):** drugi izvor u pipelineu (`air/iszz.py`) za hrvatske gradove;
+Sarajevo iz postaje veleposlanstva preko OpenAQ-a; za ostale gradove ili ostaje „Bez satnih mjerenja” ili model
+kao označena procjena. Jeftini senzori su zasebna odluka (drugačija klasa mjerenja).

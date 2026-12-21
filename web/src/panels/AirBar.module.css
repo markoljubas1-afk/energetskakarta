@@ -212,6 +212,16 @@
   white-space: nowrap;
 }
 
+/* a city with no hourly measurements at all: a ring, as on the map, not the grey of a reading that is late */
+.ring {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 1.5px dashed var(--muted);
+  border-radius: 50%;
+}
+
 .readings .swatch {
   margin-right: 5px;
 }

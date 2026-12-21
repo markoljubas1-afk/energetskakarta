@@ -129,6 +129,9 @@ export function AirBar({
     if (!open.has(city.country)) setOpen(new Set([...open, city.country]));
   }
   const groups = cityGroups(air.cities, i18n);
+  // a city with no hourly measurements has no "now": its card shows its winters, whichever tab was open
+  const hourly = city === null || city.series.length > 0;
+  const shownTab: Tab = hourly ? tab : "winters";
 
   return (
     <section className={styles.bar} aria-label={t("airTitle")}>
@@ -177,7 +180,9 @@ export function AirBar({
                   <>
                     <span className={styles.dots}>
                       {nows.map(({ candidate, now }) => (
-                        <span key={candidate.id}>{swatch(now.band)}</span>
+                        <span key={candidate.id}>
+                          {now.hourly ? swatch(now.band) : <i className={styles.ring} aria-hidden="true" />}
+                        </span>
                       ))}
                     </span>
                     <span className={styles.hidden}>
@@ -198,9 +203,17 @@ export function AirBar({
                           onSelect(candidate.id === selected ? null : candidate.id);
                         }}
                       >
-                        {swatch(now.band)}
+                        {now.hourly ? swatch(now.band) : <i className={styles.ring} aria-hidden="true" />}
                         <strong>{candidate.name}</strong>
-                        <span>{bandName(now.band)}</span>
+                        {/* cities measure different things: the pollutant that gave the colour is said with it.
+                            A city with nothing hourly says so, rather than read as a reading that is late */}
+                        <span>
+                          {!now.hourly
+                            ? t("airNoHourly")
+                            : now.by
+                              ? `${bandName(now.band)} (${POLLUTANT_NAMES[now.by]})`
+                              : bandName(now.band)}
+                        </span>
                         {now.latest && (
                           <span className={styles.muted}>{i18n.dateTime(now.latest.toISOString())}</span>
                         )}
@@ -213,11 +226,14 @@ export function AirBar({
           );
         })}
       </ul>
+      {/* about the list itself, so it stands whichever city and tab are open */}
+      <p className={styles.note}>{t("airMixed")}</p>
       {city ? (
         <div className={styles.card}>
           <h3>{city.name}</h3>
-          <CityTabs tab={tab} onTab={setTab}>
-            {tab === "now" ? (
+          <CityTabs tab={shownTab} onTab={setTab} hourly={hourly}>
+            {!hourly && <p className={styles.muted}>{t("airNoHourlyText")}</p>}
+            {shownTab === "now" ? (
               <CityNow air={air} city={city} loadedAt={loadedAt} theme={theme} bandName={bandName} />
             ) : (
               <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
@@ -239,7 +255,7 @@ export function AirBar({
         <p className={styles.muted}>{t("airPick")}</p>
       )}
       {/* what the hourly data is and where it comes from; the winters tab names its own (validated, ERA5) */}
-      {(!city || tab === "now") && (
+      {(!city || shownTab === "now") && (
         <>
           <p className={styles.note}>{t("airUnverified")}</p>
           <p className={styles.note}>{t("airWhere")}</p>
@@ -261,12 +277,23 @@ export function AirBar({
   );
 }
 
-function CityTabs({ tab, onTab, children }: { tab: Tab; onTab: (tab: Tab) => void; children: ReactNode }) {
+function CityTabs({
+  tab,
+  onTab,
+  hourly,
+  children,
+}: {
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  /** false: the city has nothing hourly, so "now" is there but cannot be opened */
+  hourly: boolean;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
   const id = useId();
   const names = { now: t("airTabNow"), winters: t("airTabWinters") } as const satisfies Record<Tab, string>;
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    if (!hourly || (event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
     const next = TABS[(TABS.indexOf(tab) + 1) % TABS.length] ?? "now";
     onTab(next);
     document.getElementById(`${id}-tab-${next}`)?.focus();
@@ -283,6 +310,7 @@ function CityTabs({ tab, onTab, children }: { tab: Tab; onTab: (tab: Tab) => voi
             aria-selected={candidate === tab}
             aria-controls={`${id}-panel`}
             tabIndex={candidate === tab ? 0 : -1}
+            disabled={candidate === "now" && !hourly}
             className={styles.tab}
             onClick={() => {
               onTab(candidate);

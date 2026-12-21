@@ -1596,6 +1596,9 @@ export function dataLayers({
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 8, 10, 14],
         "circle-color": band,
+        // a city with no hourly measurements at all (data/air.ts `hourly`) keeps its ring and loses its fill:
+        // nothing is late there, there is only its winters to read. Still a target for a click.
+        "circle-opacity": ["case", ["boolean", ["get", "hourly"], true], 1, 0],
         "circle-stroke-color": palette.air.ring,
         "circle-stroke-width": 2,
       },
