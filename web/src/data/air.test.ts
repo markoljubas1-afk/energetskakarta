@@ -10,6 +10,7 @@ import {
   hourStart,
   loadAirNow,
   parseAirNow,
+  pointName,
   STALE_AFTER_HOURS,
 } from "./air";
 import { EAQI_ORDER } from "../map/layers";
@@ -52,6 +53,30 @@ describe("air quality now", () => {
   it("reads the published file", () => {
     expect(air.cities.map((city) => city.id)).toEqual(["zagreb", "slavonski-brod"]);
     expect(hourStart(air, 3).toISOString()).toBe("2026-12-17T19:00:00.000Z");
+  });
+
+  it("reads where each series comes from; a file from before the second source is EEA's throughout", () => {
+    expect(air.cities.flatMap((city) => city.series.map((series) => series.source))).toEqual([
+      "eea",
+      "eea",
+      "eea",
+      "eea",
+    ]);
+    const raw = structuredClone(AIR_NOW_RAW) as { cities: { series: Record<string, unknown>[] }[] };
+    const first = raw.cities[0]?.series[0];
+    if (!first) throw new Error("fixture");
+    Object.assign(first, { samplingPoint: "iszz:ZAGREB-3", source: "iszz", station: "ZAGREB-3" });
+    const mixed = parseAirNow(raw);
+    const [series] = mixed.cities[0]?.series ?? [];
+    expect([series?.source, series?.station]).toEqual(["iszz", "ZAGREB-3"]);
+    // a station's own name where the source gives one, EEA's sampling point number otherwise
+    expect(series && pointName(series)).toBe("ZAGREB-3");
+    expect(pointName({ samplingPoint: "HR/HR_DOC_TYPE_D_SPO_402" })).toBe("SPO 402");
+    const zagrebNow = mixed.cities[0] && cityNow(mixed, mixed.cities[0], AIR_NOW_LOADED);
+    expect(zagrebNow?.readings[0]).toMatchObject({ source: "iszz", station: "ZAGREB-3" });
+    // a source the map does not know is a broken file, not a silent EEA
+    Object.assign(first, { source: "elsewhere" });
+    expect(() => parseAirNow(raw)).toThrow(/source/);
   });
 
   it("refuses a file whose columns do not match its hours", () => {

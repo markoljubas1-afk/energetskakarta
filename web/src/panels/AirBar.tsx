@@ -16,9 +16,10 @@ import {
   cityNow,
   EAQI_BANDS,
   hourStart,
-  shortPoint,
+  pointName,
   type AirCity,
   type AirNow,
+  type AirSource,
   type EaqiBand,
 } from "../data/air";
 import { cityGroups, HOME_COUNTRY, worstBand } from "../air/cityGroups";
@@ -60,6 +61,8 @@ const BAND_KEYS = {
 } as const satisfies Record<EaqiBand, string>;
 
 const POLLUTANT_NAMES = { pm25: "PM2.5", pm10: "PM10", no2: "NO₂" } as const;
+/** how each source of the hourly series is named next to them: names, the same in both languages */
+const SOURCE_NAMES = { eea: "EEA", iszz: "iszz.azo.hr" } as const satisfies Record<AirSource, string>;
 
 export function AirBar({
   data,
@@ -382,10 +385,14 @@ function CityNow({
           </thead>
           <tbody>
             {now.readings.map((reading) => (
-              <tr key={reading.samplingPoint} data-fresh={reading.fresh}>
+              // one station of the second source gives several pollutants: the point alone is not a key
+              <tr key={`${reading.samplingPoint}:${reading.pollutant}`} data-fresh={reading.fresh}>
                 <th scope="row">
                   {POLLUTANT_NAMES[reading.pollutant]}{" "}
-                  <span className={styles.point}>{shortPoint(reading.samplingPoint)}</span>
+                  {/* the place and where its figures come from: two sources stand side by side, never merged */}
+                  <span className={styles.point}>
+                    {pointName(reading)} · {SOURCE_NAMES[reading.source]}
+                  </span>
                 </th>
                 <td>{`${i18n.number(reading.value, 1)} µg/m³`}</td>
                 <td>
@@ -432,7 +439,7 @@ function CityNow({
             <Lines
               labels={labels}
               lines={city.series.map((series, index) => ({
-                label: `${POLLUTANT_NAMES[series.pollutant]} ${shortPoint(series.samplingPoint)}`,
+                label: `${POLLUTANT_NAMES[series.pollutant]} ${pointName(series)}`,
                 color: lineColours[index % lineColours.length] ?? palette.flow,
                 values: series.values,
               }))}

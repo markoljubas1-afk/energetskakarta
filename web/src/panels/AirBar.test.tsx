@@ -208,9 +208,9 @@ describe("AirBar", () => {
     bar(ready(), "zagreb");
     const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual([
-      "PM10 SPO 1077",
-      "NO₂ SPO 402",
-      "NO₂ SPO 412",
+      "PM10 SPO 1077 · EEA",
+      "NO₂ SPO 402 · EEA",
+      "NO₂ SPO 412 · EEA",
     ]);
     expect(rows[1]).toHaveTextContent("63,8 µg/m³");
     expect(rows[1]).toHaveTextContent("Loše");
@@ -230,6 +230,54 @@ describe("AirBar", () => {
     expect(wind.getAttribute("data-values")).toBe("2.9|2.6|2.5|2.5|2.6|2.7");
     expect(screen.getByText(/granični sloj 320 m/)).toBeInTheDocument();
     expect(screen.getByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeInTheDocument();
+  });
+
+  it("names the station and the source of each series, and keeps one station's pollutants apart", async () => {
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb, ...rest] = air.cities;
+    const [first] = zagreb?.series ?? [];
+    if (!zagreb || !first) throw new Error("the fixture has Zagreb's series");
+    // Croatia's own portal fills what EEA's flow lacks: one station there gives several pollutants
+    const filled = {
+      ...zagreb,
+      series: [
+        ...zagreb.series,
+        {
+          ...first,
+          samplingPoint: "iszz:ZAGREB-3",
+          pollutant: "pm25" as const,
+          source: "iszz" as const,
+          station: "ZAGREB-3",
+        },
+        {
+          ...first,
+          samplingPoint: "iszz:ZAGREB-3",
+          pollutant: "no2" as const,
+          source: "iszz" as const,
+          station: "ZAGREB-3",
+        },
+      ],
+    };
+    bar(
+      {
+        status: "ready",
+        value: { kind: "ready", air: { ...air, cities: [filled, ...rest] }, loadedAt: AIR_NOW_LOADED },
+      },
+      "zagreb",
+    );
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
+      "PM10 SPO 1077 · EEA",
+      "NO₂ SPO 402 · EEA",
+      "NO₂ SPO 412 · EEA",
+      "PM2.5 ZAGREB-3 · iszz.azo.hr",
+      "NO₂ ZAGREB-3 · iszz.azo.hr",
+    ]);
+    expect(await screen.findByRole("img", { name: /onečišćenja u zadnjih 7 dana, Zagreb/ })).toHaveAttribute(
+      "data-lines",
+      "PM10 SPO 1077|NO₂ SPO 402|NO₂ SPO 412|PM2.5 ZAGREB-3|NO₂ ZAGREB-3",
+    );
+    expect(screen.getByText(/iszz\.azo\.hr: podaci u stvarnom vremenu/)).toBeVisible();
   });
 
   it("leaves an hour without a wind figure as a gap in the chart, never a zero", async () => {

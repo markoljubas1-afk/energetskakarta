@@ -760,7 +760,7 @@ export const hr = {
   airWeatherModel:
     "Vrijeme je model (NOAA GFS preko Open-Meteo), ne mjerenje na postaji. Nizak granični sloj drži zrak uz tlo. Podudaranje nije uzrok.",
   airUnverified:
-    "Satni podaci EEA-e još nisu validirani (E2a) i mogu se naknadno ispraviti. Razredi: EEA, revizija 2024. (ETC HE 2024/17), na satnim vrijednostima. Ozon nije uključen, a boja grada je njegova najlošija mjerna točka.",
+    "Satni podaci još nisu validirani (EEA: tok E2a; iszz.azo.hr: podaci u stvarnom vremenu, koji nisu službeni podaci ispitnih laboratorija) i mogu se naknadno ispraviti. Uz svaku mjernu točku piše izvor. Razredi: EEA, revizija 2024. (ETC HE 2024/17), na satnim vrijednostima. Ozon nije uključen, a boja grada je njegova najlošija mjerna točka.",
   airWhere: "Točka na karti je središte grada, ne položaj postaje; mjerna točka nije prosjek grada.",
   airSources: "Izvori:",
   airTabs: "Prikaz grada",

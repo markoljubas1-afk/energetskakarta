@@ -16,15 +16,18 @@ from typing import Any
 import httpx
 import pytest
 
-from energymap.air import eea
+from energymap.air import eea, iszz
 from energymap.air.eea import Aggregation, AirDataError
 from energymap.air.now import (
     FORECAST_MODEL,
     NOW_KEY,
     WINDOW_HOURS,
     CityRead,
+    extra_sources,
     fetch_recent_measurements,
     fetch_recent_weather,
+    fill_gaps,
+    measured,
     now_document,
     publish_now,
     validate_now,
@@ -184,3 +187,76 @@ def test_the_full_publish_leaves_now_alone(air: Path, tmp_path: Path) -> None:
 def test_the_window_moves_with_the_clock() -> None:
     later = window(NOW + timedelta(hours=1))
     assert later[0] == window(NOW)[1] and later[-1] == window(NOW)[-1] + timedelta(hours=1)
+
+
+# -------------------------------------------- a second source (tasks/todo.md, „Zrak, korak B”)
+
+
+def _iszz_answer(fixtures: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = json.loads(
+        (fixtures / "air" / "iszz_zagreb3_pm25.json").read_text(encoding="utf-8")
+    )
+    return rows
+
+
+ISZZ_NOW = datetime(2026, 12, 21, 16, 30, tzinfo=UTC)
+
+
+def test_every_series_says_where_it_comes_from_and_the_document_names_each_source(fixtures: Path) -> None:
+    extra = iszz.read_rows(_iszz_answer(fixtures), iszz.STATIONS["zagreb"], "pm25")
+    doc = now_document(_reads(CityRead(ZAGREB, extra, [], [])), ISZZ_NOW)
+    validate_now(doc)
+    [series] = doc["cities"][0]["series"]
+    assert (series["source"], series["station"], series["pollutant"]) == ("iszz", "ZAGREB-3", "pm25")
+    assert series["samplingPoint"] == "iszz:ZAGREB-3"
+    # the service's time is the hour's end: 16:00 UTC is the hour that starts at 15:00, the window's last
+    assert series["values"][-1] == 23.9 and doc["cities"][0]["latestHour"] == "2026-12-21T15:00:00Z"
+    assert iszz.SOURCE in doc["sources"]
+
+
+def test_a_document_without_the_second_source_names_only_its_own(air: Path) -> None:
+    doc = now_document(_reads(CityRead(ZAGREB, _no2(air), [], [])), NOW)
+    [series] = doc["cities"][0]["series"]
+    assert series["source"] == "eea" and "station" not in series
+    assert iszz.SOURCE not in doc["sources"]
+
+
+def test_the_second_source_is_asked_only_for_what_the_window_lacks(air: Path, fixtures: Path) -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.params["polutant"])
+        return httpx.Response(200, json=_iszz_answer(fixtures))
+
+    # NO2 measured a year ago is not NO2 in this window: it is asked for again
+    assert measured(_no2(air), window(ISZZ_NOW)) == set()
+    assert measured(_no2(air), window(NOW)) == {"no2"}
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        found, failed = fill_gaps(client, ZAGREB, _no2(air), NOW, pause=0)
+    assert failed is None and asked == ["5", "28"]
+    assert {m.pollutant for m in found} == {"pm10", "pm25"}
+
+
+def test_a_second_source_that_fails_is_reported_and_takes_nothing_else_down(
+    air: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    def down(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503)
+
+    def odd(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"error": "maintenance"})
+
+    for handler, said in ((down, "503"), (odd, "not a list")):
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            found, failed = fill_gaps(client, ZAGREB, _no2(air), NOW, pause=0)
+        # nothing half-read is kept, and the run goes on with what EEA gave
+        assert found == [] and failed is not None and failed.startswith("iszz:") and said in failed
+    assert "second source failed" in caplog.text
+
+
+def test_the_switch_names_the_sources_and_a_typo_stops_the_run() -> None:
+    assert extra_sources(None) == extra_sources("") == frozenset({"iszz"})
+    assert extra_sources(" ISZZ ") == frozenset({"iszz"})
+    assert extra_sources("none") == frozenset()
+    with pytest.raises(AirDataError, match="iszzz"):
+        extra_sources("iszzz")

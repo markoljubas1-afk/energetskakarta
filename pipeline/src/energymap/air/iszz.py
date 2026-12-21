@@ -1,0 +1,178 @@
+"""Croatia's hourly air measurements from the national portal's own service (tasks/todo.md, „Zrak, korak B”).
+
+``iszz.azo.hr/iskzl`` ("Kvaliteta zraka u Republici Hrvatskoj") offers its measurements for automatic
+download through a RESTful service ("Podaci se mogu automatski preuzimati iz aplikacije korištenjem RESTful
+servisa", its "Servisi" page; guide ``doc/servis_uputa.pdf``, read on 21 December 2026). The owner decided the
+same day to use it as a second source of ``air/now.json``, named next to every series it gives.
+
+It fills gaps and replaces nothing: EEA's up-to-date flow stays the first source, and a city is asked here
+only for the pollutants that flow does not carry for it. One station per city, so a city's chart stays
+readable.
+
+What was checked against EEA's own files (ZAGREB-1 and ZAGREB-3, NO2 and PM10, 21 December 2026):
+- the values are the same ones, to the decimal;
+- a value's ``vrijeme`` is the **end** of the hour it is the mean of (equal values one hour apart).
+
+The portal says its real-time data "nisu službeni podaci ispitnih laboratorija": nothing from here is
+verified.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from typing import Final
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, ValidationError
+
+from energymap.air.eea import Aggregation, AirDataError, Measurement
+from energymap.air.series import City
+
+log = logging.getLogger(__name__)
+
+SERVICE_URL: Final = "https://iszz.azo.hr/iskzl/rs/podatak/export/json"
+SOURCE: Final = {
+    "name": "Kvaliteta zraka u Republici Hrvatskoj (iszz.azo.hr), real-time data, not verified",
+    "url": "https://iszz.azo.hr/iskzl/",
+}
+#: the service's identifiers of the pollutants the map shows (the guide's list)
+POLLUTANTS: Final[dict[str, int]] = {"no2": 1, "pm10": 5, "pm25": 28}
+#: "tipPodatka" as the service's own form sends it for measured values
+DATA_TYPE: Final = 0
+UNIT: Final = "µg/m3"
+#: as long as the window of ``air/now.json``
+WINDOW: Final = timedelta(days=7)
+HOUR: Final = timedelta(hours=1)
+#: between two requests: the service is a public one, asked once an hour, never in a burst
+PAUSE_SECONDS: Final = 1.0
+#: what marks a sampling point as this source's, so it is never read as one of EEA's
+PREFIX: Final = "iszz:"
+
+
+@dataclass(frozen=True, slots=True)
+class IszzStation:
+    #: "postaja" in the service
+    id: int
+    name: str
+
+
+#: One station per city. Zagreb's is ZAGREB-3, the station EEA's own PM10 for the city comes from. Split
+#: has none: Split-1 answered with nothing for any pollutant (21 December 2026), so Split stays without
+#: hourly data.
+STATIONS: Final[dict[str, IszzStation]] = {
+    "zagreb": IszzStation(157, "ZAGREB-3"),
+    "slavonski-brod": IszzStation(165, "SLAVONSKI BROD-1"),
+    "rijeka": IszzStation(159, "RIJEKA-2"),
+    "osijek": IszzStation(160, "OSIJEK-1"),
+    "kutina": IszzStation(161, "KUTINA-1"),
+}
+
+
+class _Row(BaseModel):
+    """One measured value, as the service writes it."""
+
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    value: StrictFloat | StrictInt = Field(alias="vrijednost")
+    unit: str = Field(alias="mjernaJedinica")
+    #: milliseconds since the epoch
+    time_ms: StrictInt = Field(alias="vrijeme")
+
+
+def sampling_point(station: IszzStation) -> str:
+    return f"{PREFIX}{station.name}"
+
+
+def station_of(point: str) -> str | None:
+    """The station's name for one of this source's sampling points; None for anybody else's."""
+    return point[len(PREFIX) :] if point.startswith(PREFIX) else None
+
+
+def read_rows(payload: object, station: IszzStation, pollutant: str) -> list[Measurement]:
+    """The service's answer as hourly measurements. An answer that is not what the guide documents (another
+    unit, a time that is not on the hour, a value that is not a number) is refused whole: nothing of it is
+    published."""
+    if not isinstance(payload, list):
+        raise AirDataError(f"iszz {station.name} {pollutant}: the answer is not a list")
+    measurements: list[Measurement] = []
+    for index, raw in enumerate(payload):
+        try:
+            row = _Row.model_validate(raw)
+        except ValidationError as error:
+            raise AirDataError(
+                f"iszz {station.name} {pollutant}: row {index} is not a measurement"
+            ) from error
+        if row.unit != UNIT:
+            raise AirDataError(f"iszz {station.name} {pollutant}: unit {row.unit!r}, expected {UNIT!r}")
+        if row.time_ms % 3_600_000 != 0:
+            raise AirDataError(f"iszz {station.name} {pollutant}: time {row.time_ms} is not on the hour")
+        end = datetime.fromtimestamp(row.time_ms / 1000, UTC)
+        measurements.append(
+            Measurement(
+                sampling_point=sampling_point(station),
+                pollutant=pollutant,
+                aggregation=Aggregation.HOUR,
+                start=end - HOUR,
+                end=end,
+                value=float(row.value),
+                verified=False,
+            )
+        )
+    return measurements
+
+
+def date_range(now: datetime) -> tuple[date, date]:
+    """The first and the last day to ask for, so that the whole window is covered."""
+    return (now - WINDOW).date(), now.date()
+
+
+def fetch(client: httpx.Client, station: IszzStation, pollutant: str, now: datetime) -> list[Measurement]:
+    first, last = date_range(now)
+    response = client.get(
+        SERVICE_URL,
+        params={
+            "postaja": station.id,
+            "polutant": POLLUTANTS[pollutant],
+            "tipPodatka": DATA_TYPE,
+            # the service's own date form
+            "vrijemeOd": first.strftime("%d.%m.%Y"),
+            "vrijemeDo": last.strftime("%d.%m.%Y"),
+        },
+        timeout=60,
+    )
+    response.raise_for_status()
+    try:
+        payload = response.json()
+    except ValueError as error:
+        raise AirDataError(f"iszz {station.name} {pollutant}: the answer is not JSON") from error
+    return read_rows(payload, station, pollutant)
+
+
+def fill(
+    client: httpx.Client,
+    city: City,
+    *,
+    have: AbstractSet[str],
+    now: datetime,
+    pause: float = PAUSE_SECONDS,
+) -> list[Measurement]:
+    """The city's hourly measurements of the pollutants it does not already ``have``, from its station here;
+    nothing for a city without one. One request per pollutant, one after another."""
+    station = STATIONS.get(city.id)
+    if station is None:
+        return []
+    measurements: list[Measurement] = []
+    for index, pollutant in enumerate(p for p in POLLUTANTS if p not in have):
+        if index > 0 and pause > 0:
+            time.sleep(pause)
+        found = fetch(client, station, pollutant, now)
+        log.info(
+            "read iszz",
+            extra={"city": city.id, "station": station.name, "pollutant": pollutant, "hours": len(found)},
+        )
+        measurements.extend(found)
+    return measurements

@@ -18,6 +18,13 @@ export const AIR_NOW_KEY = "air/now.json";
 export const POLLUTANTS = ["pm25", "pm10", "no2"] as const;
 export type Pollutant = (typeof POLLUTANTS)[number];
 
+/**
+ * Where an hourly series comes from: EEA's up-to-date flow, or, for what that flow lacks, Croatia's own portal
+ * (pipeline/src/energymap/air/iszz.py). A word the map does not know is a broken file.
+ */
+export const AIR_SOURCES = ["eea", "iszz"] as const;
+export type AirSource = (typeof AIR_SOURCES)[number];
+
 /** The European Air Quality Index bands, best first (EEA, 2024 revision). */
 export const EAQI_BANDS = ["good", "fair", "moderate", "poor", "veryPoor", "extremelyPoor"] as const;
 export type EaqiBand = (typeof EAQI_BANDS)[number];
@@ -72,7 +79,16 @@ export const AirNowSchema = z.object({
       point: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
       latestHour: IsoHour.nullable(),
       series: z.array(
-        z.object({ samplingPoint: z.string().min(1), pollutant: z.enum(POLLUTANTS), values: Values }),
+        z.object({
+          samplingPoint: z.string().min(1),
+          pollutant: z.enum(POLLUTANTS),
+          // where the series comes from (tasks/todo.md, „Zrak, korak B”); a file from before the second
+          // source carries none and is EEA's throughout
+          source: z.enum(AIR_SOURCES).default("eea"),
+          /** the station's own name, where the source gives one */
+          station: z.string().min(1).optional(),
+          values: Values,
+        }),
       ),
       weather: z.object({
         temperature: Values,
@@ -119,6 +135,9 @@ export function hourStart(air: AirNow, index: number): Date {
 
 export interface Reading {
   samplingPoint: string;
+  source: AirSource;
+  /** the station's own name, where the source gives one */
+  station?: string;
   pollutant: Pollutant;
   value: number;
   band: EaqiBand;
@@ -154,6 +173,8 @@ export function cityNow(air: AirNow, city: AirCity, now: Date): CityNow {
     const hourEnd = hourStart(air, index + 1);
     readings.push({
       samplingPoint: series.samplingPoint,
+      source: series.source,
+      ...(series.station === undefined ? {} : { station: series.station }),
       pollutant: series.pollutant,
       value,
       band: eaqiBand(series.pollutant, value),
@@ -194,6 +215,11 @@ export function airOverlay(loaded: { air: AirNow; loadedAt: Date }): FeatureColl
     };
   });
   return { type: "FeatureCollection", features };
+}
+
+/** A series' or a reading's place in words: its station's name, or EEA's number of the sampling point. */
+export function pointName(series: { samplingPoint: string; station?: string | undefined }): string {
+  return series.station ?? shortPoint(series.samplingPoint);
 }
 
 /** "HR/HR_DOC_TYPE_D_SPO_402" → "SPO 402": the reporting country's own number of the sampling point */

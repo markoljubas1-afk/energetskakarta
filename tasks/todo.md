@@ -9477,7 +9477,7 @@ vlasnik).
 Sarajevo iz postaje veleposlanstva preko OpenAQ-a; za ostale gradove ili ostaje „Bez satnih mjerenja” ili model
 kao označena procjena. Jeftini senzori su zasebna odluka (drugačija klasa mjerenja).
 
-### Zrak, korak B — drugi izvori satnih mjerenja: iszz.azo.hr i Sarajevo preko OpenAQ-a (PLAN 2026-12-21, vlasnik: „može, radi”) — ČEKA ODOBRENJE
+### Zrak, korak B — drugi izvori satnih mjerenja: iszz.azo.hr i Sarajevo preko OpenAQ-a (PLAN 2026-12-21, vlasnik: „može, radi”) — ODOBRENO 2026-12-21 („imamo dozvolu, imamo api i ok je opis”; „ne moraš me ništa sad pitati, samo radi”); korak 1 NAPRAVLJEN
 
 **Cilj:** hrvatski gradovi dobivaju potpune satne podatke iz službenog servisa `iszz.azo.hr`, Sarajevo satni PM2.5
 s postaje veleposlanstva SAD-a, a uz svaki niz piše odakle je. Zime (validirani dnevni PM2.5 iz EEA-e) se ne diraju.
@@ -9540,3 +9540,37 @@ puni vitest, prettier; CI e2e; nakon ručnog runa brojke jednog grada usporediti
 > navodimo izvor („Kvaliteta zraka u Republici Hrvatskoj, iszz.azo.hr”) i napomenu da podaci u realnom vremenu
 > nisu službeni podaci ispitnih laboratorija. Ako za takvu upotrebu postoje uvjeti ili želite drugačije navođenje
 > izvora, molimo javite nam pa ćemo se prilagoditi. S poštovanjem, …
+
+**Korak B-1, provedba (2026-12-21, grana `feat/air-iszz`):**
+- **Sat mjerenja utvrđen:** vrijeme u servisu je **kraj** sata. Uz pomak od jednog sata vrijednosti su jednake
+  EEA-inima na desetinku: ZAGREB-1 NO2 = SPO 402 (15 od 15 sati), ZAGREB-3 NO2 = SPO 412 (15 od 15), ZAGREB-3 PM10 =
+  SPO 1077 (8 od 8). To potvrđuje i da su ZAGREB-1 i ZAGREB-3 postaje koje EEA već prikazuje.
+- [x] `pipeline/src/energymap/air/iszz.py`: `STATIONS` (Zagreb ZAGREB-3, Slavonski Brod SLAVONSKI BROD-1, Rijeka
+  RIJEKA-2, Osijek OSIJEK-1, Kutina KUTINA-1), `read_rows` (pydantic; druga jedinica, vrijeme izvan punog sata ili
+  vrijednost koja nije broj odbijaju cijeli odgovor), `fill` (samo tvari koje grad nema, jedan poziv po tvari, s
+  razmakom). 5 testova na spremljenom odgovoru servisa.
+- [x] `air/now.py`: `extra_sources` (varijabla `AIR_EXTRA_SOURCES`), `measured`, `fill_gaps` (izvor pada zasebno:
+  greška u dnevniku i u izvještaju runa, EEA dio se objavljuje), niz nosi `source` i `station`, popis `sources`
+  dobiva `iszz` samo kad je nešto njegovo u datoteci. 5 novih testova.
+- [x] `air-hourly.yml` prosljeđuje `AIR_EXTRA_SOURCES`; `infra/README.md`.
+- [x] Web: shema čita `source` i `station` (stara datoteka je cijela `eea`; nepoznat izvor je pokvarena datoteka);
+  u tablici „SPO 402 · EEA” i „ZAGREB-3 · iszz.azo.hr”; grafikon imenuje postaju; napomena imenuje oba izvora.
+  Ključ retka tablice je točka i tvar (jedna postaja drugog izvora daje više tvari).
+- [x] **Pravi lokalni dohvat (bez objave), 293 s:** 11 nizova iz servisa, nijedna greška. Zagreb dobio PM2.5;
+  Slavonski Brod PM10 i PM2.5; Rijeka NO2, PM10 i PM2.5; Osijek NO2 i PM10; Kutina NO2 i PM10; Split ništa.
+  Servis je svježiji od EEA-e (167 od 168 sati prozora).
+
+**Odluke tijekom provedbe:**
+- **`AIR_EXTRA_SOURCES` prazno znači „svi izvori”, a `none` ih gasi** (plan je rekao „prazna gasi”): nepostavljena
+  varijabla u workflowu se čita kao prazna, pa bi „prazno = ugašeno” značilo da su izvori ugašeni dok ih netko
+  ne upiše. Ako je krivo: gašenje traži riječ `none` umjesto brisanja varijable.
+- **Zagreb uzima ZAGREB-3,** postaju s koje dolazi i EEA-in PM10 za grad, da PM2.5 i PM10 budu s istog mjesta.
+
+**Pitanje vlasnika (21. 12.): „Možemo prikazati 10 najvećih gradova u Hrvatskoj?”** Od deset najvećih imamo pet
+(Zagreb, Split, Rijeka, Osijek, Slavonski Brod). Servis `iszz` u uputi iz 2016. ima postaje i za Veliku Goricu
+(121), Karlovac (KARLOVAC-1, 278) i Pulu (PULA FIŽELA, 286); Zadar i Varaždin u tom popisu nisu nađeni (popis je
+star, treba pogledati današnji). Prepreka nije servis nego pravilo popisa gradova: grad danas ulazi samo uz tri
+cijele zime validiranog PM2.5 iz EEA-e, jer sve stranice zraka računaju na zime. Grad „samo sa satnim prikazom”
+traži da popis gradova razlikuje te dvije vrste. Ide kao zaseban korak B-4, nakon B-2 i B-3.
+
+**Nakon zraka (vlasnik, 21. 12.):** pogledati što se može poboljšati oko geotermalne energije.
