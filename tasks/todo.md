@@ -9324,3 +9324,57 @@ piše da svaki mjesec zbraja iste mjesece svih validiranih godina i da se ne mij
 tjedan” da je to najgori tjedan cijelog niza, ne nedavni, s prikazanim razdobljem. Test u `AirWinters.test.tsx`.
 
 **Popravak u #199:** stranica „Zrak” u aplikaciji više ne kaže „Stranica je u izradi i vidi se samo u pregledu”.
+
+### Zrak: gradovi po zemljama, vjetar pod „Sada”, mreža svih zima (PLAN 2026-12-21, vlasnik: „možda bi bilo dobro da gradovi budu po državama”, „zašto ne dodamo vjetar pod sada”, „usporedbe za sve godine”; „da, može, radi”) — ČEKA ODOBRENJE
+
+**Cilj:** s 22 grada kartica zraka mora ostati pregledna; vjetar zadnjih dana vidi se uz onečišćenje; svi gradovi
+i sve zime vide se odjednom.
+
+Sve tri promjene idu na granu objave (naslonjene na `feat/z5-air-pages`), svaka kao zaseban PR.
+
+**Korak 1 — gradovi po zemljama (odabrano: skupine, Hrvatska otvorena)**
+- Novi `web/src/air/cityGroups.ts`: čista funkcija koja gradove iz `now.json` razvrsta po zemlji. Hrvatska je prva,
+  ostale zemlje po abecedi jezika čitatelja, a gradovi unutar zemlje po abecedi. Zemlja izvan popisa ne ruši ništa,
+  ide na kraj pod svojom oznakom.
+- `AirBar`: skupina po zemlji kao `<details>` (radi tipkovnicom i bez skripte). Hrvatska je otvorena, kao i
+  zemlja izabranog grada. Uz ime sklopljene zemlje stoje obojene točke njezinih gradova, s tekstom za čitače
+  ekrana („Bosna i Hercegovina: 3 grada, najlošiji razred Loše”).
+- Klik na točku grada na karti otvara njegovu zemlju. Boja nikad nije jedini znak: razred piše riječju uz grad.
+- Isti raspored na stranici „Zrak” (izbor grada), iz iste funkcije. Izbornik „usporedi s” dobiva `<optgroup>` po
+  zemlji.
+- Fusnota o Kosovu ostaje gdje je (uz grad na Kosovu).
+- Testovi: redoslijed zemalja i gradova na oba jezika; otvorena Hrvatska; izbor grada otvara zemlju; sažetak
+  sklopljene zemlje; e2e snimka na mobitelu (visina kartice prije i poslije).
+
+**Korak 2 — vjetar pod „Sada”**
+- Treći mali grafikon u `CityNow` (`AirBar.tsx`): satna brzina vjetra u zadnjih 7 dana, iz `weather.wind` koji je
+  već u `now.json`. Nema novog dohvata ni novih poziva.
+- Jedna os po grafikonu, kao i dosad (nikad dvije ljestvice na jednom). Ista vremenska os kao grafikon
+  onečišćenja, da se zatišje i loš zrak čitaju jedno ispod drugog.
+- Napomena ostaje: vjetar je model (NOAA GFS preko Open-Meteo), ne mjerenje na postaji; podudaranje nije uzrok.
+- Testovi: grafikon postoji s opisom za čitače ekrana, vrijednosti jednake `weather.wind`, sat bez podatka je
+  praznina, ne nula.
+
+**Korak 3 — mreža „Svi gradovi, sve zime”**
+- Redci: gradovi po zemljama (ista funkcija kao korak 1). Stupci: zime od prve izmjerene do zadnje. Ćelija:
+  medijan PM2.5 te zime kao broj, obojena istim stupnjevima kao postojeće mreže (`air/steps.ts`). Nepotpuna zima
+  nosi „*” i nije obojena; zima bez mjerenja je prazna.
+- Zemlja je samo naslov skupine: prosjeka po državi nema, jer jedna mjerna točka nije prosjek grada, a 1–7 točaka
+  nije prosjek države. Mreža nije ljestvica.
+- Po zimama, ne po kalendarskim godinama: godišnji prosjeci tražili bi dodatak u pipelineu i izvan su opsega.
+- Podaci: aplikacija dohvaća `patterns.json` svih gradova tek kad se mreža otvori (22 datoteke po ~13 kB).
+  Statična `/zrak/` ih već ima (`site.air`), pa ista čista funkcija daje obje tablice.
+- Mjesto: nova kartica na stranici „Zrak” i odjeljak na `/zrak/`; tablica s pravim zaglavljima redaka i stupaca,
+  vodoravno pomična na mobitelu, s preuzimanjem CSV-a kao ostale kartice.
+- Alternativa (odbačena): jedna datoteka `air/winters.json` iz pipelinea. Brže se učita, ali je novi objavljeni
+  dokument i novi korak u `air-update` za podatke koji već postoje; uvodi se ako se 22 dohvata pokažu sporima.
+- Testovi: brojke ćelija jednake `patterns.json`; nepotpuna zima i praznina; redoslijed; CSV; grad bez datoteke
+  izostaje iz mreže uz napomenu, a ostali ostaju.
+
+**Rizici:**
+- Sklopljene zemlje skrivaju gradove: zato točke uz ime zemlje i otvorena zemlja izabranog grada.
+- Mreža 22 × 14 na mobitelu: prvi stupac (grad) ostaje prikovan dok se zime pomiču; provjera snimkom.
+- Boje stupnjeva moraju se razlikovati i bez boje: broj u svakoj ćeliji.
+
+**Provjera:** tsc, eslint, puni vitest, prettier, CI e2e; snimke računalo i mobitel, HR i EN, svijetla i tamna
+tema; brojke jedne zemlje neovisno izračunate iz `patterns.json`.
