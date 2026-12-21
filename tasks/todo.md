@@ -9216,3 +9216,64 @@ poslove okidačem `infra/trigger-worker/` (Cloudflare Worker `energetska-karta-o
   je tim poslovima; popis poslova koje Worker smije pokretati.
 - [x] `infra/README.md` dio D.
 - [ ] Objava Workera nakon spajanja (vlasnik ili uz njegovo odobrenje), zatim provjera runova u :12 i u 05:12.
+
+### Z5 korak 5 — stranice zraka za tražilice (PLAN 2026-12-21, vlasnik: „da, radi”) — ČEKA ODOBRENJE
+
+**Cilj:** zimski zrak svakog grada kao tekst koji tražilica i AI asistent mogu pročitati. Danas ti nalazi žive
+samo u aplikaciji (`?p=air&grad=zagreb`), koju tražilice ne izvršavaju.
+
+**Što nastaje:**
+- `/zrak/` i `/en/air/`: pregled svih gradova s poveznicom na svaki.
+- `/zrak/<grad>/` i `/en/air/<grad>/`: stranica grada. Uz 22 grada to je 46 stranica.
+
+**Pristup (po uzoru na `seo/gasPages.ts`):**
+- Novi `web/src/seo/airPages.ts`, čista funkcija `airPages(site)`. Prerender (`loadSiteData`) dohvaća
+  `air/now.json` samo radi popisa gradova, pa `air/<grad>/patterns.json` za svaki (oko 13 kB po gradu).
+- **Brojke i rečenice iste kao u aplikaciji:** `storyFacts` i `storyLeads` iz `air/story.ts`, te `isPartialWinter`
+  iz `air/facts.ts`. Stranica i aplikacija se tako ne mogu razići, a nepotpuna zima nije ni u jednoj (L-126).
+- **Samo validirani podaci:** zime, mjeseci, režimi i epizoda iz `patterns.json`. Satne vrijednosti i današnji
+  indeks ne idu na statičnu stranicu, jer bi zastarjeli do sljedeće gradnje; njih ima karta, na koju stranica vodi.
+- **Sadržaj stranice grada:** naslov-nalaz; odlomak koji stoji sam za sebe (brojka, zima, izvor); tablica zima
+  (medijan, dani iznad 25 µg/m³, dani s mjerenjem, oznaka nepotpune zime); grafikon medijana po zimama
+  (`seo/charts.ts`); što kaže vrijeme (hladno uz nizak granični sloj prema toplom uz visok); najgori tjedan;
+  granice EU i SZO s izvorima iz `air/glossary.ts`; napomene (jedna postaja nije prosjek grada; podudaranje nije
+  uzrok; vrijeme je model); izvori s atribucijom iz koraka 2; poveznica „Otvori u karti”. Pitanja i odgovori su
+  iste rečenice, i kao FAQ strukturirani podaci.
+- **Pregled:** tablica gradova s medijanom zadnje zajedničke cijele zime (`sharedLastWinter`), poredana po
+  abecedi, ne kao ljestvica: jedna postaja po gradu nije prosjek grada, pa poredak „najzagađenijih” ne bismo
+  mogli braniti. Ako želiš ljestvicu, to je tvoja odluka.
+- Fusnota o Kosovu na stranicama Prištine i Prizrena i na pregledu (`kosovoNote`).
+- Sitemap i IndexNow nastaju sami iz popisa stranica. Slika za dijeljenje: jedna po jeziku za temu zraka
+  (`og-zrak.png`, `og-air.png`, `scripts/og-topics.mjs`), bez brojke, pa ne zastarijeva.
+- Poveznice: „Zrak” u izborniku statičnih stranica (pod „Više”) i na „O karti”; stranica zraka u aplikaciji vodi na
+  stranicu grada.
+
+**Odbačeno:**
+- Današnji indeks na statičnoj stranici: zastario bi unutar sata.
+- Ponovna gradnja weba nakon svakog `air-update`: validirane zime mijenjaju se nekoliko puta godišnje, a web se
+  ionako gradi svaki dan nakon drugih poslova, pa stranice kasne najviše dan.
+- Zaseban predložak rečenica za stranice: dva teksta o istim brojkama s vremenom se raziđu.
+
+**Kad nema podataka:** bez `air/now.json` nema nijedne stranice zraka; grad bez `patterns.json` ili bez cijele
+zime nema svoju stranicu i nije u pregledu. Gradnja zbog toga ne pada, ali broj izostavljenih gradova piše u
+dnevniku prerendera. Neispravan JSON ruši gradnju, pa zadnja dobra objava ostaje živa.
+
+**Ovisnosti:** grana se slaže na `feat/z5-release` (#199), jer stranice vode na stranicu zraka u aplikaciji. Ne
+spaja se prije #199, dakle ni prije licence EEA.
+
+**Koraci:**
+1. `SiteData.air` i dohvat u prerenderu, sa shemama koje već postoje (`AirNowSchema`, `AirPatternsSchema`); testovi
+   za „nema now.json”, „grad bez patterns.json” i neispravan JSON.
+2. `airPages.ts`: stranica grada i pregled, HR i EN; testovi na fixtureu (`airPatterns.fixture.ts`): brojke jednake
+   `storyFacts`, nepotpuna zima označena i izvan usporedbe, fusnota Kosova, FAQ jednak tekstu.
+3. Putanje (`PATHS.air`, `PATHS.airCity`), izbornik, „O karti”, poveznica iz aplikacije, og slike.
+4. Provjera na pravim podacima: lokalni prerender nad objavljenim R2 podacima; pročitati Zagreb, Kutinu i Prištinu
+   na oba jezika; brojke jednog grada neovisno izračunati iz `patterns.json`.
+
+**Rizici:**
+- Rečenice iz predložaka mogu zvučati kruto u duljem tekstu: čitaju se na stvarnim brojkama prije PR-a.
+- Svaka zdravstvena tvrdnja i granica samo iz izvora provjerenih 19. 12. (`glossary.ts`); novih tvrdnji nema.
+- 23 dodatna dohvata u prerenderu: mjeri se trajanje gradnje prije i poslije.
+
+**Provjera:** tsc, eslint, puni vitest, prettier; CI e2e; HTML stranica kroz postojeće testove `seo.test.ts`
+(kanonske poveznice, hreflang parovi, sitemap).
