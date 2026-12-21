@@ -24,9 +24,10 @@ export type EaqiBand = (typeof EAQI_BANDS)[number];
 
 /**
  * The highest value of each band but the last, in whole µg/m³, on hourly concentrations (EEA's 2024 revision,
- * aligned with the WHO 2021 guidelines; ETC HE Report 2024/17). EEA's pages were down when this was written
- * (17 December 2026), so the figures are from two independent copies of EEA's table; they are checked against
- * EEA itself before the layer is released (Z5).
+ * aligned with the WHO 2021 guidelines). Checked on 21 December 2026 against Table 5.2, "Final agreed updated
+ * EEA European air quality index", of ETC HE Report 2024/17 (González Ortiz et al., 2025,
+ * doi:10.5281/zenodo.15781195): reference time 1 h for every pollutant, PM included. EEA's index also needs
+ * ozone and is given per station; ours are its bands on PM2.5, PM10 and NO2, the city taking its worst point.
  */
 export const EAQI_LIMITS: Record<Pollutant, readonly [number, number, number, number, number]> = {
   pm25: [5, 15, 50, 90, 140],

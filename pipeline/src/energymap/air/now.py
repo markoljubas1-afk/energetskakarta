@@ -40,7 +40,8 @@ NOW_META = ObjectMeta("application/json; charset=utf-8", "public, max-age=300, m
 
 SOURCES = (
     {
-        "name": "European Environment Agency, Air Quality Download Service (E2a up-to-date, not verified)",
+        "name": "European Environment Agency, Air Quality Download Service, data of the reporting countries "
+        "(E2a up-to-date, not verified)",
         "url": "https://eeadmz1-downloads-webapp.azurewebsites.net/",
     },
     {

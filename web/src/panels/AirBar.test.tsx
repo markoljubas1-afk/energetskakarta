@@ -94,7 +94,13 @@ describe("AirBar", () => {
   it("shows the bands and each city in its colour, and opens a city", async () => {
     const user = userEvent.setup();
     const { onSelect } = bar(ready());
-    const legend = screen.getByRole("list", { name: "Europski indeks kvalitete zraka (EEA)" });
+    // EEA's index needs ozone too and is given per station (ETC HE 2024/17): ours are its bands on three pollutants
+    const legend = screen.getByRole("list", {
+      name: "Razredi europskog indeksa kvalitete zraka (EEA) za PM2.5, PM10 i NO2",
+    });
+    expect(
+      screen.getByText(/Ozon nije uključen, a boja grada je njegova najlošija mjerna točka\./),
+    ).toBeVisible();
     expect(
       within(legend)
         .getAllByRole("listitem")

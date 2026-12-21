@@ -141,6 +141,9 @@ export const DATA_SOURCES = [
   "entsog",
   "gie",
   "eu",
+  // air quality (Faza Z): not part of the build, credited only while the layer is shown (map/mapSources.ts)
+  "eea",
+  "openmeteo",
 ] as const;
 export type DataSource = (typeof DATA_SOURCES)[number];
 

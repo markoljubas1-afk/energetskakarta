@@ -730,7 +730,7 @@ export const hr = {
   airFailed: "Podaci o kvaliteti zraka nisu se učitali.",
   airNone: "Podaci o kvaliteti zraka još nisu objavljeni.",
   airPick: "Odaberite grad na karti ili ovdje.",
-  airBands: "Europski indeks kvalitete zraka (EEA)",
+  airBands: "Razredi europskog indeksa kvalitete zraka (EEA) za PM2.5, PM10 i NO2",
   airBand_good: "Dobro",
   airBand_fair: "Prihvatljivo",
   airBand_moderate: "Umjereno",
@@ -752,7 +752,7 @@ export const hr = {
   airWeatherModel:
     "Vrijeme je model (NOAA GFS preko Open-Meteo), ne mjerenje na postaji. Nizak granični sloj drži zrak uz tlo.",
   airUnverified:
-    "Satni podaci EEA-e još nisu validirani (E2a) i mogu se naknadno ispraviti. Indeks: EEA, revizija 2024.",
+    "Satni podaci EEA-e još nisu validirani (E2a) i mogu se naknadno ispraviti. Razredi: EEA, revizija 2024. (ETC HE 2024/17), na satnim vrijednostima. Ozon nije uključen, a boja grada je njegova najlošija mjerna točka.",
   airWhere: "Točka na karti je središte grada, ne položaj postaje; mjerna točka nije prosjek grada.",
   airSources: "Izvori:",
   airTabs: "Prikaz grada",
@@ -883,10 +883,10 @@ export const hr = {
   airWinterCardChange: "medijan prema zimi {season}",
   airWinterCardChangeNote: "tada {median} µg/m³ i {over} iznad {limit}",
   airWinterCardFooter:
-    "Izvor: EEA, validirana mjerenja do {date} · jedna postaja, nije prosjek grada · gridatlas.eu",
+    "Izvor: EEA, validirana mjerenja do {date} · jedna postaja, nije prosjek grada · obrada: gridatlas.eu",
   airSourceHourMean: "PM2.5 za {cities}: dnevni prosjeci satnih mjerenja",
   airWinterCardFooterHourMean:
-    "Izvor: EEA, satna mjerenja, validirano do {date} · jedna postaja, nije prosjek grada · gridatlas.eu",
+    "Izvor: EEA, satna mjerenja, validirano do {date} · jedna postaja, nije prosjek grada · obrada: gridatlas.eu",
   airWinterCardNone: "Za ovaj grad nema dviju cijelih zima s mjerenjima.",
   airWinterCardFailed: "Brojke zraka nisu se učitale. Pokušaj ponovno kasnije.",
   airWintersPicture: "Slika zime u tri brojke",
@@ -1304,6 +1304,10 @@ export const hr = {
   source_gie: "GIE AGSI",
   attr_entsog: "Proizvodnja plina: ENTSOG Transparency Platform",
   attr_gie: "Skladišta plina i LNG terminali: GIE (Gas Infrastructure Europe), platforme AGSI i ALSI",
+  source_eea: "EEA",
+  source_openmeteo: "Open-Meteo",
+  attr_eea: "Kvaliteta zraka: © Europska agencija za okoliš (EEA), podaci država koje izvještavaju",
+  attr_openmeteo: "Vrijeme: Open-Meteo.com (CC BY 4.0)",
   storageTitle: "Skladišta plina: koliko su puna",
   storageClose: "Zatvori sloj plina",
   storageInjecting: "utiskuje se {value} GWh/dan",

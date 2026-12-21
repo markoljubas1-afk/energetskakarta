@@ -182,9 +182,12 @@ CITIES: tuple[City, ...] = (
     City("korce", "Korçë", None, "AL", 20.767, 40.617, (Station("AL0203A", 20.7802, 40.6259, "suburban"),)),
 )
 
+#: EEA names no reporting body per station (Z5 step 2), so the countries are credited as a whole; ERA5 is
+#: Copernicus's under CC BY 4.0, which asks to say the data was changed (daily means, winter figures)
 SOURCES = (
     {
-        "name": "European Environment Agency, Air Quality Download Service (E1a verified, E2a up-to-date)",
+        "name": "European Environment Agency, Air Quality Download Service, data of the reporting countries "
+        "(E1a verified, E2a up-to-date)",
         "url": "https://eeadmz1-downloads-webapp.azurewebsites.net/",
     },
     {
@@ -192,10 +195,17 @@ SOURCES = (
         "url": "https://open-meteo.com/",
         "license": "CC-BY-4.0",
     },
+    {
+        "name": "Contains modified Copernicus Climate Change Service information: "
+        "ERA5 hourly data on single levels",
+        "url": "https://doi.org/10.24381/cds.adbb2d47",
+        "license": "CC-BY-4.0",
+    },
 )
 #: where the stations of a city without an EEA name stand (Z4b)
 STATIONS_SOURCE = {
-    "name": "European Environment Agency, Air Quality In-Situ Measurement Station Data (station table)",
+    "name": "European Environment Agency; Heisig, J. (2025), "
+    "EEA Air Quality In-Situ Measurement Station Data, v3 (station table)",
     "url": "https://doi.org/10.5281/zenodo.17085064",
     "license": "CC-BY-4.0",
 }

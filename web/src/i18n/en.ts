@@ -735,7 +735,7 @@ export const en: Dictionary = {
   airFailed: "The air quality data did not load.",
   airNone: "No air quality data has been published yet.",
   airPick: "Pick a city on the map or here.",
-  airBands: "European Air Quality Index (EEA)",
+  airBands: "European Air Quality Index bands (EEA) for PM2.5, PM10 and NO2",
   airBand_good: "Good",
   airBand_fair: "Fair",
   airBand_moderate: "Moderate",
@@ -757,7 +757,7 @@ export const en: Dictionary = {
   airWeatherModel:
     "The weather is a model (NOAA GFS through Open-Meteo), not a measurement at the station. A low boundary layer keeps the air near the ground.",
   airUnverified:
-    "EEA's hourly data is not yet verified (E2a) and may be corrected later. Index: EEA, 2024 revision.",
+    "EEA's hourly data is not yet verified (E2a) and may be corrected later. Bands: EEA, 2024 revision (ETC HE 2024/17), on hourly values. Ozone is not included, and a city's colour is its worst sampling point.",
   airWhere:
     "The point on the map is the city centre, not where the station stands; a sampling point is not the city's average.",
   airSources: "Sources:",
@@ -888,10 +888,10 @@ export const en: Dictionary = {
   airWinterCardChange: "median against winter {season}",
   airWinterCardChangeNote: "then {median} µg/m³ and {over} above {limit}",
   airWinterCardFooter:
-    "Source: EEA, validated measurements to {date} · one station, not a city average · gridatlas.eu",
+    "Source: EEA, validated measurements to {date} · one station, not a city average · processing: gridatlas.eu",
   airSourceHourMean: "PM2.5 for {cities}: daily means of hourly measurements",
   airWinterCardFooterHourMean:
-    "Source: EEA, hourly measurements, validated to {date} · one station, not a city average · gridatlas.eu",
+    "Source: EEA, hourly measurements, validated to {date} · one station, not a city average · processing: gridatlas.eu",
   airWinterCardNone: "This city does not have two whole winters of measurements.",
   airWinterCardFailed: "The air figures did not load. Try again later.",
   airWintersPicture: "Winter in three figures, as a picture",
@@ -1309,6 +1309,10 @@ export const en: Dictionary = {
   source_gie: "GIE AGSI",
   attr_entsog: "Gas production: ENTSOG Transparency Platform",
   attr_gie: "Gas storage and LNG terminals: GIE (Gas Infrastructure Europe), AGSI and ALSI platforms",
+  source_eea: "EEA",
+  source_openmeteo: "Open-Meteo",
+  attr_eea: "Air quality: © European Environment Agency (EEA), data of the reporting countries",
+  attr_openmeteo: "Weather: Open-Meteo.com (CC BY 4.0)",
   storageTitle: "Gas storage: how full it is",
   storageClose: "Close the gas layer",
   storageInjecting: "injecting {value} GWh/day",
