@@ -9206,3 +9206,13 @@ poslove okidačem `infra/trigger-worker/` (Cloudflare Worker `energetska-karta-o
 - `air-update` traje ~25 min, a u 06:12 dolazi `energy-daily`: različiti `concurrency`, ne smetaju si.
 - Open-Meteo: `air-update` ~4 000 + `air-hourly` ~530 poziva dnevno, ispod 10 000.
 - Ako token istekne, svi poslovi padaju natrag na GitHubov raspored (već opisano u dijelu D).
+
+**Odobreno 2026-12-21** (vlasnik: „da, radi”). **Napravljeno na grani `feat/air-trigger`:**
+- [x] Worker: `air-hourly.yml` u `EVERY_HOUR`, `air-update.yml` u `DAILY[5]`, skup `GATED` šalje
+  `inputs: { trigger: "worker" }`. Testovi: `node --test infra/trigger-worker/index.test.mjs` (4/4).
+- [x] `air-hourly.yml` i `air-update.yml`: ulaz `trigger` (nije obavezan, prazan); uvjet
+  `(github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_AIR… == 'true'`.
+- [x] `test_workflow_rules.py`: `WORKER_GATE` za te poslove; oba deklariraju ulaz; skup `GATED` u Workeru jednak
+  je tim poslovima; popis poslova koje Worker smije pokretati.
+- [x] `infra/README.md` dio D.
+- [ ] Objava Workera nakon spajanja (vlasnik ili uz njegovo odobrenje), zatim provjera runova u :12 i u 05:12.

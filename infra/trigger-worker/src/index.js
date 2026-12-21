@@ -20,8 +20,10 @@ const BRANCH = "main";
  * Which workflows are due in which hour (UTC). The Worker runs at minute 12 of every hour; a daily job is
  * listed under the first run at or after the minute its own cron names.
  */
-const EVERY_HOUR = ["live-hourly.yml"];
+const EVERY_HOUR = ["live-hourly.yml", "air-hourly.yml"];
 const DAILY = {
+  // air-update: 04:50 UTC (Z5 step 3b: GitHub never started it on its own schedule)
+  5: ["air-update.yml"],
   // energy-daily: 05:30 UTC, after the platform has published the previous day
   6: ["energy-daily.yml"],
   // hep-daily: 06:23 UTC
@@ -31,6 +33,13 @@ const DAILY = {
   // prices-daily: 12:25 UTC, after the day-ahead auction
   13: ["prices-daily.yml"],
 };
+
+/**
+ * Workflows told that the worker starts them: their switch (SCHEDULE_AIR, SCHEDULE_AIR_HOURLY) then decides,
+ * as for GitHub's schedule, so switching it off stops them however they are started (tasks/todo.md, Z5 step 3b).
+ * Each declares the input; GitHub refuses one it does not know.
+ */
+const GATED = new Set(["air-hourly.yml", "air-update.yml"]);
 
 /** The workflows due at `date`, hourly ones first. */
 export function due(date) {
@@ -49,23 +58,42 @@ async function start(workflow, token) {
         "User-Agent": "energymap-trigger",
         "X-GitHub-Api-Version": "2022-11-28",
       },
-      body: JSON.stringify({ ref: BRANCH }),
+      body: JSON.stringify(
+        GATED.has(workflow)
+          ? { ref: BRANCH, inputs: { trigger: "worker" } }
+          : { ref: BRANCH },
+      ),
     },
   );
   // 204 No Content is GitHub's "started"; anything else is said in full, never swallowed
   if (response.status !== 204) {
     const detail = (await response.text()).slice(0, 300);
-    throw new Error(`${workflow}: GitHub answered HTTP ${response.status} ${detail}`);
+    throw new Error(
+      `${workflow}: GitHub answered HTTP ${response.status} ${detail}`,
+    );
   }
 }
 
 export default {
   async scheduled(controller, env) {
-    if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN is not set (wrangler secret put GITHUB_TOKEN)");
+    if (!env.GITHUB_TOKEN)
+      throw new Error(
+        "GITHUB_TOKEN is not set (wrangler secret put GITHUB_TOKEN)",
+      );
     const workflows = due(new Date(controller.scheduledTime));
-    const results = await Promise.allSettled(workflows.map((workflow) => start(workflow, env.GITHUB_TOKEN)));
-    const failed = results.flatMap((result) => (result.status === "rejected" ? [String(result.reason)] : []));
-    console.log(JSON.stringify({ started: workflows.length - failed.length, asked: workflows, failed }));
+    const results = await Promise.allSettled(
+      workflows.map((workflow) => start(workflow, env.GITHUB_TOKEN)),
+    );
+    const failed = results.flatMap((result) =>
+      result.status === "rejected" ? [String(result.reason)] : [],
+    );
+    console.log(
+      JSON.stringify({
+        started: workflows.length - failed.length,
+        asked: workflows,
+        failed,
+      }),
+    );
     // one workflow failing to start must not hide that the others did, but the run is still a failure
     if (failed.length > 0) throw new Error(failed.join("; "));
   },
