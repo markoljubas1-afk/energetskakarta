@@ -9139,5 +9139,29 @@ koraku 3, stranice za tražilice kasnije.
   smislu, nego razredi tog indeksa primijenjeni na PM2.5, PM10 i NO2. Natpis `airBands` to danas prešućuje.
   Ide na odluku vlasnika.
 
+**Odluka 2026-12-21** (vlasnik: „da, točniji natpis i kreni s atribucijom”): natpis (a), bez ozona.
+
+**Korak 2, atribucija i natpis (2026-12-21):**
+- **Agencije:** EEA-in servis postaja (`MapServer/0`: postaja, zemlja, EoI kod, ime, razred, popup) i Zenodo
+  tablica (kod, zemlja, tip, područje, koordinate) nemaju tijelo koje izvještava. CDR i EEA katalog (SDI) vraćaju
+  503. Zato se piše „podaci država koje izvještavaju”, bez imena agencija; imena traže odluku vlasnika.
+- **Licence pročitane:**
+  - EEA pravna obavijest (izmijenjena 2. 7. 2026.): „EEA materials are published under the CC-BY license”, EEA
+    mora biti navedena u svakoj kopiji, ali „the re-use of certain data may be subject to different conditions”,
+    a sadržaj trećih strana je izuzet. **Licenca samog skupa podataka o zraku nije pročitana** (SDI 503), pa
+    natpis ne tvrdi licencu za EEA. To blokira korak 4.
+  - Open-Meteo (`/en/licence`): CC BY 4.0, poveznica uz svako mjesto gdje su podaci prikazani.
+  - ERA5 (CDS katalog, `reanalysis-era5-single-levels`): CC-BY-4.0, DOI 10.24381/cds.adbb2d47.
+  - Zenodo 17085064: CC BY 4.0, autori European Environment Agency i Johannes Heisig (v3, 2025-09-09).
+- [x] Pipeline: EEA izvori nose „data of the reporting countries”. ERA5 dobiva vlastiti izvor („Contains modified
+  Copernicus Climate Change Service information”, DOI, CC-BY-4.0). Zenodo izvor dobiva oba autora i verziju.
+  Test: `test_air_attribution.py`. Na R2 stiže sljedećim `air-update` i `air-hourly` runom.
+- [x] Karta: `mapSources` (`web/src/map/mapSources.ts`) dodaje EEA i Open-Meteo izvorima na karti dok je zrak
+  uključen, kao ENTSOG i GIE za plin. O karti i JSON-LD čitaju samo izvore builda, pa ništa ne curi prije koraka 4.
+- [x] Natpis (a): „Razredi europskog indeksa kvalitete zraka (EEA) za PM2.5, PM10 i NO2”. Napomena: razredi
+  ETC HE 2024/17 na satnim vrijednostima, ozon nije uključen, boja grada je njegova najlošija točka. Komentar
+  `EAQI_LIMITS` navodi tablicu 5.2 i DOI.
+- [x] Slike zime: „· obrada: gridatlas.eu” (CC BY traži da se kaže da su podaci mijenjani).
+
 **Odluke za vlasnika:** (1) pristup A ili B; (2) uključivanje `SCHEDULE_AIR_HOURLY` u koraku 3; (3) stranice za
 tražilice u Z5 ili kasnije.

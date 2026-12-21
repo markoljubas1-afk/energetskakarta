@@ -40,15 +40,7 @@ import {
 import { GEOTHERMAL_KEY, geothermalFeatures, loadGeothermal, type GeothermalLoad } from "../data/geothermal";
 import { capacityOverlay, HEP_KEYS, loadHep, type HepLoad } from "../data/hep";
 import { loadTimeline, retiredFeatures } from "../data/timeline";
-import {
-  DATA_SOURCES,
-  isOneOf,
-  SCOPE_COUNTRIES,
-  type CountryCode,
-  type DataSource,
-  type LayerKey,
-  type Technology,
-} from "../domain";
+import { SCOPE_COUNTRIES, type CountryCode, type LayerKey, type Technology } from "../domain";
 import { PATHS } from "../seo/pages";
 import { assetUrl, fetchJson, loadCurrent, regionBounds, type Current } from "../data/current";
 import { SpringsSchema, withSprings } from "../data/springs";
@@ -56,6 +48,7 @@ import { unionCounts, unionFeatures, UnionProjectsSchema } from "../data/unionPr
 import { loadSearchIndex, placeOf, type SearchHit } from "../data/search";
 import { I18nProvider, useI18n } from "../i18n";
 import type { Basemap } from "../map/basemap";
+import { mapSources } from "../map/mapSources";
 import type { InView } from "../map/inView";
 import { loadImages, photoOf } from "../data/images";
 import { NOTHING_IN_VIEW, nothingShown } from "../map/inView";
@@ -452,13 +445,10 @@ function Explorer({
 }: ExplorerProps) {
   const i18n = useI18n();
   const { t } = i18n;
-  const sources: DataSource[] = [
-    ...(current.attributionSources ?? ["openstreetmap", "naturalearth"]).filter(
-      (source): source is DataSource => isOneOf(DATA_SOURCES, source),
-    ),
-    // the gas layer's data is not part of the build: credited only while it is shown
-    ...(state.layers.has("gas") ? (["entsog", "gie"] as const) : []),
-  ];
+  // the air quality layer (Faza Z): only a build with the feature acts on `zrak=1`
+  const airOn = __FEATURE_AIR__ && state.air;
+  // the gas and air layers' data is not part of the build: credited only while they are shown
+  const sources = mapSources(current.attributionSources, { gas: state.layers.has("gas"), air: airOn });
   const [details, setDetails] = useState<Selection | null>(null);
   // without a network the map shows the last data kept (Faza 59) and says so in the notice slot
   const online = useOnline();
@@ -841,8 +831,6 @@ function Explorer({
     capFeaturesOf,
   );
   const [capStation, setCapStation] = useState<string | null>(null);
-  // the air quality layer (Faza Z): only a build with the feature acts on `zrak=1`
-  const airOn = __FEATURE_AIR__ && state.air;
   const {
     data: airData,
     retry: retryAir,
