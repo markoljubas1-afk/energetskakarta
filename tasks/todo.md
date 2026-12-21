@@ -9476,3 +9476,67 @@ vlasnik).
 **Prijedlog za korak B (čeka plan i odobrenje):** drugi izvor u pipelineu (`air/iszz.py`) za hrvatske gradove;
 Sarajevo iz postaje veleposlanstva preko OpenAQ-a; za ostale gradove ili ostaje „Bez satnih mjerenja” ili model
 kao označena procjena. Jeftini senzori su zasebna odluka (drugačija klasa mjerenja).
+
+### Zrak, korak B — drugi izvori satnih mjerenja: iszz.azo.hr i Sarajevo preko OpenAQ-a (PLAN 2026-12-21, vlasnik: „može, radi”) — ČEKA ODOBRENJE
+
+**Cilj:** hrvatski gradovi dobivaju potpune satne podatke iz službenog servisa `iszz.azo.hr`, Sarajevo satni PM2.5
+s postaje veleposlanstva SAD-a, a uz svaki niz piše odakle je. Zime (validirani dnevni PM2.5 iz EEA-e) se ne diraju.
+
+**Dodatno izviđanje (21. 12., servis `iszz`, tekući dan):**
+- ZAGREB-1/2/3, RIJEKA-2, KUTINA-1, SLAVONSKI BROD-1: NO2, PM10 i PM2.5, po 17 satnih vrijednosti do 16:00 UTC.
+- OSIJEK-1: NO2 i PM10, bez PM2.5 (postoji zasebna postaja „OSIJEK - PPI PM2,5”, id 300; provjeriti).
+- Split-1: ne vraća ništa ni za jednu tvar. Split zasad ostaje bez satnih mjerenja; u provedbi provjeriti
+  postoji li druga splitska postaja.
+- **Postaje nisu iste kao EEA-ine:** KUTINA-1 PM2.5 (iszz) i EEA-ina točka SPO 1011 imaju sličan tijek, ali
+  različite brojke u svakom satu (npr. 06:00 UTC: 13,4 prema 5,6). EEA-in niz dolazi s postaje „PPI PM2,5”, a
+  KUTINA-1 je postaja državne mreže. Nizovi se zato ne spajaju, nego stoje jedan uz drugi, svaki sa svojim imenom.
+
+**Pristup:**
+- **Pravilo popunjavanja:** EEA ostaje prvi izvor. Drugi izvor daje samo tvari koje grad u EEA-inu satnom toku
+  nema. Zagreb tako dobiva PM2.5; Slavonski Brod PM10 i PM2.5; Kutina NO2 i PM10; Rijeka sve tri; Osijek NO2 i
+  PM10. Jedna postaja po gradu (popis u kodu, s imenom i identifikatorom), da grafikon ne dobije desetak linija.
+  - Odbačeno: uzeti sve s `iszz` i izbaciti EEA za Hrvatsku. Izgubili bismo vezu sa zimama, koje su iz EEA-e.
+  - Odbačeno: prikazati sve postaje oba izvora. Zagreb bi imao 12 linija.
+- **Pipeline:** novi `air/iszz.py` (dohvat po postaji i tvari za prozor od 7 dana, pydantic provjera odgovora,
+  vrijeme iz milisekundi epohe) i `air/openaq.py` (Sarajevo, jedna lokacija, sati PM2.5). `air/now.py` ih zove
+  nakon EEA-e. **Svaki izvor pada zasebno i glasno:** ako `iszz` ili OpenAQ ne odgovore, objavljuje se ono što
+  je EEA dala, a u izvještaju runa piše koji izvor nije uspio. Neispravan odgovor ne ulazi u datoteku.
+- **Sat mjerenja:** `iszz` daje jedno vrijeme po vrijednosti, bez riječi je li početak ili kraj sata. Utvrđuje se
+  u provedbi usporedbom s EEA-inim nizom iste postaje i tvari (Zagreb NO2), prije nego što išta uđe u datoteku;
+  nalaz se upisuje ovdje. Ako se ne može utvrditi, izvor se ne uvodi.
+- **`air/now.json`:** svaki niz dobiva `source` (`eea`, `iszz`, `openaq`) i `station` (ime postaje). Stare
+  datoteke bez tih polja čitaju se kao `eea`. Popis `sources` dobiva unos za svaki korišteni izvor.
+- **Web:** u tablici mjernih točaka stupac „Izvor”; uz grad i dalje piše tvar koja je odredila boju; napomena o
+  nevalidiranim podacima imenuje oba izvora; u izvorima na karti i na „O karti” novi unosi dok je sloj uključen.
+- **Pozivi:** oko 14 poziva `iszz` na sat (jedna postaja po gradu, tvari koje nedostaju), slijedno, s razmakom;
+  jedan poziv OpenAQ-a na sat. Ključ OpenAQ-a je tajna repozitorija (`OPENAQ_API_KEY`), koju upisuje vlasnik;
+  bez nje se Sarajevo preskače uz zapis u dnevniku, run ne pada.
+- **Prekidač:** varijabla repozitorija `AIR_EXTRA_SOURCES` (zadano `iszz,openaq`); prazna gasi oba izvora bez
+  novog koda.
+
+**Odluke vlasnika (21. 12., „može, radi”):** Sarajevo s postaje veleposlanstva SAD-a: da. Jeftini senzori
+(Beograd, Priština): zasad ne. Model za gradove bez mjerenja: ne, ostaje „Bez satnih mjerenja”.
+
+**Koraci (svaki zaseban PR, na lancu zraka):**
+1. `iszz.py` s testovima na spremljenim odgovorima servisa; utvrđivanje sata; `now.json` s `source` i `station`;
+   web čita i prikazuje izvor. Bez OpenAQ-a.
+2. `openaq.py` za Sarajevo, tajna, atribucija prema poljima licence koje daje OpenAQ.
+3. Atribucija na karti i „O karti”, `infra/README.md` (prekidač, tajna), ručni `air-hourly` uz odobrenje vlasnika
+   i provjera na previewu.
+
+**Rizici:**
+- Servis `iszz` nema objavljene uvjete objave: uz odluku vlasnika ide obavijest Ministarstvu (tekst niže) i
+  prekidač za gašenje.
+- Dva izvora u jednom gradu mogu se razlikovati (Kutina): zato ime postaje i izvor uz svaki niz, bez spajanja.
+- Servis može biti spor ili nedostupan: vremensko ograničenje po pozivu, EEA dio se svejedno objavljuje.
+- Postaja veleposlanstva nije dio državne mreže BiH: piše se čija je.
+
+**Provjera:** pipeline `ruff check .`, `ruff format --check .`, `mypy src tests scripts`, pytest; web tsc, eslint,
+puni vitest, prettier; CI e2e; nakon ručnog runa brojke jednog grada usporediti s onima na `iszz.azo.hr`.
+
+**Obavijest Ministarstvu (šalje vlasnik; nacrt):**
+> Poštovani, na nekomercijalnoj karti gridatlas.eu prikazujemo satne podatke o kvaliteti zraka za hrvatske gradove,
+> preuzete Vašim RESTful servisom (iszz.azo.hr/iskzl, „Servisi”), jednom na sat po postaji. Uz svaki podatak
+> navodimo izvor („Kvaliteta zraka u Republici Hrvatskoj, iszz.azo.hr”) i napomenu da podaci u realnom vremenu
+> nisu službeni podaci ispitnih laboratorija. Ako za takvu upotrebu postoje uvjeti ili želite drugačije navođenje
+> izvora, molimo javite nam pa ćemo se prilagoditi. S poštovanjem, …
