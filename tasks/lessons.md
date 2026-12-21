@@ -1050,3 +1050,13 @@
 - Rule going forward: kad se zaglavlju doda element, ponovno se izmjeri razmak imena i tražilice za svaku širinu
   od 1280 do 1700 px po 10 px (Playwright nad lokalnim buildom) i granica se pomakne na izmjereno. Prije pisanja
   e2e testa za gumb provjeri se postoji li pravilo koje ga na mobitelu skriva (`WIDE_ONLY`).
+
+### L-144 — Provjera formata samo na „mojim” datotekama propustila je jednu (2026-12-21)
+- What happened: CI je na #209 i #210 pao na `prettier --check .` zbog jednog predugog retka u `web/src/i18n/en.ts`. Lokalno sam format provjeravao samo na datotekama koje sam nabrojao rukom, a `en.ts` na toj grani nisam naveo.
+- Root cause: `prettier --check .` lokalno prijavljuje stotine datoteka zbog CRLF završetaka radne kopije, pa sam ga zamijenio ručnim popisom. Ručni popis ovisi o mom pamćenju.
+- Rule going forward: prije pusha format provjeriti na svim datotekama koje grana mijenja prema bazi, uz zanemarene završetke redaka: `git diff --name-only <baza>...HEAD -- . | xargs npx prettier --check --end-of-line auto`. Popis daje git, ne ja.
+
+### L-145 — Spremljeni primjer od šest sati nije imao sat bez vrijednosti (2026-12-21)
+- What happened: čitač OpenAQ-a prošao je sve testove, a prvi pravi poziv za cijeli tjedan je odbijen: OpenAQ sat bez mjerenja vraća s `value: null`, što primjer od zadnjih šest sati nije sadržavao.
+- Root cause: primjer za test izrezan je iz najsvježijeg, urednog kraja odgovora; strogi model je oblik izveo iz njega.
+- Rule going forward: prije nego se čitač vanjskog izvora proglasi gotovim, pustiti ga na cijeli pravi odgovor za puni prozor koji će se u radu tražiti, i svaki nađeni oblik (prazno, null, oznaka) dodati u test.
