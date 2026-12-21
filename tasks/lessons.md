@@ -1040,3 +1040,28 @@
 - Rule going forward: svaka mjera rasporeda u e2e testu (visina, položaj, klik na koordinatu) ili vrijedi za oba
   projekta ili je izričito vezana uz jedan (`testInfo.project.name`); koordinate se mjere nakon zadnje promjene
   rasporeda (sakrivanje kartica, otvaranje panela), nikad unaprijed.
+
+### L-143 — Gumb u zaglavlju pomaknuo izmjerene granice, a mobitel ga skriva (2026-12-21)
+- What happened: PR #199 (objava zraka) uveo je gumb „Zrak” u zaglavlje. e2e je pao dvaput. Na računalu je od
+  1310 do 1360 px tražilica prekrila ime. Na mobitelu test je tražio gumb koji `WIDE_ONLY` ondje namjerno skriva.
+- Root cause: granice u `Header.module.css` izmjerene su za četiri gumba (Faza 57-C1), a nisu ponovno izmjerene
+  kad je dodan peti. Novi e2e test pisan je prema računalu, iako L-142 kaže da test vrijedi za oba projekta ili je
+  izričito vezan uz jedan.
+- Rule going forward: kad se zaglavlju doda element, ponovno se izmjeri razmak imena i tražilice za svaku širinu
+  od 1280 do 1700 px po 10 px (Playwright nad lokalnim buildom) i granica se pomakne na izmjereno. Prije pisanja
+  e2e testa za gumb provjeri se postoji li pravilo koje ga na mobitelu skriva (`WIDE_ONLY`).
+
+### L-144 — Provjera formata samo na „mojim” datotekama propustila je jednu (2026-12-21)
+- What happened: CI je na #209 i #210 pao na `prettier --check .` zbog jednog predugog retka u `web/src/i18n/en.ts`. Lokalno sam format provjeravao samo na datotekama koje sam nabrojao rukom, a `en.ts` na toj grani nisam naveo.
+- Root cause: `prettier --check .` lokalno prijavljuje stotine datoteka zbog CRLF završetaka radne kopije, pa sam ga zamijenio ručnim popisom. Ručni popis ovisi o mom pamćenju.
+- Rule going forward: prije pusha format provjeriti na svim datotekama koje grana mijenja prema bazi, uz zanemarene završetke redaka: `git diff --name-only <baza>...HEAD -- . | xargs npx prettier --check --end-of-line auto`. Popis daje git, ne ja.
+
+### L-145 — Spremljeni primjer od šest sati nije imao sat bez vrijednosti (2026-12-21)
+- What happened: čitač OpenAQ-a prošao je sve testove, a prvi pravi poziv za cijeli tjedan je odbijen: OpenAQ sat bez mjerenja vraća s `value: null`, što primjer od zadnjih šest sati nije sadržavao.
+- Root cause: primjer za test izrezan je iz najsvježijeg, urednog kraja odgovora; strogi model je oblik izveo iz njega.
+- Rule going forward: prije nego se čitač vanjskog izvora proglasi gotovim, pustiti ga na cijeli pravi odgovor za puni prozor koji će se u radu tražiti, i svaki nađeni oblik (prazno, null, oznaka) dodati u test.
+
+### L-146 — Promijenjen raspored kontrola, a e2e je i dalje klikao stari gumb (2026-12-21)
+- What happened: na #210 kontrole za dijeljenje na stranici usporedbi stoje otvorene u retku, bez gumba „Podijeli”. Dva testa u `e2e/compare.spec.ts` i dalje su ga klikala i istekla (desktop i mobitel). Otkrio je tek CI, jer lokalni e2e na ovom stroju ne radi.
+- Root cause: jedinični testovi komponente su ažurirani, a e2e nisam pretražio po tekstu kontrole koju sam uklonio.
+- Rule going forward: kad promjena uklanja ili preimenuje vidljivu kontrolu, prije pusha `grep -rn "<stari tekst>" web/e2e` i uskladiti svaki pogodak; budući da se e2e lokalno ne može pustiti, grana nije gotova dok CI e2e ne prođe.

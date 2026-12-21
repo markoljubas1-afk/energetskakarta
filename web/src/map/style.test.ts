@@ -1059,6 +1059,8 @@ describe("the air quality layer (Faza Z)", () => {
       ...EAQI_BANDS.flatMap((band) => [band, PALETTES.dark.air.bands[band]]),
       PALETTES.dark.air.none,
     ]);
+    // a city with no hourly measurements at all is a ring, not a grey disc that looks like a late reading
+    expect(paint["circle-opacity"]).toEqual(["case", ["boolean", ["get", "hourly"], true], 1, 0]);
     expect(on.layers.some((layer) => layer.id.endsWith("air-labels"))).toBe(true);
   });
 });

@@ -4,6 +4,7 @@
  * pipeline does every count and percentile; these only read its figures together with the calendar.
  */
 import { episodeDay, type AirEpisode, type AirPatterns } from "../data/airPatterns";
+import type { I18n } from "../i18n";
 
 /** the worst measured day of the worst week and the weeks either side, or null when none was measured */
 export function worstDay(episode: AirEpisode): { index: number; value: number; day: Date } | null {
@@ -61,4 +62,23 @@ export function partialWinters(
         })),
     )
     .sort((a, b) => a.season.localeCompare(b.season));
+}
+
+/** what the "*" means, naming each partial winter and its days; null when every winter shown is whole */
+export function incompleteNote(cities: readonly AirPatterns[], i18n: I18n): string | null {
+  const list = partialWinters(cities);
+  if (list.length === 0) return null;
+  return i18n.t("airWinterIncomplete", {
+    share: i18n.number(WHOLE_WINTER_SHARE * 100),
+    list: list
+      .map((entry) => {
+        const item = i18n.t("airWinterIncompleteItem", {
+          season: entry.season,
+          days: i18n.number(entry.days),
+          total: i18n.number(entry.length),
+        });
+        return cities.length > 1 ? `${entry.city} ${item}` : item;
+      })
+      .join("; "),
+  });
 }

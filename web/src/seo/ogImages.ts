@@ -9,12 +9,13 @@ import type { Lang } from "../state/url";
 /** The size every share picture of the site is drawn at, written next to it in each page's head. */
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
-export type OgTopic = "gas" | "transition" | "report";
+export type OgTopic = "gas" | "transition" | "report" | "air";
 
 export const OG_TOPIC_IMAGES: Record<OgTopic, Record<Lang, string>> = {
   gas: { hr: "/og-plin.png", en: "/og-gas.png" },
   transition: { hr: "/og-tranzicija.png", en: "/og-transition.png" },
   report: { hr: "/og-izvjestaj.png", en: "/og-report.png" },
+  air: { hr: "/og-zrak.png", en: "/og-air.png" },
 };
 
 export const ogImage = (topic: OgTopic, lang: Lang): string => OG_TOPIC_IMAGES[topic][lang];
@@ -31,6 +32,8 @@ const OG_ALT: Record<string, string> = {
   "/og-transition.png": "GridAtlas: Energy transition, indicators for Croatia, from open data",
   "/og-izvjestaj.png": "GridAtlas: Mjesečni izvještaj, struja u Hrvatskoj, mjesec po mjesec",
   "/og-report.png": "GridAtlas: Monthly report, electricity in Croatia, month by month",
+  "/og-zrak.png": "GridAtlas: Zimski zrak, PM2.5 po gradovima, zima po zima",
+  "/og-air.png": "GridAtlas: Winter air, PM2.5 by city, winter by winter",
 };
 
 /** What a picture of the site says, for its `og:image:alt`; null for a path that is not one of them. */

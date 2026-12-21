@@ -4,8 +4,7 @@
  * The figures are the ones the "Winter by winter" card's finding names (air/story.ts), so the picture and the
  * page never disagree, and a partial winter is never one of them (L-126).
  *
- * Only a build with the air feature has it: App.tsx imports this module dynamically behind `__FEATURE_AIR__`,
- * so its data schemas never reach the public bundle.
+ * App.tsx imports this module dynamically, so its data schemas load only when the picture is asked for.
  */
 import { storyFacts, type Winter } from "../air/story";
 import { loadAirNow } from "../data/air";

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 import time
 from collections.abc import Callable, Sequence
@@ -950,7 +951,11 @@ def run(args: argparse.Namespace) -> None:
         now_file = paths.root / air_now.NOW_KEY
         if args.step == "now-fetch":
             with make_client() as client:
-                now_doc, now_report = air_now.collect_now(client)
+                now_doc, now_report = air_now.collect_now(
+                    client,
+                    extra=air_now.extra_sources(os.environ.get("AIR_EXTRA_SOURCES")),
+                    openaq_key=os.environ.get("OPENAQ_API_KEY") or None,
+                )
             write_json_atomic(now_file, now_doc, compact=True)
             print(json.dumps({"cities": now_report}))
         elif args.step in ("now-publish-r2", "now-publish-dir"):

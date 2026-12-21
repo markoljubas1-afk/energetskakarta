@@ -52,6 +52,12 @@ jobs:
       - run: python -m pip install -e .
       - name: Download the last seven days
         # the summary keeps each city's newest hour and when EEA last published, to check the 8-hour rule
+        env:
+          # the sources beside EEA (air/now.py): unset means all of them, "none" switches them off without a
+          # change of code (tasks/todo.md, „Zrak, korak B”)
+          AIR_EXTRA_SOURCES: ${{ vars.AIR_EXTRA_SOURCES }}
+          # OpenAQ answers only with a key; without the secret Sarajevo is skipped and the run's report says so
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
         run: energymap air now-fetch --data-dir data >> "$GITHUB_STEP_SUMMARY"
       - name: Publish to the data bucket
         env:

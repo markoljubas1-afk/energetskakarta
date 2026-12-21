@@ -1,8 +1,7 @@
 /**
  * The air bar's "Winters" tab (Faza Z, Z3): when a city's winter air is bad, from `air/<city>/patterns.json`.
- * Loaded only when the tab is opened, and only in a build with the air feature (AirBar is behind
- * `__FEATURE_AIR__`). The pieces are shared with the air page (air/sections.tsx); this lays them out in the
- * narrow bar, under h4 headings.
+ * Loaded only when the tab is opened. The pieces are shared with the air page (air/sections.tsx); this lays them
+ * out in the narrow bar, under h4 headings.
  */
 import { useMemo } from "react";
 
@@ -20,7 +19,7 @@ import {
   WindGrid,
   WintersTable,
 } from "../air/sections";
-import type { AirPatterns } from "../data/airPatterns";
+import { episodeDay, type AirPatterns } from "../data/airPatterns";
 import { useI18n } from "../i18n";
 import type { Theme } from "../map/palette";
 import styles from "./AirBar.module.css";
@@ -82,6 +81,14 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
       <StepLegend patterns={patterns} theme={theme} />
 
       <h4>{t("airMonthsTitle")}</h4>
+      <p className={styles.muted}>
+        {t("airMonthsPeriod", {
+          years: t("airSubtitleYears", {
+            from: patterns.basis.firstDay.slice(0, 4),
+            to: patterns.basis.validatedThrough.slice(0, 4),
+          }),
+        })}
+      </p>
       <MonthsChart cities={one} theme={theme} />
 
       <h4>{t("airWintersTitle")}</h4>
@@ -93,6 +100,12 @@ function Winters({ patterns, theme }: { patterns: AirPatterns; theme: Theme }) {
       {patterns.episode ? (
         <>
           <h4>{episodeTitle(i18n, patterns.episode)}</h4>
+          <p className={styles.muted}>
+            {t("airEpisodePeriod", {
+              from: i18n.date(episodeDay(patterns.episode, 0).toISOString()),
+              to: i18n.date(episodeDay(patterns.episode, patterns.episode.pm25.length - 1).toISOString()),
+            })}
+          </p>
           <EpisodeCharts episode={patterns.episode} city={patterns.city.name} theme={theme} />
         </>
       ) : (

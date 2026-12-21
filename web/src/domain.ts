@@ -144,6 +144,9 @@ export const DATA_SOURCES = [
   // air quality (Faza Z): not part of the build, credited only while the layer is shown (map/mapSources.ts)
   "eea",
   "openmeteo",
+  // the second sources of the hourly air data: credited when a series of theirs is shown
+  "iszz",
+  "openaq",
 ] as const;
 export type DataSource = (typeof DATA_SOURCES)[number];
 

@@ -1,7 +1,6 @@
 /**
- * The air page (Faza Z, Z3b): a city's winter air on a page of its own, wider than the air bar. Only in a build
- * with the air feature (App.tsx loads it behind `__FEATURE_AIR__`), so until the owner publishes it (Z5) it is
- * seen only on preview addresses.
+ * The air page (Faza Z, Z3b): a city's winter air on a page of its own, wider than the air bar. App.tsx loads it
+ * when the page is first opened.
  *
  * The cities are the ones `air/now.json` lists; each city's figures come from its `air/<city>/patterns.json`,
  * drawn with the same pieces as the bar's "Winters" tab (air/sections.tsx). The city and the one it is compared
@@ -12,15 +11,16 @@
  * its title, source and link, its numbers as CSV and a citation. The weather grids are tables on the page and
  * are drawn on a canvas for their picture (air/gridPicture.ts).
  */
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useAsync } from "../app/useAsync";
 import { loadAirNow, type AirNowLoad } from "../data/air";
-import { localAirNow } from "../data/airCityNames";
-import type { AirPatterns } from "../data/airPatterns";
+import { airCityName, localAirNow } from "../data/airCityNames";
+import { loadAirPatterns, type AirPatterns } from "../data/airPatterns";
 import { Segmented } from "../energy/Card";
 import { useI18n, type I18n } from "../i18n";
-import type { Theme } from "../map/palette";
+import { PATHS } from "../seo/site";
+import { PALETTES, type Theme } from "../map/palette";
 import { ChartShare } from "../share/ChartShare";
 import type { Table } from "../share/csv";
 import { pictureTheme } from "../share/download";
@@ -28,6 +28,7 @@ import type { AppState } from "../state/url";
 import { ExplainBody, Glossary, lidColours, lidWords, Terms } from "./Explain";
 import type { TermId } from "./glossary";
 import { GRID_SCALE, paintGrids } from "./gridPicture";
+import { incompleteNote } from "./facts";
 import { gridLegend, regimeBlocks, windBlocks } from "./gridSpecs";
 import {
   AirIntro,
@@ -35,7 +36,6 @@ import {
   EpisodeCharts,
   RecentCharts,
   episodeTitle,
-  incompleteNote,
   MonthsChart,
   RegimeGrid,
   StepLegend,
@@ -57,7 +57,11 @@ import {
   wintersTable,
 } from "./tables";
 import { paintLid } from "./lidPicture";
-import { storyLeads } from "./story";
+import { cityGroups } from "./cityGroups";
+import { WHOLE_WINTER_SHARE } from "./facts";
+import { medianStep } from "./steps";
+import { winterGrid, winterGridTable, type GridCell } from "./winterGrid";
+import { storyLeads, wholeWinters } from "./story";
 import styles from "./AirView.module.css";
 
 interface Props {
@@ -73,7 +77,8 @@ interface Props {
 }
 
 export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWinterPicture }: Props) {
-  const { t, lang } = useI18n();
+  const i18n = useI18n();
+  const { t, lang } = i18n;
   const [cities, retry] = useAsync<AirNowLoad>(`air-now:${dataBaseUrl.href}:${lang}`, async (signal) =>
     localAirNow(await loadAirNow(dataBaseUrl, signal), lang),
   );
@@ -100,26 +105,35 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
     const list = cities.value.air.cities;
     const chosen = list.find((entry) => entry.id === city) ?? list[0];
     const second = list.find((entry) => entry.id === vs && entry.id !== chosen?.id) ?? null;
+    // by country, as in the air bar; here every country is open: the page has the room, and comparing is quick
+    const groups = cityGroups(list, i18n);
     body = chosen ? (
       <>
         <div className={styles.controls}>
           <div className={styles.cities} role="group" aria-label={t("airPageCity")}>
-            {list.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                aria-pressed={entry.id === chosen.id}
-                onClick={() => {
-                  // the city compared with cannot be the city itself
-                  setState((s) => ({
-                    ...s,
-                    airCity: entry.id,
-                    airVs: s.airVs === entry.id ? null : s.airVs,
-                  }));
-                }}
-              >
-                {entry.name}
-              </button>
+            {groups.map((group) => (
+              <div key={group.country} className={styles.country} role="group" aria-label={group.name}>
+                <span className={styles.countryName} aria-hidden="true">
+                  {group.name}
+                </span>
+                {group.cities.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    aria-pressed={entry.id === chosen.id}
+                    onClick={() => {
+                      // the city compared with cannot be the city itself
+                      setState((s) => ({
+                        ...s,
+                        airCity: entry.id,
+                        airVs: s.airVs === entry.id ? null : s.airVs,
+                      }));
+                    }}
+                  >
+                    {entry.name}
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
           {list.length > 1 && (
@@ -133,13 +147,18 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
                 }}
               >
                 <option value="">{t("airCompareNone")}</option>
-                {list
-                  .filter((entry) => entry.id !== chosen.id)
-                  .map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.name}
-                    </option>
-                  ))}
+                {groups.map((group) => {
+                  const others = group.cities.filter((entry) => entry.id !== chosen.id);
+                  return others.length > 0 ? (
+                    <optgroup key={group.country} label={group.name}>
+                      {others.map((entry) => (
+                        <option key={entry.id} value={entry.id}>
+                          {entry.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null;
+                })}
               </select>
             </label>
           )}
@@ -152,6 +171,7 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
           theme={theme}
           {...(onWinterPicture ? { onWinterPicture } : {})}
         />
+        <AllWinters cities={list} dataBaseUrl={dataBaseUrl} theme={theme} />
       </>
     ) : (
       <p className={styles.muted} role="alert">
@@ -165,9 +185,171 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
       <header className={styles.header}>
         <h2>{t("airPageTitle")}</h2>
         <p className={styles.intro}>{t("airPageIntro")}</p>
-        <p className={styles.preview}>{t("airPagePreview")}</p>
       </header>
       {body}
+    </div>
+  );
+}
+
+/**
+ * Every city against every winter (air/winterGrid.ts). The other cities' files are fetched only once the
+ * reader asks for the grid: a visitor who came for one city pays for one city. A city whose file is missing is
+ * named under the grid; the others stay.
+ */
+function AllWinters({
+  cities,
+  dataBaseUrl,
+  theme,
+}: {
+  cities: readonly { id: string; name: string }[];
+  dataBaseUrl: URL;
+  theme: Theme;
+}) {
+  const i18n = useI18n();
+  const { t, lang } = i18n;
+  const [asked, setAsked] = useState(false);
+  const ids = cities.map((city) => city.id).join(",");
+  const [loaded, retry] = useAsync(
+    asked ? `air-grid:${dataBaseUrl.href}:${lang}:${ids}` : null,
+    async (signal) => {
+      const files = await Promise.all(cities.map((city) => loadAirPatterns(dataBaseUrl, city.id, signal)));
+      const patterns: AirPatterns[] = [];
+      const missing: string[] = [];
+      files.forEach((file, index) => {
+        const city = cities[index];
+        if (!city) return;
+        if (file.kind === "ready") {
+          const own = file.patterns.city;
+          patterns.push({ ...file.patterns, city: { ...own, name: airCityName(lang, own) } });
+        } else missing.push(city.name);
+      });
+      return { patterns, missing };
+    },
+  );
+  // the newest winters are the ones a reader came for, and the oldest columns are mostly empty: where the grid
+  // is wider than its box (a phone), it opens scrolled to its newest end
+  const box = useRef<HTMLDivElement>(null);
+  const shown = loaded?.status === "ready";
+  useEffect(() => {
+    if (shown && box.current) box.current.scrollLeft = box.current.scrollWidth;
+  }, [shown]);
+  if (!asked || loaded?.status !== "ready") {
+    return (
+      <section className={`${styles.card} ${styles.gridCard}`} aria-labelledby="air-grid-title">
+        <h3 id="air-grid-title">{t("airGridTitle")}</h3>
+        <p className={styles.muted}>{t("airGridIntro")}</p>
+        {!asked ? (
+          <button
+            type="button"
+            className={styles.open}
+            onClick={() => {
+              setAsked(true);
+            }}
+          >
+            {t("airGridOpen")}
+          </button>
+        ) : loaded?.status === "error" ? (
+          <p className={styles.muted} role="alert">
+            {t("airWintersFailed")}{" "}
+            <button type="button" className={styles.link} onClick={retry}>
+              {t("retry")}
+            </button>
+          </p>
+        ) : (
+          <p className={styles.muted} role="status">
+            {t("loadingData")}
+          </p>
+        )}
+      </section>
+    );
+  }
+  const { patterns, missing } = loaded.value;
+  const grid = winterGrid(patterns, i18n);
+  const kit = makeKit(patterns, i18n);
+  const palette = PALETTES[theme];
+  const first = patterns[0];
+  const cell = (city: string, season: string, value: GridCell, key: string): ReactNode => {
+    if (value === null) {
+      return <td key={key} aria-label={t("airGridCellNone", { city, season })} />;
+    }
+    const figure = value.median === null ? "" : i18n.number(value.median, 1);
+    const text = value.partial ? `${figure}*` : figure;
+    // a partial winter is not coloured: its figure is not one to compare
+    const step = value.median === null || value.partial ? null : medianStep(value.median);
+    return (
+      <td
+        key={key}
+        aria-label={t("airGridCell", { city, season, value: text })}
+        style={
+          step === null
+            ? undefined
+            : { background: palette.air.medianSteps[step], color: palette.air.medianInk[step] }
+        }
+      >
+        {text}
+      </td>
+    );
+  };
+  return (
+    <div className={styles.gridCard}>
+      <AirCard
+        id="air-grid"
+        title={t("airGridTitle")}
+        subtitle={t("airSubtitleWinters", { from: grid.seasons[0] ?? "", to: grid.seasons.at(-1) ?? "" })}
+        kit={kit}
+        table={() => winterGridTable(grid, i18n)}
+        note={t("airOnePoint")}
+        noImage
+        wide
+      >
+        <p className={styles.muted}>{t("airGridIntro")}</p>
+        {/* wide on a phone: the box scrolls sideways and the city's name stays in view */}
+        <div
+          ref={box}
+          className={styles.gridScroll}
+          tabIndex={0}
+          role="region"
+          aria-label={t("airGridCaption")}
+        >
+          <table className={styles.grid} aria-label={t("airGridCaption")}>
+            <thead>
+              <tr>
+                <th scope="col">{t("airPageCity")}</th>
+                {grid.seasons.map((season) => (
+                  <th key={season} scope="col" aria-label={season}>
+                    {season.slice(2)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            {grid.groups.map((group) => (
+              <tbody key={group.country}>
+                <tr>
+                  <th scope="colgroup" colSpan={grid.seasons.length + 1} className={styles.gridCountry}>
+                    {group.name}
+                  </th>
+                </tr>
+                {group.rows.map((row) => (
+                  <tr key={row.id}>
+                    <th scope="row">{row.name}</th>
+                    {row.cells.map((value, index) => {
+                      const season = grid.seasons[index] ?? "";
+                      return cell(row.name, season, value, season);
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+        {first && <StepLegend patterns={first} theme={theme} />}
+        <p className={styles.muted}>{t("airGridNote", { share: i18n.number(WHOLE_WINTER_SHARE * 100) })}</p>
+        {missing.length > 0 && (
+          <p className={styles.muted} role="status">
+            {t("airGridMissing", { list: missing.join(", ") })}
+          </p>
+        )}
+      </AirCard>
     </div>
   );
 }
@@ -383,6 +565,12 @@ function Analysis({
         <div key={patterns.city.id}>
           {two && <strong className={styles.cityName}>{patterns.city.name}</strong>}
           <AirIntro patterns={patterns} />
+          {/* the same winters as text a reader can cite; a city without a whole winter has no such page */}
+          {wholeWinters(patterns).length > 0 && (
+            <p className={styles.textPage}>
+              <a href={PATHS[i18n.lang].airCity(patterns.city.id)}>{t("airTextPage")}</a>
+            </p>
+          )}
         </div>
       ))}
       <div className={styles.cards}>

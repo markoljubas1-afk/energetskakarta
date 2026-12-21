@@ -9163,6 +9163,25 @@ koraku 3, stranice za tražilice kasnije.
   `EAQI_LIMITS` navodi tablicu 5.2 i DOI.
 - [x] Slike zime: „· obrada: gridatlas.eu” (CC BY traži da se kaže da su podaci mijenjani).
 
+**Korak 3 (2026-12-21):** `SCHEDULE_AIR_HOURLY=true` postavljen (vlasnik: „ajde ti to sam postavi”; prije toga
+varijabla nije postojala). Prati se prvih dvaju zakazanih runova.
+
+**Korak 4, pripremljeno na grani `feat/z5-release` (2026-12-21, vlasnik: „da, pripremi korak 4 na grani”).
+Ne spaja se dok se ne pročita licenca EEA skupa podataka o zraku i dok dva zakazana satna runa ne uspiju.**
+- [x] Zastavica uklonjena s cijelim mehanizmom: `web/vite/features.ts` i test, `src/features.d.ts`, `define` u
+  `vite.config.ts`, `VITE_FEATURES` u `playwright.config.ts` i `web.yml`, grep osigurač na mainu. Varijablu
+  `FEATURES_PREVIEW` u postavkama repozitorija vlasnik može obrisati nakon spajanja.
+- [x] `App.tsx`: zrak, njegova traka, stranica i slika zime uvijek postoje, i dalje lijeno učitani (`air-*.js` je
+  zaseban dio, glavni paket ga nema). Prop `air` maknut iz `FiltersPanel` i `SidePanel`.
+- [x] Natpisi bez „(pregled)” / „(preview)”; `scripts/air-preview.mjs` radi i na javnoj adresi.
+- [x] e2e `air.spec.ts` okrenut: prekidač je pod „Svježi podaci” i otvara traku, zaglavlje nudi stranicu „Zrak”,
+  slike nude zimu. e2e podaci nemaju zrak, pa svaki pokazuje „nije objavljeno”, nikad grešku.
+- [x] „O karti”: odlomak o zraku i izvori slojeva koji se ne grade s kartom (EEA, Open-Meteo, a sada i ENTSOG i
+  GIE za plin, koji dosad tamo nisu bili navedeni), preko `OVERLAY_SOURCES` u `map/mapSources.ts`.
+- [x] `infra/README.md`: `SCHEDULE_AIR_HOURLY` uključen, broj poziva.
+- [x] CI e2e na #199 pao dvaput (L-143): oznake gumba u zaglavlju sada se skrivaju do 1400 px (izmjereno: razmak
+  imena i tražilice ≥ 16 px od 1280 do 1700 px); test stranice „Zrak” na mobitelu očekuje skriven gumb (`WIDE_ONLY`).
+
 **Odluke za vlasnika:** (1) pristup A ili B; (2) uključivanje `SCHEDULE_AIR_HOURLY` u koraku 3; (3) stranice za
 tražilice u Z5 ili kasnije.
 
@@ -9216,6 +9235,395 @@ poslove okidačem `infra/trigger-worker/` (Cloudflare Worker `energetska-karta-o
   je tim poslovima; popis poslova koje Worker smije pokretati.
 - [x] `infra/README.md` dio D.
 - [ ] Objava Workera nakon spajanja (vlasnik ili uz njegovo odobrenje), zatim provjera runova u :12 i u 05:12.
+
+### Z5 korak 5 — stranice zraka za tražilice (PLAN 2026-12-21, vlasnik: „da, radi”; ODOBRENO: „da, odobreno, po abecedi, kreni”) — NAPRAVLJENO na grani `feat/z5-air-pages`, čeka #199
+
+**Cilj:** zimski zrak svakog grada kao tekst koji tražilica i AI asistent mogu pročitati. Danas ti nalazi žive
+samo u aplikaciji (`?p=air&grad=zagreb`), koju tražilice ne izvršavaju.
+
+**Što nastaje:**
+- `/zrak/` i `/en/air/`: pregled svih gradova s poveznicom na svaki.
+- `/zrak/<grad>/` i `/en/air/<grad>/`: stranica grada. Uz 22 grada to je 46 stranica.
+
+**Pristup (po uzoru na `seo/gasPages.ts`):**
+- Novi `web/src/seo/airPages.ts`, čista funkcija `airPages(site)`. Prerender (`loadSiteData`) dohvaća
+  `air/now.json` samo radi popisa gradova, pa `air/<grad>/patterns.json` za svaki (oko 13 kB po gradu).
+- **Brojke i rečenice iste kao u aplikaciji:** `storyFacts` i `storyLeads` iz `air/story.ts`, te `isPartialWinter`
+  iz `air/facts.ts`. Stranica i aplikacija se tako ne mogu razići, a nepotpuna zima nije ni u jednoj (L-126).
+- **Samo validirani podaci:** zime, mjeseci, režimi i epizoda iz `patterns.json`. Satne vrijednosti i današnji
+  indeks ne idu na statičnu stranicu, jer bi zastarjeli do sljedeće gradnje; njih ima karta, na koju stranica vodi.
+- **Sadržaj stranice grada:** naslov-nalaz; odlomak koji stoji sam za sebe (brojka, zima, izvor); tablica zima
+  (medijan, dani iznad 25 µg/m³, dani s mjerenjem, oznaka nepotpune zime); grafikon medijana po zimama
+  (`seo/charts.ts`); što kaže vrijeme (hladno uz nizak granični sloj prema toplom uz visok); najgori tjedan;
+  granice EU i SZO s izvorima iz `air/glossary.ts`; napomene (jedna postaja nije prosjek grada; podudaranje nije
+  uzrok; vrijeme je model); izvori s atribucijom iz koraka 2; poveznica „Otvori u karti”. Pitanja i odgovori su
+  iste rečenice, i kao FAQ strukturirani podaci.
+- **Pregled:** tablica gradova s medijanom zadnje zajedničke cijele zime (`sharedLastWinter`), poredana po
+  abecedi, ne kao ljestvica: jedna postaja po gradu nije prosjek grada, pa poredak „najzagađenijih” ne bismo
+  mogli braniti. Ako želiš ljestvicu, to je tvoja odluka.
+- Fusnota o Kosovu na stranicama Prištine i Prizrena i na pregledu (`kosovoNote`).
+- Sitemap i IndexNow nastaju sami iz popisa stranica. Slika za dijeljenje: jedna po jeziku za temu zraka
+  (`og-zrak.png`, `og-air.png`, `scripts/og-topics.mjs`), bez brojke, pa ne zastarijeva.
+- Poveznice: „Zrak” u izborniku statičnih stranica (pod „Više”) i na „O karti”; stranica zraka u aplikaciji vodi na
+  stranicu grada.
+
+**Odbačeno:**
+- Današnji indeks na statičnoj stranici: zastario bi unutar sata.
+- Ponovna gradnja weba nakon svakog `air-update`: validirane zime mijenjaju se nekoliko puta godišnje, a web se
+  ionako gradi svaki dan nakon drugih poslova, pa stranice kasne najviše dan.
+- Zaseban predložak rečenica za stranice: dva teksta o istim brojkama s vremenom se raziđu.
+
+**Kad nema podataka:** bez `air/now.json` nema nijedne stranice zraka; grad bez `patterns.json` ili bez cijele
+zime nema svoju stranicu i nije u pregledu. Gradnja zbog toga ne pada, ali broj izostavljenih gradova piše u
+dnevniku prerendera. Neispravan JSON ruši gradnju, pa zadnja dobra objava ostaje živa.
+
+**Ovisnosti:** grana se slaže na `feat/z5-release` (#199), jer stranice vode na stranicu zraka u aplikaciji. Ne
+spaja se prije #199, dakle ni prije licence EEA.
+
+**Koraci:**
+1. `SiteData.air` i dohvat u prerenderu, sa shemama koje već postoje (`AirNowSchema`, `AirPatternsSchema`); testovi
+   za „nema now.json”, „grad bez patterns.json” i neispravan JSON.
+2. `airPages.ts`: stranica grada i pregled, HR i EN; testovi na fixtureu (`airPatterns.fixture.ts`): brojke jednake
+   `storyFacts`, nepotpuna zima označena i izvan usporedbe, fusnota Kosova, FAQ jednak tekstu.
+3. Putanje (`PATHS.air`, `PATHS.airCity`), izbornik, „O karti”, poveznica iz aplikacije, og slike.
+4. Provjera na pravim podacima: lokalni prerender nad objavljenim R2 podacima; pročitati Zagreb, Kutinu i Prištinu
+   na oba jezika; brojke jednog grada neovisno izračunati iz `patterns.json`.
+
+**Rizici:**
+- Rečenice iz predložaka mogu zvučati kruto u duljem tekstu: čitaju se na stvarnim brojkama prije PR-a.
+- Svaka zdravstvena tvrdnja i granica samo iz izvora provjerenih 19. 12. (`glossary.ts`); novih tvrdnji nema.
+- 23 dodatna dohvata u prerenderu: mjeri se trajanje gradnje prije i poslije.
+
+**Provjera:** tsc, eslint, puni vitest, prettier; CI e2e; HTML stranica kroz postojeće testove `seo.test.ts`
+(kanonske poveznice, hreflang parovi, sitemap).
+
+**Provedba (2026-12-21):**
+- [x] `seo/airData.ts` (`loadAirSite`) i `SiteData.air`; prerender javlja gradove bez `patterns.json`. Testovi:
+  nema podataka, grad bez datoteke, neispravna datoteka i datoteka drugog grada ruše gradnju.
+- [x] `seo/airPages.ts`: pregled i stranica grada, HR i EN; 9 testova (`airPages.test.ts`).
+- [x] `PATHS.air` i `PATHS.airCity`; poveznice s naslovnice, iz izbornika „Više”, iz vodiča za AI (`llms.txt`) i iz
+  stranice „Zrak” u aplikaciji („Brojke ovog grada kao tekst, s izvorima”); slike `og-zrak.png` i `og-air.png`.
+- [x] `incompleteNote` premješten iz `air/sections.tsx` u `air/facts.ts`, `wholeWinters` izvezen iz `air/story.ts`,
+  da ih statične stranice koriste bez React datoteke.
+- [x] Pravi prerender nad objavljenim R2 podacima: 22 grada na oba jezika, 322 s ukupno. Brojke Kutine jednake
+  `patterns.json` (zima 2024/25: medijan 38,2, 62 od 90 dana). Snimke stranice na računalu i mobitelu.
+
+**Odluke tijekom provedbe:**
+- **Pregled daje zadnju cijelu zimu svakog grada, ne zadnju zajedničku (`sharedLastWinter`):** uz 22 grada
+  zajednička zima seže daleko unatrag ili je nema (Korča, Maribor, Priština, Prizren, Tuzla i Zenica završavaju s
+  2023/24). Zima je navedena uz svaki grad. Ako je krivo: redci tablice nisu iz iste zime, što napomena kaže.
+- **Naslov stranice grada je nalaz bez padeža** („Kutina: zimi 2024/25 medijan PM2.5 bio je 38,2 µg/m³”), a
+  popis gradova stoji iza dvotočke, jer bi iza prijedloga trebali padeži („za Budimpeštu”).
+- **Bez natpisa „nema medijana” ispod stupca nepotpune zime:** na mobitelu je virio 20 px izvan ekrana; zvjezdica i
+  napomena ispod grafikona kažu isto.
+- **Popravljeno čitanjem pravih stranica:** dvostruka točka iza hrvatskog datuma („2025..”); test sada to hvata
+  na svim stranicama.
+
+**Uz to, na zahtjev vlasnika (2026-12-21, „da, dodaj retke s razdobljem”):** u kartici „Zime” ispod „Kroz godinu”
+piše da svaki mjesec zbraja iste mjesece svih validiranih godina i da se ne mijenja s datumom, a ispod „Najgori
+tjedan” da je to najgori tjedan cijelog niza, ne nedavni, s prikazanim razdobljem. Test u `AirWinters.test.tsx`.
+
+**Popravak u #199:** stranica „Zrak” u aplikaciji više ne kaže „Stranica je u izradi i vidi se samo u pregledu”.
+
+### Zrak: gradovi po zemljama, vjetar pod „Sada”, mreža svih zima (PLAN 2026-12-21, vlasnik: „možda bi bilo dobro da gradovi budu po državama”, „zašto ne dodamo vjetar pod sada”, „usporedbe za sve godine”; „da, može, radi”) — ODOBRENO 2026-12-21 („radi sve prema prijedlozima, idemo redom”); korak 1 NAPRAVLJEN
+
+**Cilj:** s 22 grada kartica zraka mora ostati pregledna; vjetar zadnjih dana vidi se uz onečišćenje; svi gradovi
+i sve zime vide se odjednom.
+
+Sve tri promjene idu na granu objave (naslonjene na `feat/z5-air-pages`), svaka kao zaseban PR.
+
+**Korak 1 — gradovi po zemljama (odabrano: skupine, Hrvatska otvorena)**
+- Novi `web/src/air/cityGroups.ts`: čista funkcija koja gradove iz `now.json` razvrsta po zemlji. Hrvatska je prva,
+  ostale zemlje po abecedi jezika čitatelja, a gradovi unutar zemlje po abecedi. Zemlja izvan popisa ne ruši ništa,
+  ide na kraj pod svojom oznakom.
+- `AirBar`: skupina po zemlji kao `<details>` (radi tipkovnicom i bez skripte). Hrvatska je otvorena, kao i
+  zemlja izabranog grada. Uz ime sklopljene zemlje stoje obojene točke njezinih gradova, s tekstom za čitače
+  ekrana („Bosna i Hercegovina: 3 grada, najlošiji razred Loše”).
+- Klik na točku grada na karti otvara njegovu zemlju. Boja nikad nije jedini znak: razred piše riječju uz grad.
+- Isti raspored na stranici „Zrak” (izbor grada), iz iste funkcije. Izbornik „usporedi s” dobiva `<optgroup>` po
+  zemlji.
+- Fusnota o Kosovu ostaje gdje je (uz grad na Kosovu).
+- Testovi: redoslijed zemalja i gradova na oba jezika; otvorena Hrvatska; izbor grada otvara zemlju; sažetak
+  sklopljene zemlje; e2e snimka na mobitelu (visina kartice prije i poslije).
+
+**Korak 2 — vjetar pod „Sada”**
+- Treći mali grafikon u `CityNow` (`AirBar.tsx`): satna brzina vjetra u zadnjih 7 dana, iz `weather.wind` koji je
+  već u `now.json`. Nema novog dohvata ni novih poziva.
+- Jedna os po grafikonu, kao i dosad (nikad dvije ljestvice na jednom). Ista vremenska os kao grafikon
+  onečišćenja, da se zatišje i loš zrak čitaju jedno ispod drugog.
+- Napomena ostaje: vjetar je model (NOAA GFS preko Open-Meteo), ne mjerenje na postaji; podudaranje nije uzrok.
+- Testovi: grafikon postoji s opisom za čitače ekrana, vrijednosti jednake `weather.wind`, sat bez podatka je
+  praznina, ne nula.
+
+**Korak 3 — mreža „Svi gradovi, sve zime”**
+- Redci: gradovi po zemljama (ista funkcija kao korak 1). Stupci: zime od prve izmjerene do zadnje. Ćelija:
+  medijan PM2.5 te zime kao broj, obojena istim stupnjevima kao postojeće mreže (`air/steps.ts`). Nepotpuna zima
+  nosi „*” i nije obojena; zima bez mjerenja je prazna.
+- Zemlja je samo naslov skupine: prosjeka po državi nema, jer jedna mjerna točka nije prosjek grada, a 1–7 točaka
+  nije prosjek države. Mreža nije ljestvica.
+- Po zimama, ne po kalendarskim godinama: godišnji prosjeci tražili bi dodatak u pipelineu i izvan su opsega.
+- Podaci: aplikacija dohvaća `patterns.json` svih gradova tek kad se mreža otvori (22 datoteke po ~13 kB).
+  Statična `/zrak/` ih već ima (`site.air`), pa ista čista funkcija daje obje tablice.
+- Mjesto: nova kartica na stranici „Zrak” i odjeljak na `/zrak/`; tablica s pravim zaglavljima redaka i stupaca,
+  vodoravno pomična na mobitelu, s preuzimanjem CSV-a kao ostale kartice.
+- Alternativa (odbačena): jedna datoteka `air/winters.json` iz pipelinea. Brže se učita, ali je novi objavljeni
+  dokument i novi korak u `air-update` za podatke koji već postoje; uvodi se ako se 22 dohvata pokažu sporima.
+- Testovi: brojke ćelija jednake `patterns.json`; nepotpuna zima i praznina; redoslijed; CSV; grad bez datoteke
+  izostaje iz mreže uz napomenu, a ostali ostaju.
+
+**Rizici:**
+- Sklopljene zemlje skrivaju gradove: zato točke uz ime zemlje i otvorena zemlja izabranog grada.
+- Mreža 22 × 14 na mobitelu: prvi stupac (grad) ostaje prikovan dok se zime pomiču; provjera snimkom.
+- Boje stupnjeva moraju se razlikovati i bez boje: broj u svakoj ćeliji.
+
+**Provjera:** tsc, eslint, puni vitest, prettier, CI e2e; snimke računalo i mobitel, HR i EN, svijetla i tamna
+tema; brojke jedne zemlje neovisno izračunate iz `patterns.json`.
+
+**Korak 1, provedba (2026-12-21, grana `feat/air-city-groups`):**
+- [x] `air/cityGroups.ts` (`cityGroups`, `worstBand`, `HOME_COUNTRY`), 3 testa.
+- [x] `AirBar`: zemlja je gumb s `aria-expanded`; Hrvatska otvorena, zemlja izabranog grada se otvori jednom (može se
+  opet sklopiti). Sklopljena zemlja: ime, broj gradova, točke u bojama i skriveni tekst „Najlošiji razred: …”.
+- [x] Stranica „Zrak”: gradovi po zemljama, izbornik „Usporedi s” s `<optgroup>`.
+- [x] Snimke nad objavljenim podacima, računalo i mobitel, bez grešaka u konzoli.
+
+**Odluke tijekom provedbe:**
+- **Gumb s `aria-expanded` umjesto `<details>`:** stanje otvorenosti vodi React (izbor grada na karti otvara zemlju),
+  a `<details>` bi se tukao s tim. Ako je krivo: ništa za čitatelja, isto se ponaša tipkovnicom.
+- **Sklopljene zemlje su pločice u redu, ne redak po zemlji:** izmjereno, kartica je pala s 647 na 479 px na
+  računalu i s 1102 na 802 px na mobitelu.
+- **Na mobitelu uz grad nema sata mjerenja:** piše u kartici grada kad se otvori; ovdje je svaki grad zbog njega
+  bio u svom retku.
+- **Na stranici „Zrak” sve su zemlje otvorene, u tekućem redu:** stranica ima mjesta, a redak po zemlji gurnuo je
+  prvu karticu ispod ekrana (9 redaka prema 2).
+- **Otvoreno:** izbor grada na stranici „Zrak” na mobitelu je visok 458 px (22 gumba); padajući izbornik ondje
+  bio bi kraći. Nije dirano, čeka mišljenje vlasnika.
+
+**Dodano na popis (vlasnik, 2026-12-21: „jesmo li radili i vođene priče za zrak?”):** vođena priča za zrak nije
+napravljena (u Z3b zapisana kao „nakon Z5”); dolazi na red nakon ovog plana i plana „Dijeljenje za novinare”.
+
+**Korak 2, provedba (2026-12-21, grana `feat/air-wind-now`):**
+- [x] Treći grafikon u kartici „Sada”: satna brzina vjetra u zadnjih 7 dana (`weather.wind` iz `now.json`), na
+  istim satima kao onečišćenje i granični sloj. Bez novog dohvata.
+- [x] Napomena o vremenu dobila je „Podudaranje nije uzrok.” Tvrdnja o tome što vjetar radi nije dodana, jer za
+  nju nema provjerenog izvora.
+- [x] Testovi: grafikon s opisom i vrijednostima, sat bez podatka je praznina. Snimke na računalu i mobitelu.
+- **Uočeno, nije dirano:** os grafikona onečišćenja počinje na −50 µg/m³ iako koncentracija ne može biti
+  negativna; test „Zime u kartici” (`AirBar.test.tsx`) padne kad je računalo opterećeno (čeka lijeni uvoz 1 s).
+
+**Korak 3, provedba (2026-12-21, grana `feat/air-winter-grid`):**
+- [x] `air/winterGrid.ts`: `winterGrid` (zime od prve do zadnje bez preskakanja, gradovi po zemljama, ćelija je
+  medijan iz `patterns.json`, nepotpuna zima označena, zima bez mjerenja `null`) i `winterGridTable` (CSV: jedan
+  redak po gradu i zimi, sa stupcem „Nepotpuna zima”). 5 testova.
+- [x] Stranica „Zrak”: kartica „Svi gradovi, sve zime” ispod kartica grada. Datoteke ostalih gradova dohvaćaju se
+  tek na gumb „Prikaži sve gradove i zime” (izmjereno: 3,5–3,9 s za 22 grada). Grad bez datoteke naveden je ispod
+  mreže. Ćelije u bojama postojećih stupnjeva (`air/steps.ts`), nepotpuna zima bez boje, uz legendu i napomenu.
+- [x] `/zrak/`: ista mreža kao obična tablica (brojevi, „*”, prazno), bez boja.
+- [x] Snimke nad objavljenim podacima: 22 retka, 14 zima (2012/13–2025/26), računalo i mobitel, bez grešaka.
+
+**Odluke tijekom provedbe:**
+- **CSV je u dugom obliku** (zemlja, grad, zima, medijan, dani, nepotpuna): u širokom obliku zvjezdica uz broj
+  pokvarila bi stupac brojeva.
+- **Mreža se na uskom ekranu otvara na najnovijim zimama:** najstariji stupci su većinom prazni.
+- **Na `/zrak/` zemlja je stupac, ne naslov skupine,** i nema boja: obična tablica kakvu čitaju tražilice i
+  Markdown kopija stranice.
+- **Zaglavlja stupaca su „24/25”,** s punom zimom za čitače ekrana; puno ime ne stane u 44 px.
+- **Uočeno:** 3,5 s za 22 dohvata je sporo; ako zasmeta, uvodi se zbirna datoteka iz pipelinea (alternativa iz
+  plana).
+
+### Zrak: satni prikaz je neujednačen — transparentnost i drugi izvori (2026-12-21, vlasnik: „negdje imamo pm10, negdje pm2.5 … neki gradovi nemaju mjerenja”; „treba vidjeti gdje možemo dobiti potpune podatke, može i više izvora, da napravimo ovo baš transparentnim i dobrim”)
+
+**Stanje (`air/now.json`, 21. 12. 2026.):** od 22 grada sedam ima PM2.5, PM10 i NO2 (Ljubljana, Maribor, Beč, Graz,
+Klagenfurt, Budimpešta, Udine); Kutina i Koprivnica samo PM2.5; Zagreb i Trst PM10 i NO2 bez PM2.5; Slavonski
+Brod samo NO2; deset gradova nema nijedan satni niz (Split, Rijeka, Osijek, Beograd, Sarajevo, Tuzla, Zenica,
+Priština, Prizren, Korča). Validirane zime (dnevni PM2.5) ima svih 22.
+
+**Korak A, transparentnost (grana `feat/air-now-clarity`) — NAPRAVLJENO:**
+- [x] `cityNow` daje `by` (tvar koja je odredila boju) i `hourly` (grad ima satne nizove); `airOverlay` nosi
+  `hourly`. Testovi u `air.test.ts`.
+- [x] Kartica: uz grad piše „Loše (NO₂)”; grad bez satnih nizova ima isprekidani krug i „Bez satnih mjerenja”
+  (ne „Nema svježeg mjerenja”, što znači da mjerenje kasni); njegova kartica se otvara na „Zime”, a „Sada” je
+  onemogućeno uz objašnjenje. Ispod popisa rečenica da gradovi ne mjere iste tvari.
+- [x] Karta: takav grad je prsten bez ispune (`circle-opacity`), i dalje se može kliknuti.
+
+**ODLUKA 2026-12-21 (vlasnik: „Može”): `iszz.azo.hr` se smije koristiti kao drugi izvor mjerenja, uz navođenje
+izvora.** Zamjenjuje ranije pravilo „ne koristiti iszz.azo.hr jer nema uvjete korištenja”. Temelj: stranica
+„Servisi” sama kaže „Podaci se mogu automatski preuzimati iz aplikacije korištenjem RESTful servisa u XML ili JSON
+obliku”, servis je javan, bez prijave, s uputom (`doc/servis_uputa.pdf`, pročitana 21. 12.). O daljnjem
+objavljivanju stranica i uputa ne kažu ništa; to je procjena, ne pročitana dozvola. Uvjeti koje si sami
+postavljamo: izvor uz svaki niz, napomena da su satni podaci nevalidirani (stranica: „nisu službeni podaci
+ispitnih laboratorija”), jedan poziv po postaji na sat, prekidač za gašenje, i obavijest Ministarstvu (šalje
+vlasnik).
+
+**Izviđanje izvora (21. 12. 2026.):**
+- **iszz.azo.hr, RESTful servis:** `…/iskzl/rs/podatak/export/json?postaja=&polutant=&tipPodatka=0&vrijemeOd=&vrijemeDo=`
+  (datumi `dd.MM.yyyy`). Postaje s popisa: 155–157 ZAGREB-1/2/3, 159 RIJEKA-2, 160 OSIJEK-1, 161 KUTINA-1,
+  165 SLAVONSKI BROD-1, 168 Split-1. Tvari: 1 NO2, 5 PM10, 28 PM2.5, 31 O3. Proba: KUTINA-1 PM2.5 i ZAGREB-1 PM10
+  vraćaju 16 satnih vrijednosti za tekući dan; vrijeme je u milisekundama epohe. Koja postaja mjeri koju tvar
+  treba utvrditi po postaji (Split-1 PM10 vratio je prazno).
+- **data.gov.hr „Geoportal Kvaliteta zraka”** (Otvorena dozvola): samo popis zagrebačkih postaja, bez mjerenja.
+- **OpenAQ (ključ vlasnika, čita se iz datoteke izvan repozitorija):** u krugu 15 km referentne postaje dolaze
+  uglavnom preko EEA-e i stare su 31 dan i više. Jedina svježa referentna: Sarajevo, postaja veleposlanstva SAD-a
+  (AirNow, „US Public Domain”), PM2.5 po satu. Jeftini senzori AirGradient (CC BY 4.0) s PM2.5 u zadnjih sat
+  vremena: Beograd 4, Zagreb 9, Osijek 1 (Tenja), Rijeka 1 (Kostrena), Priština 1. Tuzla, Zenica, Prizren, Korča
+  i Split nemaju ništa svježe.
+- **Copernicus CAMS preko Open-Metea** (CC BY 4.0, 11 km, model): satni PM2.5 za svaku točku. Usporedba s
+  izmjerenim PM2.5 kroz 7 dana u devet gradova: omjer medijana model/mjerenje od 0,72 (Koprivnica) do 2,09
+  (Ljubljana); Graz 1,09, Klagenfurt 1,02. Pogađa red veličine, u pojedinom gradu griješi i dvostruko: samo kao
+  jasno označena procjena, nikad u boji mjerenja.
+- **Nacionalne stranice (RS, BA, XK, AL):** uvjeti nisu nađeni; Srbija na portalu otvorenih podataka ima
+  validirane dnevne podatke; Kosovo i Albanija nisu provjereni.
+
+**Prijedlog za korak B (čeka plan i odobrenje):** drugi izvor u pipelineu (`air/iszz.py`) za hrvatske gradove;
+Sarajevo iz postaje veleposlanstva preko OpenAQ-a; za ostale gradove ili ostaje „Bez satnih mjerenja” ili model
+kao označena procjena. Jeftini senzori su zasebna odluka (drugačija klasa mjerenja).
+
+### Zrak, korak B — drugi izvori satnih mjerenja: iszz.azo.hr i Sarajevo preko OpenAQ-a (PLAN 2026-12-21, vlasnik: „može, radi”) — ODOBRENO 2026-12-21 („imamo dozvolu, imamo api i ok je opis”; „ne moraš me ništa sad pitati, samo radi”); korak 1 NAPRAVLJEN
+
+**Cilj:** hrvatski gradovi dobivaju potpune satne podatke iz službenog servisa `iszz.azo.hr`, Sarajevo satni PM2.5
+s postaje veleposlanstva SAD-a, a uz svaki niz piše odakle je. Zime (validirani dnevni PM2.5 iz EEA-e) se ne diraju.
+
+**Dodatno izviđanje (21. 12., servis `iszz`, tekući dan):**
+- ZAGREB-1/2/3, RIJEKA-2, KUTINA-1, SLAVONSKI BROD-1: NO2, PM10 i PM2.5, po 17 satnih vrijednosti do 16:00 UTC.
+- OSIJEK-1: NO2 i PM10, bez PM2.5 (postoji zasebna postaja „OSIJEK - PPI PM2,5”, id 300; provjeriti).
+- Split-1: ne vraća ništa ni za jednu tvar. Split zasad ostaje bez satnih mjerenja; u provedbi provjeriti
+  postoji li druga splitska postaja.
+- **Postaje nisu iste kao EEA-ine:** KUTINA-1 PM2.5 (iszz) i EEA-ina točka SPO 1011 imaju sličan tijek, ali
+  različite brojke u svakom satu (npr. 06:00 UTC: 13,4 prema 5,6). EEA-in niz dolazi s postaje „PPI PM2,5”, a
+  KUTINA-1 je postaja državne mreže. Nizovi se zato ne spajaju, nego stoje jedan uz drugi, svaki sa svojim imenom.
+
+**Pristup:**
+- **Pravilo popunjavanja:** EEA ostaje prvi izvor. Drugi izvor daje samo tvari koje grad u EEA-inu satnom toku
+  nema. Zagreb tako dobiva PM2.5; Slavonski Brod PM10 i PM2.5; Kutina NO2 i PM10; Rijeka sve tri; Osijek NO2 i
+  PM10. Jedna postaja po gradu (popis u kodu, s imenom i identifikatorom), da grafikon ne dobije desetak linija.
+  - Odbačeno: uzeti sve s `iszz` i izbaciti EEA za Hrvatsku. Izgubili bismo vezu sa zimama, koje su iz EEA-e.
+  - Odbačeno: prikazati sve postaje oba izvora. Zagreb bi imao 12 linija.
+- **Pipeline:** novi `air/iszz.py` (dohvat po postaji i tvari za prozor od 7 dana, pydantic provjera odgovora,
+  vrijeme iz milisekundi epohe) i `air/openaq.py` (Sarajevo, jedna lokacija, sati PM2.5). `air/now.py` ih zove
+  nakon EEA-e. **Svaki izvor pada zasebno i glasno:** ako `iszz` ili OpenAQ ne odgovore, objavljuje se ono što
+  je EEA dala, a u izvještaju runa piše koji izvor nije uspio. Neispravan odgovor ne ulazi u datoteku.
+- **Sat mjerenja:** `iszz` daje jedno vrijeme po vrijednosti, bez riječi je li početak ili kraj sata. Utvrđuje se
+  u provedbi usporedbom s EEA-inim nizom iste postaje i tvari (Zagreb NO2), prije nego što išta uđe u datoteku;
+  nalaz se upisuje ovdje. Ako se ne može utvrditi, izvor se ne uvodi.
+- **`air/now.json`:** svaki niz dobiva `source` (`eea`, `iszz`, `openaq`) i `station` (ime postaje). Stare
+  datoteke bez tih polja čitaju se kao `eea`. Popis `sources` dobiva unos za svaki korišteni izvor.
+- **Web:** u tablici mjernih točaka stupac „Izvor”; uz grad i dalje piše tvar koja je odredila boju; napomena o
+  nevalidiranim podacima imenuje oba izvora; u izvorima na karti i na „O karti” novi unosi dok je sloj uključen.
+- **Pozivi:** oko 14 poziva `iszz` na sat (jedna postaja po gradu, tvari koje nedostaju), slijedno, s razmakom;
+  jedan poziv OpenAQ-a na sat. Ključ OpenAQ-a je tajna repozitorija (`OPENAQ_API_KEY`), koju upisuje vlasnik;
+  bez nje se Sarajevo preskače uz zapis u dnevniku, run ne pada.
+- **Prekidač:** varijabla repozitorija `AIR_EXTRA_SOURCES` (zadano `iszz,openaq`); prazna gasi oba izvora bez
+  novog koda.
+
+**Odluke vlasnika (21. 12., „može, radi”):** Sarajevo s postaje veleposlanstva SAD-a: da. Jeftini senzori
+(Beograd, Priština): zasad ne. Model za gradove bez mjerenja: ne, ostaje „Bez satnih mjerenja”.
+
+**Koraci (svaki zaseban PR, na lancu zraka):**
+1. `iszz.py` s testovima na spremljenim odgovorima servisa; utvrđivanje sata; `now.json` s `source` i `station`;
+   web čita i prikazuje izvor. Bez OpenAQ-a.
+2. `openaq.py` za Sarajevo, tajna, atribucija prema poljima licence koje daje OpenAQ.
+3. Atribucija na karti i „O karti”, `infra/README.md` (prekidač, tajna), ručni `air-hourly` uz odobrenje vlasnika
+   i provjera na previewu.
+
+**Rizici:**
+- Servis `iszz` nema objavljene uvjete objave: uz odluku vlasnika ide obavijest Ministarstvu (tekst niže) i
+  prekidač za gašenje.
+- Dva izvora u jednom gradu mogu se razlikovati (Kutina): zato ime postaje i izvor uz svaki niz, bez spajanja.
+- Servis može biti spor ili nedostupan: vremensko ograničenje po pozivu, EEA dio se svejedno objavljuje.
+- Postaja veleposlanstva nije dio državne mreže BiH: piše se čija je.
+
+**Provjera:** pipeline `ruff check .`, `ruff format --check .`, `mypy src tests scripts`, pytest; web tsc, eslint,
+puni vitest, prettier; CI e2e; nakon ručnog runa brojke jednog grada usporediti s onima na `iszz.azo.hr`.
+
+**Obavijest Ministarstvu (šalje vlasnik; nacrt):**
+> Poštovani, na nekomercijalnoj karti gridatlas.eu prikazujemo satne podatke o kvaliteti zraka za hrvatske gradove,
+> preuzete Vašim RESTful servisom (iszz.azo.hr/iskzl, „Servisi”), jednom na sat po postaji. Uz svaki podatak
+> navodimo izvor („Kvaliteta zraka u Republici Hrvatskoj, iszz.azo.hr”) i napomenu da podaci u realnom vremenu
+> nisu službeni podaci ispitnih laboratorija. Ako za takvu upotrebu postoje uvjeti ili želite drugačije navođenje
+> izvora, molimo javite nam pa ćemo se prilagoditi. S poštovanjem, …
+
+**Korak B-1, provedba (2026-12-21, grana `feat/air-iszz`):**
+- **Sat mjerenja utvrđen:** vrijeme u servisu je **kraj** sata. Uz pomak od jednog sata vrijednosti su jednake
+  EEA-inima na desetinku: ZAGREB-1 NO2 = SPO 402 (15 od 15 sati), ZAGREB-3 NO2 = SPO 412 (15 od 15), ZAGREB-3 PM10 =
+  SPO 1077 (8 od 8). To potvrđuje i da su ZAGREB-1 i ZAGREB-3 postaje koje EEA već prikazuje.
+- [x] `pipeline/src/energymap/air/iszz.py`: `STATIONS` (Zagreb ZAGREB-3, Slavonski Brod SLAVONSKI BROD-1, Rijeka
+  RIJEKA-2, Osijek OSIJEK-1, Kutina KUTINA-1), `read_rows` (pydantic; druga jedinica, vrijeme izvan punog sata ili
+  vrijednost koja nije broj odbijaju cijeli odgovor), `fill` (samo tvari koje grad nema, jedan poziv po tvari, s
+  razmakom). 5 testova na spremljenom odgovoru servisa.
+- [x] `air/now.py`: `extra_sources` (varijabla `AIR_EXTRA_SOURCES`), `measured`, `fill_gaps` (izvor pada zasebno:
+  greška u dnevniku i u izvještaju runa, EEA dio se objavljuje), niz nosi `source` i `station`, popis `sources`
+  dobiva `iszz` samo kad je nešto njegovo u datoteci. 5 novih testova.
+- [x] `air-hourly.yml` prosljeđuje `AIR_EXTRA_SOURCES`; `infra/README.md`.
+- [x] Web: shema čita `source` i `station` (stara datoteka je cijela `eea`; nepoznat izvor je pokvarena datoteka);
+  u tablici „SPO 402 · EEA” i „ZAGREB-3 · iszz.azo.hr”; grafikon imenuje postaju; napomena imenuje oba izvora.
+  Ključ retka tablice je točka i tvar (jedna postaja drugog izvora daje više tvari).
+- [x] **Pravi lokalni dohvat (bez objave), 293 s:** 11 nizova iz servisa, nijedna greška. Zagreb dobio PM2.5;
+  Slavonski Brod PM10 i PM2.5; Rijeka NO2, PM10 i PM2.5; Osijek NO2 i PM10; Kutina NO2 i PM10; Split ništa.
+  Servis je svježiji od EEA-e (167 od 168 sati prozora).
+
+**Odluke tijekom provedbe:**
+- **`AIR_EXTRA_SOURCES` prazno znači „svi izvori”, a `none` ih gasi** (plan je rekao „prazna gasi”): nepostavljena
+  varijabla u workflowu se čita kao prazna, pa bi „prazno = ugašeno” značilo da su izvori ugašeni dok ih netko
+  ne upiše. Ako je krivo: gašenje traži riječ `none` umjesto brisanja varijable.
+- **Zagreb uzima ZAGREB-3,** postaju s koje dolazi i EEA-in PM10 za grad, da PM2.5 i PM10 budu s istog mjesta.
+
+**Korak B-2, provedba (2026-12-21, grana `feat/air-openaq`):**
+- [x] `pipeline/src/energymap/air/openaq.py`: Sarajevo, senzor 5077681 (lokacija 9598, AirNow, „US Public
+  Domain”), sati PM2.5 za prozor od 7 dana u jednom pozivu. Sat bez vrijednosti, označen sat i vrijednost ispod
+  nule su praznina; druga tvar, druga jedinica ili razdoblje koje nije cijeli sat odbijaju cijeli odgovor.
+  4 testa na spremljenom odgovoru.
+- [x] `air/now.py`: `origin` (izvor i postaja po mjernoj točki), `fill_from_openaq`; bez ključa se grad preskače
+  uz upozorenje u dnevniku i redak u izvještaju („openaq: no OPENAQ_API_KEY”), run ne pada. 2 nova testa.
+- [x] `air-hourly.yml` čita tajnu `OPENAQ_API_KEY`; `infra/README.md`. **Tajnu upisuje vlasnik** (Settings →
+  Secrets and variables → Actions); ključ je dosad samo u datoteci izvan repozitorija.
+- [x] Web: izvor `openaq`, u tablici „Sarajevo (AirNow) · OpenAQ”; napomena kaže da je postaja izvan državne
+  mreže BiH.
+- [x] **Pravi dohvat s ključem vlasnika:** 151 sat PM2.5 u 7 dana, zadnji sat 10,0 µg/m³, najviši u tjednu 183.
+  Model CAMS za isto mjesto dao je najviše 18,5: potvrda odluke da model ne zamjenjuje mjerenje.
+- **Nađeno pravim dohvatom:** OpenAQ za sat bez mjerenja vraća `value: null`; spremljeni primjer od šest sati to
+  nije imao, pa je prvi pravi poziv bio odbijen. Čitač i test dopunjeni.
+- **Naziv postaje:** OpenAQ vlasnika navodi kao „Unknown Governmental Organization”, a davatelja kao AirNow. Zato
+  piše „Sarajevo (AirNow)”, bez tvrdnje čija je postaja, dok se to ne pročita na izvoru.
+
+**Korak B-3, provedba (2026-12-21, grana `feat/air-source-credits`):**
+- [x] Izvori na karti: `iszz` i `openaq` kao `DataSource`, s tekstom na oba jezika. Navode se dok je sloj zraka
+  uključen **i** samo ako učitana datoteka stvarno nosi njihov niz (`airExtraSources`), pa ugašen izvor nije
+  naveden. „O karti” navodi sve izvore koje sloj može donijeti (`OVERLAY_SOURCES`).
+- [ ] Ručni `air-hourly` s novim izvorima i provjera na previewu: **čeka spajanje pipeline dijela na main i
+  odobrenje vlasnika** (ručni runovi i spajanja idu samo na izričit zahtjev). Do tada `air/now.json` na R2 nema
+  nove nizove, pa ih preview adrese još ne pokazuju.
+- [ ] Tajna `OPENAQ_API_KEY` u postavkama repozitorija (vlasnik).
+
+**Pitanje vlasnika (21. 12.): „Možemo prikazati 10 najvećih gradova u Hrvatskoj?”** Od deset najvećih imamo pet
+(Zagreb, Split, Rijeka, Osijek, Slavonski Brod). Servis `iszz` u uputi iz 2016. ima postaje i za Veliku Goricu
+(121), Karlovac (KARLOVAC-1, 278) i Pulu (PULA FIŽELA, 286); Zadar i Varaždin u tom popisu nisu nađeni (popis je
+star, treba pogledati današnji). Prepreka nije servis nego pravilo popisa gradova: grad danas ulazi samo uz tri
+cijele zime validiranog PM2.5 iz EEA-e, jer sve stranice zraka računaju na zime. Grad „samo sa satnim prikazom”
+traži da popis gradova razlikuje te dvije vrste. Ide kao zaseban korak B-4, nakon B-2 i B-3.
+
+**Nakon zraka (vlasnik, 21. 12.):** pogledati što se može poboljšati oko geotermalne energije.
+
+## Geotermalna energija: pregled što se može poboljšati (2026-12-21, vlasnik: „pogledaj možemo li što poboljšati”)
+
+Pregledano: živa stranica `/geotermalna-energija/`, objavljeni `geothermal/current.json` (19 lokacija, popis
+provjeren 8. 12. 2026.), `overrides/geothermal.yaml`, `seo/geothermal.ts`. Traka na karti nije gledana u pregledniku.
+**Prijedlog, čeka odluku vlasnika; ništa nije mijenjano.**
+
+Greške (mali PR, bez novih podataka):
+1. Temperature s decimalnom točkom u hrvatskom tekstu: „≈ 84.3 °C”, „≈ 100.5 °C”, „≈ 70.6 °C”, „≈ 79.5 °C”
+   (`seo/geothermal.ts`, redak s `site.temperatureC`, bez `formatNumber`).
+2. Toplinska snaga iz podatka se ne ispisuje: Velika Gorica 7,6 MW, Osijek 5 MW, Bjelovar 6 MW, Križevci 3 MW
+   stoje samo u bilješci ili nigdje.
+3. Ime ponovljeno kao mjesto: „Velika Gorica (Velika Gorica)”, „Lipik (Lipik)”.
+4. „Izvori” nabrajaju samo domene, pa ista piše više puta (azu.hr 7 puta, tportal.hr, thinkgeoenergy.com):
+   grupirati po domeni ili imenovati članak.
+5. U tablici elektrana izvan Hrvatske: „Slovenija: nije objavljena”, bez objašnjenja o kojem je objektu riječ.
+
+Sadržaj (traži izvore, pa plan):
+6. Četiri lokalna projekta bez ijedne rečenice (Lipik, Kutina, Slavonski Brod, Dugo Selo).
+7. „U pogonu” ima samo Topusko, a Eurostat za Hrvatsku vodi 48 GWh izravno korištene topline u 2024.: popis
+   očito ne pokriva ono što već radi (toplice, staklenici, grijanje). Dopuniti samo uz javni izvor po lokaciji.
+8. Statistika ima godine po zemlji, a stranica pokazuje samo 2024.: grafikon kroz godine (struja i toplina).
+9. Nema slike za dijeljenje ni vođene priče za geotermalnu (ima tablicu za CSV).
 
 ## Dijeljenje za novinare: kartica u „Slikama za dijeljenje” i modernije „Usporedbe” (PLAN 2026-12-21, vlasnik: „slike za dijeljenje … Hrvatska energetika u brojkama … trebalo bi i u usporedbama”, „radi sve prema prijedlozima”) — ODOBRENO 2026-12-21 („da, radi”: usporedbe jedna ispod druge, ostale zemlje samo struja); korak 1 NAPRAVLJEN
 

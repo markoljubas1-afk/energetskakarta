@@ -48,7 +48,7 @@ import { unionCounts, unionFeatures, UnionProjectsSchema } from "../data/unionPr
 import { loadSearchIndex, placeOf, type SearchHit } from "../data/search";
 import { I18nProvider, useI18n } from "../i18n";
 import type { Basemap } from "../map/basemap";
-import { mapSources } from "../map/mapSources";
+import { airExtraSources, mapSources } from "../map/mapSources";
 import type { InView } from "../map/inView";
 import { loadImages, photoOf } from "../data/images";
 import { NOTHING_IN_VIEW, nothingShown } from "../map/inView";
@@ -193,44 +193,34 @@ const solarOf = (loaded: Ready<SolarLoad>) => loaded.solar;
 const capFeaturesOf = (loaded: Ready<HepLoad>) => capacityOverlay(loaded.release);
 
 /**
- * The air quality layer (Faza Z), only in a build with that feature (vite/features.ts): there `__FEATURE_AIR__` is
- * true and the data module is fetched when the layer is first switched on. In every other build the constant is
- * false, so this branch, and with it data/air.ts, is left out of the bundle altogether.
+ * The air quality layer (Faza Z, released in Z5): its data module is fetched when the layer is first switched on,
+ * so the map's first load carries none of it.
  */
 type AirLoad = OverlayLoad<{ air: AirNow; loadedAt: Date; features: FeatureCollection }>;
-const loadAir = __FEATURE_AIR__
-  ? async (base: URL, lang: Lang, signal: AbortSignal): Promise<AirLoad> => {
-      const [{ airOverlay, loadAirNow }, { localAirNow }] = await Promise.all([
-        import("../data/air"),
-        import("../data/airCityNames"),
-      ]);
-      const loaded = localAirNow(await loadAirNow(base, signal), lang);
-      return loaded.kind === "ready" ? { ...loaded, features: airOverlay(loaded) } : loaded;
-    }
-  : null;
+const loadAir = async (base: URL, lang: Lang, signal: AbortSignal): Promise<AirLoad> => {
+  const [{ airOverlay, loadAirNow }, { localAirNow }] = await Promise.all([
+    import("../data/air"),
+    import("../data/airCityNames"),
+  ]);
+  const loaded = localAirNow(await loadAirNow(base, signal), lang);
+  return loaded.kind === "ready" ? { ...loaded, features: airOverlay(loaded) } : loaded;
+};
 const airFeaturesOf = (loaded: Ready<AirLoad>) => loaded.features;
-/** its bar, from the same feature's chunk */
-const AirBar = __FEATURE_AIR__
-  ? lazy(() => import("../panels/AirBar").then((m) => ({ default: m.AirBar })))
-  : null;
-/** the air page (Z3b), from the same feature: without it "?p=air" opens the map */
-const AirView = __FEATURE_AIR__ ? lazy(() => import("../air/AirView")) : null;
+/** its bar and the air page (Z3b), each fetched when first shown */
+const AirBar = lazy(() => import("../panels/AirBar").then((m) => ({ default: m.AirBar })));
+const AirView = lazy(() => import("../air/AirView"));
 /**
- * the winter air picture's figures (Z3b, step 5), from the same feature: its module, with the air data's schemas,
- * is fetched only when that picture is asked for
+ * the winter air picture's figures (Z3b, step 5): its module, with the air data's schemas, is fetched only when
+ * that picture is asked for
  */
-const AIR_WINTER: AirWinterSource | null = __FEATURE_AIR__
-  ? {
-      places: async (base, signal) => (await import("../share/airWinterCard")).airWinterPlaces(base, signal),
-      picture: async (base, city, signal) =>
-        (await import("../share/airWinterCard")).airWinterPicture(base, city, signal),
-    }
-  : null;
-/** "?pic=airwinter": a constant, so that the public build carries no air module for it */
+const AIR_WINTER: AirWinterSource = {
+  places: async (base, signal) => (await import("../share/airWinterCard")).airWinterPlaces(base, signal),
+  picture: async (base, city, signal) =>
+    (await import("../share/airWinterCard")).airWinterPicture(base, city, signal),
+};
+/** "?pic=airwinter" */
 const askedAirWinterPicture = (search: string): "airwinter" | null =>
   new URLSearchParams(search).get("pic") === "airwinter" ? "airwinter" : null;
-/** the pages this build offers in the header */
-const BUILD_PAGES: readonly Page[] = PAGES.filter((page) => page !== "air" || __FEATURE_AIR__);
 
 const SIDE_FOLDED_KEY = "gridatlas-side-folded";
 
@@ -376,7 +366,7 @@ function Shell({ config, state, setState }: ShellProps) {
         <Header
           theme={theme}
           page={state.page}
-          pages={BUILD_PAGES}
+          pages={PAGES}
           onPage={setPage}
           onToggleTheme={toggleTheme}
           onToggleLang={toggleLang}
@@ -445,10 +435,8 @@ function Explorer({
 }: ExplorerProps) {
   const i18n = useI18n();
   const { t } = i18n;
-  // the air quality layer (Faza Z): only a build with the feature acts on `zrak=1`
-  const airOn = __FEATURE_AIR__ && state.air;
-  // the gas and air layers' data is not part of the build: credited only while they are shown
-  const sources = mapSources(current.attributionSources, { gas: state.layers.has("gas"), air: airOn });
+  // the air quality layer (Faza Z): `zrak=1`
+  const airOn = state.air;
   const [details, setDetails] = useState<Selection | null>(null);
   // without a network the map shows the last data kept (Faza 59) and says so in the notice slot
   const online = useOnline();
@@ -658,10 +646,8 @@ function Explorer({
   const [gasPicture, setGasPicture] = useState(() => askedGasPicture(window.location.search));
   // "?pic=solarhead" opens it on solar electricity per inhabitant (the transition page links to it)
   const [capitaPicture, setCapitaPicture] = useState(() => askedSolarPicture(window.location.search));
-  // "?pic=airwinter" opens it on a city's winter air, only in a build with the air feature
-  const [airPicture, setAirPicture] = useState(() =>
-    AIR_WINTER ? askedAirWinterPicture(window.location.search) : null,
-  );
+  // "?pic=airwinter" opens it on a city's winter air
+  const [airPicture, setAirPicture] = useState(() => askedAirWinterPicture(window.location.search));
   // the city the air page asked the picture for; without it, the address's
   const [airPictureCity, setAirPictureCity] = useState<string | null>(null);
   const [dayCardOpen, setDayCardOpen] = useState(
@@ -836,11 +822,19 @@ function Explorer({
     retry: retryAir,
     features: airFeatures,
   } = useOverlay(
-    airOn && loadAir ? `air:${i18n.lang}` : null,
-    (signal) =>
-      loadAir ? loadAir(config.dataBaseUrl, i18n.lang, signal) : Promise.resolve<AirLoad>({ kind: "none" }),
+    airOn ? `air:${i18n.lang}` : null,
+    (signal) => loadAir(config.dataBaseUrl, i18n.lang, signal),
     airFeaturesOf,
   );
+  // the gas and air layers' data is not part of the build: credited only while they are shown, and a second
+  // source of the air data only when the loaded file carries a series of it
+  const sources = mapSources(current.attributionSources, {
+    gas: state.layers.has("gas"),
+    air: airOn,
+    airExtra: airExtraSources(
+      airData?.status === "ready" && airData.value.kind === "ready" ? airData.value.air : null,
+    ),
+  });
   // the city whose card is open; a moment, not a view: not in the URL
   const [airCity, setAirCity] = useState<string | null>(null);
   const openAirPage = useCallback(
@@ -1365,7 +1359,7 @@ function Explorer({
             />
           </Suspense>
         </ErrorBoundary>
-      ) : state.page === "air" && AirView ? (
+      ) : state.page === "air" ? (
         <ErrorBoundary area="air page" fallback={panelFallback}>
           <Suspense fallback={<LoadingScreen label={t("loadingData")} />}>
             <AirView
@@ -1470,7 +1464,6 @@ function Explorer({
                   zoomIn={seen.zoomIn}
                   {...(zoomTo ? { onZoomTo: zoomTo } : {})}
                   unpublished={unpublished}
-                  air={__FEATURE_AIR__}
                   onSpotlight={setSpotlight}
                   plantGridUrl={current.plantGrid ? assetUrl(config.dataBaseUrl, current.plantGrid) : null}
                   viewBounds={seen.bounds}
@@ -1737,7 +1730,7 @@ function Explorer({
                 </ErrorBoundary>
               </div>
             )}
-            {airOn && AirBar && (
+            {airOn && (
               <div className={styles.liveSlot}>
                 <ErrorBoundary area="air quality" fallback={panelFallback}>
                   <Suspense fallback={null}>

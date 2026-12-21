@@ -30,6 +30,72 @@ afterEach(() => {
 });
 
 describe("the air page (Z3b)", () => {
+  it("no longer calls itself a preview (released in Z5)", async () => {
+    page(null, { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
+    await screen.findByRole("heading", { name: "Zimski zrak" });
+    expect(screen.queryByText(/u izradi|samo u pregledu/)).toBeNull();
+  });
+
+  it("links to the city's page of text, where its figures can be read and cited (Z5 step 5)", async () => {
+    page("zagreb", { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
+    const link = await screen.findByRole("link", { name: "Brojke ovog grada kao tekst, s izvorima" });
+    expect(link).toHaveAttribute("href", "/zrak/zagreb/");
+  });
+
+  it("lists the cities by country, and offers the cities to compare with by country too", async () => {
+    const abroad = { ...AIR_NOW_RAW.cities[0], id: "wien", name: "Wien", country: "AT" };
+    page("zagreb", {
+      [AIR_NOW_KEY]: { ...AIR_NOW_RAW, cities: [...AIR_NOW_RAW.cities, abroad] },
+      [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
+    });
+    // the list to compare with has the same country names: look inside the city chooser
+    const chooser = await screen.findByRole("group", { name: "Grad" });
+    const croatia = within(chooser).getByRole("group", { name: "Hrvatska" });
+    expect(
+      within(croatia)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Slavonski Brod", "Zagreb"]);
+    expect(
+      within(within(chooser).getByRole("group", { name: "Austrija" })).getByRole("button", { name: "Beč" }),
+    ).toBeVisible();
+    const compare = screen.getByRole("combobox", { name: "Usporedi s" });
+    expect(within(compare).getByRole("group", { name: "Austrija" })).toBeInTheDocument();
+    // the city shown is not among those to compare it with
+    expect(within(compare).queryByRole("option", { name: "Zagreb" })).toBeNull();
+  });
+
+  it("shows every city against every winter once asked, and names a city whose file is missing", async () => {
+    const user = userEvent.setup();
+    const fetched = vi.fn(
+      routeFetch({
+        [AIR_NOW_KEY]: AIR_NOW_RAW,
+        [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
+      }),
+    );
+    vi.stubGlobal("fetch", fetched);
+    renderWithI18n(<AirView dataBaseUrl={BASE} city="zagreb" vs={null} setState={vi.fn()} theme="light" />);
+    const open = await screen.findByRole("button", { name: "Prikaži sve gradove i zime" });
+    // nothing of the other cities is fetched before the grid is asked for
+    const brod = String(new URL(airPatternsKey("slavonski-brod"), BASE));
+    const asked = (): string[] =>
+      fetched.mock.calls.map(([input]) => (input instanceof Request ? input.url : input.toString()));
+    expect(asked().some((url) => url.startsWith(brod))).toBe(false);
+    await user.click(open);
+    const grid = await screen.findByRole("table", {
+      name: "Medijan dnevnog PM2.5 po zimi (µg/m³), gradovi po zemljama",
+    });
+    expect(within(grid).getByRole("rowheader", { name: "Zagreb" })).toBeVisible();
+    expect(within(grid).getByRole("columnheader", { name: "2013/14" })).toBeVisible();
+    // a whole winter is a number; a partial one carries its mark
+    expect(within(grid).getByRole("cell", { name: "Zagreb, zima 2013/14: 27,8" })).toHaveTextContent("27,8");
+    expect(within(grid).getByRole("cell", { name: /^Zagreb, zima 2012\/13: 36,9\*/ })).toHaveTextContent(
+      "36,9*",
+    );
+    expect(screen.getByText("Bez podataka o zimama: Slavonski Brod.")).toBeVisible();
+    expect(screen.getByText(/prosjeka po državi nema, a mreža nije ljestvica/)).toBeVisible();
+  });
+
   it("lists the published cities and shows the first one's winters in cards", async () => {
     const user = userEvent.setup();
     const setState = page(null, {

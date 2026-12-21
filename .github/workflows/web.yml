@@ -190,19 +190,7 @@ jobs:
           VITE_SUPPORT: ${{ vars.SUPPORT }}
           # IndexNow key (not a secret: it is served as /<key>.txt); without it the announcement is skipped
           INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
-          # features still being built (web/vite/features.ts), e.g. "air": preview builds only, never main,
-          # whatever FEATURES_PREVIEW says (tasks/todo.md, Faza Z, Z2)
-          VITE_FEATURES: ${{ github.ref != 'refs/heads/main' && vars.FEATURES_PREVIEW || '' }}
         run: npm run build
-      - name: Check that production carries no feature still being built
-        # the backstop for the constant in vite/features.ts: if a change ever reads the switch in a way the
-        # bundler cannot fold away, the air layer's code would reach the public site; this stops it first
-        if: github.ref == 'refs/heads/main'
-        run: |
-          if grep -rl "air/now.json" dist/; then
-            echo "::error::The production build contains the air quality layer (air/now.json), which is not released"
-            exit 1
-          fi
       - name: Deploy to Cloudflare Pages (main = production, other branches = preview)
         uses: cloudflare/wrangler-action@v4
         with:

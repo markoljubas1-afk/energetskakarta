@@ -3,6 +3,7 @@
  * addresses of every kind of page, and the JSON-LD the pages share.
  */
 import { createI18n } from "../i18n";
+import type { AirSite } from "./airPages";
 import type { PriceMonths } from "../data/priceMonths";
 import type { GasFlows } from "../data/gasFlows";
 import type { Exchange } from "../data/exchange";
@@ -107,6 +108,8 @@ export interface SiteData {
   gasStorage?: GasStorage | null;
   /** the LNG terminals per gas day (GIE ALSI, plan "LNG"), when the bucket has them */
   lng?: Lng | null;
+  /** each air city's validated winters (EEA, Faza Z), for the air pages, when the bucket has them */
+  air?: AirSite | null;
   /** electricity across each border by month (ENTSO-E A11, R-2b), when the bucket has it */
   exchange?: Exchange | null;
   /** imports and exports of electricity, gas and oil by partner (Eurostat, R-3), when the bucket has them */
@@ -199,6 +202,9 @@ interface Paths {
   prices: string;
   transition: string;
   gas: string;
+  /** the overview of the cities' winter air, and one city: "zagreb" */
+  air: string;
+  airCity: (id: string) => string;
   geothermal: string;
   support: string;
   reports: string;
@@ -271,6 +277,8 @@ export const PATHS: Record<Lang, Paths> = {
     prices: "/cijene-struje/",
     transition: "/zelena-tranzicija/",
     gas: "/plin/",
+    air: "/zrak/",
+    airCity: (id) => `/zrak/${id}/`,
     geothermal: "/geotermalna-energija/",
     support: "/podrska/",
     reports: "/izvjestaji/",
@@ -296,6 +304,8 @@ export const PATHS: Record<Lang, Paths> = {
     prices: "/en/electricity-prices/",
     transition: "/en/energy-transition/",
     gas: "/en/gas/",
+    air: "/en/air/",
+    airCity: (id) => `/en/air/${id}/`,
     geothermal: "/en/geothermal-energy/",
     support: "/en/support/",
     reports: "/en/reports/",
