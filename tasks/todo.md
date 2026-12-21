@@ -9179,6 +9179,8 @@ Ne spaja se dok se ne pročita licenca EEA skupa podataka o zraku i dok dva zaka
 - [x] „O karti”: odlomak o zraku i izvori slojeva koji se ne grade s kartom (EEA, Open-Meteo, a sada i ENTSOG i
   GIE za plin, koji dosad tamo nisu bili navedeni), preko `OVERLAY_SOURCES` u `map/mapSources.ts`.
 - [x] `infra/README.md`: `SCHEDULE_AIR_HOURLY` uključen, broj poziva.
+- [x] CI e2e na #199 pao dvaput (L-143): oznake gumba u zaglavlju sada se skrivaju do 1400 px (izmjereno: razmak
+  imena i tražilice ≥ 16 px od 1280 do 1700 px); test stranice „Zrak” na mobitelu očekuje skriven gumb (`WIDE_ONLY`).
 
 **Odluke za vlasnika:** (1) pristup A ili B; (2) uključivanje `SCHEDULE_AIR_HOURLY` u koraku 3; (3) stranice za
 tražilice u Z5 ili kasnije.

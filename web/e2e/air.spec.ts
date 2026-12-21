@@ -25,14 +25,17 @@ test("the air switch sits under fresh data and opens its bar", async ({ page }) 
   await expect(bar.getByText("Podaci o kvaliteti zraka još nisu objavljeni.")).toBeVisible();
 });
 
-test("the header offers the air page, which opens on its own address", async ({ page }) => {
+test("the header offers the air page, which opens on its own address", async ({ page }, testInfo) => {
   page.on("pageerror", (error) => {
     throw error;
   });
   await page.route("https://api.maptiler.com/**", (route) => route.abort());
   await page.goto("/?p=air&grad=zagreb");
+  // a phone's row has room for two page buttons; there the air page is reached by its address (Header.tsx)
   const pages = page.getByRole("group", { name: "Prikaz" });
-  await expect(pages.getByRole("button", { name: "Zrak" })).toBeVisible();
+  await expect(pages.getByRole("button", { name: "Zrak" })).toBeVisible({
+    visible: testInfo.project.name === "desktop",
+  });
   await expect(page.getByRole("heading", { name: "Zimski zrak" })).toBeVisible();
   await expect(page.getByText("Podaci o kvaliteti zraka trenutno nisu objavljeni.")).toBeVisible();
 });

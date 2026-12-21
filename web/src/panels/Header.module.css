@@ -209,14 +209,15 @@
   min-width: 170px;
 }
 
-/* measured (Faza 57-C1): below these widths the search, at its 170 px, ran over the end of the name */
+/* measured (Faza 57-C1; the button labels again in Z5, when the air page added a fifth page button): below these
+ * widths the search, at its 170 px, ran over the end of the name */
 @media (max-width: 1480px) {
   .tagline {
     display: none;
   }
 }
 
-@media (max-width: 1300px) {
+@media (max-width: 1400px) {
   .buttonLabel {
     position: absolute;
     width: 1px;

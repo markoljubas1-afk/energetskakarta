@@ -1040,3 +1040,13 @@
 - Rule going forward: svaka mjera rasporeda u e2e testu (visina, položaj, klik na koordinatu) ili vrijedi za oba
   projekta ili je izričito vezana uz jedan (`testInfo.project.name`); koordinate se mjere nakon zadnje promjene
   rasporeda (sakrivanje kartica, otvaranje panela), nikad unaprijed.
+
+### L-143 — Gumb u zaglavlju pomaknuo izmjerene granice, a mobitel ga skriva (2026-12-21)
+- What happened: PR #199 (objava zraka) uveo je gumb „Zrak” u zaglavlje. e2e je pao dvaput. Na računalu je od
+  1310 do 1360 px tražilica prekrila ime. Na mobitelu test je tražio gumb koji `WIDE_ONLY` ondje namjerno skriva.
+- Root cause: granice u `Header.module.css` izmjerene su za četiri gumba (Faza 57-C1), a nisu ponovno izmjerene
+  kad je dodan peti. Novi e2e test pisan je prema računalu, iako L-142 kaže da test vrijedi za oba projekta ili je
+  izričito vezan uz jedan.
+- Rule going forward: kad se zaglavlju doda element, ponovno se izmjeri razmak imena i tražilice za svaku širinu
+  od 1280 do 1700 px po 10 px (Playwright nad lokalnim buildom) i granica se pomakne na izmjereno. Prije pisanja
+  e2e testa za gumb provjeri se postoji li pravilo koje ga na mobitelu skriva (`WIDE_ONLY`).
