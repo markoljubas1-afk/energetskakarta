@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -103,6 +103,18 @@ describe("layer groups and notes", () => {
     expect([...listed].sort()).toEqual([...LAYER_KEYS].sort());
   });
 
+  it("puts the gas layer with the live flows under fresh data, after them", () => {
+    renderWithI18n(<FiltersPanel state={defaultState("hr")} theme="dark" setState={() => undefined} />);
+    const fresh = screen.getByRole("group", { name: "Svježi podaci" });
+    const boxes = within(fresh).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]).toHaveAccessibleName("Tokovi i cijene struje uživo");
+    expect(boxes[1]).toHaveAccessibleName(/^Plin: proizvodnja, skladišta i LNG \(dnevno\)/);
+    const energy = screen.getByRole("group", { name: "Proizvodnja i potrošnja" });
+    expect(within(energy).queryByRole("checkbox", { name: /Plin: proizvodnja/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Uživo" })).toBeNull();
+  });
+
   it("opens a layer's note when it is switched on, and on request", async () => {
     let latest = defaultState("hr");
     const user = userEvent.setup();
@@ -119,7 +131,7 @@ describe("layer groups and notes", () => {
     expect(screen.getByText(/Srednji i niski napon/)).toBeVisible();
     // switching a layer off leaves its note alone; a layer without a note has no button
     expect(screen.queryByRole("button", { name: "O sloju: Elektrane" })).toBeNull();
-    expect(screen.getByRole("group", { name: "Uživo" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Svježi podaci" })).toBeVisible();
   });
   it("says so when a layer that is on has nothing in this view, and only then", () => {
     const state = { ...defaultState("hr"), layers: new Set(["lines", "cities"] as const) };

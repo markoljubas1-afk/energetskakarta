@@ -47,7 +47,7 @@ interface Props {
   /** per-country totals, for the line under the status switches; without it the line is left out */
   statsUrl?: string | null;
   /**
-   * the air quality layer has a switch under "Uživo" (Faza Z): only in a build with that feature, which App.tsx
+   * the air quality layer has a switch under "Svježi podaci" (Faza Z): only in a build with that feature, which App.tsx
    * asks (vite/features.ts); without it there is no switch
    */
   air?: boolean;
@@ -81,15 +81,18 @@ export function resetFilters(state: AppState): AppState {
 }
 
 /**
- * The layer list in three groups, so a reader finds "the grid", "what makes and uses energy" and "live"
- * without reading ten rows. Every LayerKey appears exactly once (layers.test.ts checks).
+ * The layer list in three groups, so a reader finds "the grid", "what makes and uses energy" and "fresh data"
+ * without reading ten rows. Every LayerKey appears exactly once (FiltersPanel.test.tsx checks). Fresh data
+ * (owner, 2026-12-21: "preimenuj u Svježi podaci i stavi plin unutra") is what is renewed while the reader
+ * watches or day by day: the live electricity flows (a switch of their own, first), then gas, renewed daily.
  */
-export const LAYER_GROUPS: readonly { key: "grid" | "energy"; layers: readonly LayerKey[] }[] = [
+export const LAYER_GROUPS: readonly { key: "grid" | "energy" | "fresh"; layers: readonly LayerKey[] }[] = [
   { key: "grid", layers: ["lines", "substations", "capacity", "pipelines", "distribution", "union"] },
   {
     key: "energy",
-    layers: ["plants", "solar", "geothermal", "extraction", "gas", "cities", "datacenters", "chargers"],
+    layers: ["plants", "solar", "geothermal", "extraction", "cities", "datacenters", "chargers"],
   },
+  { key: "fresh", layers: ["gas"] },
 ];
 
 /** Layers whose coverage or meaning needs a sentence; shown under the row on request, or when switched on. */
@@ -293,38 +296,37 @@ export function FiltersPanel({
               aria-label={t(`layerGroup_${group.key}`)}
             >
               <h4 className={styles.groupLabel}>{t(`layerGroup_${group.key}`)}</h4>
+              {group.key === "fresh" && (
+                <label className={styles.toggle}>
+                  <input
+                    name="live"
+                    type="checkbox"
+                    checked={state.live}
+                    onChange={() => {
+                      update((s) => ({ live: !s.live }));
+                    }}
+                  />
+                  <ArrowLeftRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t("layer_live")}</span>
+                </label>
+              )}
               {group.layers.filter((layer) => !unpublished.has(layer)).map(layerRow)}
+              {group.key === "fresh" && air && (
+                <label className={styles.toggle}>
+                  <input
+                    name="air"
+                    type="checkbox"
+                    checked={state.air}
+                    onChange={() => {
+                      update((s) => ({ air: !s.air }));
+                    }}
+                  />
+                  <Wind size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t("layer_air")}</span>
+                </label>
+              )}
             </div>
           ))}
-          <div className={styles.stack} role="group" aria-label={t("layerGroup_live")}>
-            <h4 className={styles.groupLabel}>{t("layerGroup_live")}</h4>
-            <label className={styles.toggle}>
-              <input
-                name="live"
-                type="checkbox"
-                checked={state.live}
-                onChange={() => {
-                  update((s) => ({ live: !s.live }));
-                }}
-              />
-              <ArrowLeftRight size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>{t("layer_live")}</span>
-            </label>
-            {air && (
-              <label className={styles.toggle}>
-                <input
-                  name="air"
-                  type="checkbox"
-                  checked={state.air}
-                  onChange={() => {
-                    update((s) => ({ air: !s.air }));
-                  }}
-                />
-                <Wind size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>{t("layer_air")}</span>
-              </label>
-            )}
-          </div>
         </div>
       </Section>
 
