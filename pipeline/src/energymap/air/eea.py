@@ -121,6 +121,8 @@ def file_urls(
 
 #: a sampling point's file is named after its station: ".../SPO-RS0032A_06001_100.parquet"
 _STATION_FILE = re.compile(r"/SPO-([A-Z]{2}\d{4}[A-Z])_[^/]*\.parquet$")
+#: a file's name without folder and extension: ".../HR_DOC_TYPE_D_SPO_941.parquet" -> HR_DOC_TYPE_D_SPO_941
+_FILE_NAME = re.compile(r"/([^/]+)\.parquet$")
 
 
 def city_file_urls(
@@ -133,9 +135,21 @@ def city_file_urls(
         return file_urls(
             client, country=city.country, city=city.eea_city, aggregation=aggregation, dataset=dataset
         )
+    urls = file_urls(client, country=city.country, city=None, aggregation=aggregation, dataset=dataset)
+    points = {point for station in city.stations for point in station.points}
+    if points:
+        # Z4c: the file names carry no station code; the city's files are named one by one
+        kept_points: list[str] = []
+        for url in urls:
+            name = _FILE_NAME.search(url)
+            if name is None:
+                raise AirDataError(f"{city.name}: cannot read the file name of the EEA file {url}")
+            if name.group(1) in points:
+                kept_points.append(url)
+        return kept_points
     codes = {station.code for station in city.stations}
     kept: list[str] = []
-    for url in file_urls(client, country=city.country, city=None, aggregation=aggregation, dataset=dataset):
+    for url in urls:
         match = _STATION_FILE.search(url)
         if match is None:
             raise AirDataError(f"{city.name}: cannot read the station from the EEA file {url}")

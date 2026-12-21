@@ -8874,7 +8874,7 @@ HR/EN i mobitel. Ručni `air-update` tek uz odobrenje vlasnika.
   vidi tek nakon ručnog `air-hourly`.
 - [x] Pregled na pregledu PR-a (HR/EN, računalo): 18 gumba, napomena o Kosovu za Prištinu, bez grešaka.
 
-### Z4c — još hrvatskih gradova (IZVIĐANJE 2026-12-20, vlasnik: „da, istraži gdje su tih 8 točaka”; čeka red)
+### Z4c — još hrvatskih gradova (IZVIĐANJE 2026-12-20, vlasnik: „da, istraži gdje su tih 8 točaka”) — PLAN
 
 EEA zna šest hrvatskih gradova (Zagreb, Slavonski Brod, Split, Rijeka, Osijek, Pula-Pola); Osijek i Pula nemaju
 nijednu validiranu PM2.5 datoteku vezanu uz grad. Od 24 hrvatske E1a PM2.5 datoteke 18 nije vezano ni uz jedan grad.
@@ -8893,6 +8893,70 @@ Izvan: Plitvička jezera (460) i Desinić (927) su ruralne postaje; Velika Goric
 Kopački rit, Višnjan, Polača (447, 465, 471) 1,6–3 % negativnih dana; 748 i 1136 nisu u EEA servisu (lokacija
 nepoznata). Izmjena koda: hrvatske datoteke nemaju kod postaje u imenu, pa grad nosi brojeve točaka umjesto kodova
 postaja (isti mehanizam kao Z4b).
+
+**PLAN 2026-12-20** (vlasnik: „da, napiši plan za četiri hrvatska grada”)
+
+**Dodatno izviđanje (samo čitanje):**
+- Svaka od četiri postaje ima u EEA-ovu servisu samo jednu datoteku, PM2.5; PM10 i NO₂ tih gradova su na drugim
+  postajama i ne ulaze.
+- Svježi (E2a, nevalidirani) PM2.5: Kutina (SPO_1011) i Koprivnica (SPO_1015) satni; Rijeka (941) i Osijek (1028),
+  referentne dnevne, nemaju E2a. Kao Split danas: kartica „Zadnjih 12 mjeseci” kaže da svježeg PM2.5 nema.
+- Središta (Wikidata P625, 2026-12-20) i udaljenost postaje: Rijeka Q1647 (14,433, 45,333) 4,2 km; Osijek Q1640
+  (18,670, 45,560) 4,7 km; Kutina Q396536 (16,777, 45,479) 1,0 km; Koprivnica Q5640 (16,817, 46,150) 2,4 km.
+
+**Cilj:** analiza zime za Rijeku, Osijek, Kutinu i Koprivnicu na stranici „Zrak”, istim pravilima, bez promjene
+brojki postojećih 18 gradova.
+
+**Pristup:**
+1. **`Station.points`** (`series.py`): uz kod postaje, popis EEA-ovih imena datoteka postaje
+   (`HR_DOC_TYPE_D_SPO_941`). `city_file_urls` za grad čije postaje nose točke traži zemlju i zadržava datoteke
+   čije je ime na popisu; ne čita kod postaje iz imena (hrvatska imena ga nemaju). Gradovi Z4b ostaju na kodu.
+   Test: grad ima ili sve postaje s točkama ili nijednu.
+2. **Četiri grada u `CITIES`** (`eea_city = None`): Rijeka (HR0031A, SPO_941, prigradska pozadinska), Osijek
+   (HR0039A, SPO_1028, prigradska pozadinska), Kutina (HR0035A, SPO_1011, gradska pozadinska), Koprivnica (HR0037A,
+   SPO_1015, prigradska pozadinska). Koordinate postaja iz EEA-ova servisa postaja; tip iz Zenodo tablice.
+   Rijeka dosad nije bila na popisu (komentar iz Z4a o SPO_1018 se ažurira: nova serija je referentna dnevna).
+3. **Izvor u datotekama:** gradovi s točkama nose i izvor lokacije (EEA servis postaja, `sources`), uz Zenodo za tip.
+4. **Web:** imena su ista na oba jezika (Rijeka, Osijek, Kutina, Koprivnica) — `airCityNames.ts` bez izmjene,
+   provjeriti testom; nema napomene o Kosovu.
+5. **Nakon spajanja (uz odobrenje vlasnika):** ručni `air-update` (4 grada × ≈ 13 godina vremena prvi put) pa
+   ručni `air-hourly` da popis gradova na stranici dobije nova četiri.
+
+**Alternative:**
+- Rijeka po EEA imenu (`eea_city = "Rijeka"`): EEA uz Rijeku veže samo 794 i 1018, ne 941. Odbačeno.
+- Svih 8 upotrebljivih točaka: Plitvice i Desinić nisu gradovi; 748 i 1136 bez lokacije. Odbačeno.
+
+**Datoteke:** `pipeline/src/energymap/air/{series,eea}.py`, `pipeline/tests/test_air_z4c.py` (novo); po potrebi
+`web/src/data/airCityNames.test.ts`; `tasks/todo.md`.
+
+**Rizici:** EEA promijeni ime datoteke točke (grad tada ostane bez serije: run to bilježi kao grad bez PM2.5, ne
+tiho); tri zime za Rijeku i Osijek su najmanji dopušteni broj; Kutina je industrijski grad (petrokemija), pa brojke
+odražavaju i to (kartica „Što zapravo mjerimo” kaže tip postaje).
+
+**Provjera:** testovi (filtriranje po točkama, popis gradova, udaljenosti, izvori); ruff, format, mypy, pytest;
+pravi lokalni `collect` za četiri grada u scratchpad (trajanje, izabrana serija, zime); neovisni izračun zima iz
+sirovih E1a datoteka za Rijeku i Kutinu; ostalih 18 gradova nepromijenjeno.
+
+**Provedba 2026-12-20** (vlasnik: „di smo još stali, pa da nastavimo”, grana `feat/air-z4c`):
+- [x] `Station.points`; `city_file_urls` za grad s točkama zadržava datoteke po imenu (bez čitanja koda postaje);
+  ime datoteke koje se ne da pročitati je greška. Gradovi Z4b nepromijenjeni.
+- [x] Četiri grada iza Splita; `POINTS_SOURCE` (EEA servis postaja) u izvorima gradova s točkama.
+- [x] 8 novih testova (`test_air_z4c.py`); ruff, format, mypy čisti; pytest prolazi osim dva poznata samo-Windows
+  testa pločica (`test_gem_build` lokalno traži `PYTHONUTF8=1`, kodna stranica Windowsa; CI je Linux).
+- [x] Pravi lokalni `collect` (scratchpad, ništa objavljeno): 2–4 s po gradu; izabrane serije Rijeka SPO_941
+  (dnevna), Osijek SPO_1028 (dnevna), Kutina SPO_1011 i Koprivnica SPO_1015 (satni prosjek), sve validirane do
+  31. 12. 2025.; pitano 6–11 godina vremena.
+- [x] Neovisni izračun zima iz sirovih E1a datoteka (dani, medijan, dani iznad 25): Rijeka i Kutina, 0 razlika.
+  Kutina ima zimske medijane 33–43 µg/m³ (od 2021/22), Rijeka 5–7.
+- [x] Web bez izmjene: imena su ista na oba jezika, `airCityName` uzima ime iz datoteke.
+
+**Pitanje vlasnika tijekom provedbe** („ako nemamo sve zime, možda da ostavimo, ali da definiramo da nisu ostala
+mjerenja dostupna?”): četiri grada imaju po 3–4 cijele zime i ulaze; stranica već navodi razdoblje validiranih
+mjerenja i kaže kad nema svježeg PM2.5. Gradovi s 1–2 cijele zime (Novi Sad, Niš, Banja Luka, Podgorica, Velika
+Gorica) u skraćenom obliku (dani bez analize obrazaca, uz napomenu) — prijedlog za zaseban korak, čeka vlasnika.
+
+**Nakon spajanja (čeka vlasnika):**
+- [ ] Ručni `air-update`, zatim ručni `air-hourly` (popis gradova na stranici).
 
 ### Plin: jedna kartica (PLAN 2026-12-20, vlasnik: „prvo plin, napiši plan za jednu karticu”) — SPOJENO #193 (c0e8a54)
 
