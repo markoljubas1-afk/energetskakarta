@@ -103,7 +103,7 @@ export interface AppState {
   /** live flows and prices layer */
   live: boolean;
   /**
-   * the air quality layer under "Uživo" (Faza Z, "zrak=1"); read and written in every build, acted on only in a
+   * the air quality layer under "Svježi podaci" (Faza Z, "zrak=1"); read and written in every build, acted on only in a
    * build with that feature (vite/features.ts), so elsewhere it is a word in the address and nothing more
    */
   air: boolean;

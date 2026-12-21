@@ -3,5 +3,5 @@
  * and the code behind them is left out of the build.
  */
 
-/** The air quality layer under "Uživo" (tasks/todo.md, Faza Z, Z2). Ask only in App.tsx; pass it on as a prop. */
+/** The air quality layer under "Svježi podaci" (tasks/todo.md, Faza Z, Z2). Ask only in App.tsx; pass it on as a prop. */
 declare const __FEATURE_AIR__: boolean;

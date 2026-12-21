@@ -701,7 +701,7 @@ export const en: Dictionary = {
   unitTwh: "TWh",
   layerGroup_grid: "Grid",
   layerGroup_energy: "Production and consumption",
-  layerGroup_live: "Live",
+  layerGroup_fresh: "Fresh data",
   layerAbout: "About the layer: {layer}",
   welcomeTitle: "Welcome to GridAtlas",
   welcomeLead: `Power plants, the grid, consumption and what is happening right now — for ${SCOPE_COUNT_WORD.en} countries, from open sources. A few places to start:`,

@@ -9024,3 +9024,15 @@ na karti koji danas otvaraju točno jednu karticu; presavijeni red tokova mora i
 **Provjera:** testovi `GasBar` (tabovi, tab po kliku na karti, tab bez podataka skriven, zatvaranje gasi sloj),
 postojeći testovi triju komponenti, puni vitest, tsc, eslint, prettier; e2e `gas.spec.ts` lokalno; Playwright
 snimke prije/poslije, 1400×900 i Pixel 7, HR i EN: nijedan blok odrezan, krugovi plina vidljivi.
+
+### Skupina „Svježi podaci” u izborniku slojeva (2026-12-21, vlasnik: „zar to ne treba prebaciti pod karticu uživo?”, „da, preimenuj u „Svježi podaci” i stavi plin unutra”)
+
+Plin je dnevni podatak (ENTSOG/GIE), kao tokovi i cijene uživo i zrak, pa ne spada među „Proizvodnju i potrošnju”.
+
+- [x] Skupina „Uživo” preimenovana u „Svježi podaci” / „Fresh data” (`layerGroup_fresh`).
+- [x] Redoslijed u skupini: tokovi i cijene uživo, plin (dnevno), zrak (ako je uključen); plin izbačen iz skupine
+  „Proizvodnja i potrošnja”. Ključ sloja i URL (`layers=…gas`) nepromijenjeni, pa stare poveznice rade.
+- [x] Test u `FiltersPanel.test.tsx`: dva okvira u „Svježi podaci” (uživo pa plin), nema plina u proizvodnji, nema
+  skupine „Uživo”.
+
+**Provjera:** testovi FiltersPanel 15/15, puni vitest, tsc, eslint, prettier.

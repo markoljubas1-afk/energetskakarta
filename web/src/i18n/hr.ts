@@ -696,7 +696,7 @@ export const hr = {
   unitTwh: "TWh",
   layerGroup_grid: "Mreža",
   layerGroup_energy: "Proizvodnja i potrošnja",
-  layerGroup_live: "Uživo",
+  layerGroup_fresh: "Svježi podaci",
   layerAbout: "O sloju: {layer}",
   welcomeTitle: "Dobro došli na GridAtlas",
   welcomeLead: `Elektrane, mreža, potrošnja i ono što se događa upravo sada — za ${SCOPE_COUNT_WORD.hr} zemalja, iz otvorenih izvora. Nekoliko mjesta za početak:`,
