@@ -104,7 +104,8 @@ const COPY = {
     plantsIntro:
       "Zapisi elektrana iz OpenStreetMapa i Global Energy Monitora koje karta prikazuje, s instaliranom snagom kako je zapisana. Isti objekt može imati više zapisa, pa se zbroj razlikuje od Eurostatove neto snage. Za Hrvatsku vrijedi popis lokacija gore.",
     plantColumns: ["Zemlja", "U pogonu (MW)", "Elektrana u pogonu", "U pripremi (MW)"],
-    notStated: "nije objavljena",
+    notStated: "snaga nije objavljena",
+    heatMw: (mw: string) => `${mw} MW topline`,
     plantsSource: "OpenStreetMap (ODbL) i Global Energy Monitor (CC BY 4.0): elektrane na karti",
     springsHeading: "Termalni izvori",
     springs: (count: string, countries: string) =>
@@ -182,7 +183,8 @@ const COPY = {
     plantsIntro:
       "The records of plants from OpenStreetMap and Global Energy Monitor that the map shows, with installed capacity as recorded. One plant can have more than one record, so the total differs from Eurostat's net capacity. For Croatia the site list above applies.",
     plantColumns: ["Country", "In operation (MW)", "Plants in operation", "In preparation (MW)"],
-    notStated: "not stated",
+    notStated: "capacity not published",
+    heatMw: (mw: string) => `${mw} MW of heat`,
     plantsSource: "OpenStreetMap (ODbL) and Global Energy Monitor (CC BY 4.0): the plants on the map",
     springsHeading: "Thermal springs",
     springs: (count: string, countries: string) =>
@@ -311,18 +313,55 @@ export const hasGeothermal = (site: SiteData): boolean => (site.geothermal?.site
 export const geothermalLinks = (site: SiteData, lang: Lang): string[] =>
   hasGeothermal(site) ? [`<a href="${PATHS[lang].geothermal}">${e(COPY[lang].linkText)}</a>`] : [];
 
-/** A source link labelled with its host ("tportal.hr"); the schema guarantees a URL. */
-const sourceLink = (url: string): string =>
-  `<a href="${e(url)}" rel="noopener">${e(new URL(url).hostname.replace(/^www\./, ""))}</a>`;
+/** A source's host ("tportal.hr"); the schema guarantees a URL. */
+const hostOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
+
+/**
+ * A site's sources as links labelled with their hosts; a host met again in the same line is numbered
+ * ("azu.hr, azu.hr (2)"), so two links never read the same.
+ */
+function sourceLinks(urls: readonly string[]): string {
+  const met = new Map<string, number>();
+  return urls
+    .map((url) => {
+      const host = hostOf(url);
+      const nth = (met.get(host) ?? 0) + 1;
+      met.set(host, nth);
+      return `<a href="${e(url)}" rel="noopener">${e(nth === 1 ? host : `${host} (${nth})`)}</a>`;
+    })
+    .join(", ");
+}
+
+/**
+ * The page's list of sources: each host once, in the order first cited, with a numbered link for every page
+ * of it (the label for a screen reader says the host too).
+ */
+function sourcesByHost(urls: readonly string[]): string[] {
+  const hosts = new Map<string, string[]>();
+  for (const url of urls) hosts.set(hostOf(url), [...(hosts.get(hostOf(url)) ?? []), url]);
+  return [...hosts].map(
+    ([host, pages]) =>
+      `${e(host)}: ` +
+      pages
+        .map(
+          (url, index) =>
+            `<a href="${e(url)}" rel="noopener" aria-label="${e(`${host}, ${index + 1}`)}">${index + 1}</a>`,
+        )
+        .join(", "),
+  );
+}
 
 function siteLine(site: GeoSite, lang: Lang): string {
   const i18n = createI18n(lang);
-  const parts = [site.place];
+  const copy = COPY[lang];
+  // a site named after its place ("Osijek") does not say the place twice
+  const parts = site.place === site.name ? [] : [site.place];
   if (site.electricMw) parts.push(`${i18n.number(site.electricMw, 1)} MW`);
-  if (site.temperatureC) parts.push(`≈ ${site.temperatureC} °C`);
+  if (site.thermalMw) parts.push(copy.heatMw(i18n.number(site.thermalMw, 1)));
+  if (site.temperatureC) parts.push(`≈ ${i18n.number(site.temperatureC, 1)} °C`);
   const note = lang === "hr" ? site.noteHr : site.noteEn;
-  const sources = site.sources.map(sourceLink).join(", ");
-  return `<strong>${e(site.name)}</strong> (${e(parts.join(", "))})${note ? `: ${e(note)}` : ""} (${sources})`;
+  const facts = parts.length > 0 ? ` (${e(parts.join(", "))})` : "";
+  return `<strong>${e(site.name)}</strong>${facts}${note ? `: ${e(note)}` : ""} (${sourceLinks(site.sources)})`;
 }
 
 function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
@@ -362,7 +401,7 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
               `<a href="${e(doc.heatFlow.url)}" rel="noopener">${e(doc.heatFlow.source)}</a> (${e(doc.heatFlow.license)})`,
             ]
           : []),
-        ...sources.map(sourceLink),
+        ...sourcesByHost(sources),
         ...(stats
           ? [stats.generation, stats.capacity, stats.heat].map(
               (each) =>

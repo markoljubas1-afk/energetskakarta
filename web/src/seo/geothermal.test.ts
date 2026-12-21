@@ -72,7 +72,8 @@ describe("geothermal page", () => {
     ]);
     const all = text(hr);
     expect(all).toContain('<strong>Velika 1</strong> (Velika Ciglena, 16,5 MW) (<a href="https://a"');
-    expect(all).toContain("<strong>Topusko</strong> (Topusko, ≈ 65 °C)");
+    // a site named after its place does not say the place twice
+    expect(all).toContain("<strong>Topusko</strong> (≈ 65 °C)");
     expect(all).toContain("iz 40 mjerenja u okviru karte, samo unutar 75 km od mjerenja");
     expect(all).toContain("grijanje grada (toplinarstvo) (70–90 °C)");
     expect(all).toContain("GHFDB</a> (CC-BY-4.0)");
@@ -203,6 +204,54 @@ describe("the map's geothermal plants outside Croatia (G-2)", () => {
     return each;
   };
 
+  it("writes a site's heat capacity and temperature as the language does, and numbers a host named twice", () => {
+    const osijek: GeoSite = {
+      id: "osijek-x",
+      name: "Osijek",
+      place: "Osijek",
+      lon: 18.69,
+      lat: 45.55,
+      kind: "heat",
+      status: "potential_confirmed",
+      uses: ["heating"],
+      thermalMw: 5,
+      temperatureC: 84.3,
+      sources: ["https://www.azu.hr/a", "https://www.azu.hr/b", "https://tportal.hr/c"],
+    };
+    const bare: GeoSite = {
+      ...osijek,
+      id: "lipik-x",
+      name: "Lipik",
+      place: "Lipik",
+      sources: ["https://tportal.hr/d"],
+    };
+    delete bare.thermalMw;
+    delete bare.temperatureC;
+    const pages = geothermalPages(
+      bareSite({ timeline: SAMPLE_TIMELINE, geothermal: { ...SAMPLE_GEOTHERMAL, sites: [osijek, bare] } }),
+    );
+    const of = (lang: "hr" | "en"): string => {
+      const found = pages.find((p) => p.lang === lang);
+      if (!found) throw new Error("no page");
+      return text(found);
+    };
+    expect(of("hr")).toContain(
+      '<strong>Osijek</strong> (5 MW topline, ≈ 84,3 °C) (<a href="https://www.azu.hr/a" rel="noopener">azu.hr</a>, <a href="https://www.azu.hr/b" rel="noopener">azu.hr (2)</a>, <a href="https://tportal.hr/c" rel="noopener">tportal.hr</a>)',
+    );
+    expect(of("en")).toContain("<strong>Osijek</strong> (5 MW of heat, ≈ 84.3 °C)");
+    // nothing known beyond the name: no empty brackets
+    expect(of("hr")).toContain('<strong>Lipik</strong> (<a href="https://tportal.hr/d"');
+    // the list of sources names a host once, with a numbered link for each page of it
+    const sources = of("hr").slice(of("hr").indexOf("Izvori<"));
+    expect(sources).toContain(
+      '<li>azu.hr: <a href="https://www.azu.hr/a" rel="noopener" aria-label="azu.hr, 1">1</a>, <a href="https://www.azu.hr/b" rel="noopener" aria-label="azu.hr, 2">2</a></li>',
+    );
+    expect(sources).toContain(
+      '<li>tportal.hr: <a href="https://tportal.hr/c" rel="noopener" aria-label="tportal.hr, 1">1</a>, ',
+    );
+    expect(sources.match(/azu\.hr:/g)).toHaveLength(1);
+  });
+
   it("lists the countries with plants on the map, with a capacity no record states as not stated", () => {
     const section = found("hr").sections.find(
       (s) => s.heading === "Geotermalne elektrane na karti izvan Hrvatske",
@@ -218,7 +267,7 @@ describe("the map's geothermal plants outside Croatia (G-2)", () => {
         .join("");
     expect(html).toContain(row(["Italija", "914", "35", "0"]));
     expect(html).toContain(row(["Mađarska", "6,1", "2", "50"]));
-    expect(html).toContain(row(["Slovenija", "nije objavljena", "1", "0"]));
+    expect(html).toContain(row(["Slovenija", "snaga nije objavljena", "1", "0"]));
     expect(html.indexOf("Italija")).toBeLessThan(html.indexOf("Slovenija"));
     expect(text(found("en"))).toContain("OpenStreetMap (ODbL) and Global Energy Monitor (CC BY 4.0)");
     expect(found("hr").title).toBe("Geotermalna energija: Hrvatska i zemlje karte");
