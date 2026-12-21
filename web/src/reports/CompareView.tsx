@@ -288,22 +288,25 @@ function Card(props: {
     <section id={id} ref={ref} className={styles.card} aria-label={title}>
       <div className={styles.cardHead}>
         <h3>{title}</h3>
-        <div className={styles.cardActions}>
-          <ChartShare
-            title={title}
-            subtitle={subtitle}
-            anchor={id}
-            sources={[SOURCE]}
-            dataDate={kit.dataDate}
-            sourceLine={kit.sourceLine}
-            table={table}
-            note={note}
-            canvas={() => ref.current?.querySelector("canvas") ?? null}
-          />
-        </div>
       </div>
       <div className={own.controls}>{controls}</div>
       {finding && <Found sentence={finding.sentence} tiles={finding.tiles ?? []} />}
+      {/* passing the comparison on is what the card is for: the options stand in the card, not behind a menu,
+          and the picture carries the finding and its tiles */}
+      <ChartShare
+        layout="row"
+        title={title}
+        subtitle={subtitle}
+        anchor={id}
+        sources={[SOURCE]}
+        dataDate={kit.dataDate}
+        sourceLine={kit.sourceLine}
+        table={table}
+        note={note}
+        finding={finding?.sentence ?? null}
+        {...(finding?.tiles ? { tiles: finding.tiles } : {})}
+        canvas={() => ref.current?.querySelector("canvas") ?? null}
+      />
       {children}
       {note !== null && <p className={own.note}>{note}</p>}
       <p className={styles.cardSource}>{kit.sourceLine}</p>

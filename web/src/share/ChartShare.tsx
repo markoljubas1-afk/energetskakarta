@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import { canvasToBlob } from "../map/snapshot";
 import { embedCode } from "../panels/ShareMenu";
-import { composeChartPicture } from "./chartImage";
+import { composeChartPicture, type PictureTile } from "./chartImage";
 import { citations } from "./cite";
 import { CSV_BOM, csvFileName, toCsv, type Table } from "./csv";
 import { download, fileStem, pictureTheme } from "./download";
@@ -43,6 +43,15 @@ export interface ChartShareProps {
   embed?: string | null;
   /** bars at the bottom of the map open the menu upwards */
   placement?: "below" | "above";
+  /**
+   * "row": the same buttons laid out in the card, with no menu to open (the comparisons, where passing a
+   * finding on is what the card is for). The default is the menu behind "Podijeli".
+   */
+  layout?: "menu" | "row";
+  /** what the card found, written into the picture above the chart (reports/compareFindings.ts) */
+  finding?: string | null;
+  /** the finding's key figures, drawn as tiles under it in the picture */
+  tiles?: readonly PictureTile[];
   /** Injected in tests; defaults to the browser clipboard. */
   writeClipboard?: (text: string) => Promise<void>;
   /** Injected in tests; defaults to the current time. */
@@ -139,6 +148,8 @@ export function ChartShare(props: ChartShareProps) {
           credits: `${sourceLine} · ${t("appName")}`,
           link: link(),
           note: props.note ?? null,
+          finding: props.finding ?? null,
+          ...(props.tiles ? { tiles: props.tiles } : {}),
         },
         // the redrawn chart is a canvas off the page, with no theme of its own: the page's is the one it shows
         pictureTheme(chart.isConnected ? chart : document.documentElement),
@@ -187,19 +198,8 @@ export function ChartShare(props: ChartShareProps) {
     setPanel((current) => (current === next ? "none" : next));
   };
 
-  return (
-    <PopoverMenu
-      label={t("chartShareLabel", { title })}
-      triggerClassName={styles.trigger}
-      menuClassName={styles.menu}
-      placement={placement}
-      trigger={
-        <>
-          <Share2 size={14} strokeWidth={1.75} aria-hidden="true" />
-          <span>{t("share")}</span>
-        </>
-      }
-    >
+  const body = (
+    <>
       <button
         type="button"
         className={styles.action}
@@ -348,6 +348,29 @@ export function ChartShare(props: ChartShareProps) {
           />
         </p>
       )}
+    </>
+  );
+  if (props.layout === "row") {
+    return (
+      <div className={styles.row} role="group" aria-label={t("chartShareLabel", { title })}>
+        {body}
+      </div>
+    );
+  }
+  return (
+    <PopoverMenu
+      label={t("chartShareLabel", { title })}
+      triggerClassName={styles.trigger}
+      menuClassName={styles.menu}
+      placement={placement}
+      trigger={
+        <>
+          <Share2 size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span>{t("share")}</span>
+        </>
+      }
+    >
+      {body}
     </PopoverMenu>
   );
 }

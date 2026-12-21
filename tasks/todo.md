@@ -9331,4 +9331,23 @@ i EN, svijetla i tamna tema; brojke jedne usporedbe neovisno izračunate iz obja
 - **„Zemlje usporedno”: najveći i najmanji udio obnovljivih, te Hrvatska ako nije ni jedno ni drugo;** bez pločica.
 - **Slika još ne nosi nalaz ni pločice:** to je korak 3.
 
+**Korak 3, podijeljen na 3a i 3b (odluka 2026-12-21):** kvadratni format i ugradnja traže više nego što je plan
+pretpostavio. Grafikon se za sliku crta ponovno u svom obliku (`pictureOfChart`), pa kvadrat traži novi raspored
+crtanja; „Usporedbe” nemaju prikaz jedne kartice za `<iframe>` (stranica „Proizvodnja kroz vrijeme” ima `ec`).
+Ako je krivo: novinar do 3b nema kvadratnu sliku ni kôd za ugradnju usporedbe; vodoravna slika i poveznica rade.
+
+**Korak 3a, provedba (2026-12-21, grana `feat/compare-share`):**
+- [x] `share/chartImage.ts`: slika može nositi nalaz (rečenica iznad grafikona) i red pločica; boja promjene po
+  smjeru, zelena i crvena kartice na tamnoj slici, tamnije na svijetloj (`toneColour`, `isDarkColour`).
+  `pictureLayout` za slike bez nalaza daje isti raspored kao prije (test).
+- [x] `ChartShare`: `layout="row"` stavlja iste mogućnosti u karticu, bez izbornika; `finding` i `tiles` idu u
+  sliku. Zadani izgled (izbornik „Podijeli”) nepromijenjen za sve ostale kartice.
+- [x] „Usporedbe”: gumbi „Kopiraj poveznicu”, „Spremi sliku (PNG)”, „Preuzmi podatke (CSV)”, „Citiraj” ispod
+  nalaza u sve tri kartice.
+- [x] Spremljena slika pregledana (studeni, Hrvatska): naslov, nalaz, tri pločice, grafikon, napomena o Krškom,
+  izvor i poveznica.
+
+**Korak 3b (otvoreno):** kvadratni format slike (1080 × 1080); ugradnja jedne kartice usporedbe (`embed=1` uz
+novi parametar kartice, „Ugradi” u redu gumba).
+
 **Nakon ovoga na popisu:** vođena priča za zrak; SEO i GEO pregled.
