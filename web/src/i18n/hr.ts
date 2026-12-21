@@ -730,6 +730,7 @@ export const hr = {
   airFailed: "Podaci o kvaliteti zraka nisu se učitali.",
   airNone: "Podaci o kvaliteti zraka još nisu objavljeni.",
   airPick: "Odaberite grad na karti ili ovdje.",
+  airGroupWorst: "Najlošiji razred: {band}",
   airBands: "Razredi europskog indeksa kvalitete zraka (EEA) za PM2.5, PM10 i NO2",
   airBand_good: "Dobro",
   airBand_fair: "Prihvatljivo",

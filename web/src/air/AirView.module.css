@@ -37,10 +37,24 @@
   margin: 18px 0 4px;
 }
 
+/* the cities by country (cityGroups.ts): a country's name, then its cities, one group after another in a
+   wrapping row (measured: a row per country took nine rows and pushed the first card off the screen) */
 .cities {
   display: flex;
   flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.country {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+.countryName {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .select {

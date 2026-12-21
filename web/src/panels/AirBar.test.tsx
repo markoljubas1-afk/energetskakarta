@@ -91,6 +91,49 @@ describe("AirBar", () => {
     expect(shortPoint("AT/odd")).toBe("AT/odd");
   });
 
+  it("lists the cities by country: Croatia open, the others folded behind their name, count and worst band", async () => {
+    const user = userEvent.setup();
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const abroad = [
+      { ...zagreb, id: "sarajevo", name: "Sarajevo", country: "BA" },
+      { ...zagreb, id: "zenica", name: "Zenica", country: "BA" },
+    ];
+    const { onSelect } = bar({
+      status: "ready",
+      value: { kind: "ready", air: { ...air, cities: [...air.cities, ...abroad] }, loadedAt: AIR_NOW_LOADED },
+    });
+    const croatia = screen.getByRole("button", { name: /^Hrvatska/ });
+    expect(croatia).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Zagreb/ })).toBeVisible();
+    const bosnia = screen.getByRole("button", { name: /^Bosna i Hercegovina/ });
+    expect(bosnia).toHaveAttribute("aria-expanded", "false");
+    // folded, it still says how many cities it holds and how bad the worst of them is, in words
+    expect(bosnia).toHaveAccessibleName(/2.*Najlošiji razred: /);
+    expect(screen.queryByRole("button", { name: /^Sarajevo/ })).toBeNull();
+    await user.click(bosnia);
+    expect(bosnia).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: /^Sarajevo/ }));
+    expect(onSelect).toHaveBeenLastCalledWith("sarajevo");
+  });
+
+  it("opens the country of the city picked on the map", () => {
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const cities = [...air.cities, { ...zagreb, id: "sarajevo", name: "Sarajevo", country: "BA" }];
+    bar(
+      { status: "ready", value: { kind: "ready", air: { ...air, cities }, loadedAt: AIR_NOW_LOADED } },
+      "sarajevo",
+    );
+    expect(screen.getByRole("button", { name: /^Bosna i Hercegovina/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: /^Sarajevo/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("shows the bands and each city in its colour, and opens a city", async () => {
     const user = userEvent.setup();
     const { onSelect } = bar(ready());

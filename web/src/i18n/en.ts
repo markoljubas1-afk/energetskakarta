@@ -735,6 +735,7 @@ export const en: Dictionary = {
   airFailed: "The air quality data did not load.",
   airNone: "No air quality data has been published yet.",
   airPick: "Pick a city on the map or here.",
+  airGroupWorst: "Worst band: {band}",
   airBands: "European Air Quality Index bands (EEA) for PM2.5, PM10 and NO2",
   airBand_good: "Good",
   airBand_fair: "Fair",

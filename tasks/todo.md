@@ -9325,7 +9325,7 @@ tjedan” da je to najgori tjedan cijelog niza, ne nedavni, s prikazanim razdobl
 
 **Popravak u #199:** stranica „Zrak” u aplikaciji više ne kaže „Stranica je u izradi i vidi se samo u pregledu”.
 
-### Zrak: gradovi po zemljama, vjetar pod „Sada”, mreža svih zima (PLAN 2026-12-21, vlasnik: „možda bi bilo dobro da gradovi budu po državama”, „zašto ne dodamo vjetar pod sada”, „usporedbe za sve godine”; „da, može, radi”) — ČEKA ODOBRENJE
+### Zrak: gradovi po zemljama, vjetar pod „Sada”, mreža svih zima (PLAN 2026-12-21, vlasnik: „možda bi bilo dobro da gradovi budu po državama”, „zašto ne dodamo vjetar pod sada”, „usporedbe za sve godine”; „da, može, radi”) — ODOBRENO 2026-12-21 („radi sve prema prijedlozima, idemo redom”); korak 1 NAPRAVLJEN
 
 **Cilj:** s 22 grada kartica zraka mora ostati pregledna; vjetar zadnjih dana vidi se uz onečišćenje; svi gradovi
 i sve zime vide se odjednom.
@@ -9378,3 +9378,25 @@ Sve tri promjene idu na granu objave (naslonjene na `feat/z5-air-pages`), svaka 
 
 **Provjera:** tsc, eslint, puni vitest, prettier, CI e2e; snimke računalo i mobitel, HR i EN, svijetla i tamna
 tema; brojke jedne zemlje neovisno izračunate iz `patterns.json`.
+
+**Korak 1, provedba (2026-12-21, grana `feat/air-city-groups`):**
+- [x] `air/cityGroups.ts` (`cityGroups`, `worstBand`, `HOME_COUNTRY`), 3 testa.
+- [x] `AirBar`: zemlja je gumb s `aria-expanded`; Hrvatska otvorena, zemlja izabranog grada se otvori jednom (može se
+  opet sklopiti). Sklopljena zemlja: ime, broj gradova, točke u bojama i skriveni tekst „Najlošiji razred: …”.
+- [x] Stranica „Zrak”: gradovi po zemljama, izbornik „Usporedi s” s `<optgroup>`.
+- [x] Snimke nad objavljenim podacima, računalo i mobitel, bez grešaka u konzoli.
+
+**Odluke tijekom provedbe:**
+- **Gumb s `aria-expanded` umjesto `<details>`:** stanje otvorenosti vodi React (izbor grada na karti otvara zemlju),
+  a `<details>` bi se tukao s tim. Ako je krivo: ništa za čitatelja, isto se ponaša tipkovnicom.
+- **Sklopljene zemlje su pločice u redu, ne redak po zemlji:** izmjereno, kartica je pala s 647 na 479 px na
+  računalu i s 1102 na 802 px na mobitelu.
+- **Na mobitelu uz grad nema sata mjerenja:** piše u kartici grada kad se otvori; ovdje je svaki grad zbog njega
+  bio u svom retku.
+- **Na stranici „Zrak” sve su zemlje otvorene, u tekućem redu:** stranica ima mjesta, a redak po zemlji gurnuo je
+  prvu karticu ispod ekrana (9 redaka prema 2).
+- **Otvoreno:** izbor grada na stranici „Zrak” na mobitelu je visok 458 px (22 gumba); padajući izbornik ondje
+  bio bi kraći. Nije dirano, čeka mišljenje vlasnika.
+
+**Dodano na popis (vlasnik, 2026-12-21: „jesmo li radili i vođene priče za zrak?”):** vođena priča za zrak nije
+napravljena (u Z3b zapisana kao „nakon Z5”); dolazi na red nakon ovog plana i plana „Dijeljenje za novinare”.

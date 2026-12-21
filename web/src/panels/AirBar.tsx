@@ -7,7 +7,7 @@
  * not yet verified; a point on the map is the city centre, and a station is not the city's average; the weather
  * is a model (NOAA GFS through Open-Meteo), not a measurement.
  */
-import { X } from "lucide-react";
+import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { lazy, Suspense, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import type { AsyncState } from "../app/useAsync";
@@ -21,6 +21,7 @@ import {
   type AirNow,
   type EaqiBand,
 } from "../data/air";
+import { cityGroups, HOME_COUNTRY, worstBand } from "../air/cityGroups";
 import { useI18n } from "../i18n";
 import { PALETTES, type Theme } from "../map/palette";
 import styles from "./AirBar.module.css";
@@ -75,6 +76,10 @@ export function AirBar({
   const palette = PALETTES[theme];
   // the tab stays when another city is picked: comparing two cities' winters is one click
   const [tab, setTab] = useState<Tab>("now");
+  // the countries shown open: Croatia from the start, and the country of a city once it is picked (on the map
+  // too); the reader folds and unfolds the rest
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set([HOME_COUNTRY]));
+  const [opened, setOpened] = useState<string | null>(null);
   const head = (
     <div className={styles.head}>
       <h2>{t("airTitle")}</h2>
@@ -118,6 +123,12 @@ export function AirBar({
     />
   );
   const city = air.cities.find((candidate) => candidate.id === selected) ?? null;
+  // a newly picked city opens its country, once: the reader may fold it again while the city stays picked
+  if (city && city.id !== opened) {
+    setOpened(city.id);
+    if (!open.has(city.country)) setOpen(new Set([...open, city.country]));
+  }
+  const groups = cityGroups(air.cities, i18n);
 
   return (
     <section className={styles.bar} aria-label={t("airTitle")}>
@@ -134,26 +145,70 @@ export function AirBar({
           <span>{bandName(null)}</span>
         </li>
       </ul>
-      <ul className={styles.cities}>
-        {air.cities.map((candidate) => {
-          const now = cityNow(air, candidate, loadedAt);
+      <ul className={styles.countries}>
+        {groups.map((group) => {
+          const shown = open.has(group.country);
+          const nows = group.cities.map((candidate) => ({
+            candidate,
+            now: cityNow(air, candidate, loadedAt),
+          }));
           return (
-            <li key={candidate.id}>
+            <li key={group.country} className={shown ? styles.openCountry : undefined}>
               <button
                 type="button"
-                className={styles.city}
-                aria-pressed={candidate.id === selected}
+                className={styles.country}
+                aria-expanded={shown}
                 onClick={() => {
-                  onSelect(candidate.id === selected ? null : candidate.id);
+                  const next = new Set(open);
+                  if (shown) next.delete(group.country);
+                  else next.add(group.country);
+                  setOpen(next);
                 }}
               >
-                {swatch(now.band)}
-                <strong>{candidate.name}</strong>
-                <span>{bandName(now.band)}</span>
-                {now.latest && (
-                  <span className={styles.muted}>{i18n.dateTime(now.latest.toISOString())}</span>
+                {shown ? (
+                  <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <strong>{group.name}</strong>
+                <span className={styles.count}>{i18n.number(group.cities.length)}</span>
+                {/* folded, the country still shows each city's colour, and says the worst of them in words */}
+                {!shown && (
+                  <>
+                    <span className={styles.dots}>
+                      {nows.map(({ candidate, now }) => (
+                        <span key={candidate.id}>{swatch(now.band)}</span>
+                      ))}
+                    </span>
+                    <span className={styles.hidden}>
+                      {t("airGroupWorst", { band: bandName(worstBand(nows.map(({ now }) => now.band))) })}
+                    </span>
+                  </>
                 )}
               </button>
+              {shown && (
+                <ul className={styles.cities}>
+                  {nows.map(({ candidate, now }) => (
+                    <li key={candidate.id}>
+                      <button
+                        type="button"
+                        className={styles.city}
+                        aria-pressed={candidate.id === selected}
+                        onClick={() => {
+                          onSelect(candidate.id === selected ? null : candidate.id);
+                        }}
+                      >
+                        {swatch(now.band)}
+                        <strong>{candidate.name}</strong>
+                        <span>{bandName(now.band)}</span>
+                        {now.latest && (
+                          <span className={styles.muted}>{i18n.dateTime(now.latest.toISOString())}</span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           );
         })}

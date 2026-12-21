@@ -57,6 +57,7 @@ import {
   wintersTable,
 } from "./tables";
 import { paintLid } from "./lidPicture";
+import { cityGroups } from "./cityGroups";
 import { storyLeads, wholeWinters } from "./story";
 import styles from "./AirView.module.css";
 
@@ -73,7 +74,8 @@ interface Props {
 }
 
 export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWinterPicture }: Props) {
-  const { t, lang } = useI18n();
+  const i18n = useI18n();
+  const { t, lang } = i18n;
   const [cities, retry] = useAsync<AirNowLoad>(`air-now:${dataBaseUrl.href}:${lang}`, async (signal) =>
     localAirNow(await loadAirNow(dataBaseUrl, signal), lang),
   );
@@ -100,26 +102,35 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
     const list = cities.value.air.cities;
     const chosen = list.find((entry) => entry.id === city) ?? list[0];
     const second = list.find((entry) => entry.id === vs && entry.id !== chosen?.id) ?? null;
+    // by country, as in the air bar; here every country is open: the page has the room, and comparing is quick
+    const groups = cityGroups(list, i18n);
     body = chosen ? (
       <>
         <div className={styles.controls}>
           <div className={styles.cities} role="group" aria-label={t("airPageCity")}>
-            {list.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                aria-pressed={entry.id === chosen.id}
-                onClick={() => {
-                  // the city compared with cannot be the city itself
-                  setState((s) => ({
-                    ...s,
-                    airCity: entry.id,
-                    airVs: s.airVs === entry.id ? null : s.airVs,
-                  }));
-                }}
-              >
-                {entry.name}
-              </button>
+            {groups.map((group) => (
+              <div key={group.country} className={styles.country} role="group" aria-label={group.name}>
+                <span className={styles.countryName} aria-hidden="true">
+                  {group.name}
+                </span>
+                {group.cities.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    aria-pressed={entry.id === chosen.id}
+                    onClick={() => {
+                      // the city compared with cannot be the city itself
+                      setState((s) => ({
+                        ...s,
+                        airCity: entry.id,
+                        airVs: s.airVs === entry.id ? null : s.airVs,
+                      }));
+                    }}
+                  >
+                    {entry.name}
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
           {list.length > 1 && (
@@ -133,13 +144,18 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
                 }}
               >
                 <option value="">{t("airCompareNone")}</option>
-                {list
-                  .filter((entry) => entry.id !== chosen.id)
-                  .map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.name}
-                    </option>
-                  ))}
+                {groups.map((group) => {
+                  const others = group.cities.filter((entry) => entry.id !== chosen.id);
+                  return others.length > 0 ? (
+                    <optgroup key={group.country} label={group.name}>
+                      {others.map((entry) => (
+                        <option key={entry.id} value={entry.id}>
+                          {entry.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null;
+                })}
               </select>
             </label>
           )}

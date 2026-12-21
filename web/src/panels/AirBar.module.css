@@ -70,11 +70,65 @@
   gap: 5px;
 }
 
+/* the cities by country (air/cityGroups.ts): a country is a row that folds, Croatia open from the start */
+.countries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* an open country takes the whole row with its cities under it; folded ones sit side by side as chips */
+.openCountry {
+  flex-basis: 100%;
+}
+
+.country {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 2px 6px 2px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.country:hover {
+  background: var(--surface-2);
+}
+
+.count {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 4px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .cities {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 10px 0 0;
+  margin: 4px 0 6px 20px;
   padding: 0;
   list-style: none;
 }
@@ -99,8 +153,16 @@
 }
 
 @media (pointer: coarse) {
-  .city {
+  .city,
+  .country {
     min-height: 44px;
+  }
+}
+
+/* a phone: the hour of the reading is in the city's card once it is opened; here it would cost a row per city */
+@media (max-width: 720px) {
+  .city > .muted {
+    display: none;
   }
 }
 

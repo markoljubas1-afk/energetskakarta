@@ -42,6 +42,29 @@ describe("the air page (Z3b)", () => {
     expect(link).toHaveAttribute("href", "/zrak/zagreb/");
   });
 
+  it("lists the cities by country, and offers the cities to compare with by country too", async () => {
+    const abroad = { ...AIR_NOW_RAW.cities[0], id: "wien", name: "Wien", country: "AT" };
+    page("zagreb", {
+      [AIR_NOW_KEY]: { ...AIR_NOW_RAW, cities: [...AIR_NOW_RAW.cities, abroad] },
+      [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
+    });
+    // the list to compare with has the same country names: look inside the city chooser
+    const chooser = await screen.findByRole("group", { name: "Grad" });
+    const croatia = within(chooser).getByRole("group", { name: "Hrvatska" });
+    expect(
+      within(croatia)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Slavonski Brod", "Zagreb"]);
+    expect(
+      within(within(chooser).getByRole("group", { name: "Austrija" })).getByRole("button", { name: "Beč" }),
+    ).toBeVisible();
+    const compare = screen.getByRole("combobox", { name: "Usporedi s" });
+    expect(within(compare).getByRole("group", { name: "Austrija" })).toBeInTheDocument();
+    // the city shown is not among those to compare it with
+    expect(within(compare).queryByRole("option", { name: "Zagreb" })).toBeNull();
+  });
+
   it("lists the published cities and shows the first one's winters in cards", async () => {
     const user = userEvent.setup();
     const setState = page(null, {
