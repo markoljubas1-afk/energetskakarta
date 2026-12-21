@@ -48,7 +48,7 @@ import { unionCounts, unionFeatures, UnionProjectsSchema } from "../data/unionPr
 import { loadSearchIndex, placeOf, type SearchHit } from "../data/search";
 import { I18nProvider, useI18n } from "../i18n";
 import type { Basemap } from "../map/basemap";
-import { mapSources } from "../map/mapSources";
+import { airExtraSources, mapSources } from "../map/mapSources";
 import type { InView } from "../map/inView";
 import { loadImages, photoOf } from "../data/images";
 import { NOTHING_IN_VIEW, nothingShown } from "../map/inView";
@@ -437,8 +437,6 @@ function Explorer({
   const { t } = i18n;
   // the air quality layer (Faza Z): `zrak=1`
   const airOn = state.air;
-  // the gas and air layers' data is not part of the build: credited only while they are shown
-  const sources = mapSources(current.attributionSources, { gas: state.layers.has("gas"), air: airOn });
   const [details, setDetails] = useState<Selection | null>(null);
   // without a network the map shows the last data kept (Faza 59) and says so in the notice slot
   const online = useOnline();
@@ -828,6 +826,15 @@ function Explorer({
     (signal) => loadAir(config.dataBaseUrl, i18n.lang, signal),
     airFeaturesOf,
   );
+  // the gas and air layers' data is not part of the build: credited only while they are shown, and a second
+  // source of the air data only when the loaded file carries a series of it
+  const sources = mapSources(current.attributionSources, {
+    gas: state.layers.has("gas"),
+    air: airOn,
+    airExtra: airExtraSources(
+      airData?.status === "ready" && airData.value.kind === "ready" ? airData.value.air : null,
+    ),
+  });
   // the city whose card is open; a moment, not a view: not in the URL
   const [airCity, setAirCity] = useState<string | null>(null);
   const openAirPage = useCallback(

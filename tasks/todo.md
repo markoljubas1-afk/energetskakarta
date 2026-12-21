@@ -9584,6 +9584,15 @@ puni vitest, prettier; CI e2e; nakon ručnog runa brojke jednog grada usporediti
 - **Naziv postaje:** OpenAQ vlasnika navodi kao „Unknown Governmental Organization”, a davatelja kao AirNow. Zato
   piše „Sarajevo (AirNow)”, bez tvrdnje čija je postaja, dok se to ne pročita na izvoru.
 
+**Korak B-3, provedba (2026-12-21, grana `feat/air-source-credits`):**
+- [x] Izvori na karti: `iszz` i `openaq` kao `DataSource`, s tekstom na oba jezika. Navode se dok je sloj zraka
+  uključen **i** samo ako učitana datoteka stvarno nosi njihov niz (`airExtraSources`), pa ugašen izvor nije
+  naveden. „O karti” navodi sve izvore koje sloj može donijeti (`OVERLAY_SOURCES`).
+- [ ] Ručni `air-hourly` s novim izvorima i provjera na previewu: **čeka spajanje pipeline dijela na main i
+  odobrenje vlasnika** (ručni runovi i spajanja idu samo na izričit zahtjev). Do tada `air/now.json` na R2 nema
+  nove nizove, pa ih preview adrese još ne pokazuju.
+- [ ] Tajna `OPENAQ_API_KEY` u postavkama repozitorija (vlasnik).
+
 **Pitanje vlasnika (21. 12.): „Možemo prikazati 10 najvećih gradova u Hrvatskoj?”** Od deset najvećih imamo pet
 (Zagreb, Split, Rijeka, Osijek, Slavonski Brod). Servis `iszz` u uputi iz 2016. ima postaje i za Veliku Goricu
 (121), Karlovac (KARLOVAC-1, 278) i Pulu (PULA FIŽELA, 286); Zadar i Varaždin u tom popisu nisu nađeni (popis je
