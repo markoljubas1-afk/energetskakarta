@@ -98,6 +98,83 @@
   line-height: 1.45;
 }
 
+/* the monthly card (MonthCardPanel.tsx): the report's own picture, its words, and the ways to pass it on */
+.cardImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.cardLines {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cardActions .save {
+  width: auto;
+  margin-top: 0;
+  padding: 8px 14px;
+  text-decoration: none;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action:hover {
+  background: var(--surface-2);
+}
+
+.cite {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.cite dt {
+  color: var(--muted);
+}
+
+.cite dd {
+  margin: 0 0 6px;
+  user-select: all;
+}
+
+@media (pointer: coarse) {
+  .action {
+    min-height: 44px;
+  }
+}
+
 .formats {
   display: flex;
   flex-wrap: wrap;

@@ -9217,7 +9217,7 @@ poslove okidačem `infra/trigger-worker/` (Cloudflare Worker `energetska-karta-o
 - [x] `infra/README.md` dio D.
 - [ ] Objava Workera nakon spajanja (vlasnik ili uz njegovo odobrenje), zatim provjera runova u :12 i u 05:12.
 
-## Dijeljenje za novinare: kartica u „Slikama za dijeljenje” i modernije „Usporedbe” (PLAN 2026-12-21, vlasnik: „slike za dijeljenje … Hrvatska energetika u brojkama … trebalo bi i u usporedbama”, „radi sve prema prijedlozima”) — ČEKA ODOBRENJE
+## Dijeljenje za novinare: kartica u „Slikama za dijeljenje” i modernije „Usporedbe” (PLAN 2026-12-21, vlasnik: „slike za dijeljenje … Hrvatska energetika u brojkama … trebalo bi i u usporedbama”, „radi sve prema prijedlozima”) — ODOBRENO 2026-12-21 („da, radi”: usporedbe jedna ispod druge, ostale zemlje samo struja); korak 1 NAPRAVLJEN
 
 **Cilj:** novinar na jednom mjestu dobiva nalaz (rečenicu s brojkom i izvorom), sliku koja ga nosi i gotov citat.
 Ne ovisi o zraku: ide na main.
@@ -9299,5 +9299,20 @@ Ne ovisi o zraku: ide na main.
 
 **Provjera:** tsc, eslint, puni vitest, prettier, CI e2e (`compare.spec.ts` postoji); snimke računalo i mobitel, HR
 i EN, svijetla i tamna tema; brojke jedne usporedbe neovisno izračunate iz objavljenih datoteka.
+
+**Korak 1, provedba (2026-12-21, grana `feat/card-in-pictures`):**
+- [x] `share/monthCard.ts`: `cardMonths` (mjeseci s izvještajem i brojkama, najnoviji prvi) i `monthCard` (naslov,
+  razdoblje, rečenice, adresa slike, ime datoteke, izvještaj), iz istih funkcija kao izvještaj. 4 testa.
+- [x] `panels/MonthCardPanel.tsx`, lijeno učitan: izbor mjeseca, slika izvještaja, rečenice, „Preuzmi sliku”,
+  „Kopiraj tekst” (naslov, rečenice, redak s izvorom, adresa izvještaja), „Citiraj” (za objavu i APA),
+  „Otvori izvještaj”. 6 testova.
+- [x] `DayCardDialog`: nova vrsta `card`; bez izbora zemlje (kartica je samo za Hrvatsku); cijene se čitaju tek
+  kad se kartica zatraži. Pokvarena datoteka cijena zadržava karticu („nije se učitalo”), ne daje karticu bez
+  cijene.
+- **Izvan opsega, zapisano:** izravna adresa `?pic=card`. Prozor za svaku sliku iz adrese ima zasebno stanje u
+  `App.tsx`; još jedno bi ga zapetljalo, a izvještaj već vodi na svoju karticu. Vraća se ako korak 3 zatreba
+  poveznicu na karticu.
+- **Provjera slike:** lokalni build nema prerender, pa ondje piše „Slika za ovaj mjesec nije objavljena.”;
+  prava slika provjerava se na preview adresi PR-a.
 
 **Nakon ovoga na popisu:** vođena priča za zrak; SEO i GEO pregled.

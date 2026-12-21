@@ -1,7 +1,9 @@
 import { Download, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { useAsync } from "../app/useAsync";
+import { assetUrl, DataError } from "../data/current";
+import { PRICE_MONTHS_KEY, PriceMonthsSchema, type PriceMonths } from "../data/priceMonths";
 import { airCityName } from "../data/airCityNames";
 import { balance, flowCountries, type GasFlows } from "../data/gasFlows";
 import type { GasStorage } from "../data/gasStorage";
@@ -90,12 +92,14 @@ interface Props {
  * entered the system that day came in, how much of it was delivered to consumers (Faza 44), or a
  * year's solar electricity per inhabitant against the region (Faza 46), or what a country's LNG terminals sent
  * into the grid on their last gas day (plan "LNG", step LNG-4), or a city's last whole winter of air (Z3b,
- * step 5; only in a build with the air feature).
+ * step 5; only in a build with the air feature). "card" is the monthly card "Croatia's energy in figures": not
+ * drawn here but shown as the picture its report carries (MonthCardPanel.tsx).
  */
 export const CARD_KINDS = [
   "figures",
   "day",
   "month",
+  "card",
   "gas",
   "gasflow",
   "gasuse",
@@ -104,6 +108,20 @@ export const CARD_KINDS = [
   "airwinter",
 ] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
+
+/** the monthly card's panel, fetched when that card is first asked for: it brings the reports' own functions */
+const MonthCardPanel = lazy(() => import("./MonthCardPanel"));
+
+/**
+ * The monthly totals of the day-ahead price, for the card's price tile; null when the bucket has none. A file
+ * that is there but broken is an error, as everywhere.
+ */
+async function loadPriceMonths(base: URL, signal: AbortSignal): Promise<PriceMonths | null> {
+  const response = await fetch(assetUrl(base, PRICE_MONTHS_KEY), { signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new DataError(`Price months returned HTTP ${String(response.status)}`);
+  return PriceMonthsSchema.parse(await response.json());
+}
 
 /**
  * Whether every figure in a picture's words is a real one. The data is checked where it is read (a missing
@@ -185,7 +203,7 @@ export function DayCardDialog(props: Props) {
   const { solar = null, solarWaiting = false, airWinter = null, airCity = null } = props;
   // the winter air picture is offered only where its figures can be read
   const kinds = CARD_KINDS.filter((each) => each !== "airwinter" || airWinter !== null);
-  const usesSources = (each: CardKind): boolean => each === "day" || each === "month";
+  const usesSources = (each: CardKind): boolean => each === "day" || each === "month" || each === "card";
   const i18n = useI18n();
   const { t } = i18n;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -216,30 +234,37 @@ export function DayCardDialog(props: Props) {
       airWinter && city !== null ? airWinter.picture(dataBaseUrl, city, signal) : Promise.resolve(null),
   );
 
+  // the monthly card's prices, read once that card is asked for; without them it has no price tile
+  const [prices] = useAsync(kind === "card" ? `card-prices:${dataBaseUrl.href}` : null, (signal) =>
+    loadPriceMonths(dataBaseUrl, signal),
+  );
   const countries =
-    kind === "figures"
-      ? live
-        ? greenCountries(live)
-        : []
-      : kind === "gas"
-        ? storage
-          ? gasCountries(storage, SCOPE_COUNTRIES)
+    kind === "card"
+      ? // the card is Croatia's alone
+        []
+      : kind === "figures"
+        ? live
+          ? greenCountries(live)
           : []
-        : kind === "gasflow" || kind === "gasuse"
-          ? flows
-            ? flowCountries(flows, SCOPE_COUNTRIES)
+        : kind === "gas"
+          ? storage
+            ? gasCountries(storage, SCOPE_COUNTRIES)
             : []
-          : kind === "lng"
-            ? lng
-              ? lngCountries(lng, SCOPE_COUNTRIES)
+          : kind === "gasflow" || kind === "gasuse"
+            ? flows
+              ? flowCountries(flows, SCOPE_COUNTRIES)
               : []
-            : kind === "solarhead"
-              ? solar
-                ? solarCapitaCountries(solar, SCOPE_COUNTRIES)
+            : kind === "lng"
+              ? lng
+                ? lngCountries(lng, SCOPE_COUNTRIES)
                 : []
-              : totals
-                ? sourcesCountries(totals.periods, SCOPE_COUNTRIES)
-                : [];
+              : kind === "solarhead"
+                ? solar
+                  ? solarCapitaCountries(solar, SCOPE_COUNTRIES)
+                  : []
+                : totals
+                  ? sourcesCountries(totals.periods, SCOPE_COUNTRIES)
+                  : [];
   const country = countries.includes(chosen) ? chosen : (countries[0] ?? chosen);
   let picture: Picture | null = null;
   if (kind === "figures") {
@@ -326,7 +351,7 @@ export function DayCardDialog(props: Props) {
         slug: ready.slug,
       };
     }
-  } else if (totals) {
+  } else if (totals && kind !== "card") {
     const card =
       kind === "day" ? latestDay(totals.days, country) : latestMonth(totals.periods, country, month);
     if (card) {
@@ -466,7 +491,36 @@ export function DayCardDialog(props: Props) {
           </select>
         </label>
       )}
-      {picture ? (
+      {kind === "card" ? (
+        totals && prices?.status === "ready" ? (
+          <Suspense
+            fallback={
+              <p className={styles.note} role="status">
+                {t("dayCardLoading")}
+              </p>
+            }
+          >
+            <MonthCardPanel
+              periods={totals.periods}
+              prices={prices.value}
+              updatedAt={totals.updatedAt}
+              now={now}
+              month={month}
+            />
+          </Suspense>
+        ) : (
+          <p className={styles.note} role="status">
+            {/* a price file that is there but broken holds the card back, rather than a card without its price */}
+            {t(
+              failedToLoad || prices?.status === "error"
+                ? "sourcesFailed"
+                : waiting || prices === null || prices.status === "loading"
+                  ? "dayCardLoading"
+                  : "sourcesNone",
+            )}
+          </p>
+        )
+      ) : picture ? (
         <>
           <fieldset className={styles.formats}>
             <legend>{t("dayCardFormat")}</legend>

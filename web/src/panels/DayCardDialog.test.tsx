@@ -387,6 +387,23 @@ describe("the winter air picture (Z3b, step 5)", () => {
     />
   );
 
+  it("offers the monthly card, and while its totals are read says so instead of drawing a picture", async () => {
+    const user = userEvent.setup();
+    // the totals never arrive in this test: the dialog must wait in words, with no country to pick
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+    renderWithI18n(dialog());
+    const kinds = screen.getByRole("combobox", { name: "Što je na slici" });
+    await user.selectOptions(kinds, "card");
+    expect(kinds).toHaveDisplayValue("Hrvatska energetika u brojkama: godina do izabranog mjeseca");
+    expect(screen.getByRole("status")).toHaveTextContent("Podaci se učitavaju…");
+    expect(screen.queryByRole("combobox", { name: "Zemlja" })).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("is not offered, and reads nothing, in a build without the air feature", () => {
     renderWithI18n(dialog());
     const kinds = screen.getByRole("combobox", { name: "Što je na slici" });
