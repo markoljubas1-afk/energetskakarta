@@ -197,8 +197,8 @@ export interface LayerOptions {
 }
 
 /**
- * The EAQI bands in the palette's order. Spelled out here rather than imported from data/air.ts, which only a
- * build with the air feature may carry (vite/features.ts); air.test.ts checks the two agree.
+ * The EAQI bands in the palette's order. Spelled out here rather than imported from data/air.ts, which is loaded
+ * only when the air layer is first switched on; air.test.ts checks the two agree.
  */
 export const EAQI_ORDER = ["good", "fair", "moderate", "poor", "veryPoor", "extremelyPoor"] as const;
 

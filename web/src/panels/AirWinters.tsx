@@ -1,8 +1,7 @@
 /**
  * The air bar's "Winters" tab (Faza Z, Z3): when a city's winter air is bad, from `air/<city>/patterns.json`.
- * Loaded only when the tab is opened, and only in a build with the air feature (AirBar is behind
- * `__FEATURE_AIR__`). The pieces are shared with the air page (air/sections.tsx); this lays them out in the
- * narrow bar, under h4 headings.
+ * Loaded only when the tab is opened. The pieces are shared with the air page (air/sections.tsx); this lays them
+ * out in the narrow bar, under h4 headings.
  */
 import { useMemo } from "react";
 

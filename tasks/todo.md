@@ -9163,5 +9163,22 @@ koraku 3, stranice za tražilice kasnije.
   `EAQI_LIMITS` navodi tablicu 5.2 i DOI.
 - [x] Slike zime: „· obrada: gridatlas.eu” (CC BY traži da se kaže da su podaci mijenjani).
 
+**Korak 3 (2026-12-21):** `SCHEDULE_AIR_HOURLY=true` postavljen (vlasnik: „ajde ti to sam postavi”; prije toga
+varijabla nije postojala). Prati se prvih dvaju zakazanih runova.
+
+**Korak 4, pripremljeno na grani `feat/z5-release` (2026-12-21, vlasnik: „da, pripremi korak 4 na grani”).
+Ne spaja se dok se ne pročita licenca EEA skupa podataka o zraku i dok dva zakazana satna runa ne uspiju.**
+- [x] Zastavica uklonjena s cijelim mehanizmom: `web/vite/features.ts` i test, `src/features.d.ts`, `define` u
+  `vite.config.ts`, `VITE_FEATURES` u `playwright.config.ts` i `web.yml`, grep osigurač na mainu. Varijablu
+  `FEATURES_PREVIEW` u postavkama repozitorija vlasnik može obrisati nakon spajanja.
+- [x] `App.tsx`: zrak, njegova traka, stranica i slika zime uvijek postoje, i dalje lijeno učitani (`air-*.js` je
+  zaseban dio, glavni paket ga nema). Prop `air` maknut iz `FiltersPanel` i `SidePanel`.
+- [x] Natpisi bez „(pregled)” / „(preview)”; `scripts/air-preview.mjs` radi i na javnoj adresi.
+- [x] e2e `air.spec.ts` okrenut: prekidač je pod „Svježi podaci” i otvara traku, zaglavlje nudi stranicu „Zrak”,
+  slike nude zimu. e2e podaci nemaju zrak, pa svaki pokazuje „nije objavljeno”, nikad grešku.
+- [x] „O karti”: odlomak o zraku i izvori slojeva koji se ne grade s kartom (EEA, Open-Meteo, a sada i ENTSOG i
+  GIE za plin, koji dosad tamo nisu bili navedeni), preko `OVERLAY_SOURCES` u `map/mapSources.ts`.
+- [x] `infra/README.md`: `SCHEDULE_AIR_HOURLY` uključen, broj poziva.
+
 **Odluke za vlasnika:** (1) pristup A ili B; (2) uključivanje `SCHEDULE_AIR_HOURLY` u koraku 3; (3) stranice za
 tražilice u Z5 ili kasnije.

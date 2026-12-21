@@ -1,7 +1,6 @@
 /**
- * The air page (Faza Z, Z3b): a city's winter air on a page of its own, wider than the air bar. Only in a build
- * with the air feature (App.tsx loads it behind `__FEATURE_AIR__`), so until the owner publishes it (Z5) it is
- * seen only on preview addresses.
+ * The air page (Faza Z, Z3b): a city's winter air on a page of its own, wider than the air bar. App.tsx loads it
+ * when the page is first opened.
  *
  * The cities are the ones `air/now.json` lists; each city's figures come from its `air/<city>/patterns.json`,
  * drawn with the same pieces as the bar's "Winters" tab (air/sections.tsx). The city and the one it is compared

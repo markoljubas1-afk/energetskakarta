@@ -1,72 +1,49 @@
 import { expect, test } from "@playwright/test";
 
-/** The air quality layer is built only with VITE_FEATURES=air (preview builds). The e2e build has no flag, so a
- * shared link with zrak=1 must open the normal map: no switch, no bar, and no request for the air data. */
+/**
+ * The air quality layer, its page and its picture are part of every build (Faza Z, released in Z5). The e2e data
+ * has no air files, so each of them must show its "not published" state, never an error or a blank.
+ */
 
-test("without the build flag, zrak=1 shows no air switch or bar and fetches no air data", async ({
-  page,
-}) => {
+test("the air switch sits under fresh data and opens its bar", async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
   });
-  const airRequests: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("air/")) airRequests.push(request.url());
-  });
   await page.route("https://api.maptiler.com/**", (route) => route.abort());
-  await page.goto("/?zrak=1");
+  await page.goto("/");
   await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
 
   const toggle = page.getByRole("button", { name: "Filtri i pregled" });
   if (await toggle.isVisible()) await toggle.click();
-  // The neighbouring live switch is there, so the list has rendered and the absence below means something.
-  await expect(page.getByRole("checkbox", { name: "Tokovi i cijene struje uživo" })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: "Kvaliteta zraka (pregled)" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Kvaliteta zraka (pregled)" })).toHaveCount(0);
-  expect(airRequests).toEqual([]);
+  const fresh = page.getByRole("group", { name: "Svježi podaci" });
+  const air = fresh.getByRole("checkbox", { name: "Kvaliteta zraka" });
+  await expect(air).toBeVisible();
+  await air.check();
+  await expect(page).toHaveURL(/[?&]zrak=1/);
+  const bar = page.getByRole("region", { name: "Kvaliteta zraka" });
+  await expect(bar).toBeVisible();
+  await expect(bar.getByText("Podaci o kvaliteti zraka još nisu objavljeni.")).toBeVisible();
 });
 
-test("without the build flag, the air page's link opens the map and the header offers no air page", async ({
-  page,
-}) => {
+test("the header offers the air page, which opens on its own address", async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
-  });
-  const airRequests: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("air/")) airRequests.push(request.url());
   });
   await page.route("https://api.maptiler.com/**", (route) => route.abort());
   await page.goto("/?p=air&grad=zagreb");
-  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
   const pages = page.getByRole("group", { name: "Prikaz" });
-  await expect(pages.getByRole("button", { name: "Karta" })).toBeVisible();
-  await expect(pages.getByRole("button", { name: "Zrak" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Zimski zrak" })).toHaveCount(0);
-  expect(airRequests).toEqual([]);
+  await expect(pages.getByRole("button", { name: "Zrak" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zimski zrak" })).toBeVisible();
+  await expect(page.getByText("Podaci o kvaliteti zraka trenutno nisu objavljeni.")).toBeVisible();
 });
 
-test("without the build flag, ?pic=airwinter opens no picture and the pictures offer no winter air", async ({
-  page,
-}) => {
+test("the pictures offer the winter air", async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
   });
-  const airRequests: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("air/") || request.url().includes("airWinterCard"))
-      airRequests.push(request.url());
-  });
   await page.route("https://api.maptiler.com/**", (route) => route.abort());
-  await page.goto("/?pic=airwinter&grad=zagreb");
-  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  // the pictures opened another way list every other kind, and not this one
   await page.goto("/?pic=solarhead");
   const kinds = page.getByRole("dialog").getByRole("combobox", { name: "Što je na slici" });
   await expect(kinds).toBeVisible();
-  await expect(kinds.locator("option")).not.toHaveCount(0);
-  await expect(kinds.locator('option[value="airwinter"]')).toHaveCount(0);
-  expect(airRequests).toEqual([]);
+  await expect(kinds.locator('option[value="airwinter"]')).toHaveCount(1);
 });

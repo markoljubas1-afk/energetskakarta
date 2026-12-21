@@ -11,6 +11,7 @@ import { countryJsonDoor, learnDoor, mapDoor } from "./pageDoors";
 import { API_PATHS } from "./paths";
 import { pageWorthy } from "./assetPages";
 import { kosovoNote } from "./kosovo";
+import { OVERLAY_SOURCES } from "../map/mapSources";
 import { toHit } from "../data/search";
 import {
   absolute,
@@ -32,7 +33,9 @@ export function aboutPage(site: SiteData, lang: Lang): StaticPage {
   const copy = COPY[lang];
   const i18n = createI18n(lang);
   const about = copy.about;
-  const sources = (site.current.attributionSources ?? []).filter((s) => isOneOf(DATA_SOURCES, s));
+  const built = (site.current.attributionSources ?? []).filter((s) => isOneOf(DATA_SOURCES, s));
+  // the gas and air layers' data is fetched apart from the build, so the build does not list their sources (Z5)
+  const sources = [...built, ...OVERLAY_SOURCES.filter((s) => !built.includes(s))];
   const downloads = DOWNLOAD_KEYS.flatMap((key) => {
     const file = site.current.downloads[key];
     return file ? [`<a href="${e(downloadUrl(site, file))}">${e(i18n.t(DOWNLOAD_LABELS[key]))}</a>`] : [];

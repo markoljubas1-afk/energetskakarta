@@ -1,6 +1,5 @@
 /**
- * The air quality layer's bar (Faza Z, Z2), only in a build with that feature: App.tsx loads this module behind
- * `__FEATURE_AIR__`, so no other build carries it.
+ * The air quality layer's bar (Faza Z, Z2): App.tsx loads this module when the layer is first switched on.
  *
  * What it shows: the index bands (the map's legend), each city with its colour, and for the picked city the
  * newest hourly value of every sampling point with its band and hour, then the last seven days of those values

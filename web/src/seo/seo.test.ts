@@ -137,6 +137,20 @@ describe("buildPages", () => {
     expect(lead("/zemlja/rs/")).not.toContain("RVSUN");
   });
 
+  it("names the air quality data and the sources of the layers fetched apart from the build (Z5)", () => {
+    const pages = buildPages(site);
+    const html = (path: string): string =>
+      pages
+        .find((page) => page.path === path)
+        ?.sections.map((section) => section.html)
+        .join("") ?? "";
+    expect(html("/o-karti/")).toContain("Kvaliteta zraka: satne vrijednosti PM2.5, PM10 i NO2");
+    expect(html("/o-karti/")).toContain("Kvaliteta zraka: © Europska agencija za okoliš (EEA)");
+    expect(html("/o-karti/")).toContain("Vrijeme: Open-Meteo.com (CC BY 4.0)");
+    expect(html("/o-karti/")).toContain("Proizvodnja plina: ENTSOG Transparency Platform");
+    expect(html("/en/about/")).toContain("Air quality: © European Environment Agency (EEA)");
+  });
+
   it("lists the API's addresses with their method and format, and an example asset that exists (Faza 58-A)", () => {
     const api = buildPages(site).find((page) => page.path === "/api/");
     const endpoints = api?.sections[0]?.html ?? "";

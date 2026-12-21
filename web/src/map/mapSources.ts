@@ -5,6 +5,12 @@
  */
 import { DATA_SOURCES, isOneOf, type DataSource } from "../domain";
 
+/** the gas layer's sources, then the air quality layer's: fetched apart from the build */
+export const GAS_SOURCES = ["entsog", "gie"] as const satisfies readonly DataSource[];
+export const AIR_SOURCES = ["eea", "openmeteo"] as const satisfies readonly DataSource[];
+/** every source of a layer fetched apart from the build, for the about page, which names them all */
+export const OVERLAY_SOURCES: readonly DataSource[] = [...GAS_SOURCES, ...AIR_SOURCES];
+
 export interface ShownLayers {
   gas: boolean;
   air: boolean;
@@ -15,7 +21,7 @@ export function mapSources(built: readonly string[] | undefined, shown: ShownLay
     ...(built ?? ["openstreetmap", "naturalearth"]).filter((source): source is DataSource =>
       isOneOf(DATA_SOURCES, source),
     ),
-    ...(shown.gas ? (["entsog", "gie"] as const) : []),
-    ...(shown.air ? (["eea", "openmeteo"] as const) : []),
+    ...(shown.gas ? GAS_SOURCES : []),
+    ...(shown.air ? AIR_SOURCES : []),
   ];
 }

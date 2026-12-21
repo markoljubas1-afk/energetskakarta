@@ -42,8 +42,6 @@ export default defineConfig({
       VITE_SITE_URL: `http://localhost:${PORT}`,
       LOCAL_DATA_DIR: "e2e/.data",
       VITE_MAPTILER_KEY: "",
-      // Features still being built stay out of the e2e build, even if set in the local shell (e2e/air.spec.ts).
-      VITE_FEATURES: "",
     },
   },
 });

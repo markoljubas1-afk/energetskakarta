@@ -46,11 +46,6 @@ interface Props {
   unpublished?: ReadonlySet<LayerKey>;
   /** per-country totals, for the line under the status switches; without it the line is left out */
   statsUrl?: string | null;
-  /**
-   * the air quality layer has a switch under "Svježi podaci" (Faza Z): only in a build with that feature, which App.tsx
-   * asks (vite/features.ts); without it there is no switch
-   */
-  air?: boolean;
 }
 
 export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
@@ -184,7 +179,6 @@ export function FiltersPanel({
   onZoomTo,
   unpublished = NO_LAYERS,
   statsUrl = null,
-  air = false,
 }: Props) {
   const [stats] = useAsync(statsUrl, (signal) => fetchJson(statsUrl ?? "", StatsSchema, signal));
   const byStatus = stats?.status === "ready" ? statusTotals(stats.value, state.countries) : null;
@@ -311,7 +305,8 @@ export function FiltersPanel({
                 </label>
               )}
               {group.layers.filter((layer) => !unpublished.has(layer)).map(layerRow)}
-              {group.key === "fresh" && air && (
+              {/* the air quality layer (Faza Z): not a layer key, its own switch `zrak` */}
+              {group.key === "fresh" && (
                 <label className={styles.toggle}>
                   <input
                     name="air"

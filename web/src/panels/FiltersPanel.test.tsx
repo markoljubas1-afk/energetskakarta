@@ -107,9 +107,10 @@ describe("layer groups and notes", () => {
     renderWithI18n(<FiltersPanel state={defaultState("hr")} theme="dark" setState={() => undefined} />);
     const fresh = screen.getByRole("group", { name: "Svježi podaci" });
     const boxes = within(fresh).getAllByRole("checkbox");
-    expect(boxes).toHaveLength(2);
+    expect(boxes).toHaveLength(3);
     expect(boxes[0]).toHaveAccessibleName("Tokovi i cijene struje uživo");
     expect(boxes[1]).toHaveAccessibleName(/^Plin: proizvodnja, skladišta i LNG \(dnevno\)/);
+    expect(boxes[2]).toHaveAccessibleName("Kvaliteta zraka");
     const energy = screen.getByRole("group", { name: "Proizvodnja i potrošnja" });
     expect(within(energy).queryByRole("checkbox", { name: /Plin: proizvodnja/ })).toBeNull();
     expect(screen.queryByRole("group", { name: "Uživo" })).toBeNull();
@@ -216,17 +217,12 @@ describe("FiltersPanel without a layer's data", () => {
   });
 });
 
-describe("the air quality switch (Faza Z)", () => {
-  it("is there only in a build with the feature, and switches zrak", async () => {
+describe("the air quality switch (Faza Z, released in Z5)", () => {
+  it("switches zrak", async () => {
     const user = userEvent.setup();
-    const { unmount } = renderWithI18n(
-      <FiltersPanel state={defaultState("hr")} theme="light" setState={vi.fn()} />,
-    );
-    expect(screen.queryByRole("checkbox", { name: /Kvaliteta zraka/ })).toBeNull();
-    unmount();
     const onState = vi.fn();
     renderWithI18n(<AirHarness onState={onState} />);
-    await user.click(screen.getByRole("checkbox", { name: /Kvaliteta zraka/ }));
+    await user.click(screen.getByRole("checkbox", { name: "Kvaliteta zraka" }));
     expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ air: true }));
   });
 });
@@ -237,7 +233,6 @@ function AirHarness({ onState }: { onState: (s: AppState) => void }) {
     <FiltersPanel
       state={state}
       theme="light"
-      air
       setState={(update) => {
         setState((s) => {
           const next = update(s);

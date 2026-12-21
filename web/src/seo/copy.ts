@@ -303,6 +303,7 @@ const hr: Copy = {
       "Dalekovodi i kabeli: napon, broj strujnih krugova, istosmjerni (HVDC) i prekogranični vodovi; zasebno i distribucijska mreža srednjeg i niskog napona.",
       "Trafostanice s najvišim naponom, cjevovodi (plin, nafta) i planirane vjetroelektrane na moru, podatkovni centri s objavljenom snagom, punionice s brojem mjesta, crpilišta i rudnici prema sirovini (samo lokacija, bez proizvodnje).",
       "Uživo: satni neto tokovi između zemalja i cijene struje po satu, te proizvodnja i potrošnja po mjesecima i godinama.",
+      "Kvaliteta zraka: satne vrijednosti PM2.5, PM10 i NO2 za gradove Hrvatske i regije u razredima europskog indeksa kvalitete zraka (EEA), uz vrijeme i granični sloj, te stranica „Zrak” sa zimama prema validiranim mjerenjima.",
     ],
     purposeHeading: "Čemu karta služi",
     purpose: [
@@ -666,6 +667,7 @@ const en: Copy = {
       "Lines and cables: voltage, number of circuits, HVDC and cross-border lines; the medium- and low-voltage distribution network as a separate layer.",
       "Substations with their highest voltage, pipelines (gas, oil) and planned offshore wind farms, data centres with published power, charging stations with their number of points, wells and mines by substance (location only, no production).",
       "Live: hourly net flows between countries and hourly electricity prices, plus generation and consumption by month and year.",
+      'Air quality: hourly PM2.5, PM10 and NO2 for cities in Croatia and the region in the bands of the European Air Quality Index (EEA), with the weather and the boundary layer, and an "Air" page with the winters from validated measurements.',
     ],
     purposeHeading: "What the map is for",
     purpose: [

@@ -1,6 +1,6 @@
 /**
- * Checks the hidden air quality layer on a preview address (tasks/todo.md, Faza Z, Z2 step 8 and Z3 step 6): the layer only
- * exists in builds made with VITE_FEATURES=air, i.e. pull request previews while FEATURES_PREVIEW=air is set.
+ * Checks the air quality layer on a deployed address, a preview or the public site (tasks/todo.md, Faza Z, Z2 step 8,
+ * Z3 step 6 and Z5).
  *
  *   node scripts/air-preview.mjs <preview url> <output dir>
  *
@@ -175,8 +175,8 @@ try {
     if (await filters.isVisible()) await filters.click();
 
     const started = Date.now();
-    await page.getByRole("checkbox", { name: "Kvaliteta zraka (pregled)" }).check();
-    const bar = page.getByRole("region", { name: "Kvaliteta zraka (pregled)" });
+    await page.getByRole("checkbox", { name: "Kvaliteta zraka" }).check();
+    const bar = page.getByRole("region", { name: "Kvaliteta zraka" });
     await bar.waitFor({ timeout: STEP_TIMEOUT });
     const barShown = Date.now() - started;
     const hide = page.getByRole("button", { name: "Sakrij filtre i pregled" });
