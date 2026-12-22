@@ -22,6 +22,8 @@ export interface StoryStep {
   layers: readonly LayerKey[];
   /** the live flows and prices are part of the picture */
   live?: true;
+  /** the air quality layer is the picture (it is not one of `layers`: its data is not part of the build) */
+  air?: true;
   /** only these countries; absent: the whole region */
   countries?: readonly CountryCode[];
   /** one technology or voltage lit, the rest receding */
@@ -473,6 +475,71 @@ export const STORIES: Record<StoryKey, Story> = {
       },
     ],
   },
+  /*
+   * How to read the air quality layer (tasks/todo.md, „Vođena priča za zrak”, owner 2026-12-22). It teaches
+   * the layer's own rules and says nothing about causes or health: the eight hours are STALE_AFTER_HOURS
+   * (data/air.ts), the sources are those the layer credits. No figure that ages.
+   */
+  zrak: {
+    key: "zrak",
+    title: { hr: "Kako čitati zrak na karti", en: "How to read the air on the map" },
+    summary: {
+      hr: "Što znače krugovi i boje, zašto gradovi nisu izravno usporedivi i odakle mjerenja dolaze.",
+      en: "What the circles and colours mean, why cities are not directly comparable and where the measurements come from.",
+    },
+    steps: [
+      {
+        view: REGION,
+        layers: [],
+        air: true,
+        title: { hr: "Krug je grad, boja je razred", en: "A circle is a city, its colour a class" },
+        text: {
+          hr: "Svaki krug je jedan grad. Boja je razred kvalitete zraka njegove najlošije mjerne točke u zadnjem izmjerenom satu, prema ljestvici Europske agencije za okoliš (EEA). Legenda je u kartici ispod karte.",
+          en: "Each circle is one city. Its colour is the air quality class of its worst sampling point in the newest measured hour, on the scale of the European Environment Agency (EEA). The legend is in the card below the map.",
+        },
+      },
+      {
+        view: REGION,
+        layers: [],
+        air: true,
+        title: { hr: "Sivo i isprekidano", en: "Grey and dashed" },
+        text: {
+          hr: "Siv krug znači da je zadnje mjerenje starije od 8 sati, pa karta ne tvrdi kakav je zrak sada. Isprekidan krug znači da za grad nema satnih mjerenja: za njega postoje samo provjereni podaci po zimama.",
+          en: "A grey circle means the newest measurement is more than 8 hours old, so the map does not claim what the air is like now. A dashed circle means the city has no hourly measurements: only validated data by winter exists for it.",
+        },
+      },
+      {
+        view: CROATIA,
+        layers: [],
+        air: true,
+        title: { hr: "Koja je tvar odredila boju", en: "Which pollutant gave the colour" },
+        text: {
+          hr: "Uz svaki grad u popisu piše tvar koja mu je odredila boju: PM2.5, PM10 ili NO₂. Gradovi ne mjere iste tvari, pa dvije jednake boje ne znače isti zrak. Uspoređujte grad sa samim sobom kroz vrijeme, ne s drugim gradom.",
+          en: "Next to each city in the list stands the pollutant that gave its colour: PM2.5, PM10 or NO₂. Cities do not measure the same pollutants, so two equal colours do not mean the same air. Compare a city with itself over time, not with another city.",
+        },
+      },
+      {
+        view: ZAGREB_AREA,
+        layers: [],
+        air: true,
+        title: { hr: "Kartica grada: sada i zime", en: "A city's card: now and winters" },
+        text: {
+          hr: "Klik na grad otvara njegovu karticu. „Sada” pokazuje svaku mjernu točku s imenom postaje i izvorom, tjedan po satima i vjetar. „Zime” pokazuje provjerena mjerenja zimu po zimu, tamo gdje ih grad ima.",
+          en: 'Clicking a city opens its card. "Now" shows each sampling point with its station and source, the week hour by hour and the wind. "Winters" shows validated measurements winter by winter, where the city has them.',
+        },
+      },
+      {
+        view: REGION,
+        layers: [],
+        air: true,
+        title: { hr: "Odakle mjerenja", en: "Where the measurements come from" },
+        text: {
+          hr: "Satna mjerenja dolaze od EEA-e, a za hrvatske gradove i s državnog portala iszz.azo.hr. Nisu provjerena i mogu se naknadno ispraviti. Gdje nijedan izvor ne objavljuje satne podatke, grad nema boju.",
+          en: "The hourly measurements come from EEA, and for Croatian cities also from the national portal iszz.azo.hr. They are not verified and may be corrected later. Where no source publishes hourly data, a city has no colour.",
+        },
+      },
+    ],
+  },
 };
 
 export function isStoryKey(raw: string | null): raw is StoryKey {
@@ -480,7 +547,7 @@ export function isStoryKey(raw: string | null): raw is StoryKey {
 }
 
 /**
- * The state a step shows: its layers, countries and live layer; nothing selected, the time machine off and
+ * The state a step shows: its layers, countries, live layer and air layer; nothing selected, the time machine off and
  * the map page in front. Everything else (language, theme, filters by status and voltage) stays the
  * reader's own.
  */
@@ -491,6 +558,7 @@ export function applyStep(state: AppState, step: StoryStep): AppState {
     layers: new Set(step.layers),
     countries: new Set(step.countries ?? []),
     live: step.live === true,
+    air: step.air === true,
     liveHour: null,
     selected: null,
     year: null,
@@ -498,11 +566,11 @@ export function applyStep(state: AppState, step: StoryStep): AppState {
 }
 
 /** What a story changes and must give back when it ends. */
-export type Before = Pick<AppState, "layers" | "countries" | "live" | "liveHour" | "year" | "view">;
+export type Before = Pick<AppState, "layers" | "countries" | "live" | "air" | "liveHour" | "year" | "view">;
 
 export function remember(state: AppState): Before {
-  const { layers, countries, live, liveHour, year, view } = state;
-  return { layers, countries, live, liveHour, year, view };
+  const { layers, countries, live, air, liveHour, year, view } = state;
+  return { layers, countries, live, air, liveHour, year, view };
 }
 
 /** The map as it was before the story, with the story gone from the address. */
@@ -516,6 +584,7 @@ export function sameBefore(before: Before, state: AppState): boolean {
     before.layers === state.layers &&
     before.countries === state.countries &&
     before.live === state.live &&
+    before.air === state.air &&
     before.liveHour === state.liveHour &&
     before.year === state.year &&
     before.view === state.view

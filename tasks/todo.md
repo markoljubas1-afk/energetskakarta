@@ -9888,3 +9888,17 @@ krivo: druga lučka postaja može biti reprezentativnija; zamjena je jedan redak
 provjeriti testom na shemi s maina).
 **Provjera:** pytest/mypy/ruff; vitest, tsc, eslint, prettier po L-144; pravi lokalni dohvat `now-fetch` za novih
 pet; e2e u CI-ju; nakon spajanja dnevnik prvog runa (L-147) i karta.
+
+**Vođena priča za zrak, provedba (2026-12-22, grana `feat/air-story`, na #219):**
+- [x] `StoryStep.air`; `applyStep` postavlja `air` (druge priče sloj zraka sklanjaju dok traju); `Before`, `remember`,
+  `leave` i `sameBefore` nose `air`.
+- [x] Priča `zrak`, pet koraka, oba jezika; ikona u izborniku priča i na stranici „Edukacija”; „Sedam kratkih
+  obilazaka karte”.
+- [x] Testovi: koraci pale sloj i vraćaju ga; tekst ima jedinu brojku 8 (sati) i nijednu tvrdnju o zdravlju ili
+  uzrocima; e2e: priča pali `zrak=1`, na kraju vraća slojeve čitatelja.
+- **Odstupanja od plana:** koraci nemaju nijedan sloj karte (`layers: []`), samo zrak, da ništa ne crta preko
+  krugova; test koji je tražio barem jedan sloj sada prihvaća i sloj zraka. Korak „Hrvatska” ne filtrira zemlje
+  (filtar ne djeluje na sloj zraka, a ostavio bi oznaku filtra).
+- **Provjera:** tsc, eslint, prettier po L-144. Puni lokalni vitest ostao je bez memorije (7 datoteka nije
+  pokrenuto), pa su lokalno puštena pogođena područja s dva radnika; puni skup i e2e potvrđuje CI.
+- [ ] Pregled priče na previewu (karta, kartica zraka i kartica priče zajedno na ekranu, desktop i mobitel).

@@ -730,7 +730,7 @@ export const en: Dictionary = {
   welcomeTitle: "Welcome to GridAtlas",
   welcomeLead: `Power plants, the grid, consumption and what is happening right now — for ${SCOPE_COUNT_WORD.en} countries, from open sources. A few places to start:`,
   welcomeStory: "Guided stories",
-  welcomeStoryNote: "Six short tours of the map; pick a topic that interests you",
+  welcomeStoryNote: "Seven short tours of the map; pick a topic that interests you",
   storyPickerTitle: "Guided stories",
   storyPickerClose: "Close the story picker",
   storyPickerSteps: "steps",

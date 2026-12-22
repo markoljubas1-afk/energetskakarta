@@ -13,6 +13,7 @@ import {
   Route,
   Sun,
   Unplug,
+  Wind,
   Zap,
 } from "lucide-react";
 
@@ -951,6 +952,7 @@ const STORY_ICONS: Record<StoryKey, string> = {
   "odakle-struja": icon(Factory),
   granice: icon(ArrowLeftRight),
   "kad-ispadne-vod": icon(Unplug),
+  zrak: icon(Wind),
 };
 const MAP_ICON = icon(MapIcon);
 const SUN_ICON = icon(Sun, 22);

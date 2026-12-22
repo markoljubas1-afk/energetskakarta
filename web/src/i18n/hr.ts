@@ -725,7 +725,7 @@ export const hr = {
   welcomeTitle: "Dobro došli na GridAtlas",
   welcomeLead: `Elektrane, mreža, potrošnja i ono što se događa upravo sada — za ${SCOPE_COUNT_WORD.hr} zemalja, iz otvorenih izvora. Nekoliko mjesta za početak:`,
   welcomeStory: "Vođene priče",
-  welcomeStoryNote: "Šest kratkih obilazaka karte; odaberite temu koja vas zanima",
+  welcomeStoryNote: "Sedam kratkih obilazaka karte; odaberite temu koja vas zanima",
   storyPickerTitle: "Vođene priče",
   storyPickerClose: "Zatvori izbornik priča",
   storyPickerSteps: "koraka",
