@@ -9824,9 +9824,9 @@ na karti (nakon #217 svi sa satnim podacima). Za ostalih pet ispitane su sve pos
 - **Prepreka u kodu ostaje:** popis gradova (`air/series.py`) traži tri cijele zime validiranog PM2.5; svih 46
   stranica zraka i kartica „Zime” računaju na to. Novi grad bi bio „samo sa satnim prikazom” (korak B-4): bez
   stranice `/zrak/<grad>/`, bez kartice „Zime”, u mreži zima prazan.
-- **Čeka odluku vlasnika:** dodati svih pet (četiri samo s NO2), samo Zadar, ili nijedan dok nema čestica.
+- **Odluka vlasnika (22. 12.): „dodaj svih pet”.** Plan: „Zrak, korak B-4” niže.
 
-## Vođena priča za zrak — PLAN 2026-12-22 (ČEKA ODOBRENJE; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
+## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
 
 **Cilj:** sedma vođena priča, „Kako čitati zrak na karti”: u pet koraka pokazuje što znače krugovi, zašto gradovi
 nisu izravno usporedivi, odakle podaci i gdje su zime. Priča uči čitati sloj; ne tvrdi zašto je zrak loš.
@@ -9858,3 +9858,33 @@ priče ide u adresu kao i ostali; e2e `story.spec.ts` (jedan test: priča uklju�
 izbjegava: treći korak samo približi Zagreb. Tekst mora ostati točan kad se doda izvor ili grad.
 **Provjera:** vitest (koraci pale `air`, `leave` vraća prijašnje stanje, oba jezika imaju sve tekstove), tsc,
 eslint, prettier po L-144, e2e u CI-ju, pregled na previewu.
+
+## Zrak, korak B-4 — gradovi samo sa satnim prikazom (PLAN 2026-12-22; vlasnik: „dodaj svih pet”)
+
+**Cilj:** Zadar, Velika Gorica, Pula, Karlovac i Varaždin na karti zraka sa satnim mjerenjima iz iszz.azo.hr, jasno
+odvojeni od gradova s provjerenim zimama.
+
+**Pristup:**
+1. Pipeline, `air/series.py`: drugi popis `HOURLY_CITIES` (isti `City`; središte iz Wikidate P625, pročitano 22. 12.:
+   Zadar Q3370, Velika Gorica Q331141, Pula Q4656, Karlovac Q3617, Varaždin Q5420). `CITIES` ostaje popis gradova s
+   validiranim zimama; `air-update` se ne mijenja.
+2. `air/now.py`: `air/now.json` nosi oba popisa; grad iz `HOURLY_CITIES` ima `"winters": false` i ne pita EEA-u
+   (nema EEA-ina grada ni postaje u popisu). `validate_now` očekuje oba popisa tim redom.
+3. `air/iszz.py`: postaja nosi koje tvari daje (`pollutants`), da se servis ne pita svaki sat za ono što nema:
+   Luka Zadar 1 (323) sve tri; VELIKA GORICA (310), PULA FIŽELA (286), KARLOVAC-1 (278), VARAŽDIN-1 (277) samo NO2;
+   KOPRIVNICA-2 bez NO2. Zahtjeva na sat: najviše 27 (prije 21).
+4. Web: shema čita `winters` (bez polja: `true`, stara datoteka). Grad bez zima:
+   - na karti i u popisu kao svaki drugi (boja, tvar, sat);
+   - u kartici grada tab „Zime” je onemogućen, uz rečenicu zašto (zrcalno gradu bez satnih mjerenja);
+   - ne ulazi u izbor gradova na stranici zraka, u mrežu zima, u slike zima ni u statične stranice `/zrak/…`.
+5. Zadar: postaja se zove „Luka Zadar 1” i to ime piše uz svaki niz; napomena u kartici kaže da je postaja u luci.
+
+**Razmotreno i odbačeno:** dodati gradove u `CITIES` (pao bi `air-update`: nemaju validirane serije); prazna
+`patterns.json` za njih (lažan dokument); posebna datoteka `air/hourly.json` (dva dohvata i dva popisa na webu).
+**Odluka u provedbi:** Zadar uzima „Luka Zadar 1” (prva od dvije jednake; obje daju sve tri tvari). Cijena ako je
+krivo: druga lučka postaja može biti reprezentativnija; zamjena je jedan redak.
+**Rizici:** NO2 na prometnoj postaji nije usporediv s PM2.5 drugdje (napomena o neusporedivosti već stoji);
+`now.json` s novim poljem mora čitati i stara objavljena aplikacija (zod odbacuje nepoznata polja bez greške:
+provjeriti testom na shemi s maina).
+**Provjera:** pytest/mypy/ruff; vitest, tsc, eslint, prettier po L-144; pravi lokalni dohvat `now-fetch` za novih
+pet; e2e u CI-ju; nakon spajanja dnevnik prvog runa (L-147) i karta.
