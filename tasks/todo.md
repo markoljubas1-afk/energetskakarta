@@ -9855,7 +9855,24 @@ Najveće stavke: sličice podloge MapTilera 340 KB (učitavaju se i na stranici 
 - Provjera: vitest (izvori, kartica zraka), tsc, eslint, prettier po L-144; e2e samo za mobitel (L-142) u CI-ju;
   pregled na previewu.
 
-**Otvoreno, po koristi:** pomak rasporeda na karti (CLS); `air/now.json` podijeljen na sažetak i podatke po gradu;
+**Korak 2, pomak rasporeda na karti (grana `fix/map-layout-shift`; vlasnik 22. 12.: „nastavi s pomakom rasporeda na karti”):**
+
+Izmjereno na produkciji po elementu (PerformanceObserver `layout-shift` s izvorima), mobilna mreža:
+
+| Prikaz | CLS | Što se pomiče |
+|---|---|---|
+| Mobitel, karta | 0,204 | donja traka s 113 na 783 px kad stigne kod karte (0,150); zaglavlje sa 69 na 113 px (0,048) |
+| Mobitel, zrak | 0,515 | kartice i traka s vrha na dno (0,256); kartica zraka raste kad stignu podaci (0,169 + 0,040); zaglavlje (0,048) |
+| Računalo, karta | 0,023 | u redu |
+| Računalo, zrak | 0,214 | kartica zraka raste s 214 na 738 px (0,160 + 0,043) |
+
+- [x] **Traka i kartice ostaju na dnu dok se karta učitava:** `margin-top: auto` na `.dock` u stupcu mobitela (dok
+  koda karte nema, ništa u stupcu ne raste; kad karta dođe, margina ne dobiva ništa).
+- [x] **Zaglavlje drži red tražilice od početka** na stranici karte (`data-reserve`, visina polja tražilice).
+- [x] **Kartica zraka drži visinu dok se podaci učitavaju** (`data-loading`: 42dvh na mobitelu, do 520 px na računalu).
+- [ ] Mjerenje na previewu, isti postupak; brojke upisati ovdje.
+
+**Otvoreno, po koristi:** `air/now.json` podijeljen na sažetak i podatke po gradu;
 zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.
 
 ## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)

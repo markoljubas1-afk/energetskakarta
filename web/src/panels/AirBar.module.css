@@ -7,6 +7,20 @@
   box-shadow: var(--shadow);
 }
 
+/* while the data loads the card keeps about the height its list will take; it grew from 214 to 738 px on a
+   computer and from a quarter to half of a phone's screen when the data arrived (shifts of 0.16 and 0.17,
+   measured 22 December 2026). On a phone the cards get half of the screen at most, the handle and the button
+   included, so the card holds a little less than that. */
+.bar[data-loading] {
+  min-height: min(520px, 55dvh);
+}
+
+@media (max-width: 720px) {
+  .bar[data-loading] {
+    min-height: 42dvh;
+  }
+}
+
 .bar h2 {
   margin: 0;
   font-size: 14px;

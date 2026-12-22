@@ -210,6 +210,14 @@ describe("AirBar", () => {
     expect(screen.getByRole("button", { name: /^Hrvatska/ })).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("holds its height while the data loads, and lets it go for a message", () => {
+    bar({ status: "loading" });
+    expect(screen.getByRole("region", { name: "Kvaliteta zraka" })).toHaveAttribute("data-loading");
+    cleanup();
+    bar({ status: "ready", value: { kind: "none" } });
+    expect(screen.getByRole("region", { name: "Kvaliteta zraka" })).not.toHaveAttribute("data-loading");
+  });
+
   it("opens the country of the city picked on the map", () => {
     const air = parseAirNow(AIR_NOW_RAW);
     const [zagreb] = air.cities;

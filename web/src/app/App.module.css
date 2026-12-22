@@ -243,6 +243,10 @@
   .dock {
     position: static;
     order: 1;
+    /* until the map's code arrives nothing in the column grows, and the cards and the bar below them would
+       stand at the top and jump down when it does (a shift of 0.15 to 0.26, measured 22 December 2026); the
+       auto margin holds them at the bottom, and takes nothing once the map is there to grow */
+    margin-top: auto;
     align-items: stretch;
     /* gives way to the map's least height when the cards are made large */
     flex: 0 1 auto;

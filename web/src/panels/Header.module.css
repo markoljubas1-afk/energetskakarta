@@ -136,9 +136,18 @@
   .pages {
     grid-area: pages;
   }
-  /* no search on the energy page: drop the empty second row on phones */
-  .search:empty {
+  /* no search on the energy page: drop the empty second row on phones. On the map the row is held while the
+     search is still to come (Header.tsx), at the height of its input (SearchBox.module.css) */
+  .search:empty:not([data-reserve]) {
     display: none;
+  }
+  .search[data-reserve] {
+    min-height: 38px;
+  }
+  @media (pointer: coarse) {
+    .search[data-reserve] {
+      min-height: 44px;
+    }
   }
   .search {
     grid-area: search;
