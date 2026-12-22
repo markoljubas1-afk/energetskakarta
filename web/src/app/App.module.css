@@ -129,6 +129,19 @@
   overscroll-behavior: contain;
 }
 
+/*
+ * A slot whose card is still loading (App.tsx, the air card): it asks for more room than there is and gives
+ * way like any slot, so it ends at the dock's own limit, which is where the loaded list ends too. The card
+ * inside fills it, so the reader sees one card, not a small one that grows.
+ */
+.liveSlot[data-hold] {
+  flex-basis: 100dvh;
+}
+
+.liveSlot[data-hold] > * {
+  flex: 1 1 auto;
+}
+
 /* the card the reader just opened from the map (a gas border crossing) keeps its height; the others give way */
 .liveSlot.pinned {
   flex-shrink: 0;

@@ -101,8 +101,7 @@ export function AirBar({
   );
   if (!data || data.status === "loading") {
     return (
-      // held at about the height the list takes, so the card does not grow over the map when the data arrives
-      <section className={styles.bar} aria-label={t("airTitle")} data-loading="">
+      <section className={styles.bar} aria-label={t("airTitle")}>
         {head}
         <p className={styles.muted} role="status">
           {t("loadingData")}
