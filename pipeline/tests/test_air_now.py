@@ -44,7 +44,7 @@ from energymap.air.now import (
 from energymap.air.publish import read_local, write_local
 from energymap.air.series import CITIES, HOURLY_CITIES, NOW_CITIES
 from energymap.air.weather import WeatherHour, read_weather
-from energymap.publish import DirectoryStore
+from energymap.publish import DirectoryStore, ObjectMeta
 
 ZAGREB, BROD = CITIES[:2]
 
@@ -229,23 +229,20 @@ def test_the_summary_has_each_series_newest_value_and_the_city_file_its_week(air
     assert size[INDEX_KEY] < size[city_key("zagreb")]
 
 
-class _Recorder(DirectoryStore):
-    """Keeps the order the files were put in."""
-
-    def __init__(self, root: Path) -> None:
-        super().__init__(root)
-        self.keys: list[str] = []
-
-    def put_bytes(self, key: str, data: bytes, meta: Any) -> None:
-        self.keys.append(key)
-        super().put_bytes(key, data, meta)
-
-
-def test_the_cities_are_published_before_the_summary_and_the_old_file_last(air: Path, tmp_path: Path) -> None:
+def test_the_cities_are_published_before_the_summary_and_the_old_file_last(
+    air: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     doc = now_document(_reads(CityRead(ZAGREB, _no2(air), [], [])), NOW)
-    store = _Recorder(tmp_path)
-    publish_now(store, doc)
-    assert store.keys == [*(city_key(c.id) for c in NOW_CITIES), INDEX_KEY, NOW_KEY]
+    keys: list[str] = []
+    put = DirectoryStore.put_bytes
+
+    def recorded(store: DirectoryStore, key: str, data: bytes, meta: ObjectMeta) -> None:
+        keys.append(key)
+        put(store, key, data, meta)
+
+    monkeypatch.setattr(DirectoryStore, "put_bytes", recorded)
+    publish_now(DirectoryStore(tmp_path), doc)
+    assert keys == [*(city_key(c.id) for c in NOW_CITIES), INDEX_KEY, NOW_KEY]
     # the old file is what it was: the map published before the split still reads it
     assert json.loads((tmp_path / NOW_KEY).read_text(encoding="utf-8")) == doc
     assert json.loads((tmp_path / INDEX_KEY).read_text(encoding="utf-8"))["unit"] == "µg/m³"
