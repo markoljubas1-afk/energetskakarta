@@ -9950,7 +9950,7 @@ zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.
   Prvi prelazak s grafikona na kartu: 5,7 i 6,4 s (izravno otvaranje karte u praznom pregledniku 12,1 i 20,9 s, na
   preopterećenom računalu; vrijede omjeri, ne apsolutna vremena).
 
-## Satna datoteka zraka: sažetak i podaci po gradu — PLAN 2026-12-22 (ČEKA ODOBRENJE; vlasnik 22. 12.: „nastavi sa satnom datotekom zraka”)
+## Satna datoteka zraka: sažetak i podaci po gradu — PLAN 2026-12-22 (ODOBRENO 22. 12.: „da, odobren plan, kreni s prvim PR-om”)
 
 **Cilj:** kad čitatelj upali sloj zraka, karta preuzima samo ono što crta (boju i zadnju vrijednost svakoga grada),
 a sedam dana satnih nizova i vremena jednoga grada tek kad se taj grad otvori.
@@ -10012,6 +10012,21 @@ mijenja korak objave.
 (L-145); vitest, tsc, eslint, prettier (L-144); e2e u CI-ju (L-146); nakon A dnevnik prvog runa i veličine na
 spremniku; nakon B na previewu i produkciji bajtovi po L-148: paljenje sloja zraka (očekivano oko 20 KB umjesto
 234 KB) i otvaranje jednoga grada, te pomak rasporeda kartice (L-142, mobitel i računalo).
+
+**Provedba, PR A (2026-12-22, grana `feat/air-now-split`):**
+- [x] `air/now.py`: `split_documents` (datoteka po gradu pa sažetak), `validate_split`, `INDEX_KEY`, `city_key`;
+  `publish_now` objavljuje gradove, sažetak, pa `now.json`. Svaka datoteka grada nosi i `unit`.
+- [x] Testovi: sažetak nosi zadnju vrijednost i kraj njezina sata; redoslijed objave; sažetak koji se ne slaže s
+  datotekom grada ili kojem nedostaje grad se odbija; neispravan dokument ne objavljuje ništa.
+- **Odstupanje od plana:** `cli.py` i `air-hourly.yml` se ne mijenjaju. Podjela je čista funkcija dokumenta
+  `now.json`, pa `now-fetch` i dalje piše jednu lokalnu datoteku, a `now-publish-*` iz nje izvodi ostale. Cijena
+  ako je krivo: kad se `now.json` prestane objavljivati (PR C), lokalna datoteka ostaje kao međukorak.
+- **Provjera:** pytest (`test_air_now.py`, `test_air.py`, `test_air_iszz.py`), `ruff check .`,
+  `ruff format --check .`, `mypy src tests scripts` (L-137). Po L-145 podjela je puštena na pravu `air/now.json` s
+  produkcije (22. 12., 27 gradova, 124 niza): 27 datoteka gradova (4,6 do 38 KB, medijan 7,5 KB), sažetak
+  20.082 bajta, `now.json` nepromijenjena sadržaja; nijedan niz bez zadnje vrijednosti.
+- [ ] Nakon spajanja: dnevnik prvog satnog runa (L-147) i veličine triju vrsta datoteka na spremniku.
+- [ ] PR B (web čita sažetak i datoteku grada); PR C (uklanjanje `now.json`).
 
 ## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
 

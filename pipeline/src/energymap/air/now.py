@@ -30,6 +30,8 @@ from energymap.publish import ObjectMeta, ObjectStore
 log = logging.getLogger(__name__)
 
 NOW_KEY = f"{PREFIX}/{NOW_FILE}"
+#: the summary the map reads when the layer is switched on: every city, each series' newest value only
+INDEX_KEY = f"{PREFIX}/now/index.json"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 FORECAST_MODEL = "gfs_seamless"
 #: seven days of hours, the newest the last complete one
@@ -64,6 +66,11 @@ class CityRead:
     #: the second sources that could not be read for the city, in words; the EEA part is published
     #: all the same
     failed: tuple[str, ...] = ()
+
+
+def city_key(city_id: str) -> str:
+    """A city's week of hours and weather, read when the city is opened."""
+    return f"{PREFIX}/now/{city_id}.json"
 
 
 def window(now: datetime) -> list[datetime]:
@@ -324,7 +331,70 @@ def collect_now(
     return doc, report
 
 
+def split_documents(doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The same document as the files the map reads (tasks/todo.md, „Satna datoteka zraka”), by key, in the
+    order they are published: one file per city with its week of hours, then the summary, which has every city
+    and, for each series, only its newest value and the end of that value's hour. Each city's file carries its
+    own window, so it can be read without the summary of the same run."""
+    first = datetime.fromisoformat(doc["firstHour"])
+    head = {"version": doc["version"], "generatedAt": doc["generatedAt"]}
+    window_head = {**head, "firstHour": doc["firstHour"], "hours": doc["hours"], "unit": doc["unit"]}
+    files: dict[str, dict[str, Any]] = {}
+    summary = []
+    for city in doc["cities"]:
+        files[city_key(city["id"])] = {**window_head, "weatherModel": doc["weatherModel"], "city": city}
+        series = []
+        for s in city["series"]:
+            newest = max((i for i, value in enumerate(s["values"]) if value is not None), default=None)
+            series.append(
+                {
+                    **{k: v for k, v in s.items() if k != "values"},
+                    # the mean over [start, end): the hour is named by its end, as the map says it
+                    **(
+                        {}
+                        if newest is None
+                        else {"value": s["values"][newest], "hourEnd": _iso(first + HOUR * (newest + 1))}
+                    ),
+                }
+            )
+        summary.append(
+            {**{k: v for k, v in city.items() if k not in ("series", "weather")}, "series": series}
+        )
+    files[INDEX_KEY] = {**head, "unit": doc["unit"], "cities": summary, "sources": doc["sources"]}
+    return files
+
+
+def validate_split(doc: dict[str, Any], files: dict[str, dict[str, Any]]) -> None:
+    """The summary lists the document's cities in its order, every city has its file, and each newest value in
+    the summary is the last one in the city's file."""
+    ids = [city["id"] for city in doc["cities"]]
+    index = files.get(INDEX_KEY)
+    if index is None or [city["id"] for city in index["cities"]] != ids:
+        raise AirDataError(f"{INDEX_KEY}: not the cities of {NOW_KEY}")
+    if list(files) != [*(city_key(i) for i in ids), INDEX_KEY]:
+        raise AirDataError(f"{INDEX_KEY}: files {list(files)}, expected one per city and the summary last")
+    first = datetime.fromisoformat(doc["firstHour"])
+    for city in index["cities"]:
+        whole = files[city_key(city["id"])]["city"]["series"]
+        if len(whole) != len(city["series"]):
+            counts = f"{len(city['series'])} series, its file {len(whole)}"
+            raise AirDataError(f"{INDEX_KEY}: {city['id']} has {counts}")
+        for brief, full in zip(city["series"], whole, strict=True):
+            said = (brief.get("value"), brief.get("hourEnd"))
+            measured = [(i, value) for i, value in enumerate(full["values"]) if value is not None]
+            newest, value = measured[-1] if measured else (None, None)
+            expected = (value, None if newest is None else _iso(first + HOUR * (newest + 1)))
+            if said != expected:
+                point = f"{city['id']} {brief['samplingPoint']}"
+                raise AirDataError(f"{INDEX_KEY}: {point} says {said}, its file {expected}")
+
+
 def publish_now(store: ObjectStore, doc: dict[str, Any]) -> None:
+    """The cities' files first and the summary after them, so a summary never names an hour its cities' files
+    lack; ``now.json`` last, for the map published before the split, until that file is retired."""
     validate_now(doc)
-    store.put_bytes(NOW_KEY, json.dumps(doc, separators=(",", ":")).encode(), NOW_META)
-    log.info("published air quality now", extra={"key": NOW_KEY})
+    files = split_documents(doc)
+    validate_split(doc, files)
+    for key, part in {**files, NOW_KEY: doc}.items():
+        store.put_bytes(key, json.dumps(part, ensure_ascii=False, separators=(",", ":")).encode(), NOW_META)
+    log.info("published air quality now", extra={"key": NOW_KEY, "files": len(files) + 1})
