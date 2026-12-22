@@ -1742,7 +1742,13 @@ function Explorer({
               </div>
             )}
             {airOn && (
-              <div className={styles.liveSlot}>
+              // until the card's code and its data are both there the slot keeps the room the list will take:
+              // the card filled it only then and pushed everything above it up (shifts of 0.16 to 0.23,
+              // measured 22 December 2026)
+              <div
+                className={styles.liveSlot}
+                {...(!airData || airData.status === "loading" ? { "data-hold": "" } : {})}
+              >
                 <ErrorBoundary area="air quality" fallback={panelFallback}>
                   <Suspense fallback={null}>
                     <AirBar

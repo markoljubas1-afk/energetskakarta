@@ -54,7 +54,11 @@ export function Header({ theme, page, pages, onPage, onToggleTheme, onToggleLang
         </h1>
         <span className={styles.tagline}>{t("appTagline")}</span>
       </div>
-      <div className={styles.search}>{page === "map" ? children : null}</div>
+      {/* on the map the search arrives with the data: its row is held from the start, so the page below does
+          not jump down when it does (measured on a phone, 22 December 2026: 44 px, a shift of 0.05) */}
+      <div className={styles.search} {...(page === "map" ? { "data-reserve": "" } : {})}>
+        {page === "map" ? children : null}
+      </div>
       <div className={styles.pages} role="group" aria-label={t("pageLabel")}>
         {pages.map((option) => {
           const Icon = PAGE_ICONS[option];

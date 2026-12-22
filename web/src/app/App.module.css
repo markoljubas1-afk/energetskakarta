@@ -129,6 +129,19 @@
   overscroll-behavior: contain;
 }
 
+/*
+ * A slot whose card is still loading (App.tsx, the air card): it asks for more room than there is and gives
+ * way like any slot, so it ends at the dock's own limit, which is where the loaded list ends too. The card
+ * inside fills it, so the reader sees one card, not a small one that grows.
+ */
+.liveSlot[data-hold] {
+  flex-basis: 100dvh;
+}
+
+.liveSlot[data-hold] > * {
+  flex: 1 1 auto;
+}
+
 /* the card the reader just opened from the map (a gas border crossing) keeps its height; the others give way */
 .liveSlot.pinned {
   flex-shrink: 0;
@@ -243,6 +256,10 @@
   .dock {
     position: static;
     order: 1;
+    /* until the map's code arrives nothing in the column grows, and the cards and the bar below them would
+       stand at the top and jump down when it does (a shift of 0.15 to 0.26, measured 22 December 2026); the
+       auto margin holds them at the bottom, and takes nothing once the map is there to grow */
+    margin-top: auto;
     align-items: stretch;
     /* gives way to the map's least height when the cards are made large */
     flex: 0 1 auto;
@@ -317,6 +334,12 @@
 
   .dock .liveSlot {
     flex: none;
+  }
+
+  /* here the cards do not give way, the dock scrolls: a slot still loading (see [data-hold] above) is as
+     tall as the dock may get, so the dock stands at its limit from the first paint, as it will with the list */
+  .dock .liveSlot[data-hold] {
+    min-height: 50dvh;
   }
 
   .dock .liveSlot > * {
