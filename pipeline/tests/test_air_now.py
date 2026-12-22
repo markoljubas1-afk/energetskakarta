@@ -20,6 +20,8 @@ from energymap.air import eea, iszz, openaq
 from energymap.air.eea import Aggregation, AirDataError
 from energymap.air.now import (
     FORECAST_MODEL,
+    FRESH_HOURS,
+    HOUR,
     NOW_KEY,
     WINDOW_HOURS,
     CityRead,
@@ -31,6 +33,7 @@ from energymap.air.now import (
     measured,
     now_document,
     publish_now,
+    up_to_date,
     validate_now,
     window,
 )
@@ -232,6 +235,7 @@ def test_the_second_source_is_asked_only_for_what_the_window_lacks(air: Path, fi
     # NO2 measured a year ago is not NO2 in this window: it is asked for again
     assert measured(_no2(air), window(ISZZ_NOW)) == set()
     assert measured(_no2(air), window(NOW)) == {"no2"}
+    assert up_to_date(_no2(air), NOW) == {"no2"}
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         found, failed = fill_gaps(client, ZAGREB, _no2(air), NOW, pause=0)
     assert failed is None and asked == ["5", "28"]
@@ -294,3 +298,24 @@ def test_without_a_key_sarajevo_is_skipped_and_the_report_says_so(caplog: pytest
         found, failed = fill_from_openaq(client, sarajevo, [], NOW, None)
     assert found == [] and failed == "openaq: no OPENAQ_API_KEY"
     assert "second source skipped" in caplog.text
+
+
+def test_a_pollutant_eea_has_not_published_for_hours_is_asked_for_at_the_second_source(
+    air: Path, fixtures: Path
+) -> None:
+    # found on 22 December 2026: EEA's PM2.5 for Kutina was 18 hours old and the portal's two; the city showed
+    # "no fresh measurement" because the portal was asked only for what EEA lacked altogether
+    newest = max(m.end for m in _no2(air))
+    late = newest + HOUR * (FRESH_HOURS + 1) + (NOW - NOW.replace(minute=0))
+    assert up_to_date(_no2(air), newest + HOUR * FRESH_HOURS) == {"no2"}
+    assert up_to_date(_no2(air), late) == set()
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.params["polutant"])
+        return httpx.Response(200, json=[])
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        fill_gaps(client, ZAGREB, _no2(air), late, pause=0)
+    # NO2 too now: both series are kept, each under its own source, and the fresh one colours the city
+    assert asked == ["1", "5", "28"]

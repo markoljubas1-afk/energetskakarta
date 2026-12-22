@@ -48,7 +48,13 @@ UNIT: Final = "µg/m3"
 WINDOW: Final = timedelta(days=7)
 HOUR: Final = timedelta(hours=1)
 #: between two requests: the service is a public one, asked once an hour, never in a burst
-PAUSE_SECONDS: Final = 1.0
+#: the wait before every request. One second between a city's pollutants passed, but the next city's first
+#: request, 0.4-0.7 s after the last, was refused with 429 (the run of 22 December 2026, 06:12 UTC)
+PAUSE_SECONDS: Final = 2.0
+#: the wait before the one second try after a 429, when the answer names none (or one longer than MAX_RETRY)
+RETRY_SECONDS: Final = 15.0
+MAX_RETRY_SECONDS: Final = 60.0
+TOO_MANY: Final = 429
 #: what marks a sampling point as this source's, so it is never read as one of EEA's
 PREFIX: Final = "iszz:"
 
@@ -130,20 +136,31 @@ def date_range(now: datetime) -> tuple[date, date]:
     return (now - WINDOW).date(), now.date()
 
 
+def retry_wait(response: httpx.Response) -> float:
+    """How long to wait before the second try: the seconds the answer names, when it names a sane number."""
+    named = response.headers.get("Retry-After", "")
+    return float(named) if named.isdigit() and 0 < int(named) <= MAX_RETRY_SECONDS else RETRY_SECONDS
+
+
 def fetch(client: httpx.Client, station: IszzStation, pollutant: str, now: datetime) -> list[Measurement]:
     first, last = date_range(now)
-    response = client.get(
-        SERVICE_URL,
-        params={
-            "postaja": station.id,
-            "polutant": POLLUTANTS[pollutant],
-            "tipPodatka": DATA_TYPE,
-            # the service's own date form
-            "vrijemeOd": first.strftime("%d.%m.%Y"),
-            "vrijemeDo": last.strftime("%d.%m.%Y"),
-        },
-        timeout=60,
-    )
+    params: dict[str, str | int] = {
+        "postaja": station.id,
+        "polutant": POLLUTANTS[pollutant],
+        "tipPodatka": DATA_TYPE,
+        # the service's own date form
+        "vrijemeOd": first.strftime("%d.%m.%Y"),
+        "vrijemeDo": last.strftime("%d.%m.%Y"),
+    }
+    response = client.get(SERVICE_URL, params=params, timeout=60)
+    if response.status_code == TOO_MANY:
+        # asked too soon: once more after the wait, and a second refusal is the caller's failure
+        wait = retry_wait(response)
+        log.warning(
+            "iszz asked to wait", extra={"station": station.name, "pollutant": pollutant, "wait": wait}
+        )
+        time.sleep(wait)
+        response = client.get(SERVICE_URL, params=params, timeout=60)
     response.raise_for_status()
     try:
         payload = response.json()
@@ -161,13 +178,14 @@ def fill(
     pause: float = PAUSE_SECONDS,
 ) -> list[Measurement]:
     """The city's hourly measurements of the pollutants it does not already ``have``, from its station here;
-    nothing for a city without one. One request per pollutant, one after another."""
+    nothing for a city without one. One request per pollutant, one after another, each after ``pause``: the
+    first of a city too, because the last of the city before it has only just been sent."""
     station = STATIONS.get(city.id)
     if station is None:
         return []
     measurements: list[Measurement] = []
-    for index, pollutant in enumerate(p for p in POLLUTANTS if p not in have):
-        if index > 0 and pause > 0:
+    for pollutant in (p for p in POLLUTANTS if p not in have):
+        if pause > 0:
             time.sleep(pause)
         found = fetch(client, station, pollutant, now)
         log.info(

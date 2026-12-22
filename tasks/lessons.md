@@ -1065,3 +1065,8 @@
 - What happened: na #210 kontrole za dijeljenje na stranici usporedbi stoje otvorene u retku, bez gumba „Podijeli”. Dva testa u `e2e/compare.spec.ts` i dalje su ga klikala i istekla (desktop i mobitel). Otkrio je tek CI, jer lokalni e2e na ovom stroju ne radi.
 - Root cause: jedinični testovi komponente su ažurirani, a e2e nisam pretražio po tekstu kontrole koju sam uklonio.
 - Rule going forward: kad promjena uklanja ili preimenuje vidljivu kontrolu, prije pusha `grep -rn "<stari tekst>" web/e2e` i uskladiti svaki pogodak; budući da se e2e lokalno ne može pustiti, grana nije gotova dok CI e2e ne prođe.
+
+### L-147 — Stanka između zahtjeva vrijedila je samo unutar jednoga grada (2026-12-22)
+- What happened: prvi satni runovi s iszz.azo.hr dali su podatke za Zagreb i Rijeku, a Slavonski Brod, Osijek i Kutinu servis je odbio s 429. Vlasnik je to vidio kao nepotpune podatke na karti.
+- Root cause: `iszz.fill` je čekao sekundu između tvari jednoga grada, ali ne prije prve tvari sljedećeg. Lokalna provjera to nije pokazala jer je između gradova trajao spori dohvat EEA-e; u CI-ju je razmak bio 0,4–0,7 s. Uz to je provjera bila jedna, na mom stroju, a ne u okruženju u kojem posao radi.
+- Rule going forward: ograničenje brzine prema vanjskom servisu vrijedi za svaki zahtjev, ne za petlju u kojoj je napisano; provjerava se pozivima zaredom bez ičega između. Nakon spajanja novog izvora pročitati dnevnik prvog pravog runa (tražiti „second source failed”) prije nego se javi da radi.

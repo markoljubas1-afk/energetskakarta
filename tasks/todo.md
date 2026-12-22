@@ -9765,3 +9765,20 @@ novi parametar kartice, „Ugradi” u redu gumba).
 zraka kroz #214 (nosi #199, #203–#206, #211–#213, koji su zatvoreni kao spojeni kroz njega). Licencu EEA-inog
 skupa podataka potvrdio je vlasnik; ja je nisam pročitao (katalog EEA-e vraćao je 503). Otvoreno: tajna
 `OPENAQ_API_KEY` (vlasnik), obavijest Ministarstvu (vlasnik), provjera prvog satnog runa s novim izvorima.
+
+## Zrak nakon objave: nepotpuni satni podaci (2026-12-22, vlasnik: „objavljeno nije sve i ima nepotpunih podataka”)
+
+Provjereno na produkciji 22. 12. u 06:20 UTC (`air/now.json` od 06:13, dnevnik runa 50988060711, karta u pregledniku):
+- Objava je prošla: 46 stranica zraka u sitemapu, `/zrak/` i gradovi se otvaraju, karta navodi iszz.azo.hr.
+- **Greška 1 (moja, L-147):** iszz.azo.hr odbio je Slavonski Brod, Osijek i Kutinu s 429; stanka je vrijedila samo
+  unutar jednoga grada. Popravak: stanka od 2 s prije svakog zahtjeva i jedan ponovni pokušaj nakon 429.
+- **Greška 2 (pravilo):** Kutina i Koprivnica pisale su „Nema svježeg mjerenja” jer EEA za njih kasni 8–18 sati,
+  a Zagrebu su PM10 i NO2 bili na rubu (8,2 h). iszz je za iste postaje star oko 2 sata, ali se pitao samo za tvar
+  koju EEA uopće nema. **Odluka u provedbi (odstupa od plana „samo ono što EEA nema”):** iszz se pita i za tvar
+  čiji je zadnji EEA-in sat stariji od 3 sata (`FRESH_HOURS`). Oba niza ostaju u datoteci, svaki sa svojim
+  izvorom; boju grada daje svježi. Cijena ako je krivo: u tablici grada dva retka iste tvari s iste postaje
+  (EEA stariji, iszz svježiji) i do 15 zahtjeva servisu na sat umjesto 11.
+- **Ostaje bez satnih podataka, nema izvora:** Split (postaja servisa ne vraća ništa), Beograd, Tuzla, Zenica,
+  Priština, Prizren, Korçë. Sarajevo čeka tajnu `OPENAQ_API_KEY`. Koprivnica: u popisu postaja servisa koji imam
+  nije nađena, pa ovisi o EEA-i.
+- [ ] Nakon spajanja pročitati dnevnik prvog runa i `now.json` (L-147).

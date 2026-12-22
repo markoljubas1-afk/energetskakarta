@@ -7,6 +7,7 @@ Fixture: the service's real answer for ZAGREB-3, PM2.5, 21 December 2026 (17 hou
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -92,3 +93,37 @@ def test_a_city_the_service_has_no_station_for_is_not_asked_about() -> None:
 def test_the_dates_asked_for_cover_the_window() -> None:
     assert iszz.date_range(datetime(2026, 1, 3, 0, 40, tzinfo=UTC)) == (date(2025, 12, 27), date(2026, 1, 3))
     assert iszz.WINDOW.days == 7
+
+
+def test_every_request_waits_its_turn_the_first_of_a_city_too(
+    answer: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # found on 22 December 2026: with a pause only between one city's pollutants, the next city's first
+    # request came 0.4-0.7 s after the last and was refused with 429 (Slavonski Brod, Osijek, Kutina)
+    slept: list[float] = []
+    monkeypatch.setattr(time, "sleep", slept.append)
+    with httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=answer))) as c:
+        iszz.fill(c, ZAGREB, have=set(), now=datetime(2026, 12, 21, 16, 30, tzinfo=UTC))
+    assert slept == [iszz.PAUSE_SECONDS] * 3 and iszz.PAUSE_SECONDS >= 2
+
+
+def test_a_refusal_for_too_many_requests_is_tried_once_more_after_the_wait_it_names(
+    answer: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr(time, "sleep", slept.append)
+    now = datetime(2026, 12, 21, 16, 30, tzinfo=UTC)
+    answers = [httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(200, json=answer)]
+    with httpx.Client(transport=httpx.MockTransport(lambda request: answers.pop(0))) as client:
+        found = iszz.fill(client, ZAGREB, have={"pm10", "no2"}, now=now, pause=0)
+    assert len(found) == 17 and slept == [7.0] and answers == []
+
+    # no wait named, or one out of proportion: the module's own; and a second refusal is the city's failure
+    slept.clear()
+    answers = [httpx.Response(429, headers={"Retry-After": "86400"}), httpx.Response(429)]
+    with (
+        httpx.Client(transport=httpx.MockTransport(lambda request: answers.pop(0))) as client,
+        pytest.raises(httpx.HTTPStatusError, match="429"),
+    ):
+        iszz.fill(client, ZAGREB, have={"pm10", "no2"}, now=now, pause=0)
+    assert slept == [iszz.RETRY_SECONDS] and answers == []
