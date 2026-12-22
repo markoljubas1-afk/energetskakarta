@@ -9826,6 +9826,38 @@ na karti (nakon #217 svi sa satnim podacima). Za ostalih pet ispitane su sve pos
   stranice `/zrak/<grad>/`, bez kartice „Zime”, u mreži zima prazan.
 - **Odluka vlasnika (22. 12.): „dodaj svih pet”.** Plan: „Zrak, korak B-4” niže.
 
+## Mobilni prikaz: pregled i raspored karte (2026-12-22, vlasnik: „probaj vidjeti koliko možemo optimizirati mobilni prikaz”; „da, kreni s rasporedom na mobitelu”)
+
+**Mjerenje produkcije (emulirani Pixel 7, mobilna mreža 1,6 Mbit/s, zaseban preglednik; vremena okvirna jer je
+stroj bio preopterećen, veličine pouzdane):**
+
+| Stranica | LCP | CLS | Preneseno |
+|---|---|---|---|
+| Karta (početna) | 17,8 s (prvo mjerenje, vjerojatno previsoko) | 0,27 | 1.280 KB |
+| Karta sa zrakom | 7,2 s | 0,69 | 1.264 KB |
+| Proizvodnja kroz vrijeme | 5,4 s | 0,07 | 1.135 KB |
+| `/zrak/zagreb/` | 1,2 s | 0,00 | 106 KB |
+
+Najveće stavke: sličice podloge MapTilera 340 KB (učitavaju se i na stranici bez karte), `MapView` 317 KB, `main`
+286 KB, `air/now.json` 201 KB. Gumbi ispod 40 px: pločice iznad karte (26 px), prekidač „Karta / Proizvodnja” (30 px).
+
+**Korak 1, raspored karte na mobitelu (grana `fix/mobile-map-layout`):**
+- [x] **Izvori ostaju sklopljeni.** Uzrok: sklapali su se tek kad je `map.loaded()`, a MapLibre otvara svaku novu
+  kontrolu; kad bi se popis izvora promijenio dok podaci sloja još stižu (zrak), ostali bi otvoreni preko karte.
+  Sada se sklapanje traži odmah nakon svake zamjene i još jednom nakon učitavanja (sklapa samo otvoreno).
+- [x] **Mjerilo se skriva dok su izvori otvoreni rukom,** a otvoreni izvori se pomiču unutar karte (inače mjerilo
+  gura preko gumba za zumiranje).
+- [x] **Popis gradova zraka na mobitelu počinje sklopljen** (sve zemlje), pa karta iznad kartice ostaje viša; grad
+  odabran na karti i dalje otvara svoju zemlju.
+- **Ispravak mog nalaza:** karta uz karticu zraka zauzima oko 30 % visine ekrana, ne 13 %; otvoreni izvori su joj
+  prekrivali više od pola. Pločice iznad karte nisu odrezane greškom: red se pomiče vodoravno i namjerno staje
+  prije gumba za zumiranje.
+- Provjera: vitest (izvori, kartica zraka), tsc, eslint, prettier po L-144; e2e samo za mobitel (L-142) u CI-ju;
+  pregled na previewu.
+
+**Otvoreno, po koristi:** pomak rasporeda na karti (CLS); `air/now.json` podijeljen na sažetak i podatke po gradu;
+zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.
+
 ## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
 
 **Cilj:** sedma vođena priča, „Kako čitati zrak na karti”: u pet koraka pokazuje što znače krugovi, zašto gradovi

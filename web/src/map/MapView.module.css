@@ -49,6 +49,19 @@
        App.module.css lowers it while the cards are large */
     min-height: var(--map-least, 22dvh);
   }
+
+  /* credits opened by hand on a short map: they scroll inside the map instead of growing out of it, and the
+     scale above them steps aside, or it would be pushed up over the zoom buttons */
+  .map :global(.maplibregl-ctrl-attrib.maplibregl-compact-show) {
+    max-height: calc(100% - 20px);
+    overflow-y: auto;
+  }
+
+  .map
+    :global(.maplibregl-ctrl-bottom-right:has(.maplibregl-ctrl-attrib.maplibregl-compact-show))
+    :global(.maplibregl-ctrl-scale) {
+    display: none;
+  }
 }
 
 .flowLabel,

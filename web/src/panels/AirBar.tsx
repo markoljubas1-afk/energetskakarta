@@ -11,6 +11,7 @@ import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { lazy, Suspense, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import type { AsyncState } from "../app/useAsync";
+import { useMediaQuery } from "../app/useMediaQuery";
 import type { OverlayLoad } from "../app/useOverlay";
 import {
   cityNow,
@@ -85,7 +86,10 @@ export function AirBar({
   const [tab, setTab] = useState<Tab>("now");
   // the countries shown open: Croatia from the start, and the country of a city once it is picked (on the map
   // too); the reader folds and unfolds the rest
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set([HOME_COUNTRY]));
+  // on a phone every country starts folded: the open list would leave the map above it a strip. A city picked
+  // on the map still opens its country (below)
+  const phone = useMediaQuery("(max-width: 720px)");
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(phone ? [] : [HOME_COUNTRY]));
   const [opened, setOpened] = useState<string | null>(null);
   const head = (
     <div className={styles.head}>
