@@ -1075,3 +1075,11 @@
 - What happened: vlasniku sam javio ukupne KB po stranici (npr. karta 955 → 654 KB) i procjenu uštede. Kad je ušteda na previewu ispala trećina očekivane, izravni dohvat pokazao je da dio s kodom karte ima 324 KB, a moje mjerenje ga je brojilo kao 0 ili 10 KB.
 - Root cause: mjerio sam više stranica zaredom u istom pregledniku (novi kontekst po stranici) i zbrajao `encodedDataLength` iz `loadingFinished`. Nepromjenjive datoteke dolazile su iz predmemorije dijeljene među mjerenjima, pa je kod karte brojen samo u prvom.
 - Rule going forward: prijenos mjeriti sa zasebnim preglednikom i isključenom predmemorijom za svako mjerenje, zbrajajući primljene bajtove po zahtjevu. Prije nego brojku javim, jednu poznatu veliku datoteku dohvatiti izravno i usporediti s onim što je mjerenje za nju zabilježilo. Kad se rezultat ne slaže s procjenom, prvo posumnjati u mjerenje.
+
+### L-149 — Lokalni Python je noviji od CI-jeva: test koji prolazi lokalno može pasti u CI-ju (2026-12-22)
+- What happened: test u #225 naslijedio je `DirectoryStore` (dataclass sa `slots=True`) i zvao `super().__init__`.
+  Lokalno (Python 3.14) je prošao, u CI-ju (Python 3.12) pao s `TypeError: super(type, obj)`.
+- Root cause: `slots=True` stvara novu klasu, pa `super()` bez argumenata u njezinim podklasama do 3.14 ne radi;
+  lokalno okruženje nije ista inačica Pythona kao CI, a ja sam lokalni prolaz uzeo kao dokaz.
+- Rule going forward: klase sa `slots=True` se u testovima ne nasljeđuju (zamijeniti metodu s `monkeypatch` ili
+  omotati). Za pipeline je mjerodavan CI na 3.12: PR nije „provjeren” dok njegov `check` ne prođe.

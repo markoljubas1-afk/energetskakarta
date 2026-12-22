@@ -22,9 +22,11 @@ from energymap.air.now import (
     FORECAST_MODEL,
     FRESH_HOURS,
     HOUR,
+    INDEX_KEY,
     NOW_KEY,
     WINDOW_HOURS,
     CityRead,
+    city_key,
     extra_sources,
     fetch_recent_measurements,
     fetch_recent_weather,
@@ -33,14 +35,16 @@ from energymap.air.now import (
     measured,
     now_document,
     publish_now,
+    split_documents,
     up_to_date,
     validate_now,
+    validate_split,
     window,
 )
 from energymap.air.publish import read_local, write_local
 from energymap.air.series import CITIES, HOURLY_CITIES, NOW_CITIES
 from energymap.air.weather import WeatherHour, read_weather
-from energymap.publish import DirectoryStore
+from energymap.publish import DirectoryStore, ObjectMeta
 
 ZAGREB, BROD = CITIES[:2]
 
@@ -180,9 +184,80 @@ def test_a_broken_document_is_not_published(air: Path, tmp_path: Path) -> None:
     one_city = {**doc, "cities": doc["cities"][:1]}
     with pytest.raises(AirDataError, match="expected \\['zagreb', 'slavonski-brod', 'split'"):
         validate_now(one_city)
-    assert not (tmp_path / NOW_KEY).exists()
+    assert not (tmp_path / NOW_KEY).exists() and not (tmp_path / INDEX_KEY).exists()
     publish_now(DirectoryStore(tmp_path), doc)
     assert json.loads((tmp_path / NOW_KEY).read_text(encoding="utf-8"))["hours"] == 168
+
+
+# ------------------------------- the summary and a file per city (tasks/todo.md, „Satna datoteka zraka”)
+
+
+def test_the_summary_has_each_series_newest_value_and_the_city_file_its_week(air: Path) -> None:
+    weather = _weather_until(air, datetime(2026, 1, 3, tzinfo=UTC))
+    doc = now_document(_reads(CityRead(ZAGREB, _no2(air), weather, []), CityRead(BROD, [], weather, [])), NOW)
+    files = split_documents(doc)
+    validate_split(doc, files)
+    # one file per city, the summary after them
+    assert list(files) == [*(city_key(c.id) for c in NOW_CITIES), INDEX_KEY]
+    index = files[INDEX_KEY]
+    assert set(index) == {"version", "generatedAt", "unit", "cities", "sources"}
+    zagreb, brod = index["cities"][:2]
+    values = doc["cities"][0]["series"][0]["values"]
+    # the newest measured hour starts at 22:00, so it ends at 23:00
+    assert zagreb["series"] == [
+        {
+            "samplingPoint": "HR/HR_DOC_TYPE_D_SPO_402",
+            "pollutant": "no2",
+            "source": "eea",
+            "value": values[-2],
+            "hourEnd": "2026-01-02T23:00:00Z",
+        }
+    ]
+    assert zagreb["latestHour"] == "2026-01-02T22:00:00Z" and "weather" not in zagreb
+    # a city with nothing measured is in the summary all the same
+    assert brod == {**{k: v for k, v in doc["cities"][1].items() if k != "weather"}, "series": []}
+    whole = files[city_key("zagreb")]
+    assert whole["city"] == doc["cities"][0]
+    assert (whole["firstHour"], whole["hours"], whole["weatherModel"], whole["unit"]) == (
+        doc["firstHour"],
+        168,
+        FORECAST_MODEL,
+        "µg/m³",
+    )
+    # the summary is a small part of what the map read before
+    size = {key: len(json.dumps(part, separators=(",", ":"))) for key, part in files.items()}
+    assert size[INDEX_KEY] < size[city_key("zagreb")]
+
+
+def test_the_cities_are_published_before_the_summary_and_the_old_file_last(
+    air: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    doc = now_document(_reads(CityRead(ZAGREB, _no2(air), [], [])), NOW)
+    keys: list[str] = []
+    put = DirectoryStore.put_bytes
+
+    def recorded(store: DirectoryStore, key: str, data: bytes, meta: ObjectMeta) -> None:
+        keys.append(key)
+        put(store, key, data, meta)
+
+    monkeypatch.setattr(DirectoryStore, "put_bytes", recorded)
+    publish_now(DirectoryStore(tmp_path), doc)
+    assert keys == [*(city_key(c.id) for c in NOW_CITIES), INDEX_KEY, NOW_KEY]
+    # the old file is what it was: the map published before the split still reads it
+    assert json.loads((tmp_path / NOW_KEY).read_text(encoding="utf-8")) == doc
+    assert json.loads((tmp_path / INDEX_KEY).read_text(encoding="utf-8"))["unit"] == "µg/m³"
+
+
+def test_a_summary_that_disagrees_with_a_citys_file_is_refused(air: Path) -> None:
+    doc = now_document(_reads(CityRead(ZAGREB, _no2(air), [], [])), NOW)
+    files = split_documents(doc)
+    wrong = json.loads(json.dumps(files))
+    wrong[INDEX_KEY]["cities"][0]["series"][0]["hourEnd"] = "2026-01-02T22:00:00Z"
+    with pytest.raises(AirDataError, match="zagreb HR/HR_DOC_TYPE_D_SPO_402 says"):
+        validate_split(doc, wrong)
+    missing = {key: part for key, part in files.items() if key != city_key("split")}
+    with pytest.raises(AirDataError, match="expected one per city and the summary last"):
+        validate_split(doc, missing)
 
 
 def test_the_full_publish_leaves_now_alone(air: Path, tmp_path: Path) -> None:

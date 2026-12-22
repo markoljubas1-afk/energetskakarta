@@ -9943,6 +9943,91 @@ Izmjereno na produkciji po elementu (PerformanceObserver `layout-shift` s izvori
 **Otvoreno, po koristi:** `air/now.json` podijeljen na sažetak i podatke po gradu;
 zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.
 
+- [x] **Potvrđeno na produkciji nakon #224** (22. 12., 18:49 UTC, zaseban preglednik i isključena predmemorija za
+  svako mjerenje, mobitel): usporedbe 773 KB, stranica zraka 843 KB, grafikoni 878 KB (u brojci je i 62 KB podloge
+  preuzete nakon klika na kartu u istom mjerenju), karta 954 KB. Na stranicama bez karte karte nema u stranici;
+  nakon prvog otvaranja ostaje u pozadini; `?p=energy&story=granice` donosi kartu i karticu priče; bez grešaka.
+  Prvi prelazak s grafikona na kartu: 5,7 i 6,4 s (izravno otvaranje karte u praznom pregledniku 12,1 i 20,9 s, na
+  preopterećenom računalu; vrijede omjeri, ne apsolutna vremena).
+
+## Satna datoteka zraka: sažetak i podaci po gradu — PLAN 2026-12-22 (ODOBRENO 22. 12.: „da, odobren plan, kreni s prvim PR-om”)
+
+**Cilj:** kad čitatelj upali sloj zraka, karta preuzima samo ono što crta (boju i zadnju vrijednost svakoga grada),
+a sedam dana satnih nizova i vremena jednoga grada tek kad se taj grad otvori.
+
+**Izmjereno (22. 12., 21:18 UTC, `air/now.json` s produkcije):** 234.645 bajta, 27 gradova, 124 niza. Od toga
+234.031 bajt su nizovi i vrijeme po gradu (168 sati); sve ostalo stane u 3,8 KB. Javni spremnik (`r2.dev`) datoteku
+šalje **nekomprimiranu** i kad preglednik traži gzip (`Content-Length` 234.645, bez `Content-Encoding`); isto
+vrijedi za `current.json`, `air/index.json` (38 KB) i `air/zagreb/patterns.json` (13,5 KB). Brojka 201 KB iz
+pregleda mobitela bila je ista datoteka prije pet novih gradova.
+
+**Pristup:**
+1. **Pipeline** (`air/now.py`) uz `air/now.json` piše i:
+   - `air/now/index.json`: zaglavlje kao danas (`version`, `generatedAt`, `unit`, `sources`) i gradovi s `id`,
+     `name`, `country`, `point`, `winters`, `latestHour`; svaki niz bez `values`, ali sa zadnjom izmjerenom
+     vrijednošću (`value`) i krajem njezina sata (`hourEnd`, ISO). Niz bez ijedne vrijednosti u prozoru ostaje u
+     popisu bez tih dvaju polja (kartica i danas razlikuje „nema satnih mjerenja” od „nema svježeg”).
+     Procjena na današnjim podacima: oko 20 KB.
+   - `air/now/<grad>.json`: `version`, `generatedAt`, `firstHour`, `hours`, `weatherModel` i grad kakav je danas u
+     `now.json` (`series` s `values`, `weather`). Danas 4,5 do 38 KB, medijan 7 KB.
+   - Redoslijed objave: prvo gradovi, zadnji `index.json`, pa `now.json`. Svaka datoteka grada nosi vlastiti
+     `firstHour`, pa grafikon ne ovisi o tome iz kojeg je sata sažetak.
+   - `validate_now` provjerava i nove dokumente (svaki grad jednom; `value` i `hourEnd` jednaki zadnjoj
+     vrijednosti niza u datoteci grada).
+2. **Web** (`data/air.ts`): `loadAirNow` čita `air/now/index.json`; `cityNow` uzima `value` i `hourEnd` iz sažetka;
+   novi `loadAirCity(base, id)` za grafikone. `AirBar` ga zove kad je grad odabran (`useAsync`); dok stiže, kartica
+   već pokazuje zadnje vrijednosti iz sažetka, a mjesto grafikona je rezervirano (da se raspored ne pomakne, #222).
+   Rečenica o vremenu (temperatura, vjetar, sloj miješanja) dolazi s datotekom grada.
+   Stranica zraka, slike zima i statične stranice trebaju samo popis gradova: čitaju sažetak.
+3. **Stara datoteka** `air/now.json` piše se i dalje dok se novi web ne objavi i stare otvorene kartice ne
+   isteknu; uklanja se zasebnim PR-om najranije tjedan dana nakon objave weba.
+
+**Redoslijed PR-ova:** (A) pipeline piše obje vrste datoteka → spajanje → prvi satni run ih objavi (dnevnik po
+L-147) → (B) web čita nove → preview čita produkcijski spremnik, pa se B može provjeriti tek nakon A → (C) uklanjanje
+`now.json`.
+
+**Razmotreno i odbačeno:**
+- *Samo komprimirati `now.json` pri objavi* (`Content-Encoding: gzip`; 234 → 62 KB, web se ne dira): manja ušteda,
+  raste sa svakim novim gradom, a ponašanje `r2.dev` s tim zaglavljem nisam provjerio. Vrijedi kao **zaseban
+  korak za cijeli spremnik** (sve JSON datoteke danas idu nekomprimirane); nije dio ovoga plana.
+- *Kraći prozor u glavnoj datoteci* (npr. 48 sati, ostatak naknadno): i dalje nosi nizove svih gradova koje nitko
+  nije otvorio.
+- *Jedna datoteka po zemlji:* kartica otvara jedan grad, a Hrvatska ima 12 gradova.
+
+**Pogođene datoteke:** `pipeline/src/energymap/air/now.py`, `cli.py` (`now-fetch` piše mapu, `now-publish-*` je
+objavljuje), `pipeline/tests/test_air_now.py`; `web/src/data/air.ts`, `air.fixture.ts`, `air.test.ts`,
+`data/airCityNames.ts`, `panels/AirBar.tsx` (+ test), `app/App.tsx`, `map/mapSources.ts`, `seo/airData.ts`,
+`share/airWinterCard.ts`, `air/AirView.tsx`, `web/e2e/air.spec.ts`; `.github/workflows/air-hourly.yml` samo ako se
+mijenja korak objave.
+
+**Rizici:**
+- 28 objava na sat umjesto jedne (oko 20.000 zapisa mjesečno; besplatna razina R2 je milijun). Objava padne na
+  pola: gradovi su novi, sažetak star; svaka datoteka je sama sebi dosljedna, a sljedeći run to ispravi.
+- Sažetak i grad mogu biti iz dva uzastopna sata (predmemorija 5 min): kartica pokazuje vrijednost iz sažetka, a
+  grafikon sat noviji kraj. Prihvatljivo; kartica piše sat uz svaku vrijednost.
+- Datoteka grada ne stigne: karta i zadnje vrijednosti rade, mjesto grafikona pokazuje grešku s „pokušaj ponovno”.
+- Otvaranje grada dobiva jedan dohvat (4 do 38 KB) koji danas ne postoji.
+
+**Provjera:** pytest, mypy, ruff (L-137); pravi lokalni `now-fetch` i usporedba sažetka s datotekama gradova
+(L-145); vitest, tsc, eslint, prettier (L-144); e2e u CI-ju (L-146); nakon A dnevnik prvog runa i veličine na
+spremniku; nakon B na previewu i produkciji bajtovi po L-148: paljenje sloja zraka (očekivano oko 20 KB umjesto
+234 KB) i otvaranje jednoga grada, te pomak rasporeda kartice (L-142, mobitel i računalo).
+
+**Provedba, PR A (2026-12-22, grana `feat/air-now-split`):**
+- [x] `air/now.py`: `split_documents` (datoteka po gradu pa sažetak), `validate_split`, `INDEX_KEY`, `city_key`;
+  `publish_now` objavljuje gradove, sažetak, pa `now.json`. Svaka datoteka grada nosi i `unit`.
+- [x] Testovi: sažetak nosi zadnju vrijednost i kraj njezina sata; redoslijed objave; sažetak koji se ne slaže s
+  datotekom grada ili kojem nedostaje grad se odbija; neispravan dokument ne objavljuje ništa.
+- **Odstupanje od plana:** `cli.py` i `air-hourly.yml` se ne mijenjaju. Podjela je čista funkcija dokumenta
+  `now.json`, pa `now-fetch` i dalje piše jednu lokalnu datoteku, a `now-publish-*` iz nje izvodi ostale. Cijena
+  ako je krivo: kad se `now.json` prestane objavljivati (PR C), lokalna datoteka ostaje kao međukorak.
+- **Provjera:** pytest (`test_air_now.py`, `test_air.py`, `test_air_iszz.py`), `ruff check .`,
+  `ruff format --check .`, `mypy src tests scripts` (L-137). Po L-145 podjela je puštena na pravu `air/now.json` s
+  produkcije (22. 12., 27 gradova, 124 niza): 27 datoteka gradova (4,6 do 38 KB, medijan 7,5 KB), sažetak
+  20.082 bajta, `now.json` nepromijenjena sadržaja; nijedan niz bez zadnje vrijednosti.
+- [ ] Nakon spajanja: dnevnik prvog satnog runa (L-147) i veličine triju vrsta datoteka na spremniku.
+- [ ] PR B (web čita sažetak i datoteku grada); PR C (uklanjanje `now.json`).
+
 ## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
 
 **Cilj:** sedma vođena priča, „Kako čitati zrak na karti”: u pet koraka pokazuje što znače krugovi, zašto gradovi
