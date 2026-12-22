@@ -158,6 +158,27 @@ test("the search never covers the name in the header", async ({ page }, testInfo
   }
 });
 
+/*
+ * Phones: the credits are folded behind their (i), and stay folded when a layer brings sources of its own.
+ * MapLibre opens every new credits control; on 22 December 2026 they stood open over the short map once the
+ * air layer's sources arrived.
+ */
+test("on a phone the credits stay folded when the shown sources change", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "computers have room for open credits");
+  await open(page, "");
+  const credits = page.locator(".maplibregl-ctrl-attrib");
+  await expect(credits).not.toHaveClass(/maplibregl-compact-show/);
+  // the air layer is credited while it is shown: the credits are replaced
+  await page.goto("/?zrak=1");
+  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
+  await expect(credits).toContainText("Europska agencija za okoliš");
+  await expect(credits).not.toHaveClass(/maplibregl-compact-show/);
+  // opened by hand they show, and the scale above them steps aside instead of climbing over the zoom buttons
+  await credits.locator(".maplibregl-ctrl-attrib-button").click();
+  await expect(credits).toHaveClass(/maplibregl-compact-show/);
+  await expect(page.locator(".maplibregl-ctrl-scale")).toBeHidden();
+});
+
 /* Phones (Faza 57-C2): the legend is a sheet of its own, opened from the bar below the map, one sheet at a time. */
 test("on a phone the legend opens from the bar below the map, and gives way to the settings", async ({
   page,

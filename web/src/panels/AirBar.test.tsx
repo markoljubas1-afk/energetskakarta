@@ -191,6 +191,25 @@ describe("AirBar", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it("starts with every country folded on a phone, where the list would leave the map a strip", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(max-width: 720px)",
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    bar(ready());
+    expect(screen.getByRole("button", { name: /^Hrvatska/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: /^Zagreb/ })).not.toBeInTheDocument();
+    cleanup();
+    // a city picked on the map still opens its country
+    bar(ready(), "zagreb");
+    expect(screen.getByRole("button", { name: /^Hrvatska/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("opens the country of the city picked on the map", () => {
     const air = parseAirNow(AIR_NOW_RAW);
     const [zagreb] = air.cities;

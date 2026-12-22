@@ -810,7 +810,10 @@ export function MapView(props: Props) {
   }, []);
 
   // The credits name the sources of what is shown and are in the page's language, so they follow both
-  // (Faza 56, 4.2). On a phone they run to four lines, so a narrow map starts with them folded.
+  // (Faza 56, 4.2). On a phone they run to seven lines, so a narrow map keeps them folded: MapLibre opens
+  // every new control, so the fold is asked for at once after each replacement (it only folds what is open),
+  // and once more when the map has loaded. Waiting for `loaded()` alone left them open whenever the sources
+  // changed while a layer's data was still arriving (the air layer, 22 December 2026).
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -818,8 +821,8 @@ export function MapView(props: Props) {
     const fold = (): void => {
       foldCreditsWhenNarrow(map);
     };
-    if (map.loaded()) fold();
-    else map.once("load", fold);
+    fold();
+    if (!map.loaded()) map.once("load", fold);
     return () => {
       map.off("load", fold);
       remove();
