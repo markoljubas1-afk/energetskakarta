@@ -65,6 +65,19 @@ describe("the air page (Z3b)", () => {
     expect(within(compare).queryByRole("option", { name: "Zagreb" })).toBeNull();
   });
 
+  it("does not offer a town with hourly data only: the page is about winters", async () => {
+    const zadar = { ...AIR_NOW_RAW.cities[0], id: "zadar", name: "Zadar", winters: false };
+    page("zadar", {
+      [AIR_NOW_KEY]: { ...AIR_NOW_RAW, cities: [...AIR_NOW_RAW.cities, zadar] },
+      [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
+    });
+    // the link names it, the page opens its first city instead
+    expect(await screen.findByRole("region", { name: "Zima po zima" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zagreb" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Zadar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Zadar" })).not.toBeInTheDocument();
+  });
+
   it("shows every city against every winter once asked, and names a city whose file is missing", async () => {
     const user = userEvent.setup();
     const fetched = vi.fn(

@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useAsync } from "../app/useAsync";
-import { loadAirNow, type AirNowLoad } from "../data/air";
+import { loadAirNow, withWinters, type AirNowLoad } from "../data/air";
 import { airCityName, localAirNow } from "../data/airCityNames";
 import { loadAirPatterns, type AirPatterns } from "../data/airPatterns";
 import { Segmented } from "../energy/Card";
@@ -102,7 +102,8 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
       </p>
     );
   } else {
-    const list = cities.value.air.cities;
+    // a town with hourly data only has no winters to show: it is on the map, not on this page
+    const list = withWinters(cities.value.air.cities);
     const chosen = list.find((entry) => entry.id === city) ?? list[0];
     const second = list.find((entry) => entry.id === vs && entry.id !== chosen?.id) ?? null;
     // by country, as in the air bar; here every country is open: the page has the room, and comparing is quick

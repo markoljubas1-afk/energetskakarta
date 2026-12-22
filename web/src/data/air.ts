@@ -78,6 +78,9 @@ export const AirNowSchema = z.object({
       name: z.string().min(1),
       country: z.string().length(2),
       point: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
+      // false: a town with hourly data only (pipeline, series.HOURLY_CITIES): no patterns file, no page, no
+      // place in the winter grid. A file from before the field has winters for every city
+      winters: z.boolean().default(true),
       latestHour: IsoHour.nullable(),
       series: z.array(
         z.object({
@@ -106,6 +109,10 @@ export const AirNowSchema = z.object({
 });
 export type AirNow = z.infer<typeof AirNowSchema>;
 export type AirCity = AirNow["cities"][number];
+
+/** The cities with validated winters: the ones the air page, the winter grid and the static pages are about. */
+export const withWinters = <C extends { winters: boolean }>(cities: readonly C[]): C[] =>
+  cities.filter((city) => city.winters);
 
 export type AirNowLoad = { kind: "none" } | { kind: "ready"; air: AirNow; loadedAt: Date };
 

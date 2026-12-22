@@ -136,9 +136,12 @@ export function AirBar({
     if (!open.has(city.country)) setOpen(new Set([...open, city.country]));
   }
   const groups = cityGroups(air.cities, i18n);
-  // a city with no hourly measurements has no "now": its card shows its winters, whichever tab was open
+  // a city with no hourly measurements has no "now": its card shows its winters, whichever tab was open; a
+  // town with hourly data only has no winters, and its card shows its hours. One with neither (the second
+  // source did not answer) says so and opens nothing
   const hourly = city === null || city.series.length > 0;
-  const shownTab: Tab = hourly ? tab : "winters";
+  const winters = city === null || city.winters;
+  const shownTab: Tab = !hourly && winters ? "winters" : hourly && !winters ? "now" : tab;
 
   return (
     <section className={styles.bar} aria-label={t("airTitle")}>
@@ -238,9 +241,12 @@ export function AirBar({
       {city ? (
         <div className={styles.card}>
           <h3>{city.name}</h3>
-          <CityTabs tab={shownTab} onTab={setTab} hourly={hourly}>
-            {!hourly && <p className={styles.muted}>{t("airNoHourlyText")}</p>}
-            {shownTab === "now" ? (
+          <CityTabs tab={shownTab} onTab={setTab} hourly={hourly} winters={winters}>
+            {!hourly && winters && <p className={styles.muted}>{t("airNoHourlyText")}</p>}
+            {hourly && !winters && <p className={styles.muted}>{t("airNoWintersText")}</p>}
+            {!hourly && !winters ? (
+              <p className={styles.muted}>{t("airNoDataText")}</p>
+            ) : shownTab === "now" ? (
               <CityNow air={air} city={city} loadedAt={loadedAt} theme={theme} bandName={bandName} />
             ) : (
               <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
@@ -288,19 +294,22 @@ function CityTabs({
   tab,
   onTab,
   hourly,
+  winters,
   children,
 }: {
   tab: Tab;
   onTab: (tab: Tab) => void;
   /** false: the city has nothing hourly, so "now" is there but cannot be opened */
   hourly: boolean;
+  /** false: a town with hourly data only, so "winters" is there but cannot be opened */
+  winters: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n();
   const id = useId();
   const names = { now: t("airTabNow"), winters: t("airTabWinters") } as const satisfies Record<Tab, string>;
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
-    if (!hourly || (event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
+    if (!hourly || !winters || (event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
     const next = TABS[(TABS.indexOf(tab) + 1) % TABS.length] ?? "now";
     onTab(next);
     document.getElementById(`${id}-tab-${next}`)?.focus();
@@ -317,7 +326,7 @@ function CityTabs({
             aria-selected={candidate === tab}
             aria-controls={`${id}-panel`}
             tabIndex={candidate === tab ? 0 : -1}
-            disabled={candidate === "now" && !hourly}
+            disabled={candidate === "now" ? !hourly : !winters}
             className={styles.tab}
             onClick={() => {
               onTab(candidate);

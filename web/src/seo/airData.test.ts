@@ -25,6 +25,21 @@ describe("loadAirSite", () => {
     expect(loaded.missing).toEqual(ids.slice(1));
   });
 
+  it("asks for no patterns of a town with hourly data only, and does not call them missing", async () => {
+    const zadar = { ...AIR_NOW_RAW.cities[0], id: "zadar", name: "Zadar", winters: false };
+    const asked: string[] = [];
+    const get = files({
+      [AIR_NOW_KEY]: { ...AIR_NOW_RAW, cities: [...AIR_NOW_RAW.cities, zadar] },
+      [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
+    });
+    const loaded = await loadAirSite((key) => {
+      asked.push(key);
+      return get(key);
+    });
+    expect(asked).not.toContain(airPatternsKey("zadar"));
+    expect(loaded.missing).toEqual(ids.slice(1));
+  });
+
   it("stops the build on a broken file or a file of another city, rather than skip it quietly", async () => {
     await expect(loadAirSite(files({ [AIR_NOW_KEY]: { version: 1 } }))).rejects.toThrow();
     const other = ids[1] ?? "";

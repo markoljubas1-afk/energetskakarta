@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AIR_NOW_LOADED, AIR_NOW_RAW } from "./air.fixture";
 import {
+  withWinters,
   AIR_NOW_KEY,
   airOverlay,
   cityNow,
@@ -77,6 +78,11 @@ describe("air quality now", () => {
     // Sarajevo's monitor comes through OpenAQ: a source the map knows too
     Object.assign(first, { source: "openaq", station: "Sarajevo (AirNow)" });
     expect(parseAirNow(raw).cities[0]?.series[0]?.source).toBe("openaq");
+    // a town with hours only says so; a file from before that field has winters for every city
+    expect(parseAirNow(raw).cities.every((city) => city.winters)).toBe(true);
+    Object.assign(raw.cities[0] ?? {}, { winters: false });
+    expect(withWinters(parseAirNow(raw).cities).map((city) => city.id)).not.toContain("zagreb");
+    expect(parseAirNow(raw).cities[0]?.winters).toBe(false);
     // a source the map does not know is a broken file, not a silent EEA
     Object.assign(first, { source: "elsewhere" });
     expect(() => parseAirNow(raw)).toThrow(/source/);
