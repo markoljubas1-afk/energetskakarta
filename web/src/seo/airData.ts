@@ -1,5 +1,5 @@
 /**
- * What the air pages are made from (seo/airPages.ts), read at build time: the cities `air/now.json` lists, and
+ * What the air pages are made from (seo/airPages.ts), read at build time: the cities the summary `air/now/index.json` lists, and
  * each one's `air/<city>/patterns.json`, with the same checks as the app's own loaders. `get` gives a file's
  * JSON or null when the bucket does not have it.
  *

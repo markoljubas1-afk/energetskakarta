@@ -3,24 +3,27 @@
  *
  * What it shows: the index bands (the map's legend), each city with its colour, and for the picked city the
  * newest hourly value of every sampling point with its band and hour, then the last seven days of those values
- * and of the boundary layer height on one time axis. What it says plainly: the data is EEA's up-to-date data,
+ * and of the boundary layer height on one time axis. The list and the newest values come from the summary the
+ * layer loads; a city's seven days are fetched when the city is picked („Satna datoteka zraka”, tasks/todo.md). What it says plainly: the data is EEA's up-to-date data,
  * not yet verified; a point on the map is the city centre, and a station is not the city's average; the weather
  * is a model (NOAA GFS through Open-Meteo), not a measurement.
  */
 import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { lazy, Suspense, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import type { AsyncState } from "../app/useAsync";
+import { useAsync, type AsyncState } from "../app/useAsync";
 import { useMediaQuery } from "../app/useMediaQuery";
 import type { OverlayLoad } from "../app/useOverlay";
 import {
   cityNow,
   EAQI_BANDS,
   hourStart,
+  loadAirWeek,
   pointName,
   type AirCity,
   type AirNow,
   type AirSource,
+  type AirWeek,
   type EaqiBand,
 } from "../data/air";
 import { cityGroups, HOME_COUNTRY, worstBand } from "../air/cityGroups";
@@ -167,7 +170,7 @@ export function AirBar({
           const shown = open.has(group.country);
           const nows = group.cities.map((candidate) => ({
             candidate,
-            now: cityNow(air, candidate, loadedAt),
+            now: cityNow(candidate, loadedAt),
           }));
           return (
             <li key={group.country} className={shown ? styles.openCountry : undefined}>
@@ -251,7 +254,13 @@ export function AirBar({
             {!hourly && !winters ? (
               <p className={styles.muted}>{t("airNoDataText")}</p>
             ) : shownTab === "now" ? (
-              <CityNow air={air} city={city} loadedAt={loadedAt} theme={theme} bandName={bandName} />
+              <CityNow
+                city={city}
+                loadedAt={loadedAt}
+                theme={theme}
+                bandName={bandName}
+                dataBaseUrl={dataBaseUrl}
+              />
             ) : (
               <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
                 <Winters city={city} dataBaseUrl={dataBaseUrl} theme={theme} />
@@ -349,32 +358,22 @@ function CityTabs({
 }
 
 function CityNow({
-  air,
   city,
   loadedAt,
   theme,
   bandName,
+  dataBaseUrl,
 }: {
-  air: AirNow;
   city: AirCity;
   loadedAt: Date;
   theme: Theme;
   bandName: (band: EaqiBand | null) => string;
+  dataBaseUrl: URL;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
   const palette = PALETTES[theme];
-  const now = cityNow(air, city, loadedAt);
-  const ink = palette.labelText;
-  const grid = theme === "dark" ? "rgba(163,174,184,0.18)" : "rgba(94,106,117,0.16)";
-  const lineColours = [palette.flow, palette.gas, palette.charger, palette.traveller];
-  // the axis is the end of each hour, as the hour is read ("20:00" is the mean from 19:00 to 20:00)
-  const hourLabel = new Intl.DateTimeFormat(i18n.locale, {
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Zagreb",
-  });
+  const now = cityNow(city, loadedAt);
   // the hour a value ends, without the year: values are from the last week, and the bar must fit a phone
   const dayHour = new Intl.DateTimeFormat(i18n.locale, {
     day: "numeric",
@@ -383,8 +382,11 @@ function CityNow({
     minute: "2-digit",
     timeZone: "Europe/Zagreb",
   });
-  const labels = Array.from({ length: air.hours }, (_, index) => hourLabel.format(hourStart(air, index + 1)));
-  const lastWeather = city.weather.temperature.findLastIndex((value) => value !== null);
+  // the city's seven days: asked for when the city is opened, never with the list
+  const [week, retry] = useAsync<AirWeek>(
+    city.series.length > 0 ? `air-week:${dataBaseUrl.href}:${city.id}` : null,
+    (signal) => loadAirWeek(dataBaseUrl, city.id, signal),
+  );
 
   return (
     <>
@@ -437,10 +439,56 @@ function CityNow({
       {!city.series.some((series) => series.pollutant === "pm25") && (
         <p className={styles.muted}>{t("airNoPm25")}</p>
       )}
+      {/* the week keeps its place while it is on its way, so what stands under it does not jump (#222) */}
+      {week && week.status !== "ready" && (
+        <div className={styles.weekHold}>
+          {week.status === "loading" ? (
+            <p className={styles.muted} role="status">
+              {t("loadingData")}
+            </p>
+          ) : (
+            <p className={styles.muted} role="alert">
+              {t("airWeekFailed")}{" "}
+              <button type="button" className={styles.link} onClick={retry}>
+                {t("retry")}
+              </button>
+            </p>
+          )}
+        </div>
+      )}
+      {week?.status === "ready" && <CityWeek week={week.value} name={city.name} theme={theme} />}
+      <p className={styles.note}>{t("airWeatherModel")}</p>
+    </>
+  );
+}
+
+/** The last seven days of one city: the weather at the newest hour in words, then three charts on one time axis. */
+function CityWeek({ week, name, theme }: { week: AirWeek; name: string; theme: Theme }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const palette = PALETTES[theme];
+  const { city } = week;
+  const ink = palette.labelText;
+  const grid = theme === "dark" ? "rgba(163,174,184,0.18)" : "rgba(94,106,117,0.16)";
+  const lineColours = [palette.flow, palette.gas, palette.charger, palette.traveller];
+  // the axis is the end of each hour, as the hour is read ("20:00" is the mean from 19:00 to 20:00)
+  const hourLabel = new Intl.DateTimeFormat(i18n.locale, {
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Zagreb",
+  });
+  const labels = Array.from({ length: week.hours }, (_, index) =>
+    hourLabel.format(hourStart(week, index + 1)),
+  );
+  const lastWeather = city.weather.temperature.findLastIndex((value) => value !== null);
+
+  return (
+    <>
       {lastWeather !== -1 && (
         <p className={styles.muted}>
           {t("airWeatherNow", {
-            time: i18n.dateTime(hourStart(air, lastWeather + 1).toISOString()),
+            time: i18n.dateTime(hourStart(week, lastWeather + 1).toISOString()),
             temperature: i18n.number(city.weather.temperature[lastWeather] ?? 0, 1),
             wind: i18n.number(city.weather.wind[lastWeather] ?? 0, 1),
             layer:
@@ -450,52 +498,49 @@ function CityNow({
           })}
         </p>
       )}
-      {city.series.length > 0 && (
-        <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>
-          <div className={styles.chart}>
-            <Lines
-              labels={labels}
-              lines={city.series.map((series, index) => ({
-                label: `${POLLUTANT_NAMES[series.pollutant]} ${pointName(series)}`,
-                color: lineColours[index % lineColours.length] ?? palette.flow,
-                values: series.values,
-              }))}
-              description={t("airChartAir", { city: city.name })}
-              format={(value) => `${i18n.number(value, 1)} µg/m³`}
-              ink={ink}
-              grid={grid}
-              points={false}
-            />
-          </div>
-          <div className={styles.chart}>
-            <Lines
-              labels={labels}
-              lines={[
-                { label: t("airLayerLine"), color: palette.traveller, values: city.weather.boundaryLayer },
-              ]}
-              description={t("airChartLayer", { city: city.name })}
-              format={(value) => `${i18n.number(value)} m`}
-              ink={ink}
-              grid={grid}
-              points={false}
-            />
-          </div>
-          {/* the wind of the same hours, on a chart of its own (never two scales on one): a lull and bad air
-              then read one under the other; an hour without a figure is a gap, not a zero */}
-          <div className={styles.chart}>
-            <Lines
-              labels={labels}
-              lines={[{ label: t("airWindLine"), color: palette.flow, values: city.weather.wind }]}
-              description={t("airChartWind", { city: city.name })}
-              format={(value) => `${i18n.number(value, 1)} m/s`}
-              ink={ink}
-              grid={grid}
-              points={false}
-            />
-          </div>
-        </Suspense>
-      )}
-      <p className={styles.note}>{t("airWeatherModel")}</p>
+      <Suspense fallback={<div className={styles.weekHold} />}>
+        <div className={styles.chart}>
+          <Lines
+            labels={labels}
+            lines={city.series.map((series, index) => ({
+              label: `${POLLUTANT_NAMES[series.pollutant]} ${pointName(series)}`,
+              color: lineColours[index % lineColours.length] ?? palette.flow,
+              values: series.values,
+            }))}
+            description={t("airChartAir", { city: name })}
+            format={(value) => `${i18n.number(value, 1)} µg/m³`}
+            ink={ink}
+            grid={grid}
+            points={false}
+          />
+        </div>
+        <div className={styles.chart}>
+          <Lines
+            labels={labels}
+            lines={[
+              { label: t("airLayerLine"), color: palette.traveller, values: city.weather.boundaryLayer },
+            ]}
+            description={t("airChartLayer", { city: name })}
+            format={(value) => `${i18n.number(value)} m`}
+            ink={ink}
+            grid={grid}
+            points={false}
+          />
+        </div>
+        {/* the wind of the same hours, on a chart of its own (never two scales on one): a lull and bad air
+            then read one under the other; an hour without a figure is a gap, not a zero */}
+        <div className={styles.chart}>
+          <Lines
+            labels={labels}
+            lines={[{ label: t("airWindLine"), color: palette.flow, values: city.weather.wind }]}
+            description={t("airChartWind", { city: name })}
+            format={(value) => `${i18n.number(value, 1)} m/s`}
+            ink={ink}
+            grid={grid}
+            points={false}
+          />
+        </div>
+      </Suspense>
     </>
   );
 }

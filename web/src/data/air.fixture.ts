@@ -1,8 +1,9 @@
 /**
- * The last six hours of a real `air/now.json` (run of 17 December 2026, 22:49 UTC), cut from 168 hours to six
- * so the test can read it whole. The two empty hours at the end are EEA's delay, as published.
+ * The last six hours of a real run (17 December 2026, 22:49 UTC), cut from 168 hours to six so the test can read
+ * it whole: the document the pipeline builds before it splits it into the files the map reads (air/now.py,
+ * `split_documents`). The two empty hours at the end are EEA's delay, as published.
  */
-export const AIR_NOW_RAW = {
+export const AIR_RUN_RAW = {
   version: 1,
   generatedAt: "2026-12-17T22:49:02.828679+00:00",
   firstHour: "2026-12-17T16:00:00Z",
@@ -75,6 +76,64 @@ export const AIR_NOW_RAW = {
     },
   ],
 };
+
+interface RunSeries {
+  values: (number | null)[];
+}
+interface RunCity {
+  id: string;
+  series: RunSeries[];
+  weather: unknown;
+}
+interface Run<C extends RunCity> {
+  version: number;
+  generatedAt: string;
+  firstHour: string;
+  hours: number;
+  unit: string;
+  weatherModel: string;
+  cities: C[];
+  sources: unknown[];
+}
+
+const without = <T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> =>
+  Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key as K))) as Omit<T, K>;
+
+/** `air/now/index.json` of a run: every city, each series with only its newest value and that hour's end. */
+export function airIndexRaw<C extends RunCity>(run: Run<C>) {
+  const cities = run.cities.map((whole) => {
+    return {
+      // the summary carries no weather
+      ...without(whole, "weather", "series"),
+      series: (whole.series as C["series"][number][]).map(({ values, ...head }) => {
+        const newest = values.findLastIndex((value) => value !== null);
+        const value = values[newest];
+        return value == null
+          ? head
+          : {
+              ...head,
+              value,
+              hourEnd: new Date(Date.parse(run.firstHour) + (newest + 1) * 3_600_000)
+                .toISOString()
+                .replace(".000Z", "Z"),
+            };
+      }),
+    };
+  });
+  const { version, generatedAt, unit, sources } = run;
+  return { version, generatedAt, unit, cities, sources };
+}
+
+/** `air/now/<city>.json` of a run: the city's week of hours and weather, with its own window. */
+export function airWeekRaw<C extends RunCity>(run: Run<C>, id: string) {
+  const city = run.cities.find((candidate) => candidate.id === id);
+  if (!city) throw new Error(`the run has no ${id}`);
+  const { version, generatedAt, firstHour, hours, unit, weatherModel } = run;
+  return { version, generatedAt, firstHour, hours, unit, weatherModel, city };
+}
+
+/** The summary of that run, as the map reads it. */
+export const AIR_NOW_RAW = airIndexRaw(AIR_RUN_RAW);
 
 /** The moment of that run. */
 export const AIR_NOW_LOADED = new Date("2026-12-17T22:49:02Z");

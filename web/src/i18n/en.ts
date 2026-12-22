@@ -757,6 +757,7 @@ export const en: Dictionary = {
   airTitle: "Air quality",
   airClose: "Close air quality",
   airFailed: "The air quality data did not load.",
+  airWeekFailed: "This city's hourly series did not load.",
   airNone: "No air quality data has been published yet.",
   airPick: "Pick a city on the map or here.",
   airGroupWorst: "Worst band: {band}",

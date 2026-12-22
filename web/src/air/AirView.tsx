@@ -2,7 +2,7 @@
  * The air page (Faza Z, Z3b): a city's winter air on a page of its own, wider than the air bar. App.tsx loads it
  * when the page is first opened.
  *
- * The cities are the ones `air/now.json` lists; each city's figures come from its `air/<city>/patterns.json`,
+ * The cities are the ones the summary `air/now/index.json` lists; each city's figures come from its `air/<city>/patterns.json`,
  * drawn with the same pieces as the bar's "Winters" tab (air/sections.tsx). The city and the one it is compared
  * with are in the address ("grad=", "uz="), so a link opens the same comparison; an unknown city falls back to
  * the first, and an unknown or identical second city is left out.

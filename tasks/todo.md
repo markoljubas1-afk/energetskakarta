@@ -10026,7 +10026,25 @@ spremniku; nakon B na previewu i produkciji bajtovi po L-148: paljenje sloja zra
   produkcije (22. 12., 27 gradova, 124 niza): 27 datoteka gradova (4,6 do 38 KB, medijan 7,5 KB), sažetak
   20.082 bajta, `now.json` nepromijenjena sadržaja; nijedan niz bez zadnje vrijednosti.
 - [ ] Nakon spajanja: dnevnik prvog satnog runa (L-147) i veličine triju vrsta datoteka na spremniku.
-- [ ] PR B (web čita sažetak i datoteku grada); PR C (uklanjanje `now.json`).
+- **CI na #225:** prvi `check` pipelinea pao je na mom testu (podklasa dataclassa sa `slots=True`; lokalno
+  Python 3.14, CI 3.12). Test zamijenjen `monkeypatch`-om; lekcija L-149.
+- [ ] PR C (uklanjanje `now.json`), najranije tjedan dana nakon objave weba.
+
+**Provedba, PR B (2026-12-22, grana `feat/air-now-split-web`, na #225):**
+- [x] `data/air.ts`: `AIR_NOW_KEY` je `air/now/index.json`; `AirNowSchema` je sažetak (niz nosi `value` i `hourEnd`,
+  oba ili nijedno); `AirWeekSchema`, `parseAirWeek`, `loadAirWeek`, `airWeekKey`; `cityNow(city, now)` čita sažetak.
+- [x] `AirBar`: kartica grada odmah pokazuje zadnje vrijednosti iz sažetka; tjedan (rečenica o vremenu i tri
+  grafikona) dohvaća `useAsync` kad je grad otvoren. Dok stiže ili ako ne stigne, mjesto grafikona je zadržano
+  (`.weekHold`, 474 px); greška nudi „Pokušaj ponovno” (`airWeekFailed`, oba jezika).
+- [x] Stranica zraka, slike zima, statične stranice, karta i popis izvora čitaju sažetak bez promjene koda (isti
+  ključ i ista polja).
+- [x] Testni podaci: `AIR_RUN_RAW` (dokument runa) i iz njega `airIndexRaw` / `airWeekRaw`, kao u pipelineu.
+- **Provjera:** tsc, eslint, prettier (L-144), vitest pogođenih područja s dva radnika (`data/air`, `AirBar`,
+  `src/air`, `seo/airData`, `mapSources`, `style`, `App`, `i18n`). Puni skup i e2e potvrđuje CI.
+- **Ne spajati prije nego što spremnik ima nove datoteke:** build weba čita popis gradova iz sažetka; bez njega
+  ne bi bilo stranica `/zrak/…` ni sloja zraka.
+- [ ] Nakon prvog runa s #225: preview (bajtovi po L-148 pri paljenju sloja i otvaranju grada; pomak rasporeda
+  kartice na mobitelu i računalu, L-142), pa spajanje i ista provjera na produkciji.
 
 ## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
 

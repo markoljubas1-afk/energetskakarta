@@ -1,10 +1,10 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AsyncState } from "../app/useAsync";
-import { parseAirNow, shortPoint } from "../data/air";
-import { AIR_NOW_LOADED, AIR_NOW_RAW } from "../data/air.fixture";
+import { airWeekKey, parseAirNow, shortPoint } from "../data/air";
+import { AIR_NOW_LOADED, AIR_NOW_RAW, AIR_RUN_RAW, airIndexRaw, airWeekRaw } from "../data/air.fixture";
 import { airPatternsKey } from "../data/airPatterns";
 import { AIR_PATTERNS_RAW } from "../data/airPatterns.fixture";
 import { renderWithI18n, routeFetch } from "../test/render";
@@ -42,6 +42,14 @@ function bar(data: AsyncState<AirBarLoad> | null, selected: string | null = null
   return handlers;
 }
 
+/** every city's week of the fixture's run, as the bucket has them */
+const weeks = (run: Parameters<typeof airWeekRaw>[0] = AIR_RUN_RAW): Record<string, unknown> =>
+  Object.fromEntries(run.cities.map((city) => [airWeekKey(city.id), airWeekRaw(run, city.id)]));
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn(routeFetch(weeks())));
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -49,18 +57,21 @@ afterEach(() => {
 describe("AirBar", () => {
   it("opens a city's winters in a tab of its own, read from the published file", async () => {
     const user = userEvent.setup();
-    const fetchMock = vi.fn(routeFetch({ [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW }));
+    const fetchMock = vi.fn(routeFetch({ ...weeks(), [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW }));
     vi.stubGlobal("fetch", fetchMock);
     const handlers = bar(ready(), "zagreb");
     const now = screen.getByRole("tab", { name: "Sada" });
     expect(now).toHaveAttribute("aria-selected", "true");
-    expect(fetchMock).not.toHaveBeenCalled();
+    // the winters are not asked for until their tab is opened
+    const asked = () =>
+      fetchMock.mock.calls.map(([input]) => new URL(input instanceof Request ? input.url : input).pathname);
+    expect(asked()).toEqual([`/${airWeekKey("zagreb")}`]);
     await user.click(screen.getByRole("tab", { name: "Zime" }));
     expect(
       await screen.findByRole("table", { name: /prema srednjoj dnevnoj temperaturi/ }),
     ).toBeInTheDocument();
     // the bar asks for the file by its address, made from the data base
-    expect(fetchMock.mock.calls[0]?.[0] as string | undefined).toBe(
+    expect(fetchMock.mock.calls[1]?.[0] as string | undefined).toBe(
       `https://data.test/${airPatternsKey("zagreb")}`,
     );
     expect(screen.queryByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeNull();
@@ -285,36 +296,60 @@ describe("AirBar", () => {
     expect(screen.getByText(/Ovdje nema satnih mjerenja PM2.5/)).toBeInTheDocument();
   });
 
+  it("shows the newest values at once and fetches the week only for the city that is opened", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const fetchMock = vi.fn<(input: string) => Promise<Response>>(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    bar(ready());
+    // the list alone asks for nothing: its colours are in the summary
+    expect(screen.getByRole("button", { name: /^Zagreb/ })).toHaveTextContent("Loše (NO₂)");
+    expect(fetchMock).not.toHaveBeenCalled();
+    cleanup();
+    bar(ready(), "zagreb");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(new URL(fetchMock.mock.calls[0]?.[0] ?? "").pathname).toBe(`/${airWeekKey("zagreb")}`);
+    // while the week is on its way the newest values are already there, and the charts' place is held
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(4);
+    expect(screen.getByRole("status")).toHaveTextContent("Učitavanje");
+    expect(screen.queryByRole("img", { name: /zadnjih 7 dana/ })).toBeNull();
+    answer(new Response(JSON.stringify(airWeekRaw(AIR_RUN_RAW, "zagreb"))));
+    expect(await screen.findByRole("img", { name: /Brzina vjetra/ })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("says when a city's week did not load, keeps its newest values, and tries again", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(routeFetch({}));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    bar(ready(), "zagreb");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Satni nizovi ovoga grada nisu se učitali.");
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(4);
+    fetchMock.mockImplementation(routeFetch(weeks()));
+    await user.click(screen.getByRole("button", { name: "Pokušaj ponovno" }));
+    expect(await screen.findByRole("img", { name: /Brzina vjetra/ })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("names the station and the source of each series, and keeps one station's pollutants apart", async () => {
-    const air = parseAirNow(AIR_NOW_RAW);
-    const [zagreb, ...rest] = air.cities;
-    const [first] = zagreb?.series ?? [];
-    if (!zagreb || !first) throw new Error("the fixture has Zagreb's series");
-    // Croatia's own portal fills what EEA's flow lacks: one station there gives several pollutants
-    const filled = {
-      ...zagreb,
-      series: [
-        ...zagreb.series,
-        {
-          ...first,
-          samplingPoint: "iszz:ZAGREB-3",
-          pollutant: "pm25" as const,
-          source: "iszz" as const,
-          station: "ZAGREB-3",
-        },
-        {
-          ...first,
-          samplingPoint: "iszz:ZAGREB-3",
-          pollutant: "no2" as const,
-          source: "iszz" as const,
-          station: "ZAGREB-3",
-        },
-      ],
+    const run = structuredClone(AIR_RUN_RAW) as typeof AIR_RUN_RAW & {
+      cities: { series: { source?: string; station?: string }[] }[];
     };
+    const [first] = run.cities[0]?.series ?? [];
+    if (!first) throw new Error("the fixture has Zagreb's series");
+    // Croatia's own portal fills what EEA's flow lacks: one station there gives several pollutants
+    const station = { ...first, samplingPoint: "iszz:ZAGREB-3", source: "iszz", station: "ZAGREB-3" };
+    run.cities[0]?.series.push({ ...station, pollutant: "pm25" }, { ...station, pollutant: "no2" });
+    vi.stubGlobal("fetch", vi.fn(routeFetch(weeks(run))));
     bar(
       {
         status: "ready",
-        value: { kind: "ready", air: { ...air, cities: [filled, ...rest] }, loadedAt: AIR_NOW_LOADED },
+        value: { kind: "ready", air: parseAirNow(airIndexRaw(run)), loadedAt: AIR_NOW_LOADED },
       },
       "zagreb",
     );
@@ -334,19 +369,13 @@ describe("AirBar", () => {
   });
 
   it("leaves an hour without a wind figure as a gap in the chart, never a zero", async () => {
-    const air = parseAirNow(AIR_NOW_RAW);
-    const [zagreb, ...rest] = air.cities;
-    if (!zagreb) throw new Error("the fixture has Zagreb");
-    const gappy = { ...zagreb, weather: { ...zagreb.weather, wind: [2.9, null, 2.5, 2.5, 2.6, 2.7] } };
-    bar(
-      {
-        status: "ready",
-        value: { kind: "ready", air: { ...air, cities: [gappy, ...rest] }, loadedAt: AIR_NOW_LOADED },
-      },
-      "zagreb",
-    );
-    const wind = await screen.findByRole("img", { name: "Brzina vjetra u zadnjih 7 dana, Zagreb" });
-    expect(wind.getAttribute("data-values")).toBe("2.9||2.5|2.5|2.6|2.7");
+    const run = structuredClone(AIR_RUN_RAW);
+    const wind: (number | null)[] = run.cities[0]?.weather.wind ?? [];
+    wind[1] = null;
+    vi.stubGlobal("fetch", vi.fn(routeFetch(weeks(run))));
+    bar(ready(), "zagreb");
+    const chart = await screen.findByRole("img", { name: "Brzina vjetra u zadnjih 7 dana, Zagreb" });
+    expect(chart.getAttribute("data-values")).toBe("2.9||2.5|2.5|2.6|2.7");
   });
 
   it("marks values too old to colour the city, and greys the city", () => {

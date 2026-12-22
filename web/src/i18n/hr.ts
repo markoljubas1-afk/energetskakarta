@@ -752,6 +752,7 @@ export const hr = {
   airTitle: "Kvaliteta zraka",
   airClose: "Zatvori kvalitetu zraka",
   airFailed: "Podaci o kvaliteti zraka nisu se učitali.",
+  airWeekFailed: "Satni nizovi ovoga grada nisu se učitali.",
   airNone: "Podaci o kvaliteti zraka još nisu objavljeni.",
   airPick: "Odaberite grad na karti ili ovdje.",
   airGroupWorst: "Najlošiji razred: {band}",
