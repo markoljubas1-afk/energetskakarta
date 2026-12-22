@@ -207,8 +207,10 @@ Kad je postavljen, a `DATA_BASE_URL` nije, build namjerno pada, da se nikad ne o
 **Metrics** → **Web Analytics** → Enable. Cloudflare sam dodaje svoju skriptu na stranice; CSP je već dopušta
 (`web/vite/securityHeaders.ts`), a druge skripte izvana i dalje ne prolaze.
 
-Ako je `gridatlas.eu` na Cloudflareu, istim putem (R2 → bucket → **Custom domains**) poveži i
-`podaci.gridatlas.eu` za podatke (A.2): `r2.dev` ima ograničenje prometa i nije za produkciju.
+Podaci se čitaju s `podaci.gridatlas.eu` (R2 → bucket → **Custom domains**; spojeno 22. 12. 2026.), a
+varijabla `DATA_BASE_URL` je `https://podaci.gridatlas.eu/`. Preko vlastite domene Cloudflare komprimira JSON
+(gzip, brotli, zstd); `r2.dev` to ne radi, ima ograničenje prometa i nije za produkciju. `r2.dev` je ostao
+uključen kao put za vraćanje: `DATA_BASE_URL` na staru adresu i novi build weba.
 
 ## 5. Kako se objavljuje
 
