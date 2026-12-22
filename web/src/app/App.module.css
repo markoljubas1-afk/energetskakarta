@@ -336,6 +336,12 @@
     flex: none;
   }
 
+  /* here the cards do not give way, the dock scrolls: a slot still loading (see [data-hold] above) is as
+     tall as the dock may get, so the dock stands at its limit from the first paint, as it will with the list */
+  .dock .liveSlot[data-hold] {
+    min-height: 50dvh;
+  }
+
   .dock .liveSlot > * {
     overflow-y: visible;
   }
