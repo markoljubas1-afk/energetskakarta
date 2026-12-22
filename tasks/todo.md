@@ -9800,3 +9800,28 @@ Provjereno na produkciji 22. 12. u 06:20 UTC (`air/now.json` od 06:13, dnevnik r
 - **Nakon ovoga svih sedam hrvatskih gradova ima satne podatke.** Otvoreno iz istog popisa, za „10 najvećih
   gradova”: VARAŽDIN-1 (277), KARLOVAC-1 (278), PULA FIŽELA (286), VELIKA GORICA (310), Luka Zadar 1 i 2 (323, 324),
   DUBROVNIK (307), SISAK-1 (162), Bjelovar (316). Traži vrstu grada „samo satni prikaz” (korak B-4).
+
+### Deset najvećih hrvatskih gradova: što servis ima (2026-12-22, vlasnik: „ispitaj i postaje za 10 najvećih gradova”)
+
+Deset najvećih: Zagreb, Split, Rijeka, Osijek, Zadar, Velika Gorica, Pula, Slavonski Brod, Karlovac, Varaždin. Pet je
+na karti (nakon #217 svi sa satnim podacima). Za ostalih pet ispitane su sve postaje iz popisa portala, pozivima
+22. 12. (prozor 7 dana; zadnji sat star 1,7 h):
+
+| Grad | Postaja | NO2 | PM10 | PM2.5 |
+|---|---|---|---|---|
+| Zadar | 323 Luka Zadar 1 | da | da | da |
+| Zadar | 324 Luka Zadar 2 | da | da | da |
+| Velika Gorica | 310 VELIKA GORICA | da | ne | ne |
+| Velika Gorica | 121 Velika Gorica - lokalna | ne | ne | ne |
+| Pula | 286 PULA FIŽELA | da | ne | ne |
+| Pula | 39 Pula Fižela - lokalna | ne | ne | ne |
+| Karlovac | 278 KARLOVAC-1 | da | ne | ne |
+| Varaždin | 277 VARAŽDIN-1 | da | ne | ne |
+
+- **Zadar:** sve tri tvari, ali obje postaje su lučke („Luka Zadar”), pa mjere luku, ne grad; to mora pisati uz niz.
+- **Velika Gorica, Pula, Karlovac, Varaždin:** samo NO2. Grad bi imao boju po NO2, bez lebdećih čestica, koje su
+  zimi glavna tema ovog sloja.
+- **Prepreka u kodu ostaje:** popis gradova (`air/series.py`) traži tri cijele zime validiranog PM2.5; svih 46
+  stranica zraka i kartica „Zime” računaju na to. Novi grad bi bio „samo sa satnim prikazom” (korak B-4): bez
+  stranice `/zrak/<grad>/`, bez kartice „Zime”, u mreži zima prazan.
+- **Čeka odluku vlasnika:** dodati svih pet (četiri samo s NO2), samo Zadar, ili nijedan dok nema čestica.
