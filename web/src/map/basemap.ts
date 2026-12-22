@@ -156,10 +156,12 @@ export function composeStyle(
   const clash = layers.find((layer) => basemap.layers.some((existing) => existing.id === layer.id));
   if (clash) throw new Error(`Layer id collision with basemap: ${clash.id}`);
   const all = [...basemap.layers, ...layers];
-  // an icon sheet nothing draws from is a download for nothing (Faza 50)
+  // An icon sheet nothing draws from is a download for nothing (Faza 50). Only the basemap's own layers can
+  // draw from its sheet: ours get every image from the resolver in plantIcons.ts (style.test.ts holds that),
+  // so they do not keep it. Asking all the layers kept the sheet from the day the plants got their signs.
   const { sprite, ...rest } = basemap;
   return {
-    ...(drawsIcons(all) && sprite !== undefined ? { ...rest, sprite } : rest),
+    ...(drawsIcons(basemap.layers) && sprite !== undefined ? { ...rest, sprite } : rest),
     sources: { ...basemap.sources, ...sources },
     layers: all,
     // paint changes (price colours between hours, the time machine's year) fade unless motion is reduced

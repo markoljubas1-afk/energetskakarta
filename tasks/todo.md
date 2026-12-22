@@ -9887,6 +9887,16 @@ Izmjereno na produkciji po elementu (PerformanceObserver `layout-shift` s izvori
   nakratko bez stilova); tri ponovljena dala su 0,047, pa ga vodim kao jednokratno. Preostalih 0,043 na mobitelu
   je gumb „Priče”, koji se pojavi kasnije; ispod granice 0,1, nije diran.
 
+**Korak 3, list sličica podloge (grana `perf/no-basemap-off-map`; vlasnik 22. 12.: „nastavi sa sličicama podloge”):**
+- **Uzrok:** `composeStyle` odbacuje MapTilerov list sličica (340 KB) kad nijedan sloj ne crta ikone (Faza 50). Otkad
+  elektrane imaju znakove (`icon-image`), pravilo je vidjelo „netko crta ikone” i list se opet preuzimao na svakoj
+  stranici s kartom, iako naši slojevi sve slike crtaju u kodu (`plantIcons.ts`: znakovi, prostor oznaka, šrafura).
+- [x] List ostaje samo ako ga crta sama podloga. Test: naši slojevi, sa svim slojevima uključenim u obje teme,
+  traže samo slike koje se crtaju u kodu, i stil nema `sprite`.
+- [ ] Na previewu: znakovi elektrana i šrafura cijena se crtaju bez lista; zahtjeva za `sprite` nema; izmjeriti KB.
+- Moj raniji nalaz „sličice se učitavaju i na stranici bez karte” još nije objašnjen: provjeriti na previewu
+  učitava li stranica „Proizvodnja kroz vrijeme” kartu u pozadini.
+
 **Otvoreno, po koristi:** `air/now.json` podijeljen na sažetak i podatke po gradu;
 zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.
 
