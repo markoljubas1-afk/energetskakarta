@@ -38,7 +38,7 @@ from energymap.air.now import (
     window,
 )
 from energymap.air.publish import read_local, write_local
-from energymap.air.series import CITIES
+from energymap.air.series import CITIES, HOURLY_CITIES, NOW_CITIES
 from energymap.air.weather import WeatherHour, read_weather
 from energymap.publish import DirectoryStore
 
@@ -48,7 +48,11 @@ ZAGREB, BROD = CITIES[:2]
 def _reads(zagreb: CityRead, brod: CityRead | None = None) -> list[CityRead]:
     """Every city once, in order: Zagreb and Slavonski Brod as given, the others with nothing measured."""
     weather = brod.weather if brod is not None else []
-    return [zagreb, brod or CityRead(BROD, [], [], []), *(CityRead(c, [], weather, []) for c in CITIES[2:])]
+    return [
+        zagreb,
+        brod or CityRead(BROD, [], [], []),
+        *(CityRead(c, [], weather, []) for c in NOW_CITIES[2:]),
+    ]
 
 
 # the fixture's newest hour starts 2 January 2026 22:00 UTC (23:00 at UTC+1)
@@ -275,7 +279,7 @@ def test_sarajevo_gets_its_pm25_through_openaq_named_as_what_it_is(fixtures: Pat
     with httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=answer))) as c:
         found, failed = fill_from_openaq(c, sarajevo, [], now, "k")
     assert failed is None and len(found) == 6
-    reads = [CityRead(city, found if city is sarajevo else [], [], []) for city in CITIES]
+    reads = [CityRead(city, found if city is sarajevo else [], [], []) for city in NOW_CITIES]
     doc = now_document(reads, now)
     validate_now(doc)
     [series] = next(city for city in doc["cities"] if city["id"] == "sarajevo")["series"]
@@ -319,3 +323,35 @@ def test_a_pollutant_eea_has_not_published_for_hours_is_asked_for_at_the_second_
         fill_gaps(client, ZAGREB, _no2(air), late, pause=0)
     # NO2 too now: both series are kept, each under its own source, and the fresh one colours the city
     assert asked == ["1", "5", "28"]
+
+
+def test_a_town_with_hourly_data_only_is_in_the_file_marked_as_having_no_winters(fixtures: Path) -> None:
+    # owner, 22 December 2026: the five largest Croatian towns the map lacked, from the portal alone
+    assert [city.id for city in HOURLY_CITIES] == ["zadar", "velika-gorica", "pula", "karlovac", "varazdin"]
+    assert (*CITIES, *HOURLY_CITIES) == NOW_CITIES
+    zadar = HOURLY_CITIES[0]
+    found = iszz.read_rows(_iszz_answer(fixtures), iszz.STATIONS["zadar"], "pm25")
+    reads = [CityRead(city, found if city is zadar else [], [], []) for city in NOW_CITIES]
+    doc = now_document(reads, ISZZ_NOW)
+    validate_now(doc)
+    by_id = {city["id"]: city for city in doc["cities"]}
+    assert by_id["zadar"]["winters"] is False and by_id["zagreb"]["winters"] is True
+    [series] = by_id["zadar"]["series"]
+    assert (series["source"], series["station"]) == ("iszz", "Luka Zadar 1")
+    # the file must list both kinds, in order: one missing is a broken file
+    with pytest.raises(AirDataError, match="expected"):
+        validate_now({**doc, "cities": doc["cities"][: len(CITIES)]})
+
+
+def test_a_town_with_hourly_data_only_is_not_asked_for_at_eea(fixtures: Path) -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.host)
+        if request.url.host == "iszz.azo.hr":
+            return httpx.Response(200, json=_iszz_answer(fixtures))
+        raise AssertionError(f"unexpected request {request.url}")
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        measurements, published = fetch_recent_measurements(client, HOURLY_CITIES[0])
+    assert measurements == [] and published == [] and asked == []

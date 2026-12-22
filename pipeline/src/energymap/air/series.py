@@ -182,6 +182,22 @@ CITIES: tuple[City, ...] = (
     City("korce", "Korçë", None, "AL", 20.767, 40.617, (Station("AL0203A", 20.7802, 40.6259, "suburban"),)),
 )
 
+#: Towns with hourly data only (tasks/todo.md, „Zrak, korak B-4”; owner 2026-12-22: "dodaj svih pet"): five
+#: largest Croatian towns the list above lacks. None has three whole validated winters of PM2.5 at EEA, so
+#: none has winter patterns, a page or a place in the winter grid; `air/now.json` carries them with
+#: "winters": false and their hours come from the national portal alone (iszz.py). Centres are Wikidata's
+#: P625, read 2026-12-22 (Q3370, Q331141, Q4656, Q3617, Q5420).
+HOURLY_CITIES: tuple[City, ...] = (
+    City("zadar", "Zadar", None, "HR", 15.227, 44.114),
+    City("velika-gorica", "Velika Gorica", None, "HR", 16.067, 45.700),
+    City("pula", "Pula", None, "HR", 13.846, 44.870),
+    City("karlovac", "Karlovac", None, "HR", 15.556, 45.493),
+    City("varazdin", "Varaždin", None, "HR", 16.338, 46.308),
+)
+
+#: every city of `air/now.json`, in its order: those with winters, then those with hours only
+NOW_CITIES: tuple[City, ...] = (*CITIES, *HOURLY_CITIES)
+
 #: EEA names no reporting body per station (Z5 step 2), so the countries are credited as a whole; ERA5 is
 #: Copernicus's under CC BY 4.0, which asks to say the data was changed (daily means, winter figures)
 SOURCES = (

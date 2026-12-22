@@ -23,7 +23,7 @@ import httpx
 from energymap.air import eea, iszz, openaq
 from energymap.air.eea import AirDataError, Measurement
 from energymap.air.publish import NOW_FILE, PREFIX
-from energymap.air.series import CITIES, VERSION, City, group_series
+from energymap.air.series import HOURLY_CITIES, NOW_CITIES, VERSION, City, group_series
 from energymap.air.weather import VARIABLES, WeatherHour, read_weather
 from energymap.publish import ObjectMeta, ObjectStore
 
@@ -93,8 +93,12 @@ def fetch_recent_weather(client: httpx.Client, city: City, now: datetime) -> lis
 
 
 def fetch_recent_measurements(client: httpx.Client, city: City) -> tuple[list[Measurement], list[str]]:
+    """EEA's up-to-date hours for the city and when each file was published; nothing, and nothing asked, for
+    a town whose hours come from a second source alone (series.HOURLY_CITIES)."""
     measurements: list[Measurement] = []
     published: list[str] = []
+    if city in HOURLY_CITIES:
+        return measurements, published
     for url in eea.city_file_urls(
         client, city, aggregation=eea.Aggregation.HOUR, dataset=eea.Dataset.UP_TO_DATE
     ):
@@ -228,6 +232,8 @@ def city_document(read: CityRead, hours: Sequence[datetime]) -> dict[str, Any]:
         "name": read.city.name,
         "country": read.city.country,
         "point": [read.city.lon, read.city.lat],
+        # false: hours only; the city has no validated winters, so no patterns file and no page
+        "winters": read.city not in HOURLY_CITIES,
         "latestHour": None if latest is None else _iso(latest),
         "series": series,
         "weather": {
@@ -262,10 +268,11 @@ def now_document(reads: Sequence[CityRead], now: datetime) -> dict[str, Any]:
 
 
 def validate_now(doc: dict[str, Any]) -> None:
-    """Every pilot city once, every column one value per hour of the window."""
+    """Every city once, those with winters then those with hours only, every column one value per hour of
+    the window."""
     ids = [city.get("id") for city in doc.get("cities", [])]
-    if ids != [city.id for city in CITIES]:
-        raise AirDataError(f"air/now.json: cities {ids}, expected {[city.id for city in CITIES]}")
+    if ids != [city.id for city in NOW_CITIES]:
+        raise AirDataError(f"air/now.json: cities {ids}, expected {[city.id for city in NOW_CITIES]}")
     hours = doc.get("hours")
     if hours != WINDOW_HOURS:
         raise AirDataError(f"air/now.json: {hours} hours, expected {WINDOW_HOURS}")
@@ -289,7 +296,7 @@ def collect_now(
     now = now or datetime.now(UTC)
     extra = frozenset(EXTRA_SOURCES) if extra is None else extra
     reads = []
-    for city in CITIES:
+    for city in NOW_CITIES:
         measurements, published = fetch_recent_measurements(client, city)
         failed: tuple[str, ...] = ()
         if "iszz" in extra and city.id in iszz.STATIONS:

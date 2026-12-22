@@ -64,6 +64,9 @@ class IszzStation:
     #: "postaja" in the service
     id: int
     name: str
+    #: what the station answers for, in the order asked; asking for the rest would be a request an hour for
+    #: nothing
+    pollutants: tuple[str, ...] = ("no2", "pm10", "pm25")
 
 
 #: One station per city, from the list the portal's own form gives (rs/podatak/frm/gg, 93 stations on
@@ -79,7 +82,15 @@ STATIONS: Final[dict[str, IszzStation]] = {
     "rijeka": IszzStation(159, "RIJEKA-2"),
     "osijek": IszzStation(299, "OSIJEK-2"),
     "kutina": IszzStation(161, "KUTINA-1"),
-    "koprivnica": IszzStation(295, "KOPRIVNICA-2"),
+    "koprivnica": IszzStation(295, "KOPRIVNICA-2", ("pm10", "pm25")),
+    # towns with hours only (series.HOURLY_CITIES), asked on 22 December 2026. Zadar's two stations stand in
+    # its port and both answer for all three: the first is taken, and its name says where it stands. The
+    # other four answer for NO2 alone ("- lokalna" stations of Velika Gorica and Pula answer with nothing).
+    "zadar": IszzStation(323, "Luka Zadar 1"),
+    "velika-gorica": IszzStation(310, "VELIKA GORICA", ("no2",)),
+    "pula": IszzStation(286, "PULA FIŽELA", ("no2",)),
+    "karlovac": IszzStation(278, "KARLOVAC-1", ("no2",)),
+    "varazdin": IszzStation(277, "VARAŽDIN-1", ("no2",)),
 }
 
 
@@ -189,7 +200,7 @@ def fill(
     if station is None:
         return []
     measurements: list[Measurement] = []
-    for pollutant in (p for p in POLLUTANTS if p not in have):
+    for pollutant in (p for p in station.pollutants if p not in have):
         if pause > 0:
             time.sleep(pause)
         found = fetch(client, station, pollutant, now)
