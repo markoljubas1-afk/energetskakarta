@@ -16,7 +16,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Final
 
 import httpx
 
@@ -137,6 +137,18 @@ def measured(measurements: Sequence[Measurement], hours: Sequence[datetime]) -> 
     return {m.pollutant for m in measurements if m.aggregation is eea.Aggregation.HOUR and m.start in inside}
 
 
+#: EEA's newest hour of a pollutant counts as up to date for this long after it ended. The map greys a reading
+#: after eight hours (web/src/data/air.ts, STALE_AFTER_HOURS); the second sources publish within about two.
+FRESH_HOURS: Final = 3
+
+
+def up_to_date(measurements: Sequence[Measurement], now: datetime) -> set[str]:
+    """The pollutants whose newest hourly value ended within FRESH_HOURS of ``now``. A second source is asked
+    for the rest: those the city lacks, and those its first source has not published for hours."""
+    since = now.astimezone(UTC) - HOUR * FRESH_HOURS
+    return {m.pollutant for m in measurements if m.aggregation is eea.Aggregation.HOUR and m.end >= since}
+
+
 def origin(point: str) -> tuple[str, str | None]:
     """Where a sampling point's series comes from, and its station's name where the source gives one."""
     for source, station in (("iszz", iszz.station_of(point)), ("openaq", openaq.station_of(point))):
@@ -151,7 +163,7 @@ def fill_from_openaq(
     """What OpenAQ has for the city (openaq.py), and, when it could not be read, why. Without a key the city
     is skipped and that is said; like any second source it fails on its own."""
     try:
-        return openaq.fill(client, city, have=measured(measurements, window(now)), now=now, key=key), None
+        return openaq.fill(client, city, have=up_to_date(measurements, now), now=now, key=key), None
     except openaq.NoKeyError as error:
         log.warning("second source skipped", extra={"source": "openaq", "city": city.id, "why": str(error)})
         return [], f"openaq: {error}"
@@ -168,11 +180,11 @@ def fill_gaps(
     *,
     pause: float = iszz.PAUSE_SECONDS,
 ) -> tuple[list[Measurement], str | None]:
-    """What iszz.azo.hr has for the pollutants EEA did not give the city in the window, and, when it could
-    not be read, why. A source fails on its own: nothing half-read is kept, and the run goes on with EEA's
-    part."""
+    """What iszz.azo.hr has for the pollutants EEA did not give the city, or has not published for hours
+    (``up_to_date``), and, when it could not be read, why. A source fails on its own: nothing half-read is
+    kept, and the run goes on with EEA's part."""
     try:
-        return iszz.fill(client, city, have=measured(measurements, window(now)), now=now, pause=pause), None
+        return iszz.fill(client, city, have=up_to_date(measurements, now), now=now, pause=pause), None
     except (httpx.HTTPError, AirDataError) as error:
         log.error("second source failed", extra={"source": "iszz", "city": city.id, "error": str(error)})
         return [], f"iszz: {error}"
