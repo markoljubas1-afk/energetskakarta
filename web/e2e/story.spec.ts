@@ -126,6 +126,27 @@ test("the kilowatt-hour story sends a point along a real route, which can be pau
   await expect(card.getByRole("button", { name: "Pauza" })).toHaveCount(0);
 });
 
+test("the air story turns the air layer on for its steps and gives the map back at the end", async ({
+  page,
+}) => {
+  await open(page, "l=lines,plants&story=zrak");
+  const card = page.getByRole("region", { name: "Kako čitati zrak na karti" });
+  await expect(card.getByRole("heading", { name: "Krug je grad, boja je razred" })).toBeVisible();
+  // the layer the story is about is on, and the layers the link asked for are put away
+  await expect(page).toHaveURL(/zrak=1/);
+  await expect(page).not.toHaveURL(/plants/);
+  await card.getByRole("button", { name: "Dalje" }).click();
+  await expect(card.getByRole("heading", { name: "Sivo i isprekidano" })).toBeVisible();
+  await expect(page).toHaveURL(/zrak=1/);
+
+  await card.getByRole("button", { name: "Zatvori priču" }).click();
+  await expect(card).toHaveCount(0);
+  // the reader had the air layer off and the lines and plants on: that is what comes back
+  await expect(page).not.toHaveURL(/story=/);
+  await expect(page).not.toHaveURL(/zrak=1/);
+  await expect(page).toHaveURL(/l=lines%2Cplants/);
+});
+
 test("without a route in the build the kilowatt-hour story is not played", async ({ page }) => {
   await open(page, "story=kilovatsat");
   await expect(page.getByRole("region", { name: "Put jednog kilovatsata" })).toHaveCount(0);

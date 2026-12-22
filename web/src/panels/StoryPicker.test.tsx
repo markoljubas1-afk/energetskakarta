@@ -7,11 +7,11 @@ import { STORIES, STORY_KEYS } from "../stories/stories";
 import { StoryPicker } from "./StoryPicker";
 
 describe("StoryPicker", () => {
-  it("shows all six stories with their titles and summaries", () => {
+  it("shows all seven stories with their titles and summaries", () => {
     renderWithI18n(<StoryPicker onSelect={vi.fn()} onClose={vi.fn()} hasRoutes />);
 
-    // all six stories are listed
-    expect(screen.getAllByRole("listitem")).toHaveLength(6);
+    // all seven stories are listed
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
 
     // each story's title is visible (Croatian by default)
     for (const key of STORY_KEYS) {

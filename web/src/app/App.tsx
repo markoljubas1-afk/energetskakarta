@@ -118,6 +118,7 @@ import {
   type Page,
   type View,
 } from "../state/url";
+import { barsAreFolded, foldForStep } from "./bars";
 import { DockHandle, type DockSize } from "./DockHandle";
 import styles from "./App.module.css";
 import { ChunkLoadError, loadChunk } from "./chunks";
@@ -868,7 +869,7 @@ function Explorer({
     // while dragged the cards may take the room large cards would have
     dock.toggleAttribute("data-dragging", height !== null);
   }, []);
-  const barsFolded = openBars !== "" && foldedBars === openBars;
+  const barsFolded = barsAreFolded(openBars, foldedBars);
   // a click on the map that a bar answers brings the bars back
   // a click that hit nothing is answered by every bar that reads a value off a place
   const pickPoint = useCallback(
@@ -1059,6 +1060,16 @@ function Explorer({
     setStoryStep(0);
   }
   const step = story?.steps[storyStep] ?? null;
+  // a step that talks about the map itself starts with the cards under it folded (app/bars.ts); the reader
+  // can show them, and the next step decides again
+  const stepFold = step
+    ? `${state.story ?? ""}:${String(storyStep)}:${String(step.cards === "folded")}`
+    : null;
+  const [stepFoldSeen, setStepFoldSeen] = useState<string | null>(null);
+  if (stepFoldSeen !== stepFold) {
+    setStepFoldSeen(stepFold);
+    setFoldedBars((folded) => foldForStep(folded, step?.cards === "folded"));
+  }
   const introPlaying = intro.map !== null;
   useEffect(() => {
     // after the intro, which has the map to itself, and once the map can be moved

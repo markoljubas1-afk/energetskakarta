@@ -36,7 +36,8 @@ describe("guided stories", () => {
     for (const story of Object.values(STORIES)) {
       for (const step of story.steps) {
         const where = `${story.key}: ${step.title.hr}`;
-        expect(step.layers.length, where).toBeGreaterThan(0);
+        // a step shows a layer of the map, or the air quality layer, which is not one of them
+        expect(step.layers.length > 0 || step.air === true, where).toBe(true);
         for (const layer of step.layers) expect(LAYER_KEYS, where).toContain(layer);
         for (const country of step.countries ?? []) expect(SCOPE_COUNTRIES, where).toContain(country);
         if (step.spotlight?.kind === "technology")
@@ -82,6 +83,56 @@ describe("guided stories", () => {
     expect(after.live).toBe(false);
     expect(sameBefore(before, after)).toBe(true);
     expect(sameBefore(before, shown)).toBe(false);
+  });
+
+  it("turns the air layer on for the steps of the air story, off for any other, and gives it back", () => {
+    const mine = parseState("?l=lines,plants&zrak=1&story=zrak", "hr");
+    const before = remember({ ...mine, story: null });
+    // every step of the air story shows the layer it is about, and nothing that would draw over it
+    for (const step of STORIES.zrak.steps) {
+      expect(step.air, step.title.hr).toBe(true);
+      const shown = applyStep(mine, step);
+      expect(shown.air).toBe(true);
+      expect(parseState(serializeState(shown, "hr"), "hr").air).toBe(true);
+    }
+    // another story's step puts the layer away while it tells its own, and the reader gets it back
+    const other = STORIES.granice.steps[0];
+    if (!other) throw new Error("the story has a first step");
+    const shown = applyStep(mine, other);
+    expect(shown.air).toBe(false);
+    expect(sameBefore(before, shown)).toBe(false);
+    const after = leave(shown, before);
+    expect(after.air).toBe(true);
+    expect(sameBefore(before, after)).toBe(true);
+    // and a reader who had it off gets it off again after the air story
+    const plain = parseState("?l=lines&story=zrak", "hr");
+    const first = STORIES.zrak.steps[0];
+    if (!first) throw new Error("the story has a first step");
+    expect(leave(applyStep(plain, first), remember({ ...plain, story: null })).air).toBe(false);
+  });
+
+  it("teaches how to read the air layer without a figure that ages or a claim about causes", () => {
+    const { steps } = STORIES.zrak;
+    expect(steps).toHaveLength(5);
+    // the steps about the circles start with the cards folded, or the air card would cover the map; the two
+    // about the list and a city's card show them
+    expect(steps.map((step) => step.cards ?? "shown")).toEqual([
+      "folded",
+      "folded",
+      "shown",
+      "shown",
+      "folded",
+    ]);
+    for (const lang of LANGS) {
+      const all = steps.map((step) => `${step.title[lang]} ${step.text[lang]}`).join(" ");
+      // the only numbers are the map's own rules: the eight hours after which a reading is grey
+      const figures = all.replace(/PM2[.,]5|PM10|NO₂/g, "").match(/\d+/g) ?? [];
+      expect(figures).toEqual(["8"]);
+      expect(all).toMatch(/iszz\.azo\.hr/);
+      expect(all).toMatch(/EEA/);
+      // it says what the colours mean, not why the air is bad or what it does to health
+      expect(all).not.toMatch(/zdravlj|health|grijanj|heating|inverzij|inversion|promet uzrok|caused by/i);
+    }
   });
 
   it("reads the story from the address and ignores one it does not know", () => {
