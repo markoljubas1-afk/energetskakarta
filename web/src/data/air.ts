@@ -1,7 +1,11 @@
 /**
- * Air quality "now" (tasks/todo.md, Faza Z, Z2): `air/now.json` from pipeline/src/energymap/air/now.py, the
- * last seven days of each pilot city's hourly measurements (EEA up-to-date data, not verified) with the
- * weather at the end of each hour (Open-Meteo, NOAA GFS), and the European Air Quality Index they fall in.
+ * Air quality "now" (tasks/todo.md, Faza Z, Z2) from pipeline/src/energymap/air/now.py: the last seven days of
+ * each pilot city's hourly measurements (EEA up-to-date data, not verified) with the weather at the end of each
+ * hour (Open-Meteo, NOAA GFS), and the European Air Quality Index they fall in.
+ *
+ * Two kinds of file („Satna datoteka zraka”, tasks/todo.md): the summary, `air/now/index.json`, has every city
+ * and each series' newest value, which is all the map and the list of cities draw; a city's week of hours and
+ * weather, `air/now/<city>.json`, is read when that city is opened.
  *
  * What a city's colour is: the worst index band among the newest hourly values of its sampling points, when
  * that hour ended at most STALE_AFTER_HOURS before the data was loaded; otherwise no colour at all ("no recent
@@ -13,7 +17,9 @@ import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
 
-export const AIR_NOW_KEY = "air/now.json";
+export const AIR_NOW_KEY = "air/now/index.json";
+/** a city's week of hours and weather */
+export const airWeekKey = (city: string): string => `air/now/${city}.json`;
 
 export const POLLUTANTS = ["pm25", "pm10", "no2"] as const;
 export type Pollutant = (typeof POLLUTANTS)[number];
@@ -64,43 +70,45 @@ const HOUR_MS = 3_600_000;
 const Values = z.array(z.number().nullable());
 const IsoHour = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:00:00Z$/);
 
+/** what every series says of itself, in the summary and in its city's file alike */
+const SeriesHead = {
+  samplingPoint: z.string().min(1),
+  pollutant: z.enum(POLLUTANTS),
+  // where the series comes from (tasks/todo.md, „Zrak, korak B”)
+  source: z.enum(AIR_SOURCES).default("eea"),
+  /** the station's own name, where the source gives one */
+  station: z.string().min(1).optional(),
+};
+const CityHead = {
+  id: z.string().min(1),
+  name: z.string().min(1),
+  country: z.string().length(2),
+  point: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
+  // false: a town with hourly data only (pipeline, series.HOURLY_CITIES): no patterns file, no page, no
+  // place in the winter grid
+  winters: z.boolean().default(true),
+  latestHour: IsoHour.nullable(),
+};
+
 export const AirNowSchema = z.object({
   version: z.literal(1),
   generatedAt: z.string(),
-  /** the start of the first hour, UTC */
-  firstHour: IsoHour,
-  hours: z.number().int().positive(),
   unit: z.literal("µg/m³"),
-  weatherModel: z.string().min(1),
   cities: z.array(
     z.object({
-      id: z.string().min(1),
-      name: z.string().min(1),
-      country: z.string().length(2),
-      point: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
-      // false: a town with hourly data only (pipeline, series.HOURLY_CITIES): no patterns file, no page, no
-      // place in the winter grid. A file from before the field has winters for every city
-      winters: z.boolean().default(true),
-      latestHour: IsoHour.nullable(),
+      ...CityHead,
       series: z.array(
-        z.object({
-          samplingPoint: z.string().min(1),
-          pollutant: z.enum(POLLUTANTS),
-          // where the series comes from (tasks/todo.md, „Zrak, korak B”); a file from before the second
-          // source carries none and is EEA's throughout
-          source: z.enum(AIR_SOURCES).default("eea"),
-          /** the station's own name, where the source gives one */
-          station: z.string().min(1).optional(),
-          values: Values,
-        }),
+        z
+          .object({
+            ...SeriesHead,
+            /** the newest value measured in the window, and the end of the hour it is the mean of */
+            value: z.number().optional(),
+            hourEnd: IsoHour.optional(),
+          })
+          .refine((series) => (series.value === undefined) === (series.hourEnd === undefined), {
+            error: "a newest value and its hour come together",
+          }),
       ),
-      weather: z.object({
-        temperature: Values,
-        humidity: Values,
-        pressure: Values,
-        wind: Values,
-        boundaryLayer: Values,
-      }),
     }),
   ),
   sources: z
@@ -110,6 +118,29 @@ export const AirNowSchema = z.object({
 export type AirNow = z.infer<typeof AirNowSchema>;
 export type AirCity = AirNow["cities"][number];
 
+export const AirWeekSchema = z.object({
+  version: z.literal(1),
+  generatedAt: z.string(),
+  /** the start of the first hour, UTC */
+  firstHour: IsoHour,
+  hours: z.number().int().positive(),
+  unit: z.literal("µg/m³"),
+  weatherModel: z.string().min(1),
+  city: z.object({
+    ...CityHead,
+    series: z.array(z.object({ ...SeriesHead, values: Values })),
+    weather: z.object({
+      temperature: Values,
+      humidity: Values,
+      pressure: Values,
+      wind: Values,
+      boundaryLayer: Values,
+    }),
+  }),
+});
+/** One city's last seven days: every series hour by hour, and the weather at the end of each hour. */
+export type AirWeek = z.infer<typeof AirWeekSchema>;
+
 /** The cities with validated winters: the ones the air page, the winter grid and the static pages are about. */
 export const withWinters = <C extends { winters: boolean }>(cities: readonly C[]): C[] =>
   cities.filter((city) => city.winters);
@@ -117,14 +148,7 @@ export const withWinters = <C extends { winters: boolean }>(cities: readonly C[]
 export type AirNowLoad = { kind: "none" } | { kind: "ready"; air: AirNow; loadedAt: Date };
 
 export function parseAirNow(raw: unknown): AirNow {
-  const air = AirNowSchema.parse(raw);
-  for (const city of air.cities) {
-    const columns = [...city.series.map((s) => s.values), ...Object.values(city.weather)];
-    if (columns.some((column) => column.length !== air.hours)) {
-      throw new DataError(`Air quality: ${city.id} does not have one value per hour`);
-    }
-  }
-  return air;
+  return AirNowSchema.parse(raw);
 }
 
 export async function loadAirNow(base: URL, signal: AbortSignal, now = new Date()): Promise<AirNowLoad> {
@@ -136,9 +160,32 @@ export async function loadAirNow(base: URL, signal: AbortSignal, now = new Date(
   return { kind: "ready", air: parseAirNow(await response.json()), loadedAt: now };
 }
 
-/** The start of the window's hour `index`. */
-export function hourStart(air: AirNow, index: number): Date {
-  return new Date(Date.parse(air.firstHour) + index * HOUR_MS);
+export function parseAirWeek(raw: unknown, city: string): AirWeek {
+  const week = AirWeekSchema.parse(raw);
+  if (week.city.id !== city) throw new DataError(`Air quality: asked for ${city}, got ${week.city.id}`);
+  const columns = [...week.city.series.map((s) => s.values), ...Object.values(week.city.weather)];
+  if (columns.some((column) => column.length !== week.hours)) {
+    throw new DataError(`Air quality: ${city} does not have one value per hour`);
+  }
+  return week;
+}
+
+/** A city's week. The summary listed the city, so a file that is not there is a failure, not "no data". */
+export async function loadAirWeek(
+  base: URL,
+  city: string,
+  signal: AbortSignal,
+  now = new Date(),
+): Promise<AirWeek> {
+  const url = `${assetUrl(base, airWeekKey(city))}?t=${String(Math.floor(now.getTime() / 300_000))}`;
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new DataError(`Air quality of ${city} returned HTTP ${String(response.status)}`);
+  return parseAirWeek(await response.json(), city);
+}
+
+/** The start of the week's hour `index`. */
+export function hourStart(week: Pick<AirWeek, "firstHour">, index: number): Date {
+  return new Date(Date.parse(week.firstHour) + index * HOUR_MS);
 }
 
 export interface Reading {
@@ -172,13 +219,12 @@ export interface CityNow {
   latest: Date | null;
 }
 
-export function cityNow(air: AirNow, city: AirCity, now: Date): CityNow {
+export function cityNow(city: AirCity, now: Date): CityNow {
   const readings: Reading[] = [];
   for (const series of city.series) {
-    const index = series.values.findLastIndex((value) => value !== null);
-    const value = series.values[index];
-    if (index === -1 || value == null) continue;
-    const hourEnd = hourStart(air, index + 1);
+    const { value } = series;
+    if (value === undefined || series.hourEnd === undefined) continue;
+    const hourEnd = new Date(series.hourEnd);
     readings.push({
       samplingPoint: series.samplingPoint,
       source: series.source,
@@ -215,7 +261,7 @@ export interface AirProperties {
 /** One point per city, at its centre, coloured by the band it is in at the moment the data was loaded. */
 export function airOverlay(loaded: { air: AirNow; loadedAt: Date }): FeatureCollection<Point, AirProperties> {
   const features = loaded.air.cities.map<Feature<Point, AirProperties>>((city) => {
-    const now = cityNow(loaded.air, city, loaded.loadedAt);
+    const now = cityNow(city, loaded.loadedAt);
     return {
       type: "Feature",
       geometry: { type: "Point", coordinates: [...city.point] },

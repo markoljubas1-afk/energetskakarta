@@ -240,6 +240,11 @@
   margin-top: 8px;
 }
 
+/* the place of a city's three charts while its week is on its way or did not come: 3 × (150 + 8) px */
+.weekHold {
+  min-height: 474px;
+}
+
 .muted {
   margin: 6px 0 0;
   color: var(--muted);
