@@ -56,6 +56,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // a test that starts on another page must not leave its address to the next one
+  window.history.replaceState(null, "", "/");
 });
 
 describe("App", () => {
@@ -92,6 +94,31 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Podaci se nisu učitali" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Pokušaj ponovno" }));
     expect(await screen.findByRole("button", { name: "fake map" })).toBeInTheDocument();
+  });
+
+  it("brings the map in only when its page is first opened, and keeps it from then on", async () => {
+    vi.stubGlobal("fetch", vi.fn(routeFetch(ROUTES)));
+    window.history.replaceState(null, "", "/?p=energy");
+    const user = userEvent.setup();
+    render(<App config={config} />);
+    // a reader who lands on another page does not pay for the map
+    const toMap = await screen.findByRole("button", { name: /^Karta/ }, { timeout: 5000 });
+    expect(screen.queryByRole("button", { name: "fake map" })).not.toBeInTheDocument();
+    expect(mapProps.current).toBeNull();
+    await user.click(toMap);
+    expect(await screen.findByRole("button", { name: "fake map" })).toBeInTheDocument();
+    // back on the other page the map stays behind it, so returning is at once
+    await user.click(screen.getByRole("button", { name: /Proizvodnja kroz vrijeme/ }));
+    expect(window.location.search).toContain("p=energy");
+    expect(screen.getByRole("button", { name: "fake map" })).toBeInTheDocument();
+  });
+
+  it("brings the map in for a guided story named in a link to another page", async () => {
+    vi.stubGlobal("fetch", vi.fn(routeFetch(ROUTES)));
+    window.history.replaceState(null, "", "/?p=energy&story=granice");
+    render(<App config={config} />);
+    // the story needs the map before it can turn to the map's page
+    expect(await screen.findByRole("button", { name: "fake map" }, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it("keeps the selection in the URL and shows its details", async () => {

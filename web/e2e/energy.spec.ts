@@ -27,6 +27,22 @@ test("switching views keeps the map alive and puts the view in the link", async 
   await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
 });
 
+test("a link to the charts does not bring the map in; opening the map does", async ({ page }) => {
+  const mapCode: string[] = [];
+  page.on("request", (request) => {
+    if (/\/assets\/MapView-[^/]+\.js$/.test(new URL(request.url()).pathname)) mapCode.push(request.url());
+  });
+  await openEnergy(page);
+  await expect(page.getByRole("img", { name: /Složeni stupci/ })).toBeVisible();
+  // neither the map nor its code: about 900 kB less for a reader who came for a chart
+  await expect(page.locator(".maplibregl-map")).toHaveCount(0);
+  expect(mapCode).toEqual([]);
+  await page.getByRole("button", { name: /Karta/ }).click();
+  await expect(page).not.toHaveURL(/p=energy/);
+  await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
+  expect(mapCode).toHaveLength(1);
+});
+
 test("the ring of sources is drawn, fits its card and is saved as a picture", async ({ page }, testInfo) => {
   await openEnergy(page, "&ea=HR");
   const card = page.getByRole("region", { name: "Udio izvora u proizvodnji" });
