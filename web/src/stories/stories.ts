@@ -24,6 +24,8 @@ export interface StoryStep {
   live?: true;
   /** the air quality layer is the picture (it is not one of `layers`: its data is not part of the build) */
   air?: true;
+  /** the cards under the map start folded: the step is about what is on the map, and they would cover it */
+  cards?: "folded";
   /** only these countries; absent: the whole region */
   countries?: readonly CountryCode[];
   /** one technology or voltage lit, the rest receding */
@@ -492,16 +494,18 @@ export const STORIES: Record<StoryKey, Story> = {
         view: REGION,
         layers: [],
         air: true,
+        cards: "folded",
         title: { hr: "Krug je grad, boja je razred", en: "A circle is a city, its colour a class" },
         text: {
-          hr: "Svaki krug je jedan grad. Boja je razred kvalitete zraka njegove najlošije mjerne točke u zadnjem izmjerenom satu, prema ljestvici Europske agencije za okoliš (EEA). Legenda je u kartici ispod karte.",
-          en: "Each circle is one city. Its colour is the air quality class of its worst sampling point in the newest measured hour, on the scale of the European Environment Agency (EEA). The legend is in the card below the map.",
+          hr: "Svaki krug je jedan grad. Boja je razred kvalitete zraka njegove najlošije mjerne točke u zadnjem izmjerenom satu, prema ljestvici Europske agencije za okoliš (EEA). Legendu i popis gradova otvara gumb „Prikaži kartice”.",
+          en: 'Each circle is one city. Its colour is the air quality class of its worst sampling point in the newest measured hour, on the scale of the European Environment Agency (EEA). The button "Show the cards" opens the legend and the list of cities.',
         },
       },
       {
         view: REGION,
         layers: [],
         air: true,
+        cards: "folded",
         title: { hr: "Sivo i isprekidano", en: "Grey and dashed" },
         text: {
           hr: "Siv krug znači da je zadnje mjerenje starije od 8 sati, pa karta ne tvrdi kakav je zrak sada. Isprekidan krug znači da za grad nema satnih mjerenja: za njega postoje samo provjereni podaci po zimama.",
@@ -532,6 +536,7 @@ export const STORIES: Record<StoryKey, Story> = {
         view: REGION,
         layers: [],
         air: true,
+        cards: "folded",
         title: { hr: "Odakle mjerenja", en: "Where the measurements come from" },
         text: {
           hr: "Satna mjerenja dolaze od EEA-e, a za hrvatske gradove i s državnog portala iszz.azo.hr. Nisu provjerena i mogu se naknadno ispraviti. Gdje nijedan izvor ne objavljuje satne podatke, grad nema boju.",

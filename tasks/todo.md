@@ -9901,4 +9901,9 @@ pet; e2e u CI-ju; nakon spajanja dnevnik prvog runa (L-147) i karta.
   (filtar ne djeluje na sloj zraka, a ostavio bi oznaku filtra).
 - **Provjera:** tsc, eslint, prettier po L-144. Puni lokalni vitest ostao je bez memorije (7 datoteka nije
   pokrenuto), pa su lokalno puštena pogođena područja s dva radnika; puni skup i e2e potvrđuje CI.
-- [ ] Pregled priče na previewu (karta, kartica zraka i kartica priče zajedno na ekranu, desktop i mobitel).
+- [x] Pregled priče na previewu (22. 12., zaseban preglednik, računalo i mobitel): pet koraka, sloj se pali i
+  vraća, bez grešaka. **Nađeno:** na računalu kartica „Kvaliteta zraka” prekriva sredinu karte, pa se krugovi
+  o kojima priča govori ne vide. **Popravak:** `StoryStep.cards: "folded"`; koraci o krugovima (1., 2. i 5.)
+  počinju sa sklopljenim karticama, koraci o popisu i kartici grada (3. i 4.) ih pokazuju; čitatelj ih može
+  otvoriti, a sljedeći korak odlučuje ponovno (`app/bars.ts`). Tekst prvog koraka upućuje na gumb „Prikaži kartice”.
+- [ ] Ponovni pregled na previewu nakon popravka.

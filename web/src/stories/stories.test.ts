@@ -114,6 +114,15 @@ describe("guided stories", () => {
   it("teaches how to read the air layer without a figure that ages or a claim about causes", () => {
     const { steps } = STORIES.zrak;
     expect(steps).toHaveLength(5);
+    // the steps about the circles start with the cards folded, or the air card would cover the map; the two
+    // about the list and a city's card show them
+    expect(steps.map((step) => step.cards ?? "shown")).toEqual([
+      "folded",
+      "folded",
+      "shown",
+      "shown",
+      "folded",
+    ]);
     for (const lang of LANGS) {
       const all = steps.map((step) => `${step.title[lang]} ${step.text[lang]}`).join(" ");
       // the only numbers are the map's own rules: the eight hours after which a reading is grey
