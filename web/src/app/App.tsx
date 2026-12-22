@@ -133,6 +133,7 @@ import { useHourClock } from "./useHourClock";
 import { useIntro, type IntroControl } from "./useIntro";
 import { useTheme } from "./theme";
 import { COUNTRY_CENTER, SHOW_PLANTS_ZOOM } from "../map/countryView";
+import { useLatched } from "./useLatched";
 import { useMediaQuery } from "./useMediaQuery";
 import { EmptyMapNotice } from "../panels/EmptyMapNotice";
 import { filtersAreDefault, resetFilters } from "../panels/FiltersPanel";
@@ -448,6 +449,11 @@ function Explorer({
   const [basemap, setBasemap] = useState<Basemap["kind"] | null>(null);
   // the map's controls, for the share menu here and for search in the header (via onMapReady)
   const [mapApi, setMapApi] = useState<MapApi | null>(null);
+  // The map is brought in when its page is first opened and stays behind the other pages from then on. A
+  // reader who lands on another page (a shared link to a chart) does not pay for the map's code, style, tiles
+  // and fonts: about 900 kB on a phone (measured 22 December 2026). A guided story in the address needs the
+  // map before it can turn to the map's page, so it counts as opening it.
+  const mapWanted = useLatched(state.page === "map" || state.story !== null);
   const onReady = useCallback(
     (api: MapApi) => {
       setMapApi(api);
@@ -1297,67 +1303,69 @@ function Explorer({
 
   return (
     <>
-      <ErrorBoundary
-        area="map"
-        fallback={(reset, error) =>
-          // the map's code did not arrive: a connection problem, not the browser's WebGL (Faza 56)
-          error instanceof ChunkLoadError ? (
-            <ErrorScreen
-              title={t("chunkFailedTitle")}
-              body={t("chunkFailedBody")}
-              onRetry={reset}
-              retryLabel={t("reload")}
+      {mapWanted && (
+        <ErrorBoundary
+          area="map"
+          fallback={(reset, error) =>
+            // the map's code did not arrive: a connection problem, not the browser's WebGL (Faza 56)
+            error instanceof ChunkLoadError ? (
+              <ErrorScreen
+                title={t("chunkFailedTitle")}
+                body={t("chunkFailedBody")}
+                onRetry={reset}
+                retryLabel={t("reload")}
+              />
+            ) : (
+              <ErrorScreen title={t("mapFailedTitle")} body={t("mapFailedBody")} onRetry={reset} />
+            )
+          }
+        >
+          <Suspense fallback={<LoadingScreen label={t("mapLoading")} />}>
+            <MapView
+              tiles={tiles}
+              regionBounds={regionBounds(current)}
+              spotlight={shownSpotlight}
+              storyMarks={storyMarks}
+              around={around}
+              chargerBands={chargerBands}
+              solar={solarPicture}
+              {...(solarOn || geoOn ? { onPoint: pickPoint } : {})}
+              maptilerKey={config.maptilerKey}
+              live={liveOverlay}
+              gas={gasFeatures}
+              timeline={timelineFeatures}
+              geothermal={geoMapFeatures}
+              union={unionMap}
+              capacity={capOn ? capFeatures : null}
+              onCapacityStation={pickCapStation}
+              gasStorage={gasOn ? storagePoints : null}
+              lngTerminals={gasOn ? lngPoints : null}
+              air={airFeatures}
+              gasFlow={flowPoints}
+              gasBorder={borderArrows}
+              gasLit={gasLit}
+              onGasStorage={pickStorage}
+              onLng={pickLng}
+              onAirCity={pickAirCity}
+              onGasCrossing={pickCrossing}
+              onGasHover={setGasHover}
+              onGeothermalSite={pickGeoSite}
+              attribution={i18n.attribution(sources)}
+              theme={theme}
+              state={mapState}
+              onViewChange={onViewChange}
+              onInView={setSeen}
+              onSelect={onSelect}
+              onSelectionMissing={missing.onMissing}
+              onBasemap={setBasemap}
+              onReady={onReady}
+              intro={intro.map}
+              onIntroReady={intro.onMapReady}
+              onIntroDone={intro.onMapDone}
             />
-          ) : (
-            <ErrorScreen title={t("mapFailedTitle")} body={t("mapFailedBody")} onRetry={reset} />
-          )
-        }
-      >
-        <Suspense fallback={<LoadingScreen label={t("mapLoading")} />}>
-          <MapView
-            tiles={tiles}
-            regionBounds={regionBounds(current)}
-            spotlight={shownSpotlight}
-            storyMarks={storyMarks}
-            around={around}
-            chargerBands={chargerBands}
-            solar={solarPicture}
-            {...(solarOn || geoOn ? { onPoint: pickPoint } : {})}
-            maptilerKey={config.maptilerKey}
-            live={liveOverlay}
-            gas={gasFeatures}
-            timeline={timelineFeatures}
-            geothermal={geoMapFeatures}
-            union={unionMap}
-            capacity={capOn ? capFeatures : null}
-            onCapacityStation={pickCapStation}
-            gasStorage={gasOn ? storagePoints : null}
-            lngTerminals={gasOn ? lngPoints : null}
-            air={airFeatures}
-            gasFlow={flowPoints}
-            gasBorder={borderArrows}
-            gasLit={gasLit}
-            onGasStorage={pickStorage}
-            onLng={pickLng}
-            onAirCity={pickAirCity}
-            onGasCrossing={pickCrossing}
-            onGasHover={setGasHover}
-            onGeothermalSite={pickGeoSite}
-            attribution={i18n.attribution(sources)}
-            theme={theme}
-            state={mapState}
-            onViewChange={onViewChange}
-            onInView={setSeen}
-            onSelect={onSelect}
-            onSelectionMissing={missing.onMissing}
-            onBasemap={setBasemap}
-            onReady={onReady}
-            intro={intro.map}
-            onIntroReady={intro.onMapReady}
-            onIntroDone={intro.onMapDone}
-          />
-        </Suspense>
-      </ErrorBoundary>
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       {state.page === "compare" ? (
         <ErrorBoundary area="compare" fallback={panelFallback}>

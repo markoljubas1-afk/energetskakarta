@@ -9898,12 +9898,49 @@ Izmjereno na produkciji po elementu (PerformanceObserver `layout-shift` s izvori
   (ključ je vezan uz domenu), koja lista ionako nema. Preview zato potvrđuje da naše slike rade bez lista, a
   da MapTilerov stil ostaje bez `sprite` potvrđuju samo jedinični testovi. Produkcija prije promjene: 340 KB lista
   + 5 KB opisa na svakoj stranici s kartom.
-- [ ] Nakon spajanja na produkciji: nema zahtjeva za `sprite`, znakovi i šrafura se crtaju, podloga izgleda isto.
+- [x] Nakon spajanja na produkciji (22. 12., 17:05 UTC): MapTilerova podloga se učitava, zahtjeva za `sprite` nema,
+  znakovi elektrana i šrafura „bez burze” se crtaju, nema neuspjelih zahtjeva. Preneseno na mobitelu: karta 955 →
+  654 KB, s elektranama 1.040 → 728 KB, tokovi i cijene 956 → 645 KB, `?p=energy` 1.007 → 907 KB.
 - **Stranica bez karte:** produkcija i na `?p=energy` preuzima list (i cijelu kartu, ukupno oko 1.000 KB): karta se
   učitava u pozadini i kad je otvorena druga stranica. Ovaj korak joj skida list; da se karta ne učitava dok je
   čitatelj ne otvori, zasebna je i veća promjena (otvoreno, niže).
 
-**Otvoreno, po koristi:** karta se ne učitava dok čitatelj ne otvori stranicu karte (danas i `?p=energy` nosi oko 1.000 KB); `air/now.json` podijeljen na sažetak i podatke po gradu;
+**Korak 4, karta se učitava tek kad je čitatelj otvori — PLAN (vlasnik 22. 12.: „da, nastavi s učitavanjem karte tek kad je čitatelj otvori”):**
+
+- **Danas:** `App.tsx` uvijek montira `MapView`, a stranice „Proizvodnja kroz vrijeme”, „Usporedbe” i „Zrak” crtaju
+  se preko nje. Tko dođe izravno na `?p=energy`, preuzme i kod karte (317 KB), stil, pločice i fontove podloge:
+  oko 900 KB za stranicu koja kartu ne pokazuje. Zato se karta ne gubi kad se čitatelj vrati na nju.
+- **Pristup:** karta se montira prvi put kad je stranica karte otvorena (ili kad adresa nosi vođenu priču, koja
+  kartu traži prije nego što prebaci stranicu) i od tada ostaje montirana, kao danas. Mala kuka `useLatched`
+  (jednom istina, zauvijek istina) u `app/`, s testom.
+- **Razmotreno i odbačeno:** demontirati kartu pri odlasku sa stranice karte (izgubio bi se pogled i trajalo bi
+  pri svakom povratku); učitati kod karte u pozadini kad preglednik miruje (i dalje 317 KB mobilnog prometa za
+  stranicu koja kartu možda nikad ne otvori; prvi prelazak na kartu sada čeka učitavanje, uz postojeću poruku
+  „Učitavanje karte”).
+- **Rizici:** dio koda čeka `mapApi` (priča, „prikaži na karti”); provjeriti da nijedan put ne ostane čekati kartu
+  koja se ne montira. E2e koji s druge stranice prelazi na kartu već postoji (`energy.spec.ts`).
+- **Provjera:** vitest (`useLatched`, `App.test.tsx`), tsc, eslint, prettier; e2e: `?p=energy` nema karte u DOM-u,
+  klik na „Karta” je donese; na previewu izmjeriti KB na `?p=energy`, `?p=compare`, `?p=air` prije i poslije.
+- [x] **Napravljeno (grana `perf/map-on-demand`, PR #224):** `useLatched`; karta se montira kad je stranica karte
+  prvi put otvorena ili adresa nosi priču. Testovi i e2e prolaze u CI-ju.
+- [x] **Izmjereno na previewu** (22. 12., zaseban preglednik i isključena predmemorija za svako mjerenje, mobitel):
+
+| Stranica | Produkcija | Preview | Razlika |
+|---|---|---|---|
+| `?p=energy` | 1.303 KB | 806 KB | −497 KB |
+| `?p=compare` | 1.261 KB | 773 KB | −488 KB |
+| `?p=air` | 1.228 KB | 854 KB | −374 KB |
+| karta | 954 KB | 893 KB (preview nema MapTilerovu podlogu) | nije usporedivo |
+
+  Na stranicama bez karte više nema koda karte (326 KB), podloge (130 KB) ni naših pločica (32 KB). Prvi prelazak
+  na kartu sa stranice grafikona: karta spremna za 2,9 s (na produkciji, gdje je već učitana, 2,4 s; bez
+  ograničenja mreže).
+- **Ispravak ranijih brojki (L-148):** tablice „preneseno” koje sam danas dao prije ovoga (npr. karta 955 → 654 KB
+  nakon lista sličica) mjerene su u jednom pregledniku s više kartica zaredom, pa je kod karte (326 KB) brojen
+  samo u prvoj. Te ukupne brojke su preniske i ne vrijede. Vrijedi ono što ne ovisi o zbroju: zahtjeva za list
+  sličica (340 + 5 KB) više nema, i gornja tablica.
+
+**Otvoreno, po koristi:** `air/now.json` podijeljen na sažetak i podatke po gradu;
 zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.
 
 ## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
