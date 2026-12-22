@@ -766,6 +766,9 @@ export const hr = {
   airNoHourly: "Bez satnih mjerenja",
   airNoHourlyText:
     "EEA za ovaj grad ne objavljuje satna mjerenja, pa ovdje nema prikaza „Sada”. Zime su iz validiranih dnevnih mjerenja.",
+  airNoWintersText:
+    "Za ovaj grad nema provjerenih mjerenja po zimama, pa ovdje nema prikaza „Zime”. Satna mjerenja su s postaje navedene uz svaki niz.",
+  airNoDataText: "Trenutačno nema podataka za ovaj grad: izvor satnih mjerenja nije odgovorio.",
   airMixed:
     "Gradovi ne mjere iste tvari: uz svaki piše koja je tvar odredila boju, pa boje među gradovima nisu izravno usporedive. Isprekidani krug znači da grad nema satnih mjerenja.",
   airBand: "Indeks",

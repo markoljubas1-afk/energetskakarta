@@ -17,7 +17,7 @@ import pytest
 
 from energymap.air import iszz
 from energymap.air.eea import Aggregation, AirDataError
-from energymap.air.series import CITIES
+from energymap.air.series import CITIES, NOW_CITIES
 
 ZAGREB = next(city for city in CITIES if city.id == "zagreb")
 LJUBLJANA = next(city for city in CITIES if city.id == "ljubljana")
@@ -92,7 +92,7 @@ def test_a_city_the_service_has_no_station_for_is_not_asked_about() -> None:
 def test_every_croatian_city_of_the_map_has_a_station_and_no_other_city_does() -> None:
     # the stations the portal's own form lists (rs/podatak/frm/gg, read on 22 December 2026); each was asked
     # for the three pollutants that day and answered with hours up to two before
-    assert {city.id for city in CITIES if city.country == "HR"} == set(iszz.STATIONS)
+    assert {city.id for city in NOW_CITIES if city.country == "HR"} == set(iszz.STATIONS)
     assert {key: (station.id, station.name) for key, station in iszz.STATIONS.items()} == {
         "zagreb": (157, "ZAGREB-3"),
         "slavonski-brod": (165, "SLAVONSKI BROD-1"),
@@ -101,7 +101,34 @@ def test_every_croatian_city_of_the_map_has_a_station_and_no_other_city_does() -
         "osijek": (299, "OSIJEK-2"),
         "kutina": (161, "KUTINA-1"),
         "koprivnica": (295, "KOPRIVNICA-2"),
+        "zadar": (323, "Luka Zadar 1"),
+        "velika-gorica": (310, "VELIKA GORICA"),
+        "pula": (286, "PULA FIŽELA"),
+        "karlovac": (278, "KARLOVAC-1"),
+        "varazdin": (277, "VARAŽDIN-1"),
     }
+
+
+def test_a_station_is_asked_only_for_the_pollutants_it_measures(answer: list[dict[str, Any]]) -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.params["polutant"])
+        return httpx.Response(200, json=answer)
+
+    now = datetime(2026, 12, 21, 16, 30, tzinfo=UTC)
+    by_id = {city.id: city for city in NOW_CITIES}
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        # asked on 22 December 2026: these four answer for NO2 alone, KOPRIVNICA-2 for the particles alone
+        for town in ("velika-gorica", "pula", "karlovac", "varazdin"):
+            iszz.fill(client, by_id[town], have=set(), now=now, pause=0)
+        assert asked == ["1"] * 4
+        asked.clear()
+        iszz.fill(client, by_id["koprivnica"], have=set(), now=now, pause=0)
+        assert asked == ["5", "28"]
+        asked.clear()
+        iszz.fill(client, by_id["zadar"], have=set(), now=now, pause=0)
+        assert asked == ["1", "5", "28"]
 
 
 def test_the_dates_asked_for_cover_the_window() -> None:

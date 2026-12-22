@@ -6,7 +6,7 @@
  * No air data at all means no air pages; a city without patterns is named in `missing` and gets no page. A file
  * that is there but broken stops the build, so the last good pages stay live.
  */
-import { AIR_NOW_KEY, AirNowSchema } from "../data/air";
+import { AIR_NOW_KEY, AirNowSchema, withWinters } from "../data/air";
 import { airPatternsKey, parsePatterns, type AirPatterns } from "../data/airPatterns";
 import type { AirSite } from "./airPages";
 
@@ -15,7 +15,8 @@ export async function loadAirSite(
 ): Promise<{ air: AirSite | null; missing: string[] }> {
   const now = await get(AIR_NOW_KEY);
   if (now === null) return { air: null, missing: [] };
-  const ids = AirNowSchema.parse(now).cities.map((city) => city.id);
+  // a town with hourly data only has no patterns file and gets no page
+  const ids = withWinters(AirNowSchema.parse(now).cities).map((city) => city.id);
   const files = await Promise.all(ids.map((id) => get(airPatternsKey(id))));
   const cities: AirPatterns[] = [];
   const missing: string[] = [];

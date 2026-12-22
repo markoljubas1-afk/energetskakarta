@@ -7,7 +7,7 @@
  * App.tsx imports this module dynamically, so its data schemas load only when the picture is asked for.
  */
 import { storyFacts, type Winter } from "../air/story";
-import { loadAirNow } from "../data/air";
+import { loadAirNow, withWinters } from "../data/air";
 import { airCityName } from "../data/airCityNames";
 import { loadAirPatterns, type AirPatterns } from "../data/airPatterns";
 import type { I18n } from "../i18n";
@@ -90,7 +90,9 @@ export const airWinterSlug = (card: AirWinterCard): string =>
 /** The cities the air page lists, by name, in its order. */
 export async function airWinterPlaces(base: URL, signal: AbortSignal): Promise<AirWinterPlace[]> {
   const loaded = await loadAirNow(base, signal);
-  return loaded.kind === "ready" ? loaded.air.cities.map((city) => ({ id: city.id, name: city.name })) : [];
+  return loaded.kind === "ready"
+    ? withWinters(loaded.air.cities).map((city) => ({ id: city.id, name: city.name }))
+    : [];
 }
 
 /** A city's picture; null when it has no patterns or too few whole winters. */

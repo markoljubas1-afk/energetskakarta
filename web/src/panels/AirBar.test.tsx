@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -155,6 +155,40 @@ describe("AirBar", () => {
     expect(onSelect).toHaveBeenLastCalledWith("zagreb");
     // one sentence for the whole list: the colours are not one measure
     expect(screen.getByText(/Gradovi ne mjere iste tvari/)).toBeVisible();
+  });
+
+  it("shows a town with hourly data only with its hours, and its winters cannot be opened", () => {
+    const air = parseAirNow(AIR_NOW_RAW);
+    const [zagreb, ...rest] = air.cities;
+    if (!zagreb) throw new Error("the fixture has Zagreb");
+    const zadar = { ...zagreb, id: "zadar", name: "Zadar", winters: false };
+    const nothing = { ...zadar, id: "pula", name: "Pula", series: [] };
+    const state = (selected: string) =>
+      bar(
+        {
+          status: "ready",
+          value: {
+            kind: "ready",
+            air: { ...air, cities: [zagreb, ...rest, zadar, nothing] },
+            loadedAt: AIR_NOW_LOADED,
+          },
+        },
+        selected,
+      );
+    state("zadar");
+    // on the list like any city: a colour and the pollutant behind it
+    expect(screen.getByRole("button", { name: /^Zadar/ })).toHaveTextContent("Loše (NO₂)");
+    expect(screen.getByRole("tab", { name: "Sada" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Zime" })).toBeDisabled();
+    expect(screen.getByText(/Za ovaj grad nema provjerenih mjerenja po zimama/)).toBeVisible();
+    expect(screen.getByRole("table")).toBeVisible();
+    cleanup();
+    // neither hours (the portal did not answer) nor winters: said, with nothing to open
+    state("pula");
+    expect(screen.getByRole("tab", { name: "Sada" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "Zime" })).toBeDisabled();
+    expect(screen.getByText(/Trenutačno nema podataka za ovaj grad/)).toBeVisible();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
   it("opens the country of the city picked on the map", () => {

@@ -771,6 +771,10 @@ export const en: Dictionary = {
   airNoHourly: "No hourly measurements",
   airNoHourlyText:
     'EEA publishes no hourly measurements for this city, so there is no "Now" view here. The winters are from validated daily measurements.',
+  airNoWintersText:
+    'There are no validated measurements by winter for this town, so there is no "Winters" view here. The hourly measurements are from the station named next to each series.',
+  airNoDataText:
+    "There is no data for this town right now: the source of its hourly measurements did not answer.",
   airMixed:
     "The cities do not measure the same pollutants: each says which one gave its colour, so colours are not directly comparable between cities. A dashed ring means a city has no hourly measurements.",
   airBand: "Index",
