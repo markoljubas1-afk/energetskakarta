@@ -10131,3 +10131,58 @@ pet; e2e u CI-ju; nakon spajanja dnevnik prvog runa (L-147) i karta.
   mobitelu gumb „Prikaži kartice” leži ispod kartice priče, pa tekst prvog koraka više ne upućuje na gumb nego
   kaže gdje su legenda i popis („u kartici „Kvaliteta zraka” ispod karte”). Kartice ispod karte na mobitelu nisu
   dostupne dok priča traje, kao ni u drugim pričama.
+
+## Statična stranica „Usporedbe” (`/usporedbe/`) — PLAN 2026-12-23 (ČEKA ODOBRENJE; vlasnik 23. 12.: „da, napiši plan za stranicu usporedbi”)
+
+**Zašto:** usporedbe postoje samo u aplikaciji (`?p=compare`, Faza 49). Tražilice i AI pretraživači tu adresu
+čitaju kao početnu stranicu, pa ono što usporedbe kažu (isti mjesec kroz godine, godina prema godini, zemlje
+usporedno) nema vlastitu adresu ni tekst. `/usporedbe/` danas vraća 404. U Fazi 51 „statične stranice usporedbi”
+ostale su zapisane kao „čeka vlasnika”.
+
+**Cilj:** jedna statična stranica po jeziku (`/usporedbe/`, `/en/comparisons/`) koja zadnje potpune usporedbe kaže
+riječima i tablicom, i od svake vodi u aplikaciju postavljenu na tu usporedbu. Stranica ne zamjenjuje aplikaciju:
+slaganje vlastitih usporedbi ostaje ondje (odluka vlasnika iz Faze 49).
+
+**Što je na stranici** (sve iz podataka koje build već ima, `site.periods`, istim funkcijama kao aplikacija):
+1. **Zadnji potpuni mjesec kroz godine, Hrvatska:** rečenica nalaza (`monthFinding`), tri pločice kao u aplikaciji
+   (proizvodnja, udio obnovljivih, CO₂) i tablica po godinama; poveznica „Otvori u usporedbama” (`compareLink`).
+2. **Zadnja potpuna godina prema prethodnoj, Hrvatska:** `yearsFinding` nad mjesecima potpunima u obje godine, s
+   izrekom koji su mjeseci uspoređeni; tablica po izvoru.
+3. **Zemlje usporedno za zadnju potpunu godinu:** `countriesFinding` i tablica (udio obnovljivih, CO₂, najveći
+   izvor), samo zemlje s potpunim podacima; svaka zemlja vodi na svoju stranicu proizvodnje.
+4. **Kako čitati:** što je „potpuno” (pokrivenost ≥ 98 %), da se udjeli mijenjaju u postotnim bodovima, da je CO₂
+   izračun iz mješavine; izvor i licenca (ENTSO-E), datum zadnjeg podatka.
+5. Vrata prema mjesečnim izvještajima i slikama za dijeljenje.
+
+**Pristup:** novi `web/src/seo/comparePages.ts` po uzoru na `airPages.ts` / `report.ts` (čista funkcija
+`comparePages(site): StaticPage[]`), upisan u `seo/pages.ts`; adrese u `seo/site.ts` (`compare`); karta stranica,
+`llms.txt` i `llms-full.txt` dobivaju stranicu (danas u `llms.txt` stoji samo poveznica na aplikaciju);
+zaglavlje statičnih stranica već ima „Usporedbe” (`html.ts`) i dalje vodi u aplikaciju, a aplikacija i
+`/izvjestaji/` dobivaju poveznicu na novu stranicu. Strukturirani podaci: `WebPage` + `Dataset` kao na
+stranicama proizvodnje, bez novih vrsta.
+
+**Razmotreno i odbačeno:**
+- *Stranica po zemlji* (deset stranica × dva jezika): sadržaj bi se preklapao sa stranicama proizvodnje po zemlji
+  i mjesečnim izvještajima; ostaje kao mogući drugi korak ako prva stranica dobije posjete.
+- *Stranica po mjesecu:* to su već mjesečni izvještaji (`/izvjestaji/GGGG-MM/`).
+- *Prikazati aplikaciju na `/usporedbe/`* (prerender React stranice): grafikoni se crtaju u pregledniku, pa bi
+  tražilica dobila praznu ljusku; a dvije adrese za isto traže kanonsku odluku.
+
+**Pravila sadržaja:** nijedna brojka koja nije u `periods`; bez projekcija i bez tumačenja uzroka; nepotpuno
+razdoblje se ne uspoređuje, nego se kaže da je nepotpuno; Kosovo s fusnotom kao na ostalim stranicama; Krško po
+pravilu iz usporedbi (pola slovenske proizvodnje, uz napomenu).
+
+**Rizici:**
+- Preklapanje s mjesečnim izvještajem (ista rečenica o mjesecu): stranica zato vodi godinom i zemljama, a mjesec
+  je kratak, s poveznicom na izvještaj.
+- Stranica se mijenja jednom mjesečno; `lastmod` u karti stranica mora pratiti zadnji potpuni mjesec, ne build.
+- Bez `periods` (podaci nisu objavljeni) stranice nema, kao ni stranica proizvodnje (`hasGenerationOverview`).
+
+**Provjera:** vitest nove datoteke na `site.fixture.ts` (rečenice, tablice, poveznice u aplikaciju s ispravnim
+`cm`/`cy`/`cp`, stanje bez podataka, oba jezika); postojeći testovi karte stranica i `llms.txt`; tsc, eslint,
+prettier (L-144); e2e u CI-ju; na previewu pročitati stranicu u oba jezika, provjeriti da svaka poveznica otvara
+aplikaciju na istoj usporedbi i da se brojke slažu s aplikacijom; nakon objave `/usporedbe/` vraća 200 i nalazi se
+u karti stranica.
+
+**Odluka za vlasnika:** jedna stranica (preporuka) ili odmah i stranice po zemlji.
+
