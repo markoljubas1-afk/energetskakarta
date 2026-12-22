@@ -9825,3 +9825,36 @@ na karti (nakon #217 svi sa satnim podacima). Za ostalih pet ispitane su sve pos
   stranica zraka i kartica „Zime” računaju na to. Novi grad bi bio „samo sa satnim prikazom” (korak B-4): bez
   stranice `/zrak/<grad>/`, bez kartice „Zime”, u mreži zima prazan.
 - **Čeka odluku vlasnika:** dodati svih pet (četiri samo s NO2), samo Zadar, ili nijedan dok nema čestica.
+
+## Vođena priča za zrak — PLAN 2026-12-22 (ČEKA ODOBRENJE; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
+
+**Cilj:** sedma vođena priča, „Kako čitati zrak na karti”: u pet koraka pokazuje što znače krugovi, zašto gradovi
+nisu izravno usporedivi, odakle podaci i gdje su zime. Priča uči čitati sloj; ne tvrdi zašto je zrak loš.
+
+**Kako priče rade danas (`web/src/stories/stories.ts`):** priča je popis koraka; korak ima pogled karte, slojeve,
+zemlje i **stalan tekst** na oba jezika. `applyStep` postavlja slojeve i gasi sve ostalo; `remember`/`leave` vraćaju
+stanje nakon priče. Sloj zraka nije `LayerKey` nego `state.air`, pa ga korak danas ne može uključiti.
+
+**Pristup:**
+1. `StoryStep.air?: true` (kao postojeći `live?: true`); `applyStep` postavlja `air`; `Before`, `remember`, `leave` i
+   `sameBefore` nose `air`, da priča vrati kartu kakva je bila.
+2. Ključ `zrak` u `stories/keys.ts`; priča u `STORIES` s pet koraka:
+   - **Regija, sloj zraka:** krug je grad, boja je razred najlošije svježe mjerne točke; siv krug znači da nema
+     mjerenja mlađeg od 8 sati, isprekidan da grad nema satnih mjerenja.
+   - **Hrvatska:** uz boju piše tvar koja ju je odredila (PM2.5, PM10 ili NO2); gradovi ne mjere iste tvari.
+   - **Zagreb izbliza:** klik na grad otvara „Sada” (tjedan po satima, vjetar) i „Zime”.
+   - **Regija:** odakle podaci (EEA; za Hrvatsku i iszz.azo.hr; nisu provjereni) i zašto dio zemalja nema boju.
+   - **Zime:** provjereni podaci po zimama su na stranici zraka; poveznica vodi tamo.
+3. Tekst je stalan i bez brojki koje stare. Jedine granice koje spominje (8 sati, razredi EEA-e) već su u kodu i
+   provjerene (Z5 korak 1). Nijedna zdravstvena tvrdnja.
+
+**Razmotreno i odbačeno:** priča s brojkama iz podataka („najgora zima u Zagrebu…”): tekst koraka je stalan, a
+brojke se mijenjaju; nalazi po gradu već stoje na stranici zraka. Priča o uzrocima (grijanje, inverzija): traži
+izvore koje nisam provjerio, a naši podaci pokazuju vrijeme uz loš zrak, ne uzrok.
+
+**Datoteke:** `stories/keys.ts`, `stories/stories.ts`, `stories/stories.test.ts`, `state/url.ts` samo ako ključ
+priče ide u adresu kao i ostali; e2e `story.spec.ts` (jedan test: priča uključuje sloj i vraća stanje).
+**Rizici:** korak koji otvara karticu grada tražio bi novo stanje (odabrani grad nije u adresi), pa ga plan
+izbjegava: treći korak samo približi Zagreb. Tekst mora ostati točan kad se doda izvor ili grad.
+**Provjera:** vitest (koraci pale `air`, `leave` vraća prijašnje stanje, oba jezika imaju sve tekstove), tsc,
+eslint, prettier po L-144, e2e u CI-ju, pregled na previewu.
