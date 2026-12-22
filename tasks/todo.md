@@ -9781,4 +9781,22 @@ Provjereno na produkciji 22. 12. u 06:20 UTC (`air/now.json` od 06:13, dnevnik r
 - **Ostaje bez satnih podataka, nema izvora:** Split (postaja servisa ne vraća ništa), Beograd, Tuzla, Zenica,
   Priština, Prizren, Korçë. Sarajevo čeka tajnu `OPENAQ_API_KEY`. Koprivnica: u popisu postaja servisa koji imam
   nije nađena, pa ovisi o EEA-i.
-- [ ] Nakon spajanja pročitati dnevnik prvog runa i `now.json` (L-147).
+- [x] Nakon spajanja pročitati dnevnik prvog runa i `now.json` (L-147): run 51008038374 (08:12 UTC, commit 85dcea5),
+  15 čitanja iz servisa, nijedno odbijeno; na karti Zagreb, Slavonski Brod, Rijeka, Osijek i Kutina sa satom 07:00.
+
+### Split, Osijek PM2.5 i Koprivnica iz iszz.azo.hr (2026-12-22, vlasnik: „da, ispitaj postaju 300 i Koprivnicu”)
+- **Popis postaja:** obrazac portala (`rs/podatak/frm/gg`) daje današnji popis, 93 postaje; uputa iz 2016. bila je
+  nepotpuna (bez Koprivnice, OSIJEK-2, SPLIT-2 i SPLIT-3).
+- **Ispitano pozivima 22. 12. (prozor 7 dana, zadnji sat star oko 2 h):**
+  - 300 „OSIJEK-2 PPI PM2,5” i 306 „SPLIT-3 PPI PM2,5”: ništa, ni za jedan tip podatka.
+  - 299 OSIJEK-2: NO2, PM10 i PM2.5. 160 OSIJEK-1: bez PM2.5.
+  - 305 SPLIT-3: NO2, PM10 i PM2.5. 304 SPLIT-2: PM10 i PM2.5, bez NO2. 168 Split-1: ništa.
+  - 294 KOPRIVNICA-1 i 295 KOPRIVNICA-2: PM10 i PM2.5, bez NO2. **295 je postaja koju prikazuje EEA** (SPO 1015):
+    158 od 158 zajedničkih sati jednako, uz pomak od jednog sata; 294 se poklapa u 1 od 149.
+- **Odluka u provedbi:** Split → SPLIT-3, Osijek → OSIJEK-2 (umjesto OSIJEK-1), Koprivnica → KOPRIVNICA-2. Pravilo:
+  postaja koju već prikazuje EEA, inače ona koja daje sve tri tvari. Cijena ako je krivo: nije provjereno kojeg je
+  tipa koja postaja (prometna ili pozadinska), pa boja grada može biti viša ili niža nego s druge postaje; ime
+  postaje piše uz svaki niz. Zahtjeva servisu: do 21 na sat (7 gradova po 3 tvari).
+- **Nakon ovoga svih sedam hrvatskih gradova ima satne podatke.** Otvoreno iz istog popisa, za „10 najvećih
+  gradova”: VARAŽDIN-1 (277), KARLOVAC-1 (278), PULA FIŽELA (286), VELIKA GORICA (310), Luka Zadar 1 i 2 (323, 324),
+  DUBROVNIK (307), SISAK-1 (162), Bjelovar (316). Traži vrstu grada „samo satni prikaz” (korak B-4).

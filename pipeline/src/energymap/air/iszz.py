@@ -66,15 +66,20 @@ class IszzStation:
     name: str
 
 
-#: One station per city. Zagreb's is ZAGREB-3, the station EEA's own PM10 for the city comes from. Split
-#: has none: Split-1 answered with nothing for any pollutant (21 December 2026), so Split stays without
-#: hourly data.
+#: One station per city, from the list the portal's own form gives (rs/podatak/frm/gg, 93 stations on
+#: 22 December 2026). Where EEA's flow carries a station of the city, it is that one: ZAGREB-3 (EEA's PM10
+#: for Zagreb) and KOPRIVNICA-2 (EEA's PM2.5 for Koprivnica: 158 of 158 common hours equal, an hour apart).
+#: Elsewhere it is the station that answers for all three pollutants: OSIJEK-2 (OSIJEK-1 has no PM2.5) and
+#: SPLIT-3 (Split-1 answers with nothing, SPLIT-2 has no NO2). Each was asked on 22 December 2026 and gave
+#: hours up to two before.
 STATIONS: Final[dict[str, IszzStation]] = {
     "zagreb": IszzStation(157, "ZAGREB-3"),
     "slavonski-brod": IszzStation(165, "SLAVONSKI BROD-1"),
+    "split": IszzStation(305, "SPLIT-3"),
     "rijeka": IszzStation(159, "RIJEKA-2"),
-    "osijek": IszzStation(160, "OSIJEK-1"),
+    "osijek": IszzStation(299, "OSIJEK-2"),
     "kutina": IszzStation(161, "KUTINA-1"),
+    "koprivnica": IszzStation(295, "KOPRIVNICA-2"),
 }
 
 
