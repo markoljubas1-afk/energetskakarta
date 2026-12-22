@@ -9606,9 +9606,10 @@ traži da popis gradova razlikuje te dvije vrste. Ide kao zaseban korak B-4, nak
 
 Pregledano: živa stranica `/geotermalna-energija/`, objavljeni `geothermal/current.json` (19 lokacija, popis
 provjeren 8. 12. 2026.), `overrides/geothermal.yaml`, `seo/geothermal.ts`. Traka na karti nije gledana u pregledniku.
-**Prijedlog, čeka odluku vlasnika; ništa nije mijenjano.**
+**Stavke 1–5 odobrene i napravljene (#215); 6–9 čekaju izvore i odluku vlasnika.**
 
-Greške (mali PR, bez novih podataka):
+Greške (mali PR, bez novih podataka): **NAPRAVLJENO 2026-12-22, PR #215** (vlasnik: „da”). Stavka 4: svaka domena
+jednom, s numeriranom poveznicom po stranici; stavka 5: „snaga nije objavljena”, kao u traci na karti.
 1. Temperature s decimalnom točkom u hrvatskom tekstu: „≈ 84.3 °C”, „≈ 100.5 °C”, „≈ 70.6 °C”, „≈ 79.5 °C”
    (`seo/geothermal.ts`, redak s `site.temperatureC`, bez `formatNumber`).
 2. Toplinska snaga iz podatka se ne ispisuje: Velika Gorica 7,6 MW, Osijek 5 MW, Bjelovar 6 MW, Križevci 3 MW
@@ -9759,3 +9760,8 @@ Ako je krivo: novinar do 3b nema kvadratnu sliku ni kôd za ugradnju usporedbe; 
 novi parametar kartice, „Ugradi” u redu gumba).
 
 **Nakon ovoga na popisu:** vođena priča za zrak; SEO i GEO pregled.
+
+**Spojeno na main 2026-12-21/22 (vlasnik: „sve je došlo i licenca, spoji”):** usporedbe #209 i #210; cijeli lanac
+zraka kroz #214 (nosi #199, #203–#206, #211–#213, koji su zatvoreni kao spojeni kroz njega). Licencu EEA-inog
+skupa podataka potvrdio je vlasnik; ja je nisam pročitao (katalog EEA-e vraćao je 503). Otvoreno: tajna
+`OPENAQ_API_KEY` (vlasnik), obavijest Ministarstvu (vlasnik), provjera prvog satnog runa s novim izvorima.
