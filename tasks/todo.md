@@ -9921,6 +9921,24 @@ Izmjereno na produkciji po elementu (PerformanceObserver `layout-shift` s izvori
   koja se ne montira. E2e koji s druge stranice prelazi na kartu već postoji (`energy.spec.ts`).
 - **Provjera:** vitest (`useLatched`, `App.test.tsx`), tsc, eslint, prettier; e2e: `?p=energy` nema karte u DOM-u,
   klik na „Karta” je donese; na previewu izmjeriti KB na `?p=energy`, `?p=compare`, `?p=air` prije i poslije.
+- [x] **Napravljeno (grana `perf/map-on-demand`, PR #224):** `useLatched`; karta se montira kad je stranica karte
+  prvi put otvorena ili adresa nosi priču. Testovi i e2e prolaze u CI-ju.
+- [x] **Izmjereno na previewu** (22. 12., zaseban preglednik i isključena predmemorija za svako mjerenje, mobitel):
+
+| Stranica | Produkcija | Preview | Razlika |
+|---|---|---|---|
+| `?p=energy` | 1.303 KB | 806 KB | −497 KB |
+| `?p=compare` | 1.261 KB | 773 KB | −488 KB |
+| `?p=air` | 1.228 KB | 854 KB | −374 KB |
+| karta | 954 KB | 893 KB (preview nema MapTilerovu podlogu) | nije usporedivo |
+
+  Na stranicama bez karte više nema koda karte (326 KB), podloge (130 KB) ni naših pločica (32 KB). Prvi prelazak
+  na kartu sa stranice grafikona: karta spremna za 2,9 s (na produkciji, gdje je već učitana, 2,4 s; bez
+  ograničenja mreže).
+- **Ispravak ranijih brojki (L-148):** tablice „preneseno” koje sam danas dao prije ovoga (npr. karta 955 → 654 KB
+  nakon lista sličica) mjerene su u jednom pregledniku s više kartica zaredom, pa je kod karte (326 KB) brojen
+  samo u prvoj. Te ukupne brojke su preniske i ne vrijede. Vrijedi ono što ne ovisi o zbroju: zahtjeva za list
+  sličica (340 + 5 KB) više nema, i gornja tablica.
 
 **Otvoreno, po koristi:** `air/now.json` podijeljen na sažetak i podatke po gradu;
 zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.

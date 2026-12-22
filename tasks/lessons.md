@@ -1070,3 +1070,8 @@
 - What happened: prvi satni runovi s iszz.azo.hr dali su podatke za Zagreb i Rijeku, a Slavonski Brod, Osijek i Kutinu servis je odbio s 429. Vlasnik je to vidio kao nepotpune podatke na karti.
 - Root cause: `iszz.fill` je čekao sekundu između tvari jednoga grada, ali ne prije prve tvari sljedećeg. Lokalna provjera to nije pokazala jer je između gradova trajao spori dohvat EEA-e; u CI-ju je razmak bio 0,4–0,7 s. Uz to je provjera bila jedna, na mom stroju, a ne u okruženju u kojem posao radi.
 - Rule going forward: ograničenje brzine prema vanjskom servisu vrijedi za svaki zahtjev, ne za petlju u kojoj je napisano; provjerava se pozivima zaredom bez ičega između. Nakon spajanja novog izvora pročitati dnevnik prvog pravog runa (tražiti „second source failed”) prije nego se javi da radi.
+
+### L-148 — Zbroj prenesenih bajtova mjeren u jednom pregledniku bio je prenizak (2026-12-22)
+- What happened: vlasniku sam javio ukupne KB po stranici (npr. karta 955 → 654 KB) i procjenu uštede. Kad je ušteda na previewu ispala trećina očekivane, izravni dohvat pokazao je da dio s kodom karte ima 324 KB, a moje mjerenje ga je brojilo kao 0 ili 10 KB.
+- Root cause: mjerio sam više stranica zaredom u istom pregledniku (novi kontekst po stranici) i zbrajao `encodedDataLength` iz `loadingFinished`. Nepromjenjive datoteke dolazile su iz predmemorije dijeljene među mjerenjima, pa je kod karte brojen samo u prvom.
+- Rule going forward: prijenos mjeriti sa zasebnim preglednikom i isključenom predmemorijom za svako mjerenje, zbrajajući primljene bajtove po zahtjevu. Prije nego brojku javim, jednu poznatu veliku datoteku dohvatiti izravno i usporediti s onim što je mjerenje za nju zabilježilo. Kad se rezultat ne slaže s procjenom, prvo posumnjati u mjerenje.
