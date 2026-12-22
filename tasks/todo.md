@@ -9869,8 +9869,23 @@ Izmjereno na produkciji po elementu (PerformanceObserver `layout-shift` s izvori
 - [x] **Traka i kartice ostaju na dnu dok se karta učitava:** `margin-top: auto` na `.dock` u stupcu mobitela (dok
   koda karte nema, ništa u stupcu ne raste; kad karta dođe, margina ne dobiva ništa).
 - [x] **Zaglavlje drži red tražilice od početka** na stranici karte (`data-reserve`, visina polja tražilice).
-- [x] **Kartica zraka drži visinu dok se podaci učitavaju** (`data-loading`: 42dvh na mobitelu, do 520 px na računalu).
-- [ ] Mjerenje na previewu, isti postupak; brojke upisati ovdje.
+- [x] **Utor kartice zraka drži mjesto od prvog prikaza** (`data-hold` na utoru u `App.tsx`, dok nema koda kartice
+  ili podataka): na računalu traži više nego što ima i popušta do granice kartica, na mobitelu je visok koliko
+  kartice smiju biti. Dva ranija pokušaja nisu djelovala i izmjerena su na previewu: visina unutar same kartice
+  (njezin kod stiže kasno, pomak se samo premjestio) i `flex-basis` na mobitelu (nadjačalo ga je mobilno pravilo
+  `flex: none`).
+- [x] Mjerenje na previewu, isti postupak (22. 12., zadnji commit f2e70ca):
+
+| Prikaz | Produkcija | Preview |
+|---|---|---|
+| Mobitel, karta | 0,203 (tri mjerenja) | 0,047 (tri mjerenja) |
+| Mobitel, zrak | 0,515 | 0,002 |
+| Računalo, karta | 0,023 | 0,004 |
+| Računalo, zrak | 0,214 | 0,004 |
+
+  Jedno mjerenje mobitela bez zraka odmah nakon objave previewa dalo je 0,146 s drukčijim uzorkom (stranica
+  nakratko bez stilova); tri ponovljena dala su 0,047, pa ga vodim kao jednokratno. Preostalih 0,043 na mobitelu
+  je gumb „Priče”, koji se pojavi kasnije; ispod granice 0,1, nije diran.
 
 **Otvoreno, po koristi:** `air/now.json` podijeljen na sažetak i podatke po gradu;
 zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.
