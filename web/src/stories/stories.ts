@@ -497,8 +497,8 @@ export const STORIES: Record<StoryKey, Story> = {
         cards: "folded",
         title: { hr: "Krug je grad, boja je razred", en: "A circle is a city, its colour a class" },
         text: {
-          hr: "Svaki krug je jedan grad. Boja je razred kvalitete zraka njegove najlošije mjerne točke u zadnjem izmjerenom satu, prema ljestvici Europske agencije za okoliš (EEA). Legendu i popis gradova otvara gumb „Prikaži kartice”.",
-          en: 'Each circle is one city. Its colour is the air quality class of its worst sampling point in the newest measured hour, on the scale of the European Environment Agency (EEA). The button "Show the cards" opens the legend and the list of cities.',
+          hr: "Svaki krug je jedan grad. Boja je razred kvalitete zraka njegove najlošije mjerne točke u zadnjem izmjerenom satu, prema ljestvici Europske agencije za okoliš (EEA). Legenda boja i popis gradova su u kartici „Kvaliteta zraka” ispod karte.",
+          en: 'Each circle is one city. Its colour is the air quality class of its worst sampling point in the newest measured hour, on the scale of the European Environment Agency (EEA). The legend of the colours and the list of cities are in the "Air quality" card below the map.',
         },
       },
       {

@@ -9906,4 +9906,8 @@ pet; e2e u CI-ju; nakon spajanja dnevnik prvog runa (L-147) i karta.
   o kojima priča govori ne vide. **Popravak:** `StoryStep.cards: "folded"`; koraci o krugovima (1., 2. i 5.)
   počinju sa sklopljenim karticama, koraci o popisu i kartici grada (3. i 4.) ih pokazuju; čitatelj ih može
   otvoriti, a sljedeći korak odlučuje ponovno (`app/bars.ts`). Tekst prvog koraka upućuje na gumb „Prikaži kartice”.
-- [ ] Ponovni pregled na previewu nakon popravka.
+- [x] Ponovni pregled na previewu nakon popravka (22. 12.): na računalu su kartice sklopljene u 1., 2. i 5. koraku
+  i otvaraju se na dodir; na mobitelu karta u tim koracima zauzima 74 % ekrana (prije 30 %). **Nađeno:** na
+  mobitelu gumb „Prikaži kartice” leži ispod kartice priče, pa tekst prvog koraka više ne upućuje na gumb nego
+  kaže gdje su legenda i popis („u kartici „Kvaliteta zraka” ispod karte”). Kartice ispod karte na mobitelu nisu
+  dostupne dok priča traje, kao ni u drugim pričama.
