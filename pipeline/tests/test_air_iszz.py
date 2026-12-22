@@ -20,7 +20,7 @@ from energymap.air.eea import Aggregation, AirDataError
 from energymap.air.series import CITIES
 
 ZAGREB = next(city for city in CITIES if city.id == "zagreb")
-SPLIT = next(city for city in CITIES if city.id == "split")
+LJUBLJANA = next(city for city in CITIES if city.id == "ljubljana")
 STATION = iszz.STATIONS["zagreb"]
 
 
@@ -86,8 +86,22 @@ def test_a_city_the_service_has_no_station_for_is_not_asked_about() -> None:
         raise AssertionError(f"unexpected request {request.url}")
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        assert iszz.fill(client, SPLIT, have=set(), now=datetime(2026, 12, 21, tzinfo=UTC), pause=0) == []
-    assert "split" not in iszz.STATIONS
+        assert iszz.fill(client, LJUBLJANA, have=set(), now=datetime(2026, 12, 21, tzinfo=UTC), pause=0) == []
+
+
+def test_every_croatian_city_of_the_map_has_a_station_and_no_other_city_does() -> None:
+    # the stations the portal's own form lists (rs/podatak/frm/gg, read on 22 December 2026); each was asked
+    # for the three pollutants that day and answered with hours up to two before
+    assert {city.id for city in CITIES if city.country == "HR"} == set(iszz.STATIONS)
+    assert {key: (station.id, station.name) for key, station in iszz.STATIONS.items()} == {
+        "zagreb": (157, "ZAGREB-3"),
+        "slavonski-brod": (165, "SLAVONSKI BROD-1"),
+        "split": (305, "SPLIT-3"),
+        "rijeka": (159, "RIJEKA-2"),
+        "osijek": (299, "OSIJEK-2"),
+        "kutina": (161, "KUTINA-1"),
+        "koprivnica": (295, "KOPRIVNICA-2"),
+    }
 
 
 def test_the_dates_asked_for_cover_the_window() -> None:
