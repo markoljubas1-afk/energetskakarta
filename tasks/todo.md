@@ -9887,7 +9887,23 @@ Izmjereno na produkciji po elementu (PerformanceObserver `layout-shift` s izvori
   nakratko bez stilova); tri ponovljena dala su 0,047, pa ga vodim kao jednokratno. Preostalih 0,043 na mobitelu
   je gumb „Priče”, koji se pojavi kasnije; ispod granice 0,1, nije diran.
 
-**Otvoreno, po koristi:** `air/now.json` podijeljen na sažetak i podatke po gradu;
+**Korak 3, list sličica podloge (grana `perf/no-basemap-off-map`; vlasnik 22. 12.: „nastavi sa sličicama podloge”):**
+- **Uzrok:** `composeStyle` odbacuje MapTilerov list sličica (340 KB) kad nijedan sloj ne crta ikone (Faza 50). Otkad
+  elektrane imaju znakove (`icon-image`), pravilo je vidjelo „netko crta ikone” i list se opet preuzimao na svakoj
+  stranici s kartom, iako naši slojevi sve slike crtaju u kodu (`plantIcons.ts`: znakovi, prostor oznaka, šrafura).
+- [x] List ostaje samo ako ga crta sama podloga. Test: naši slojevi, sa svim slojevima uključenim u obje teme,
+  traže samo slike koje se crtaju u kodu, i stil nema `sprite`.
+- [x] Na previewu (22. 12.): znakovi elektrana i šrafura „bez burze” crtaju se, bez ijedne poruke o slikama, a
+  zahtjeva za `sprite` nema. **Ograničenje provjere:** preview ne koristi MapTilerovu podlogu nego pojednostavljenu
+  (ključ je vezan uz domenu), koja lista ionako nema. Preview zato potvrđuje da naše slike rade bez lista, a
+  da MapTilerov stil ostaje bez `sprite` potvrđuju samo jedinični testovi. Produkcija prije promjene: 340 KB lista
+  + 5 KB opisa na svakoj stranici s kartom.
+- [ ] Nakon spajanja na produkciji: nema zahtjeva za `sprite`, znakovi i šrafura se crtaju, podloga izgleda isto.
+- **Stranica bez karte:** produkcija i na `?p=energy` preuzima list (i cijelu kartu, ukupno oko 1.000 KB): karta se
+  učitava u pozadini i kad je otvorena druga stranica. Ovaj korak joj skida list; da se karta ne učitava dok je
+  čitatelj ne otvori, zasebna je i veća promjena (otvoreno, niže).
+
+**Otvoreno, po koristi:** karta se ne učitava dok čitatelj ne otvori stranicu karte (danas i `?p=energy` nosi oko 1.000 KB); `air/now.json` podijeljen na sažetak i podatke po gradu;
 zašto stranice bez karte učitavaju sličice podloge; veći gumbi pločica.
 
 ## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)

@@ -34,7 +34,7 @@ import { introLayers, introStyle } from "./introStyle";
 import { PRICE_NONE_HATCH } from "./sources";
 import { fromProperties } from "./selection";
 import { PALETTES } from "./palette";
-import { MARK_SPACE_IMAGE } from "./plantIcons";
+import { MARK_SPACE_IMAGE, plantSignImage } from "./plantIcons";
 import { AIR_LAYER, AIR_SOURCE, MARKS_SOURCE } from "./sources";
 import { marksToFeatures } from "../stories/marks";
 import { overlay } from "../data/live";
@@ -184,6 +184,37 @@ describe("generated map style", () => {
     // with the pipelines layer on, the pipelines draw themselves; without gas, nothing
     expect(find("?l=gas,pipelines")?.layout).toMatchObject({ visibility: "none" });
     expect(find("?l=lines")?.layout).toMatchObject({ visibility: "none" });
+  });
+
+  it("asks only for images that are drawn in code, so the basemap's icon sheet is never needed", () => {
+    // composeStyle drops the sheet unless the basemap draws from it; a layer of ours that asked for an image
+    // nobody draws would then show nothing. The three kinds below are the ones plantIcons.ts provides
+    const asked = new Set<string>();
+    for (const theme of ["light", "dark"] as const) {
+      for (const hatched of [`?l=${LAYER_KEYS.join(",")}`, `?l=${LAYER_KEYS.join(",")}&live=1`]) {
+        const composed = style(parseState(hatched, "hr"), theme, ["Noto Sans Regular"], true);
+        expect(composed.sprite).toBeUndefined();
+        for (const layer of composed.layers) {
+          const layout = layer.layout as Record<string, unknown> | undefined;
+          const paint = layer.paint as Record<string, unknown> | undefined;
+          for (const image of [
+            layout?.["icon-image"],
+            paint?.["fill-pattern"],
+            paint?.["line-pattern"],
+            paint?.["background-pattern"],
+            paint?.["fill-extrusion-pattern"],
+          ]) {
+            if (image !== undefined) asked.add(JSON.stringify(image));
+          }
+        }
+      }
+    }
+    const drawn = new Set(
+      [plantSignImage, MARK_SPACE_IMAGE, PRICE_NONE_HATCH].map((image) => JSON.stringify(image)),
+    );
+    expect([...asked].filter((image) => !drawn.has(image))).toEqual([]);
+    // and the test is not empty-handed: the plants' signs are asked for
+    expect(asked).toContain(JSON.stringify(plantSignImage));
   });
 
   it("registers every clickable layer that exists in the style", () => {

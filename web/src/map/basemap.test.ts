@@ -107,7 +107,7 @@ describe("a lighter basemap for phones (Faza 50)", () => {
     expect(trimBasemap(onlyItalic)).toBe(onlyItalic);
   });
 
-  it("drops the sheet of icons when nothing draws from it, and keeps it when something does", () => {
+  it("drops the basemap's sheet of icons unless the basemap itself draws from it", () => {
     expect(composeStyle(dataviz, {}, []).sprite).toBeUndefined();
     const icon = {
       id: "energymap-icon",
@@ -115,7 +115,10 @@ describe("a lighter basemap for phones (Faza 50)", () => {
       source: "maptiler",
       layout: { "icon-image": "star" },
     };
-    expect(composeStyle(dataviz, {}, [icon]).sprite).toBe(dataviz.sprite);
+    // our own layers draw their images in code (plantIcons.ts): the plants' signs brought the 340 kB sheet
+    // back to every page with a map (measured on production, 22 December 2026) though nothing is taken from it
+    expect(composeStyle(dataviz, {}, [icon]).sprite).toBeUndefined();
+    // a basemap that does draw icons keeps its sheet
     expect(composeStyle({ ...dataviz, layers: [...dataviz.layers, icon] }, {}, []).sprite).toBe(
       dataviz.sprite,
     );
