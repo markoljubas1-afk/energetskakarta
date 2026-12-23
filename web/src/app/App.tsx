@@ -1811,6 +1811,7 @@ function Explorer({
                   <LiveBar
                     data={shownLiveData}
                     index={liveIndex}
+                    now={liveNow}
                     days={recordDays}
                     day={recordDay}
                     onDay={onLiveDay}

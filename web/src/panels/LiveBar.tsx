@@ -1,13 +1,15 @@
-import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { AsyncState } from "../app/useAsync";
+import { ageHours, STALE_AFTER_HOURS } from "../data/greenShare";
 import {
   dayOf,
   dayRange,
   flowsAt,
   freeDay,
   hourKey,
+  latestFlowHour,
   pricesAt,
   RECORD_KINDS,
   type Live,
@@ -25,6 +27,8 @@ import { MixCard } from "./MixCard";
 interface Props {
   data: AsyncState<LiveLoad> | null;
   index: number;
+  /** the present moment, also while a record day is shown: tells whether the flows are late */
+  now: Date;
   theme: Theme;
   /** where the map is looking, for "near me" when the visitor does not share a location */
   mapCenter?: { lat: number; lng: number } | null;
@@ -55,6 +59,7 @@ export { dayRange };
 export function LiveBar({
   data,
   index,
+  now,
   theme,
   mapCenter = null,
   onHour,
@@ -130,9 +135,12 @@ export function LiveBar({
   } else {
     const live = data.value.live;
     const last = live.hours.length - 1;
-    const hour = live.hours[index] ?? "";
     // a past day is named by its date: "yesterday" and "tomorrow" only mean something around today
-    const label = `${day ? i18n.date(hour.slice(0, 10)) : t(DAY_KEYS[dayOf(live, index)])} ${hour.slice(11, 16)}`;
+    const labelOf = (at: number): string => {
+      const hour = live.hours[at] ?? "";
+      return `${day ? i18n.date(hour.slice(0, 10)) : t(DAY_KEYS[dayOf(live, at)])} ${hour.slice(11, 16)}`;
+    };
+    const label = labelOf(index);
     const go = (to: number): void => {
       setPlaying(false);
       const target = live.hours[Math.max(0, Math.min(last, to))];
@@ -161,6 +169,7 @@ export function LiveBar({
     const value = (text: string | null): string => text ?? t("energyNoValue");
     body = (
       <>
+        {!day && <LateNotice live={live} index={index} now={now} onShow={go} />}
         <div className={styles.controls}>
           <button
             type="button"
@@ -248,7 +257,7 @@ export function LiveBar({
             theme={theme}
             mapCenter={mapCenter}
             heading={false}
-            hourLabel={(i) => `${t(DAY_KEYS[dayOf(live, i)])} ${(live.hours[i] ?? "").slice(11, 16)}`}
+            hourLabel={labelOf}
           />
         </details>
         {unpriced.length > 0 && (
@@ -350,6 +359,54 @@ export function LiveBar({
       )}
       {body}
     </section>
+  );
+}
+
+/**
+ * "The data is late": said when the newest flow is older than the figures that may be called "now"
+ * (STALE_AFTER_HOURS, as for the green light), because the present hour then has no arrows on the map. The
+ * button goes to the newest hour that has them; it stays in place while the day plays past that hour.
+ */
+function LateNotice({
+  live,
+  index,
+  now,
+  onShow,
+}: {
+  live: Live;
+  index: number;
+  now: Date;
+  onShow: (index: number) => void;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const latest = latestFlowHour(live, now);
+  const hours = latest ? ageHours(latest, now) : null;
+  if (hours !== null && hours <= STALE_AFTER_HOURS) return null;
+  let text = t("liveLateNone");
+  if (latest && hours !== null) {
+    // the hour as the slider writes it, with its date once that is no longer today's in the data's own zone
+    const date = latest.hour.slice(0, 10);
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: live.timezone }).format(now);
+    const time = latest.hour.slice(11, 16);
+    text = t("liveLate", { hour: date === today ? time : `${i18n.date(date)} ${time}`, hours });
+  }
+  return (
+    <div className={styles.late}>
+      <TriangleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
+      <p role="status">{text}</p>
+      {latest && (
+        <button
+          type="button"
+          aria-pressed={latest.index === index}
+          onClick={() => {
+            onShow(latest.index);
+          }}
+        >
+          {t("liveLateShow")}
+        </button>
+      )}
+    </div>
   );
 }
 
