@@ -65,7 +65,18 @@ export interface I18n {
   sources: (list: readonly DataSource[]) => string;
   /** Map attribution line for the sources a build uses. */
   attribution: (list: readonly DataSource[]) => string;
+  /** The same sources by their short names, for the line that stays while the full one is folded. */
+  shortAttribution: (list: readonly DataSource[]) => string;
 }
+
+/** Sources whose usual name is too long for a phone's one or two lines, or needs its ©; the same in both languages. */
+const SHORT_SOURCES: Partial<Record<DataSource, string>> = {
+  openstreetmap: "©\u00a0OpenStreetMap",
+  gem: "GEM",
+  com: "JRC",
+  gie: "GIE",
+  eea: "©\u00a0EEA",
+};
 
 export function createI18n(lang: Lang): I18n {
   const dict = DICTIONARIES[lang];
@@ -165,6 +176,8 @@ export function createI18n(lang: Lang): I18n {
     voltage: (klass) => t(VOLTAGE_KEYS[klass]),
     sources: (list) => list.map((source) => t(`source_${source}`)).join(", "),
     attribution: (list) => list.map((source) => t(`attr_${source}`)).join(" | "),
+    shortAttribution: (list) =>
+      list.map((source) => SHORT_SOURCES[source] ?? t(`source_${source}`)).join(", "),
   };
 }
 

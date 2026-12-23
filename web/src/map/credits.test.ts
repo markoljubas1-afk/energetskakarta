@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   COMPACT_CREDITS_MAX_WIDTH,
   foldCreditsWhenNarrow,
+  shortCredits,
   showCredits,
   type CreditControls,
 } from "./credits";
@@ -18,6 +19,11 @@ function fakeMap() {
       credits: (text: string) => {
         const control = { onAdd: () => document.createElement("div"), onRemove: () => undefined };
         named.set(control, `credits: ${text}`);
+        return control;
+      },
+      short: (text: string) => {
+        const control = { onAdd: () => document.createElement("div"), onRemove: () => undefined };
+        named.set(control, `short: ${text}`);
         return control;
       },
       scale: () => {
@@ -45,21 +51,27 @@ function fakeMap() {
 describe("map credits (Faza 56, 4.2)", () => {
   it("shows the text under the scale", () => {
     const fake = fakeMap();
-    showCredits(fake.map as never, "OpenStreetMap", fake.controls);
-    expect(fake.corner()).toEqual(["scale", "credits: OpenStreetMap"]);
+    showCredits(fake.map as never, "OpenStreetMap (ODbL)", "OSM", fake.controls);
+    expect(fake.corner()).toEqual(["scale", "credits: OpenStreetMap (ODbL)", "short: OSM"]);
+  });
+
+  it("writes the short line as text, never as markup", () => {
+    const line = shortCredits("© OpenStreetMap, <b>GEM</b>").onAdd({} as never);
+    expect(line.textContent).toBe("© OpenStreetMap, <b>GEM</b>");
+    expect(line.children).toHaveLength(0);
   });
 
   it("replaces the text when the sources change, keeping the scale on top", () => {
     const fake = fakeMap();
-    const remove = showCredits(fake.map as never, "OpenStreetMap", fake.controls);
+    const remove = showCredits(fake.map as never, "OpenStreetMap", "OSM", fake.controls);
     remove();
-    showCredits(fake.map as never, "OpenStreetMap | ENTSOG | GIE", fake.controls);
-    expect(fake.corner()).toEqual(["scale", "credits: OpenStreetMap | ENTSOG | GIE"]);
+    showCredits(fake.map as never, "OpenStreetMap | ENTSOG | GIE", "OSM, GIE", fake.controls);
+    expect(fake.corner()).toEqual(["scale", "credits: OpenStreetMap | ENTSOG | GIE", "short: OSM, GIE"]);
   });
 
   it("leaves alone controls that are no longer on the map (a removed map takes its own away)", () => {
     const fake = fakeMap();
-    const remove = showCredits(fake.map as never, "OpenStreetMap", fake.controls);
+    const remove = showCredits(fake.map as never, "OpenStreetMap", "OSM", fake.controls);
     remove();
     const removeControl = vi.spyOn(fake.map, "removeControl");
     remove();

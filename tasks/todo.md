@@ -10641,3 +10641,16 @@ objekta 2.170 ima barem jednu činjenicu, ostali zadržavaju opći završetak.
 - [x] Odobrenje vlasnika („da, odobren plan za opise stranica, kreni s kodom”, 23. 12.)
 - [x] Kod i testovi
 - [ ] CI e2e i preview
+
+## Izvori karte uvijek vidljivi na mobitelu (2026-12-23, „sredi kratice izvora na mobitelu na 360 px”)
+
+**Nalaz:** na uskoj karti (do 640 px) izvori su bili sklopljeni iza (i), a `CLAUDE.md` traži da su uvijek vidljivi.
+**Rješenje:** dok je puni navod sklopljen, lijevo od (i) stoji kratak redak s imenom svakog prikazanog izvora
+(`shortAttribution`, `shortCredits`). Puni navod s licencijama i dalje se otvara na (i), i tada kratki nestaje. Isto
+vrijedi na računalu kad MapLibre sklopi izvore nakon pomicanja karte.
+**Odbačeno:** stalno otvoren puni navod (na mobitelu do sedam redaka nad kratkom kartom).
+**Mjerenje lokalno, stvarni podaci:** 360 i 390 px, hr i en, sa slojem zraka i bez njega: jedan ili dva retka, u ravnini
+s (i), bez prelijevanja i bez grešaka; visina ugla karte 76 px u oba slučaja.
+
+- [x] Kod i testovi
+- [ ] CI e2e i preview (i s podlogom MapTiler, koje lokalno nema)

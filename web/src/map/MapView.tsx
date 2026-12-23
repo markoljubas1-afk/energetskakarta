@@ -158,6 +158,8 @@ interface Props {
   maptilerKey: string | null;
   /** Localised attribution for the data this build is made of. */
   attribution: string;
+  /** The same sources in short, shown while the full line is folded. */
+  shortAttribution: string;
   /** live flows and prices for the selected hour, or null when the layer is off */
   live: LiveOverlay | null;
   /** gas production per country, or null when the layer is off */
@@ -305,6 +307,10 @@ export function MapView(props: Props) {
   const selectedRef = useRef(state.selected);
   const i18nRef = useRef(i18n);
   const creditsRef = useRef({ attribution, basemap: basemap?.value.kind ?? null });
+  const shortCredits =
+    basemap?.value.kind === "maptiler"
+      ? `${props.shortAttribution}, ©\u00a0MapTiler`
+      : props.shortAttribution;
   useLayoutEffect(() => {
     callbacks.current = {
       onViewChange,
@@ -817,7 +823,7 @@ export function MapView(props: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const remove = showCredits(map, attribution);
+    const remove = showCredits(map, attribution, shortCredits);
     const fold = (): void => {
       foldCreditsWhenNarrow(map);
     };
@@ -827,7 +833,7 @@ export function MapView(props: Props) {
       map.off("load", fold);
       remove();
     };
-  }, [attribution]);
+  }, [attribution, shortCredits]);
 
   // after the credits: their effect makes a new (i) button, which MapLibre names in English
   useEffect(() => {
@@ -839,7 +845,7 @@ export function MapView(props: Props) {
       canvas: t("mapCanvas"),
       credits: t("mapCreditsToggle"),
     });
-  }, [t, attribution]);
+  }, [t, attribution, shortCredits]);
 
   // Load the basemap for the current theme.
   useEffect(() => {
