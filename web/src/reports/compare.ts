@@ -45,8 +45,8 @@ export interface SourceSeries {
 export interface FoldedSources {
   /** the sources drawn under their own names, largest first */
   shown: SourceSeries[];
-  /** the small sources as one series, and which they are; null when nothing is folded */
-  rest: { techs: Technology[]; values: (number | null)[] } | null;
+  /** the small sources as one series, and each of them with its own values; null when nothing is folded */
+  rest: { sources: SourceSeries[]; values: (number | null)[] } | null;
 }
 
 /** how many sources a comparison's chart names; the rest are one group */
@@ -54,7 +54,7 @@ export const SOURCES_SHOWN = 6;
 
 /**
  * The sources a chart draws: the `keep` largest under their names and the rest as one group, so a column is
- * read at a glance (the table and the CSV keep every source). "Largest" is by the sum over the columns, or with
+ * read at a glance (the tooltip and the CSV keep every source). "Largest" is by the sum over the columns, or with
  * `by: "max"` by the largest value in any column: for shares side by side, where a source that leads in one
  * country must not vanish because it is small in the others. The technology "other" always joins the group,
  * so a chart has one grey series, not two. A group of one is not a group: that source keeps its name.
@@ -81,7 +81,7 @@ export function foldSources(
     });
     return known.length === 0 ? null : known.reduce((sum, value) => sum + value, 0);
   });
-  return { shown, rest: { techs: small.map((each) => each.tech), values } };
+  return { shown, rest: { sources: small, values } };
 }
 
 const monthKey = (year: string, month: number): string => `${year}-${String(month).padStart(2, "0")}`;

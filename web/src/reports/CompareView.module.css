@@ -166,7 +166,8 @@
 .buttons button[aria-pressed="true"] {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line);
+  /* the only sign of the choice: the ink's own contrast, since the two surfaces are nearly the same shade */
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
 .months {
@@ -174,7 +175,13 @@
   grid-template-columns: repeat(12, minmax(44px, auto));
 }
 
+/* the energy page's chart height, and what the names standing on end take from the columns; fixed before the
+   chart arrives, so nothing below it moves. Two classes: the shared height comes from another stylesheet. */
 @media (max-width: 720px) {
+  div.named {
+    height: calc(clamp(260px, 42vh, 420px) + 100px);
+  }
+
   .choice {
     width: 100%;
   }
