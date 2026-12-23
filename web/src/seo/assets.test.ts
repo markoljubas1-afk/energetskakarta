@@ -278,7 +278,7 @@ describe("asset pages with the complete record", () => {
       ...site,
       index: { ...index, rows },
       records: new Map([...(site.records ?? []), ["osm:way/8", running], ["osm:way/9", running]]),
-    }).filter((each) => /osm-way-8\/$/.test(each.path));
+    }).filter((each) => each.path.endsWith("osm-way-8/"));
     expect(found).toHaveLength(2);
     for (const each of found) expect(each.description + each.lead).not.toMatch(/najveć|largest/i);
   });
