@@ -10470,3 +10470,50 @@ Nađeno pregledom #231 (agent) i potvrđeno u povijesti runova.
 **Prva dva runa nakon #231** (oba uspjela, prije ih je pola istjecalo): 20 min (60 odgovora, 23 greške 599) i 25 min
 (60 odgovora, 16 × 599 i 4 × 527). Odgovor traje oko 28 s, jutros s jednim upitom 15 do 21 s. Dva runa ne pokazuju
 usporavamo li platformu sami; pratiti nekoliko dana, pa po potrebi `WORKERS` smanjiti na 2 ili 3.
+
+## Upozorenje kad podaci uživo kasne — PLAN 2026-12-23 (vlasnik: „da, napiši plan za upozorenje o starim podacima”) — ČEKA ODOBRENJE
+
+**Zašto:** 23. 12. ujutro podaci uživo stajali su više od pet sati. Semafor u statusnoj traci to je rekao („Podatak je
+prestar…”, siva točka), ali ostatak stranice nije:
+1. Traka uživo (tokovi i cijene) pisala je samo „Stanje: 23. 12. 2026. 06:13”. Karta za sadašnji sat nije imala
+   strelica, bez objašnjenja zašto.
+2. Ploča semafora ispod upozorenja i dalje kaže „Obnovljivi izvori **sada** daju 1.119 MW”, a naslov je „Koliko je
+   struja sada zelena”.
+3. „Ostatak dolazi iz mreže, u kojoj je u Hrvatskoj **sada** najviše…” (`HereCard`) opisuje sat izabran na klizaču, pa
+   „sada” nije točno ni kad su podaci svježi, npr. za jučerašnji sat.
+
+**Pravilo:** postojeće `STALE_AFTER_HOURS = 4` (`greenShare.ts`), isto kao za semafor, punionice i stranicu za učenje.
+Za tokove se računa od kraja zadnjeg sata za koji je ijedna granica javila tok, a ne od vremena objave: posao može
+uredno objaviti datoteku u kojoj novih tokova nema. Danas je zadnji tok u uredno objavljenoj datoteci star 1 do 2 sata,
+a prije iduće objave do oko 3, pa upozorenje ne bi iskakalo u redovitom radu.
+
+**Pristup:**
+1. `data/live.ts`: `latestFlowHour(live, now)`, zadnji sat s bar jednim tokom, ne kasniji od sadašnjeg; null kad ga nema.
+2. `LiveBar`: kad je stariji od 4 sata, na vrhu trake, izvan sklopljenih dijelova, upozorenje s ikonom u bojama `--warn-*`
+   (kao „Stari su {days} dana” u statusnoj traci): „Podaci kasne: zadnji tokovi su od 05:00, prije 5 h.” i gumb „Prikaži
+   taj sat”, koji pomiče klizač na zadnji sat s tokovima. `role="status"`. `now` stiže iz `App` (`liveNow`), pa se
+   upozorenje pojavi i bez ponovnog učitavanja. Ne prikazuje se za povijesne dane ni dok se podaci učitavaju.
+3. `GreenLight`: kad je podatak star, naslov i rečenica o kućanstvima govore o satu („U 05:00 obnovljivi izvori davali su
+   1.119 MW…”), bez „sada”. Rečenica o svježim podacima ostaje ista.
+4. `HereCard`: rečenica o mreži navodi sat na klizaču umjesto „sada”; vrijeme i sunce na tom mjestu ostaju „sada”, jer
+   dolaze iz Open-Meteo za sadašnji trenutak.
+5. Tekstovi u `hr.ts` i `en.ts`.
+
+**Razmotreno i odbačeno:**
+- *Pravilo po vremenu objave (`generatedAt`):* ne hvata objavu bez novih tokova.
+- *Automatski skok na zadnji sat s podacima:* karta bi bez pitanja pokazivala prošlost kao sadašnjost.
+- *Upozorenje preko cijele stranice:* podaci uživo samo su jedan sloj; ostalo na karti ne kasni.
+- *Dojava vlasniku kad posao stane:* korisno, ali zaseban posao (radni tok, ne stranica).
+
+**Datoteke:** `data/live.ts`, `panels/LiveBar.tsx` i `.module.css`, `panels/GreenLight.tsx`, `panels/HereCard.tsx`,
+`panels/MixCard.tsx` (prosljeđuje sat), `app/App.tsx`, `i18n/hr.ts`, `i18n/en.ts`, testovi.
+
+**Rizici:** traka na mobitelu postaje viša za jedan red, ali samo dok podaci kasne; e2e podaci uživo imaju svoj sat, pa
+se provjeri da se u njima upozorenje ne pojavi neočekivano (L-146).
+
+**Provjera:** vitest (svježe, točno 4 i više od 4 sata, bez ijednog toka, povijesni dan, gumb vodi na pravi sat, oba
+jezika); tsc, eslint, prettier; CI e2e; preview s podmetnutom starom datotekom na 360 i 1366 px, obje teme.
+
+- [ ] Odobrenje vlasnika
+- [ ] Kod i testovi
+- [ ] CI e2e i preview
