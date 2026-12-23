@@ -10769,3 +10769,13 @@ vrijeme”, „Usporedbe” i „Zrak”. S karte se do njih dolazi u dva dodira
 
 - [x] Kod i testovi
 - [ ] CI e2e i preview
+
+## Oznake „danas” i „jučer” oko ponoći (2026-12-23, „sredi oznake danas/jučer oko ponoći”)
+
+**Nalaz:** oznaka dana na klizaču uživo računala se prema srednjem danu dokumenta. Od ponoći do sljedećeg satnog
+dokumenta jučerašnji dan zvao se „danas”, a današnji „sutra”.
+**Rješenje:** `dayOf` računa prema satu u zoni podataka; dan dalji od jučer i sutra piše se datumom. Semafor uspoređuje
+„Prema istom satu dan prije”, bez „danas”. Stranica cijena u stupcu za sutra ima datum. L-157.
+
+- [x] Kod i testovi
+- [ ] CI e2e i preview (sat pomaknut iza ponoći)

@@ -44,6 +44,26 @@ describe("LiveBar", () => {
     expect(onHour).toHaveBeenLastCalledWith("2026-09-17T00+02");
   });
 
+  it("moves today to yesterday at midnight, before the next document comes", () => {
+    const at = (index: number) =>
+      renderWithI18n(
+        <LiveBar
+          now={new Date("2026-09-17T00:00:01+02:00")}
+          theme="light"
+          data={ready()}
+          index={index}
+          onHour={vi.fn()}
+          onRetry={vi.fn()}
+        />,
+      );
+    const { unmount } = at(1);
+    expect(screen.getByText("jučer 00:00")).toBeInTheDocument();
+    unmount();
+    // two days back has no word of its own: its date
+    at(0);
+    expect(screen.getByText("15. rujna 2026. 23:00")).toBeInTheDocument();
+  });
+
   it("disables stepping past the ends", () => {
     renderWithI18n(
       <LiveBar now={NOW} theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />,

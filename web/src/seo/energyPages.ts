@@ -456,7 +456,14 @@ function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
   const tomorrowAverage = (country: CountryCode): string =>
     price(tomorrow?.zones.find((zone) => zone.country === country)?.average ?? null);
   const summary = linkedTable(
-    [c.country, c.zone, c.average, c.low, c.high, ...(tomorrow ? [c.tomorrow] : [])],
+    [
+      c.country,
+      c.zone,
+      c.average,
+      c.low,
+      c.high,
+      ...(tomorrow ? [c.tomorrow(i18n.date(tomorrow.date))] : []),
+    ],
     today.zones.map((zone) => [
       e(i18n.country(zone.country)),
       zone.zone,

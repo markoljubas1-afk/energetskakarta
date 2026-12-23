@@ -69,7 +69,7 @@ export interface EnergyCopy {
       average: string;
       low: string;
       high: string;
-      tomorrow: string;
+      tomorrow: (date: string) => string;
       hour: string;
     };
     note: string;
@@ -137,7 +137,7 @@ const hr: EnergyCopy = {
       average: "Prosjek",
       low: "Najniža",
       high: "Najviša",
-      tomorrow: "Sutra, prosjek",
+      tomorrow: (date) => `Prosjek, ${date}`,
       hour: "Sat",
     },
     note: "Izvor: ENTSO-E Transparency Platform, cijene dan-unaprijed po zoni trgovanja u €/MWh, po lokalnom satu. Cijene za sutra objavljuju se oko podneva. BiH i Crna Gora nemaju burzu. Ovo je veleprodajna cijena, ne cijena na računu kućanstva.",
@@ -205,7 +205,7 @@ const en: EnergyCopy = {
       average: "Average",
       low: "Lowest",
       high: "Highest",
-      tomorrow: "Tomorrow, average",
+      tomorrow: (date) => `Average, ${date}`,
       hour: "Hour",
     },
     note: "Source: ENTSO-E Transparency Platform, day-ahead prices per bidding zone in €/MWh, by local hour. Tomorrow's prices are published around noon. Bosnia and Herzegovina and Montenegro have no power exchange. This is the wholesale price, not a household tariff.",

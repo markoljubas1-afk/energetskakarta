@@ -1119,3 +1119,10 @@
 - What happened: stranica elektrane Taranto (240 MW, tehnologija „Ostalo”) tvrdila je da je najveća elektrana u pogonu u Italiji.
 - Root cause: ljestvica se računa po tehnologiji, a naziv vrste „ostalo” u rečenici je samo „elektrana”, pa je rečenica izgubila ograničenje.
 - Rule going forward: rečenica o mjestu na ljestvici mora imenovati skupinu unutar koje vrijedi; skupina bez imena nema takvu rečenicu. Novi tekst iz podataka pročitati na stvarnim zapisima svake vrste, ne samo na testnima.
+
+### L-157 — „Danas” prema dokumentu, a ne prema satu (2026-12-23)
+- What happened: nakon ponoći, dok ne stigne novi satni dokument, klizač uživo jučerašnji je dan zvao „danas”, a
+  semafor je za jučerašnji sat pisao „danas 6 post. bodova više”.
+- Root cause: `dayOf` je dan računao prema srednjem danu dokumenta, pa je oznaka vrijedila samo dok je dokument od danas.
+- Rule going forward: riječi „danas”, „jučer” i „sutra” računaju se prema satu u zoni podataka i imaju test na samoj
+  ponoći; statična stranica umjesto njih piše datum.

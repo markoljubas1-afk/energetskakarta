@@ -32,7 +32,7 @@ describe("GreenLight", () => {
     expect(card).toHaveTextContent("69 %proizvodnje je iz obnovljivih izvora");
     expect(card).toHaveTextContent("Najviše proizvodiHidro, 600 MW");
     // yesterday 09:00 it was 700 of 1100 MW, 64 %: six points more today
-    expect(card).toHaveTextContent("Jučer u isto vrijemedanas 6 post. bodova više");
+    expect(card).toHaveTextContent("Prema istom satu dan prije6 post. bodova više");
     expect(card).toHaveTextContent("uvoz i izvoz nisu uračunati");
     expect(card).toHaveTextContent("Zeleno je od 65 %, žuto od 35 %");
     expect(within(card).getByRole("link", { name: "Zašto je to važno?" })).toHaveAttribute(
