@@ -10470,3 +10470,49 @@ Nađeno pregledom #231 (agent) i potvrđeno u povijesti runova.
 **Prva dva runa nakon #231** (oba uspjela, prije ih je pola istjecalo): 20 min (60 odgovora, 23 greške 599) i 25 min
 (60 odgovora, 16 × 599 i 4 × 527). Odgovor traje oko 28 s, jutros s jednim upitom 15 do 21 s. Dva runa ne pokazuju
 usporavamo li platformu sami; pratiti nekoliko dana, pa po potrebi `WORKERS` smanjiti na 2 ili 3.
+
+## Usporedbe, korak 5: imena na osi, iznosi u „Ostalim izvorima”, izabrani gumb — PLAN 2026-12-23 — ODOBRENO 23. 12. („da, odobren plan s punim imenima, kreni s kodom”); KOD GOTOV
+
+Nađeno pregledom #229 i #230 (agent, na podacima s produkcije). Zbrojevi, adrese i tekstovi su ispravni.
+
+**Problemi:**
+1. Os ispušta svako drugo ime kad najdulje ne stane (`charts.tsx`, `ticks`: Chart.js `autoSkip`). Engleski na 1366 px
+   pokazuje 5 od 10 zemalja, mobitel 2 od 10. Istaknuti stupac (Hrvatska) može ostati bez imena. Na kartici mjeseca na
+   360 px nedostaje oznaka 2026., godine o kojoj govori rečenica.
+2. „Ostali izvori” su u studenome 2026. 21 % hrvatske proizvodnje (ugljen 7 %). Oblačić navodi samo imena, bez iznosa,
+   isti popis za svaku zemlju, i one izvore koje zemlja nema. Na karticama mjeseca i zemalja iznosi su samo u CSV-u,
+   iako komentar uz `foldSources` tvrdi da ih tablica čuva.
+3. Izabrani gumb u svijetloj temi jedva se razlikuje od reda (kontrast ispune oko 1,1 : 1, ruba oko 1,3 : 1).
+4. Nijedan test to ne bi uhvatio: `CompareView` nema test komponente, a e2e podaci nemaju godinu potpunu za dvije zemlje.
+
+**Pristup:**
+1. `StackedChart` dobiva neobavezno svojstvo `everyLabel` (`autoSkip: false, maxRotation: 90`); uključuju ga samo
+   kartice mjeseca i zemalja. Ostali grafikoni (proizvodnja, zrak) ostaju isti. Na mobitelu se imena zemalja nagnu, pa
+   je grafikon zemalja ondje viši (visina se odredi mjerenjem: površina stupaca ne manja nego danas). Slika PNG
+   preuzima iste postavke.
+2. `foldSources` u `rest` vraća i vrijednosti po izvoru; oblačić za svaki stupac navodi samo izvore koje taj stupac ima,
+   od najvećeg, s iznosom. Komentar se ispravlja.
+3. Izabrani gumb: rub u boji teksta, kontrast barem 3 : 1 u obje teme (provjera izračunom iz boja teme).
+4. `CompareView.test.tsx` s lažnim grafikonom, kao `EnergyView.test.tsx`: oznake, istaknuti stupci, tekst oblačića,
+   izbor godine na „Zemljama usporedno”, zamjena kad se izabere ista godina.
+
+**Razmotreno i odbačeno:**
+- *Kratice zemalja na mobitelu (HR, SI):* uredniji grafikon, ali slika spremljena s mobitela imala bi samo kratice.
+- *Ime u dva retka:* na mobitelu se preklapaju (isprobano).
+- *Izvori kao stupci tablice:* do dvanaest stupaca na mobitelu.
+
+**Rizici:** viši grafikon pomiče sadržaj ispod sebe, pa visina mora biti zadana prije učitavanja (pomak rasporeda, #222).
+
+**Provjera:** vitest, tsc, eslint, prettier; CI e2e; preview: HR i EN, obje teme, 360, 412, 1100 i 1366 px, sva imena na
+osi, spremljena slika, oblačić za Kosovo bez izvora koje nema.
+
+**Izvan opsega:** upozorenje za stare podatke na sloju tokova i navod izvora na 360 px (čekaju vlasnika).
+
+- [x] Odobrenje vlasnika (23. 12.)
+- [x] Kod i testovi (grana `feat/compare-axis-tooltip`): `everyLabel` u `StackedChart`; `foldSources` vraća izvore s
+  vrijednostima; oblačić ih navodi po stupcu, bez onih koji se zaokruže na nulu; rub izabranog gumba u boji teksta;
+  `CompareView.test.tsx` (4 testa).
+- [x] Izmjereno lokalno na podacima s produkcije (360, 412, 1100, 1366 px, oba jezika): sva imena na osi, bez
+  prelijevanja i grešaka. Grafikon zemalja na mobitelu viši je 100 px, pa su stupci na 360 px visoki oko 245 px
+  (prije 218).
+- [ ] CI e2e i preview (spremljena slika, svijetla i tamna tema)

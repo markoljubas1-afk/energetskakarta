@@ -309,7 +309,8 @@ describe("foldSources", () => {
     expect(SOURCES_SHOWN).toBe(6);
     expect(techs(folded.shown)).toEqual(["hydro", "wind", "gas", "solar", "coal", "biomass"]);
     // "other" joins the group however large it is: a chart has one grey series
-    expect(folded.rest).toEqual({ techs: ["nuclear", "oil", "other"], values: [921, 901] });
+    expect(techs(folded.rest?.sources ?? [])).toEqual(["nuclear", "oil", "other"]);
+    expect(folded.rest?.values).toEqual([921, 901]);
     // nothing is lost: every column still adds up to what it did
     for (const column of [0, 1]) {
       const before = nine.reduce((sum, each) => sum + (each.values[column] ?? 0), 0);
@@ -347,7 +348,7 @@ describe("foldSources", () => {
     expect(techs(foldSources(shares).shown)).not.toContain("coal");
     const folded = foldSources(shares, "max");
     expect(techs(folded.shown)[0]).toBe("coal");
-    expect(folded.rest?.techs).toEqual(["biomass", "oil"]);
+    expect(techs(folded.rest?.sources ?? [])).toEqual(["biomass", "oil"]);
   });
 
   it("keeps a column without any figure empty, not zero", () => {

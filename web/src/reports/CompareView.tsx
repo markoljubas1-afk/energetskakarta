@@ -358,27 +358,40 @@ const techsOf = (rows: readonly PeriodRow[]): Technology[] => {
 
 /**
  * What a chart stacks: the largest sources under their names and colours, the small ones as one grey series
- * (compare.ts `foldSources`), and the tooltip line that says which sources that series is.
+ * (compare.ts `foldSources`), and the tooltip lines that say which sources that series is made of in a column.
  */
 function stackOf(
   folded: FoldedSources,
   i18n: I18n,
   kit: Kit,
+  format: (value: number) => string,
 ): {
   bars: { label: string; color: string; values: (number | null)[]; hatched?: boolean }[];
-  rest: string | null;
+  rest: (index: number) => string | null;
 } {
   const bars = folded.shown.map((each) => ({
     label: i18n.technology(each.tech),
     color: kit.colors[each.tech],
     values: [...each.values],
   }));
-  if (!folded.rest) return { bars, rest: null };
+  const group = folded.rest;
+  if (!group) return { bars, rest: () => null };
   const label = i18n.t("compareOtherSources");
   return {
     // striped: the group is told from a single grey source (coal) by more than its shade
-    bars: [...bars, { label, color: kit.colors.other, values: folded.rest.values, hatched: true }],
-    rest: `${label}: ${folded.rest.techs.map((tech) => i18n.technology(tech)).join(", ")}`,
+    bars: [...bars, { label, color: kit.colors.other, values: group.values, hatched: true }],
+    // only what this column has, largest first; a trace that would read as nothing ("0 %") is left out
+    rest: (index) => {
+      const present = group.sources
+        .map((each) => ({ tech: each.tech, value: each.values[index] ?? 0 }))
+        .filter((each) => each.value > 0 && format(each.value) !== format(0))
+        .sort((a, b) => b.value - a.value);
+      if (present.length === 0) return null;
+      return [
+        `${label}:`,
+        ...present.map((each) => `${i18n.technology(each.tech)}: ${format(each.value)}`),
+      ].join("\n");
+    },
   };
 }
 
@@ -422,10 +435,11 @@ function Choices<T extends string | number>(props: {
   );
 }
 
-function Chart(props: { children: ReactNode }) {
+/** `names`: the columns carry names, not years; on a phone they stand on end and need room of their own */
+function Chart(props: { children: ReactNode; names?: boolean }) {
   const { t } = useI18n();
   return (
-    <div className={styles.chart}>
+    <div className={props.names ? `${styles.chart} ${own.named}` : styles.chart}>
       <Suspense fallback={<p className={styles.muted}>{t("loadingData")}</p>}>{props.children}</Suspense>
     </div>
   );
@@ -457,6 +471,7 @@ function MonthCard(props: {
     foldSources(techs.map((tech) => ({ tech, values: years.map((row) => row.byTech[tech] ?? null) }))),
     i18n,
     kit,
+    i18n.energy,
   );
   const scale = i18n.energyScale(Math.max(0, ...years.flatMap((row) => [row.total ?? 0, row.load ?? 0])));
   // the two years the finding compares stand out among the columns
@@ -526,7 +541,7 @@ function MonthCard(props: {
                 return noteLines(
                   share,
                   row.complete ? null : t("energyIncomplete", { share: i18n.number(row.coverage * 100) }),
-                  stack.rest,
+                  stack.rest(index),
                 );
               }}
               description={t("compareMonthDescription", { month: monthName, area: areaName })}
@@ -534,6 +549,7 @@ function MonthCard(props: {
               tickFormat={scale.tick}
               axisTitle={scale.unit}
               marked={marked}
+              everyLabel
               ink={kit.ink}
               grid={kit.grid}
             />
@@ -659,6 +675,7 @@ function YearsCard(props: {
     foldSources((pair?.rows ?? []).map((row) => ({ tech: row.tech, values: [row.a, row.b] }))),
     i18n,
     kit,
+    i18n.energy,
   );
   const scale = i18n.energyScale(pair ? Math.max(pair.total.a, pair.total.b) : 0);
   const pick = (index: 0 | 1) => (
@@ -713,7 +730,7 @@ function YearsCard(props: {
                 values: [pair.renewable.a, pair.renewable.b],
               }}
               coverage={[1, 1]}
-              note={() => stack.rest}
+              note={stack.rest}
               description={t("compareYearsDescription", { a: chosen[0], b: chosen[1], area: areaName })}
               format={i18n.energy}
               tickFormat={scale.tick}
@@ -780,6 +797,7 @@ function CountriesCard(props: {
   const percentOf = (value: number | undefined, total: number | null): number | null =>
     value === undefined || total === null || total <= 0 ? null : (value / total) * 100;
   // shares side by side: a source that leads in one country keeps its name, however small it is elsewhere
+  const percent = (value: number): string => `${i18n.number(value)} %`;
   const stack = stackOf(
     foldSources(
       techs.map((tech) => ({
@@ -790,6 +808,7 @@ function CountriesCard(props: {
     ),
     i18n,
     kit,
+    percent,
   );
   const home = rows.findIndex((each) => each.code === HOME);
   const marked = home < 0 ? [] : [home];
@@ -901,7 +920,7 @@ function CountriesCard(props: {
         <p className={styles.muted}>{t("compareCountriesEmpty")}</p>
       ) : (
         <>
-          <Chart>
+          <Chart names>
             <Stacked
               labels={rows.map((each) => i18n.country(each.code))}
               bars={stack.bars}
@@ -915,13 +934,14 @@ function CountriesCard(props: {
                 const each = rows[index];
                 return noteLines(
                   each?.row.total ? `${t("energyTotal")}: ${i18n.energy(each.row.total)}` : null,
-                  stack.rest,
+                  stack.rest(index),
                 );
               }}
               description={t("compareCountriesDescription", { period: periodName })}
-              format={(value) => `${i18n.number(value)} %`}
+              format={percent}
               max={100}
               marked={marked}
+              everyLabel
               ink={kit.ink}
               grid={kit.grid}
             />
