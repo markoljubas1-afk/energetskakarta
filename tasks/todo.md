@@ -10365,7 +10365,7 @@ Stranica je bila dostupna samo preko karte stranica i `llms.txt`. Tri mjesta, sv
 - [ ] CI e2e; preview: tri mjesta u oba jezika, mobitel bez prelijevanja.
 - Izvan opsega: „Usporedbe” u zaglavlju statičnih stranica i dalje vode u aplikaciju (dogovoreno uz #227).
 
-## `live-hourly` istječe: podaci uživo kasne satima — PLAN 2026-12-23 — ČEKA ODOBRENJE
+## `live-hourly` istječe: podaci uživo kasne satima — PLAN 2026-12-23 — ODOBRENO 23. 12. („da, odobren plan za live-hourly, kreni s kodom”); KOD GOTOV, čeka prvi run
 
 **Nađeno:** 23. 12. u 09:29 UTC `live/current.json` na produkciji bio je od 05:13 UTC. Runovi u 06, 07 i 08 sati
 prekinuti su na granici od 30 minuta. Istekli runovi po danu: do 19. 12. najviše dva, 20. 12. pet, 21. 12. sedam,
@@ -10405,6 +10405,11 @@ ograničenje brzine vrijedi preko niti); `ruff`, `mypy --strict`, CI na Pythonu 
 prvih nekoliko runova: trajanje, broj 599, trajanje po upitu. Run s grane objavljuje na produkciju, pa se ne pokreće
 bez odobrenja vlasnika.
 
-- [ ] Odobrenje vlasnika
-- [ ] Kod i testovi
-- [ ] Prvi runovi nakon spajanja
+- [x] Odobrenje vlasnika (23. 12.)
+- [x] Kod i testovi (grana `fix/live-hourly-slow`): `_side_by_side` i `WORKERS = 4` u `live.py`, brava u
+  `RateLimiter`, zapis „ENTSO-E answer” (status, sekunde, upit bez tokena) za svaki odgovor, rok posla 50 minuta.
+  Test brave ide na pravom satu: s lažnim je prolazio i bez brave.
+- [ ] Prvi runovi nakon spajanja: trajanje, broj 599, sekunde po upitu.
+- Vrijedi i za rekorde: `records.py` zove isti `collect`, pa i on šalje po četiri upita.
+- Razlika: kad jedan smjer granice nema podataka, drugi se smjer ipak pita (prije se preskakao). Dokument je isti.
+- Kad run padne na grešci, upiti koji su već poslani dovrše se (uključujući čekanje ponavljanja), a ostali se ne šalju.

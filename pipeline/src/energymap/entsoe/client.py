@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import threading
 import time
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
@@ -119,18 +120,22 @@ def year_windows(start: datetime, end: datetime) -> Iterator[tuple[datetime, dat
 
 @dataclass(slots=True)
 class RateLimiter:
+    """Spaces requests out; one limiter holds for all threads that share a client."""
+
     per_minute: int = REQUESTS_PER_MINUTE
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
     _last: float | None = field(default=None, init=False)
+    _turn: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
 
     def wait(self) -> None:
         gap = 60.0 / self.per_minute
-        now = self.clock()
-        if self._last is not None and now - self._last < gap:
-            self.sleep(gap - (now - self._last))
+        with self._turn:  # held while sleeping: the next thread's gap starts after this one's request
             now = self.clock()
-        self._last = now
+            if self._last is not None and now - self._last < gap:
+                self.sleep(gap - (now - self._last))
+                now = self.clock()
+            self._last = now
 
 
 class EntsoeClient:
@@ -191,6 +196,7 @@ class EntsoeClient:
         safe = dict(params)  # the token is only added to the outgoing request below
         for attempt in range(1, MAX_ATTEMPTS + 1):
             self._limiter.wait()
+            asked = time.monotonic()
             try:
                 response = self._http.get(API_URL, params={**params, "securityToken": self._token})
             except httpx.TransportError as exc:
@@ -199,6 +205,14 @@ class EntsoeClient:
                     raise EntsoeError(f"ENTSO-E unreachable: {type(exc).__name__}") from None
                 self._backoff(attempt, "transport error", safe)
                 continue
+            log.info(
+                "ENTSO-E answer",
+                extra={
+                    "status": response.status_code,
+                    "seconds": round(time.monotonic() - asked, 1),
+                    "query": safe,
+                },
+            )
             if response.status_code == 200:
                 return response.content
             if response.status_code in {401, 403}:

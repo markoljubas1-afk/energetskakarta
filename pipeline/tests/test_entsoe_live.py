@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -243,3 +244,49 @@ def test_tomorrow_without_prices_is_a_gap_only_once_the_auction_is_out() -> None
     assert live.price_gaps(doc, NOW) == {}
     # 14:00 in Zagreb: they are
     assert live.price_gaps(doc, NOW + timedelta(hours=2)) == {"HR": ["2026-09-17"]}
+
+
+def test_the_document_does_not_depend_on_how_many_queries_run_at_once() -> None:
+    one, four = FakeLive(), FakeLive()
+    assert live.collect(one, NOW, workers=1) == live.collect(four, NOW, workers=4)
+    assert sorted(one.calls) == sorted(four.calls)
+    assert len(four.calls) == 2 * len(live.BORDERS) + len(live.PRICE_ZONES) + len(live.GENERATION_COUNTRIES)
+
+
+def test_queries_run_side_by_side() -> None:
+    """The first queries only return once all four workers are inside one: alone, none would get past."""
+    together = threading.Barrier(live.WORKERS)
+    waited = threading.local()
+
+    class Meeting(FakeLive):
+        def flows(self, sender: str, receiver: str, start: datetime, end: datetime) -> list[Series]:
+            if not getattr(waited, "done", False):
+                waited.done = True
+                together.wait(timeout=10)
+            return super().flows(sender, receiver, start, end)
+
+    live.collect(Meeting(), NOW)
+    assert not together.broken
+
+
+@pytest.mark.parametrize("failing", ["flows", "prices"])
+def test_a_failed_flow_or_price_query_stops_the_run_and_drops_the_rest(failing: str) -> None:
+    class Rejected(FakeLive):
+        def flows(self, sender: str, receiver: str, start: datetime, end: datetime) -> list[Series]:
+            answer = super().flows(sender, receiver, start, end)
+            if failing == "flows":
+                raise EntsoeError("rejected the token")
+            return answer
+
+        def prices(self, zone: str, start: datetime, end: datetime) -> list[Series]:
+            answer = super().prices(zone, start, end)
+            if failing == "prices":
+                raise EntsoeError("rejected the token")
+            return answer
+
+    source = Rejected()
+    with pytest.raises(EntsoeError, match="rejected the token"):
+        live.collect(source, NOW, workers=1)
+    assert not [t for t in threading.enumerate() if t.name.startswith("entsoe-live")]
+    if failing == "flows":
+        assert len(source.calls) < 2 * len(live.BORDERS)  # the waiting queries were never sent
