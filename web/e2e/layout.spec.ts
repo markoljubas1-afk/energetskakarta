@@ -220,3 +220,27 @@ test("nothing switched on in this part of the map is said on the map, with a way
   await notice.getByRole("button", { name: "Poništi filtre" }).click();
   await expect(notice).toBeHidden();
 });
+
+/* The comparisons and the air had no way in from a phone's header, only an address (23 December 2026). */
+test("on a phone the chart pages are reached from one another", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "computers have all four pages in the header");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, "");
+  await page.getByRole("button", { name: "Proizvodnja kroz vrijeme" }).click();
+  const charts = page.getByRole("group", { name: "Grafovi" });
+  for (const [name, address] of [
+    ["Usporedbe", /p=compare/],
+    ["Zrak", /p=air/],
+  ] as const) {
+    await charts.getByRole("button", { name }).click();
+    await expect(page).toHaveURL(address);
+    await expect(charts.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  }
+  const row = await charts.boundingBox();
+  if (!row) throw new Error("the chart pages are in the header");
+  expect(row.x).toBeGreaterThanOrEqual(0);
+  expect(row.x + row.width).toBeLessThanOrEqual(360);
+  expect(row.height).toBeLessThanOrEqual(50); // one line of names
+  await page.getByRole("button", { name: "Karta", exact: true }).click();
+  await expect(charts).toBeHidden();
+});

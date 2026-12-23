@@ -261,10 +261,32 @@
   }
 }
 
-@media (max-width: 480px) {
-  .pages button.widePage {
-    display: none;
-  }
+/* phones only (Header.tsx): the chart pages by name, in the row the search has on the map */
+.charts {
+  grid-area: search;
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.charts button {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.charts button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 /* fingers need 44 px (Faza 57). The buttons grow in height only: on a 360 px phone the row of them has no
@@ -274,7 +296,8 @@
   .textButton {
     height: 44px;
   }
-  .pages button {
+  .pages button,
+  .charts button {
     min-height: 38px;
   }
 }
