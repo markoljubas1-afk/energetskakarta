@@ -84,8 +84,8 @@ export function changeFromYesterday(live: Live, country: string, green: Green): 
 export const STALE_AFTER_HOURS = 4;
 
 /** Whole hours from the end of the hour the figures are for until `now`. */
-export function ageHours(green: Green, now: Date): number {
-  return Math.max(0, Math.floor((now.getTime() - (Date.parse(green.hour) + 3_600_000)) / 3_600_000));
+export function ageHours(figure: { hour: string }, now: Date): number {
+  return Math.max(0, Math.floor((now.getTime() - (Date.parse(figure.hour) + 3_600_000)) / 3_600_000));
 }
 
 /** The countries the live data has generation for, in the data's own order. */

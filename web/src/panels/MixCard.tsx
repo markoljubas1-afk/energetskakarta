@@ -59,6 +59,8 @@ export function MixCard({ live, index, theme, hourLabel, mapCenter, heading = tr
   const krsko = krskoNote(i18n, country, krskoMw === null ? null : i18n.power(krskoMw), null);
   const leftOut = LIGNITE_ONLY.filter((code) => !countries.includes(code)).map((code) => i18n.country(code));
 
+  const home = near ? gridMix(live, "HR", index) : null;
+
   return (
     <section className={styles.card} aria-label={t("mixTitle")}>
       <div className={styles.head}>
@@ -191,7 +193,7 @@ export function MixCard({ live, index, theme, hourLabel, mapCenter, heading = tr
         <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
         {t("hereOpen")}
       </button>
-      {near && <HereCard mix={gridMix(live, "HR", index)} mapCenter={mapCenter} />}
+      {near && <HereCard mix={home} mixHour={home ? hourLabel(home.index) : ""} mapCenter={mapCenter} />}
     </section>
   );
 }

@@ -430,6 +430,7 @@ export const hr = {
   greenLabel: "Udio obnovljivih u proizvodnji struje, {country}: {share} %",
   greenShort: "obnovljivo u {hour}",
   greenTitle: "Koliko je struja sada zelena",
+  greenTitleStale: "Koliko je struja bila zelena u {hour}",
   greenCountry: "Zemlja",
   greenOf: "proizvodnje je iz obnovljivih izvora",
   green_high:
@@ -476,6 +477,10 @@ export const hr = {
     "Obnovljivi izvori sada daju {mw} MW: {times} puta više nego što sva kućanstva u zemlji troše u prosjeku ({average} MW, {year}.). Izvor:",
   megawattsShare:
     "Obnovljivi izvori sada daju {mw} MW: {share} % onoga što sva kućanstva u zemlji troše u prosjeku ({average} MW, {year}.). Izvor:",
+  megawattsTimesStale:
+    "U {hour} obnovljivi izvori davali su {mw} MW: {times} puta više nego što sva kućanstva u zemlji troše u prosjeku ({average} MW, {year}.). Izvor:",
+  megawattsShareStale:
+    "U {hour} obnovljivi izvori davali su {mw} MW: {share} % onoga što sva kućanstva u zemlji troše u prosjeku ({average} MW, {year}.). Izvor:",
   greenFree:
     "U ovom satu struja na burzi ne stoji ništa ili se onome tko je uzme još i plaća. To je veleprodajna cijena; račun kućanstva je ne prati.",
   freeTitle: "{country}: taj dan cijena pada na nulu ili ispod nje.",
@@ -1063,6 +1068,9 @@ export const hr = {
   liveNoFlows: "Bez podataka o tokovima: {list}.",
   liveNoData: "Tokovi i cijene još nisu objavljeni.",
   liveFailed: "Tokovi i cijene se nisu učitali.",
+  liveLate: "Podaci kasne: zadnji tokovi su od {hour}, prije {hours} h.",
+  liveLateNone: "Podaci kasne: za sate do sada još nema tokova.",
+  liveLateShow: "Prikaži taj sat",
   liveUpdated: "Stanje: {time} · Izvor: ENTSO-E",
   liveFixture: "Testni podaci, nisu stvarni",
   liveHowToRead: "Kako čitati boje i strelice",
@@ -1122,7 +1130,7 @@ export const hr = {
   hereNow: "Sada: oblačnost {cloud}, sunčevo zračenje {sun} W/m². Sustav od {kwp} kW sada daje oko {kw} kW.",
   hereNight: "Sada je noć (oblačnost {cloud}): solari ne proizvode.",
   hereWeatherFailed: "Vrijeme se trenutno ne može učitati.",
-  hereRest: "Ostatak dolazi iz mreže, u kojoj je u Hrvatskoj sada najviše: {list}.",
+  hereRest: "Ostatak dolazi iz mreže, u kojoj je u Hrvatskoj ({hour}) najviše: {list}.",
   hereYear:
     "Solarni potencijal ovdje: oko {perKwp} kWh godišnje po kW snage. Sustav od {kwp} kW: oko {total} kWh godišnje.",
   hereYearFailed: "Godišnji potencijal za ovo mjesto trenutno se ne može izračunati.",

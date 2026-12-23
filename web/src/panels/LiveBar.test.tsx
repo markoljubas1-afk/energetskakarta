@@ -12,10 +12,14 @@ const ready = (fixture?: string) =>
     value: { kind: "ready", live: { ...SAMPLE_LIVE, ...(fixture ? { fixture } : {}) } },
   }) as const;
 
+/** Two hours after the sample's 16 September 00:00, the latest hour with a flow, ended. */
+const NOW = new Date("2026-09-16T03:00:00+02:00");
+
 describe("LiveBar", () => {
   it("explains missing data", () => {
     renderWithI18n(
       <LiveBar
+        now={NOW}
         theme="light"
         data={{ status: "ready", value: { kind: "none" } }}
         index={0}
@@ -28,7 +32,9 @@ describe("LiveBar", () => {
 
   it("moves between hours and labels the day", async () => {
     const onHour = vi.fn();
-    renderWithI18n(<LiveBar theme="light" data={ready()} index={1} onHour={onHour} onRetry={vi.fn()} />);
+    renderWithI18n(
+      <LiveBar now={NOW} theme="light" data={ready()} index={1} onHour={onHour} onRetry={vi.fn()} />,
+    );
     expect(screen.getByText("danas 00:00")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Sljedeći sat" }));
     expect(onHour).toHaveBeenLastCalledWith("2026-09-17T00+02");
@@ -39,7 +45,9 @@ describe("LiveBar", () => {
   });
 
   it("disables stepping past the ends", () => {
-    renderWithI18n(<LiveBar theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />);
+    renderWithI18n(
+      <LiveBar now={NOW} theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />,
+    );
     expect(screen.getByRole("button", { name: "Prethodni sat" })).toBeDisabled();
     expect(screen.getByText("jučer 23:00")).toBeInTheDocument();
     // the refresh time matters for hourly data; one clean separator, no doubled full stop
@@ -48,7 +56,14 @@ describe("LiveBar", () => {
 
   it("lists figures for the hour, with gaps and missing markets named", async () => {
     renderWithI18n(
-      <LiveBar theme="light" data={ready("synthetic")} index={1} onHour={vi.fn()} onRetry={vi.fn()} />,
+      <LiveBar
+        now={NOW}
+        theme="light"
+        data={ready("synthetic")}
+        index={1}
+        onHour={vi.fn()}
+        onRetry={vi.fn()}
+      />,
     );
     expect(screen.getByText("Testni podaci, nisu stvarni")).toBeInTheDocument();
     await userEvent.click(screen.getByText("Brojke za odabrani sat"));
@@ -66,12 +81,14 @@ describe("LiveBar", () => {
 
   it("says in words which countries have no price yet for the hour", () => {
     const { unmount } = renderWithI18n(
-      <LiveBar theme="light" data={ready()} index={2} onHour={vi.fn()} onRetry={vi.fn()} />,
+      <LiveBar now={NOW} theme="light" data={ready()} index={2} onHour={vi.fn()} onRetry={vi.fn()} />,
     );
     // HR has no price in the last hour, Italy has one
     expect(screen.getByText("Za ovaj sat ENTSO-E još nema cijenu: Hrvatska.")).toBeVisible();
     unmount();
-    renderWithI18n(<LiveBar theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />);
+    renderWithI18n(
+      <LiveBar now={NOW} theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />,
+    );
     expect(screen.queryByText(/ENTSO-E još nema/)).toBeNull();
   });
 
@@ -79,6 +96,7 @@ describe("LiveBar", () => {
     const empty = { ...SAMPLE_LIVE, prices: { HR: { zone: "HR", eurPerMwh: [1, 2, null] } } };
     renderWithI18n(
       <LiveBar
+        now={NOW}
         theme="light"
         data={{ status: "ready", value: { kind: "ready", live: empty } }}
         index={2}
@@ -93,6 +111,7 @@ describe("LiveBar", () => {
     const retry = vi.fn();
     renderWithI18n(
       <LiveBar
+        now={NOW}
         theme="light"
         data={{ status: "error", error: new Error("x") }}
         index={0}
@@ -105,13 +124,17 @@ describe("LiveBar", () => {
   });
 
   it("explains the price colours when the hour has prices", () => {
-    renderWithI18n(<LiveBar theme="dark" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />);
+    renderWithI18n(
+      <LiveBar now={NOW} theme="dark" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />,
+    );
     expect(screen.getByText("Boja zemlje: cijena u satu (€/MWh)")).toBeInTheDocument();
     expect(screen.getByText("Zemlja bez boje nema cijenu za taj sat.")).toBeInTheDocument();
   });
 
   it("folds the reading notes away and keeps the scale and the source in sight (Faza 57-C2)", () => {
-    renderWithI18n(<LiveBar theme="dark" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />);
+    renderWithI18n(
+      <LiveBar now={NOW} theme="dark" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />,
+    );
     const notes = screen.getByText("Kako čitati boje i strelice").closest("details");
     if (!notes) throw new Error("the notes are a <details>");
     expect(notes.open).toBe(false);
@@ -137,7 +160,9 @@ describe("LiveBar", () => {
         prices: {},
       };
       const data = { status: "ready", value: { kind: "ready", live: day } } as const;
-      renderWithI18n(<LiveBar theme="light" data={data} index={0} onHour={onHour} onRetry={vi.fn()} />);
+      renderWithI18n(
+        <LiveBar now={NOW} theme="light" data={data} index={0} onHour={onHour} onRetry={vi.fn()} />,
+      );
       fireEvent.click(screen.getByRole("button", { name: "Pusti dan" }));
       act(() => {
         vi.advanceTimersByTime(PLAY_STEP_MS);
@@ -180,6 +205,7 @@ describe("dayRange", () => {
     const bar = (index: number, onHour = vi.fn()) =>
       renderWithI18n(
         <LiveBar
+          now={NOW}
           theme="light"
           data={{ status: "ready", value: { kind: "ready", live: cheap } }}
           index={index}
@@ -215,7 +241,9 @@ describe("dayRange", () => {
       expect(first).toHaveAttribute("aria-pressed", "true");
       expect(second).toHaveAttribute("aria-pressed", "false");
       view.unmount();
-      renderWithI18n(<LiveBar theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />);
+      renderWithI18n(
+        <LiveBar now={NOW} theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />,
+      );
       expect(screen.queryByRole("note")).not.toBeInTheDocument();
     });
   });
@@ -252,6 +280,7 @@ describe("dayRange", () => {
       const onDay = vi.fn();
       renderWithI18n(
         <LiveBar
+          now={NOW}
           theme="light"
           data={ready()}
           index={0}
@@ -280,6 +309,7 @@ describe("dayRange", () => {
       const onDay = vi.fn();
       renderWithI18n(
         <LiveBar
+          now={NOW}
           theme="light"
           data={{ status: "ready", value: { kind: "ready", live: past } }}
           index={1}
@@ -303,8 +333,79 @@ describe("dayRange", () => {
     });
 
     it("has no picker when no record day is published", () => {
-      renderWithI18n(<LiveBar theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />);
+      renderWithI18n(
+        <LiveBar now={NOW} theme="light" data={ready()} index={0} onHour={vi.fn()} onRetry={vi.fn()} />,
+      );
       expect(screen.queryByRole("combobox", { name: "Povijesni dani" })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("late flows", () => {
+  const LATE = /^(Podaci kasne|The data is late)/;
+  const at = (now: string, props: Partial<Parameters<typeof LiveBar>[0]> = {}, lang: "hr" | "en" = "hr") =>
+    renderWithI18n(
+      <LiveBar
+        now={new Date(now)}
+        theme="light"
+        data={ready()}
+        index={1}
+        onHour={vi.fn()}
+        onRetry={vi.fn()}
+        {...props}
+      />,
+      lang,
+    );
+
+  it("are not mentioned up to four hours, and named with their hour and age from the fifth on", () => {
+    // the 00:00 hour ended at 01:00: 05:59 is still four whole hours, 06:00 is five
+    const view = at("2026-09-16T05:59:00+02:00");
+    expect(screen.queryByText(LATE)).not.toBeInTheDocument();
+    view.unmount();
+    at("2026-09-16T06:00:00+02:00");
+    expect(screen.getByText(LATE)).toHaveTextContent("Podaci kasne: zadnji tokovi su od 00:00, prije 5 h.");
+  });
+
+  it("are named in English too", () => {
+    at("2026-09-16T06:00:00+02:00", {}, "en");
+    expect(screen.getByText(LATE)).toHaveTextContent(
+      "The data is late: the latest flows are from 00:00, 5 h ago.",
+    );
+  });
+
+  it("carry their date once it is no longer today's", () => {
+    // only 15 September 23:00 has a flow, seen the next morning
+    const live = { ...SAMPLE_LIVE, flows: [{ from: "SI", to: "HR", mw: [-200, null, null] }] };
+    at("2026-09-16T06:00:00+02:00", {
+      data: { status: "ready", value: { kind: "ready", live } },
+    });
+    expect(screen.getByText(LATE)).toHaveTextContent(
+      "Podaci kasne: zadnji tokovi su od 15. rujna 2026. 23:00, prije 6 h.",
+    );
+  });
+
+  it("offer the latest hour that has them, also while the day plays", () => {
+    const onHour = vi.fn();
+    at("2026-09-16T06:00:00+02:00", { index: 0, onHour });
+    fireEvent.click(screen.getByRole("button", { name: "Pusti dan" }));
+    const show = screen.getByRole("button", { name: "Prikaži taj sat" });
+    expect(show).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(show);
+    expect(onHour).toHaveBeenLastCalledWith("2026-09-16T00+02");
+    expect(screen.getByRole("button", { name: "Pusti dan" })).toBeInTheDocument(); // stopped
+  });
+
+  it("are said to be missing when no border on the map has any, without a button to nowhere", () => {
+    const live = { ...SAMPLE_LIVE, flows: [{ from: "XX", to: "HR", mw: [1, 1, 1] }] };
+    at("2026-09-16T03:00:00+02:00", { data: { status: "ready", value: { kind: "ready", live } } });
+    expect(screen.getByText(LATE)).toHaveTextContent("Podaci kasne: za sate do sada još nema tokova.");
+    expect(screen.queryByRole("button", { name: "Prikaži taj sat" })).not.toBeInTheDocument();
+  });
+
+  it("are nothing to warn about on a record day, whose data is old by design", () => {
+    at("2026-12-23T12:00:00+01:00", {
+      day: { date: "2026-09-16", key: "live/days/2026-09-16.json", records: [] },
+    });
+    expect(screen.queryByText(LATE)).not.toBeInTheDocument();
   });
 });

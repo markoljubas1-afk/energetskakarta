@@ -68,7 +68,7 @@ describe("MixCard", () => {
     renderWithI18n(
       <MixCard
         live={MIX_LIVE}
-        index={0}
+        index={2}
         theme="light"
         hourLabel={label}
         mapCenter={{ lat: 45.8144, lng: 15.978 }}
@@ -79,6 +79,10 @@ describe("MixCard", () => {
     await waitFor(() => {
       expect(screen.getByText(/Sustav od 10 kW sada daje oko 4 kW/)).toBeInTheDocument();
     });
+    // the grid's hour is the one the data has, not the slider's (2) and not "now"
+    expect(
+      screen.getByText(/^Ostatak dolazi iz mreže, u kojoj je u Hrvatskoj \(sat 1\) najviše: /),
+    ).toBeVisible();
     // 365 days × 18 MJ/m² = 1 825 kWh/m² → × 0,8 × 1,12 ≈ 1 635 kWh per kW (rounded to tens)
     await waitFor(() => {
       expect(screen.getByText(/oko 1\.640 kWh godišnje po kW snage/)).toBeInTheDocument();

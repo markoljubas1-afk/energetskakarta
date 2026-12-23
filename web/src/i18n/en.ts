@@ -432,6 +432,7 @@ export const en: Dictionary = {
   greenLabel: "Renewable share of electricity generation, {country}: {share} %",
   greenShort: "renewable at {hour}",
   greenTitle: "How green the electricity is right now",
+  greenTitleStale: "How green the electricity was at {hour}",
   greenCountry: "Country",
   greenOf: "of generation is from renewable sources",
   green_high:
@@ -477,6 +478,10 @@ export const en: Dictionary = {
     "Renewable sources now give {mw} MW: {times} times what all the country's households use on average ({average} MW, {year}). Source:",
   megawattsShare:
     "Renewable sources now give {mw} MW: {share}% of what all the country's households use on average ({average} MW, {year}). Source:",
+  megawattsTimesStale:
+    "At {hour} renewable sources gave {mw} MW: {times} times what all the country's households use on average ({average} MW, {year}). Source:",
+  megawattsShareStale:
+    "At {hour} renewable sources gave {mw} MW: {share}% of what all the country's households use on average ({average} MW, {year}). Source:",
   greenFree:
     "In this hour electricity on the exchange costs nothing, or whoever takes it is paid to. It is a wholesale price; a household bill does not follow it.",
   freeTitle: "{country}: that day the price falls to zero or below.",
@@ -1069,6 +1074,9 @@ export const en: Dictionary = {
   liveNoFlows: "No flow data: {list}.",
   liveNoData: "Flows and prices have not been published yet.",
   liveFailed: "Flows and prices could not be loaded.",
+  liveLate: "The data is late: the latest flows are from {hour}, {hours} h ago.",
+  liveLateNone: "The data is late: there are no flows yet for the hours up to now.",
+  liveLateShow: "Show that hour",
   liveUpdated: "As of {time} · Source: ENTSO-E",
   liveFixture: "Test data, not real",
   liveHowToRead: "How to read the colours and arrows",
@@ -1128,7 +1136,7 @@ export const en: Dictionary = {
   hereNow: "Now: cloud cover {cloud}, sunshine {sun} W/m². A {kwp} kW system now makes about {kw} kW.",
   hereNight: "It is night now (cloud cover {cloud}): solar panels make nothing.",
   hereWeatherFailed: "The weather cannot be loaded right now.",
-  hereRest: "The rest comes from the grid, which in Croatia is now mostly: {list}.",
+  hereRest: "The rest comes from the grid, which in Croatia ({hour}) is mostly: {list}.",
   hereYear:
     "Solar potential here: about {perKwp} kWh a year per kW installed. A {kwp} kW system: about {total} kWh a year.",
   hereYearFailed: "The yearly potential for this place cannot be worked out right now.",

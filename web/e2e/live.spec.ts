@@ -136,6 +136,25 @@ test("the status bar says how green the electricity is, and explains the number"
   await expect(page.getByRole("button", { name: /^Prikaži na karti: / })).toBeVisible();
 });
 
+test("late data is said so, with a way to the latest hour that has flows", async ({ page }) => {
+  // the made-up flows reach into tomorrow; keep those of the first 30 hours and look nine hours later
+  const response = await page.request.get("/local-data/live/current.json");
+  const live = (await response.json()) as { hours: string[]; flows: { mw: (number | null)[] }[] };
+  for (const flow of live.flows) flow.mw = flow.mw.map((mw, index) => (index < 30 ? mw : null));
+  await page.route("**/local-data/live/current.json*", (route) => route.fulfill({ json: live }));
+  const last = live.hours[29] ?? "";
+  await page.clock.install({ time: new Date(Date.parse(last) + 9.5 * 3_600_000) });
+  await openLive(page, `&lt=${live.hours[38]?.slice(0, 13) ?? ""}`);
+  const bar = page.getByRole("region", { name: "Tokovi preko granica i cijene po satu" });
+  await expect(bar.getByText(/^Podaci kasne: zadnji tokovi su od /)).toContainText(
+    `${last.slice(11, 16)}, prije 8 h.`,
+  );
+  await expect(page.locator('[data-live-label^="flow-"]')).toHaveCount(0);
+  await bar.getByRole("button", { name: "Prikaži taj sat" }).click();
+  await expect(page.locator('[data-live-label^="flow-"]').first()).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`[?&]lt=${last.slice(0, 13)}`));
+});
+
 test("showing the hour's largest source clears a type filter left from before", async ({ page }) => {
   await page.route("https://api.maptiler.com/**", (route) => route.abort());
   // only solar plants in view: the card's button must not leave its own technology hidden behind that filter

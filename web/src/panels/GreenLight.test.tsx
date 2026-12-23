@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -63,6 +63,8 @@ describe("GreenLight", () => {
     expect(card).toHaveAttribute("data-green", "stale");
     expect(card).toHaveTextContent("Podatak je prestar da bi govorio o ovom trenutku");
     expect(card).toHaveTextContent("prije 7 h");
+    expect(card).toHaveTextContent("Koliko je struja bila zelena u 09:00");
+    expect(card).not.toHaveTextContent(/\bsada\b/);
     expect(
       screen.getByRole("button", { name: /Hrvatska: 69 %/ }).querySelector("[data-state]"),
     ).toHaveAttribute("data-state", "stale");
@@ -160,6 +162,39 @@ describe("GreenLight", () => {
       expect(document.querySelector("[data-green]")).toHaveTextContent(
         /Obnovljivi izvori sada daju \d+ MW: \d+ % onoga što sva kućanstva u zemlji troše u prosjeku \(1\.000 MW, 2024\.\)/,
       );
+    });
+
+    it.each([
+      [
+        "hr",
+        "U 09:00 obnovljivi izvori davali su 900 MW: 1,2 puta više nego što",
+        /U \d\d:00 obnovljivi izvori davali su \d+ MW: \d+ % onoga/,
+        /\bsada\b/,
+      ],
+      [
+        "en",
+        "At 09:00 renewable sources gave 900 MW: 1.2 times what",
+        /At \d\d:00 renewable sources gave \d+ MW: \d+% of what/,
+        /\bnow\b/,
+      ],
+    ] as const)("names the hour in place of now when the figure is old (%s)", (lang, times, share, now) => {
+      renderWithI18n(
+        <GreenLight
+          live={GREEN_LIVE}
+          now={new Date("2026-11-17T06:10:00+01:00")}
+          onShow={vi.fn()}
+          learnHref="/edukacija/"
+          households={HOUSEHOLDS}
+        />,
+        lang,
+      );
+      const card = document.querySelector("[data-green]");
+      expect(card).toHaveTextContent(times);
+      expect(card).not.toHaveTextContent(now);
+      const country = document.querySelector('select[name="green-country"]');
+      if (!country) throw new Error("the country picker is in the card");
+      fireEvent.change(country, { target: { value: "SI" } });
+      expect(document.querySelector("[data-green]")).toHaveTextContent(share);
     });
 
     it("says nothing without the yardstick", async () => {

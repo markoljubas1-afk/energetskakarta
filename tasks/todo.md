@@ -10471,7 +10471,7 @@ Nađeno pregledom #231 (agent) i potvrđeno u povijesti runova.
 (60 odgovora, 16 × 599 i 4 × 527). Odgovor traje oko 28 s, jutros s jednim upitom 15 do 21 s. Dva runa ne pokazuju
 usporavamo li platformu sami; pratiti nekoliko dana, pa po potrebi `WORKERS` smanjiti na 2 ili 3.
 
-## Upozorenje kad podaci uživo kasne — PLAN 2026-12-23 (vlasnik: „da, napiši plan za upozorenje o starim podacima”) — ČEKA ODOBRENJE
+## Upozorenje kad podaci uživo kasne — PLAN 2026-12-23 (vlasnik: „da, napiši plan za upozorenje o starim podacima”) — ODOBREN
 
 **Zašto:** 23. 12. ujutro podaci uživo stajali su više od pet sati. Semafor u statusnoj traci to je rekao („Podatak je
 prestar…”, siva točka), ali ostatak stranice nije:
@@ -10514,6 +10514,10 @@ se provjeri da se u njima upozorenje ne pojavi neočekivano (L-146).
 **Provjera:** vitest (svježe, točno 4 i više od 4 sata, bez ijednog toka, povijesni dan, gumb vodi na pravi sat, oba
 jezika); tsc, eslint, prettier; CI e2e; preview s podmetnutom starom datotekom na 360 i 1366 px, obje teme.
 
-- [ ] Odobrenje vlasnika
-- [ ] Kod i testovi
+- [x] Odobrenje vlasnika (23. 12.)
+- [x] Kod i testovi. Odstupanja od plana: `HereCard` navodi sat iz kojeg je sastav mreže (`mix.index`), jer se zna vratiti
+      na raniji sat od onoga na klizaču; na povijesni dan i on nosi datum. Kad nijedna granica nema toka, traka to kaže bez
+      gumba. Sat koji više nije današnji nosi datum.
+- [x] Lokalno s javnim podacima i satom preglednika pomaknutim 7 h (360 i 1366 px, hr/en, obje teme): upozorenje stoji,
+      gumb vraća strelice, bez vodoravnog pomicanja i grešaka; sa svježim podacima upozorenja nema
 - [ ] CI e2e i preview

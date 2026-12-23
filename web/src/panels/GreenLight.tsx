@@ -106,7 +106,7 @@ export function GreenLight({
       }
     >
       <div className={styles.card} data-green={state}>
-        <p className={styles.kicker}>{t("greenTitle")}</p>
+        <p className={styles.kicker}>{stale ? t("greenTitleStale", { hour }) : t("greenTitle")}</p>
         <label className={styles.country}>
           <span className={styles.hidden}>{t("greenCountry")}</span>
           <select
@@ -172,7 +172,14 @@ export function GreenLight({
             <dd>{stale ? t("greenStale", { hour, hours: age }) : t("greenFresh", { hour })}</dd>
           </div>
         </dl>
-        {households && <Megawatts households={households} country={country} mw={green.renewableMw} />}
+        {households && (
+          <Megawatts
+            households={households}
+            country={country}
+            mw={green.renewableMw}
+            pastHour={stale ? hour : null}
+          />
+        )}
         {price !== null && price <= 0 && (
           <p className={styles.free} role="note">
             {t("greenFree")} <a href={learnHref}>{t("freeWhy")}</a>
@@ -246,7 +253,18 @@ const TIMES_FROM = 1.05;
  * divided by the hours of the year). An official yardstick, not an invented appliance; "on average" is part
  * of the sentence, because households use more in the evening and in winter.
  */
-function Megawatts({ households, country, mw }: { households: Households; country: string; mw: number }) {
+function Megawatts({
+  households,
+  country,
+  mw,
+  pastHour,
+}: {
+  households: Households;
+  country: string;
+  mw: number;
+  /** the hour to name when the figure is too old for "now"; null while it is fresh */
+  pastHour: string | null;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
   const found = mw > 0 ? compare(households, country, mw) : null;
@@ -256,11 +274,16 @@ function Megawatts({ households, country, mw }: { households: Households; countr
     average: i18n.number(found.power.mw, 0),
     year: found.power.year,
   };
+  const times = { ...values, times: i18n.number(found.ratio, 1) };
+  const share = { ...values, share: Math.round(found.ratio * 100) };
+  const many = found.ratio >= TIMES_FROM;
+  let text: string;
+  if (pastHour === null) text = many ? t("megawattsTimes", times) : t("megawattsShare", share);
+  else if (many) text = t("megawattsTimesStale", { ...times, hour: pastHour });
+  else text = t("megawattsShareStale", { ...share, hour: pastHour });
   return (
     <p className={styles.megawatts}>
-      {found.ratio >= TIMES_FROM
-        ? t("megawattsTimes", { ...values, times: i18n.number(found.ratio, 1) })
-        : t("megawattsShare", { ...values, share: Math.round(found.ratio * 100) })}{" "}
+      {text}{" "}
       <a href={households.sourceUrl} target="_blank" rel="noopener noreferrer">
         Eurostat
       </a>

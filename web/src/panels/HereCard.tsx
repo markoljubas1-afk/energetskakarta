@@ -7,8 +7,10 @@ import { useI18n } from "../i18n";
 import styles from "./MixCard.module.css";
 
 interface Props {
-  /** Croatia's grid mix in the live hour: "the rest comes from the grid, which is now…" */
+  /** Croatia's grid mix in the live hour: "the rest comes from the grid, which is mostly…" */
   mix: Mix | null;
+  /** the hour that mix is for, in words: the slider's, or an earlier one when that has no data */
+  mixHour: string;
   mapCenter: { lat: number; lng: number } | null;
 }
 
@@ -25,7 +27,7 @@ const PVGIS = "https://re.jrc.ec.europa.eu/pvg_tools/en/";
  * place. The location is asked for only on a press, rounded to about a kilometre, sent only to Open-Meteo
  * and never stored. Rough by design: no shading and no roof orientation; PVGIS is linked for the exact sum.
  */
-export function HereCard({ mix, mapCenter }: Props) {
+export function HereCard({ mix, mixHour, mapCenter }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
   const [where, setWhere] = useState<Where | null>(null);
@@ -128,6 +130,7 @@ export function HereCard({ mix, mapCenter }: Props) {
           {top.length > 0 && (
             <p className={styles.muted}>
               {t("hereRest", {
+                hour: mixHour,
                 list: top
                   .map((part) => `${t(`tech_${part.technology}`).toLowerCase()} ${i18n.percent(part.share)}`)
                   .join(", "),

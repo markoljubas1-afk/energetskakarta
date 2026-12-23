@@ -380,6 +380,25 @@ export function flowsAt(live: Live, index: number): FlowRow[] {
   });
 }
 
+export interface FlowHour {
+  index: number;
+  /** the hour's start, as the document writes it */
+  hour: string;
+}
+
+/**
+ * The latest hour, not after `now`, in which any border on the map reported its flow; null when none did.
+ * Asked of the flows and not of `generatedAt`: a file can be published on time with no new flows in it.
+ */
+export function latestFlowHour(live: Live, now: Date): FlowHour | null {
+  for (let index = live.hours.length - 1; index >= 0; index -= 1) {
+    const hour = live.hours[index];
+    if (hour === undefined || Date.parse(hour) > now.getTime()) continue;
+    if (flowsAt(live, index).some((flow) => flow.mw !== null)) return { index, hour };
+  }
+  return null;
+}
+
 export interface PriceRow {
   country: CountryCode;
   zone: string;
