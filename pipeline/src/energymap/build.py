@@ -25,6 +25,7 @@ from energymap.gem import normalize as gem_normalize
 from energymap.gem import read as gem_read
 from energymap.geo.countries import CountryIndex, codes_in
 from energymap.marine import emodnet
+from energymap.names import has_cyrillic
 from energymap.nearby import NEARBY_FILE, nearby
 from energymap.osm.download import (
     DownloadError,
@@ -186,6 +187,10 @@ def build(
     merged.stats.update({f"datacenter_{key}": value for key, value in centre_stats.items()})
     centre_info = datacenters.summary(centre_stats, merged.datacenters)
     cities_info = apply_cities(merged, cities, index, region, built_at) if cities is not None else None
+
+    if left := cyrillic_left(merged):
+        merged.stats["cyrillic_left"] = len(left)
+        log.warning("names or operators left in Cyrillic", extra={"ids": left})
 
     counts = merged.counts()
     previous = previous_counts(paths.out) if baseline == LOCAL_BASELINE else baseline
@@ -572,3 +577,26 @@ def publish(
     write_text_atomic(out_dir / LATEST_POINTER, build_id + "\n")
     log.info("published build", extra={"build": build_id, "counts": result.counts()})
     return final
+
+
+def cyrillic_left(merged: ExtractResult) -> list[str]:
+    """The records whose name or operator stayed in Cyrillic: letters Serbian does not have (names.py)."""
+    layers: tuple[Mapping[str, object], ...] = (
+        merged.lines,
+        merged.substations,
+        merged.plants,
+        merged.pipelines,
+        merged.distribution_lines,
+        merged.distribution_substations,
+        merged.datacenters,
+        merged.chargers,
+        merged.extraction,
+        merged.springs,
+    )
+    return sorted(
+        key
+        for layer in layers
+        for key, asset in layer.items()
+        # lines have no name, springs no operator
+        if has_cyrillic(getattr(asset, "name", None)) or has_cyrillic(getattr(asset, "operator", None))
+    )

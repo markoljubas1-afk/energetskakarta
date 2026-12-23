@@ -153,6 +153,19 @@ def test_text_joins_multi_values() -> None:
     assert t.text({}, "name") is None
 
 
+def test_names_and_operators_are_in_latin_letters() -> None:
+    assert t.name({"name": "ХЕ Зворник", "name:en": "Zvornik HPP"}) == "HE Zvornik"
+    # what a mapper wrote in Latin comes before our own transliteration, unless it is Cyrillic after all
+    assert t.name({"name": "ТС Нови Сад 3", "name:sr-Latn": "TS Novi Sad III"}) == "TS Novi Sad III"
+    assert t.name({"name": "ТС Нови Сад 3", "name:sr-Latn": "ТС Нови Сад 3"}) == "TS Novi Sad 3"
+    # a Latin name is the object's own and stays
+    assert t.name({"name": "TS Žerjavinec", "name:sr-Latn": "TS Drugo"}) == "TS Žerjavinec"
+    assert t.name({"name:en": "Plant"}) == "Plant" and t.name({}) is None
+    assert t.operator({"operator": "Електропривреда Србије"}) == "Elektroprivreda Srbije"
+    assert t.operator({"network": "Електропуњачи"}, "network", "brand") == "Elektropunjači"
+    assert t.operator({"network": "X"}) is None
+
+
 @pytest.mark.parametrize(
     ("raw", "expected"), [("4", 4), ("1", 1), ("0", None), ("2;4", None), ("many", None), (None, None)]
 )

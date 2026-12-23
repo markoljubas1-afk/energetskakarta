@@ -17,6 +17,11 @@ force:
     gem: L100000400002:operating # Laakirchen Paper Mill power station, 60 MW
   - osm: osm:way/1093758738 # Beleolico, 30 MW, 1.6 km
     gem: L100000913380:operating # Taranto Offshore wind farm, 30 MW
+  # GEM names these two after the district they lie in, so the names never agree (Latinična imena, 2026-12-23)
+  - osm: osm:way/1348787644 # Solarna elektrana Saraorci, 0.06 km
+    gem: L100001073915:operating # Podunavlje Administrative District solar project, 8.9 MW
+  - osm: osm:way/846943836 # Solarni park Kladovo, 0.07 km
+    gem: L100001005449:operating # Kladovo Municipality Bor Administrative District solar project, 4.6 MW
 #  - osm: osm:way/123456
 #    gem: L100000123456:operating
 

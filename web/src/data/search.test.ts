@@ -30,6 +30,15 @@ describe("normalize", () => {
     expect(normalize("  ŽERJAVINEC ")).toBe("zerjavinec");
     expect(normalize("Đurđenovac")).toBe("durdenovac");
   });
+
+  it("reads Serbian Cyrillic as the Latin name the data has", () => {
+    for (const [cyrillic, latin] of [
+      ["ХЕ Бајина Башта", "HE Bajina Bašta"],
+      ["Ђердап", "Đerdap"],
+      ["абвгдђежзијклљмнњопрстћуфхцчџш", "abvgdđežzijklljmnnjoprstćufhcčdžš"],
+    ] as const)
+      expect(normalize(cyrillic)).toBe(normalize(latin));
+  });
 });
 
 describe("search", () => {

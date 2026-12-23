@@ -53,6 +53,13 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PTH", "N"]
 
+[tool.ruff.lint.per-file-ignores]
+# Serbian Cyrillic is written here on purpose; everywhere else a look-alike letter is still a mistake
+"src/energymap/names.py" = ["RUF001", "RUF002", "RUF003"]
+"tests/test_names.py" = ["RUF001"]
+"tests/test_tags.py" = ["RUF001"]
+"tests/test_conflate.py" = ["RUF001"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
