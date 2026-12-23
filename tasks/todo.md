@@ -10642,6 +10642,51 @@ objekta 2.170 ima barem jednu činjenicu, ostali zadržavaju opći završetak.
 - [x] Kod i testovi
 - [ ] CI e2e i preview
 
+## Zadržavanje gradova kad JRC nije dostupan (2026-12-23, „da, napiši plan za zadržavanje gradova”) — ODOBREN 2026-12-23
+
+**Povod:** JRC-ov poslužitelj (`jeodpp.jrc.ec.europa.eu`) od 23. 12. preusmjerava na obavijest „temporarily unavailable
+until 4 January”. Korak „Cities” zato pada, a izgradnja je odbijena: „layer 'cities' disappeared (was 3738)” (run
+51379702582). Zaštita je ispravna, ali dok traje ispad nema nijedne objave podataka, ni ručne ni tjedne (28. 12.).
+
+**Cilj:** ispad JRC-a ne zaustavlja objavu ostalih podataka, a gradovi ostaju točni, sa svojim stvarnim datumom.
+
+**Pristup:** kad izgradnja nema mapu s gradovima (`--cities`), a zna objavljenu verziju (`--baseline-url`), uzima
+sloj gradova iz nje.
+1. `baseline.py`: `Published` dobiva i ključ manifesta; čitanje sloja već postoji (`iter_layer`).
+2. `schema.py`: `CityEnergy.from_feature`, obrat od `to_feature`. Svaki zapis opet prolazi pydantic provjeru.
+3. `build.py`: `carry_cities` uzima samo gradove zemalja koje se grade. `retrievedAt` u izvoru zapisa i `release` i
+   `fetchedAt` u manifestu ostaju izvorni, uz novo polje `carriedFrom` (oznaka objavljene verzije). Upozorenje u zapisniku.
+4. **Granica od 60 dana** od `fetchedAt`: stariji se gradovi ne prenose, izgradnja se odbija kao danas i otvara se
+   prijava. Tako trajna promjena adrese ili rasporeda kod JRC-a ne može ostati neprimijećena.
+5. Radni tokovi: ponašanje bez izmjene (prazan `CITIES_DIR` već znači „nema mape”); ispravak komentara i `::warning` u
+   koraku „Cities”, da se prijenos vidi u pregledu runa.
+
+**Što se i dalje odbija:** preuzete, a neispravne datoteke (greška oblika nije ispad); objavljeni sloj koji se ne može
+pročitati ili ima neispravan zapis; prva izgradnja bez objavljene verzije ostaje bez gradova, kao i danas.
+
+**Provjereno prije plana:** svih 3.738 objavljenih zapisa pročitano je i vraćeno u `CityEnergy`; `to_feature` daje
+isti zapis za svih 3.738. Objavljeno izdanje je `2026_Seventh_release`, preuzeto 21. 12. 2026., pa granica istječe 19. 2. 2027.
+
+**Alternative:** (a) čekati 4. siječnja: nema koda, ali ni objave, a isti se ispad može ponoviti; (b) `allow_drop`:
+gradovi bi nestali s karte, a zaštita bi se ugasila za sve slojeve; (c) JRC datoteke u vlastitom R2, kao EMODnet: još
+jedna kopija i ručno osvježavanje, a isti podaci već su u objavljenoj verziji.
+
+**Datoteke:** `pipeline/src/energymap/{baseline,build,schema}.py`, testovi `test_baseline.py`, `test_build.py`,
+`test_cities.py`; komentari u `osm-build.yml` i `osm-scheduled.yml`; `tasks/lessons.md`.
+
+**Rizici:** prijenos zakrije pravi kvar (upozorenje, `carriedFrom` i granica od 60 dana); djelomična izgradnja prenese
+gradove drugih zemalja (filtrira se po zemljama, test).
+
+**Provjera:** testovi (obrat zapisa, filtar zemalja, izvorni datumi, 60 i 61 dan, neispravan zapis, bez objavljene
+verzije, uredno preuzimanje ima prednost); ruff, mypy, pytest; CI; probna izgradnja bez objave dok je JRC ugašen: 3.738
+gradova, sloj jednak objavljenom. Tek zatim objava, koju je vlasnik odobrio („pokreni ručnu objavu podataka nakon
+spajanja #238”).
+
+- [x] Odobrenje vlasnika („da, odobren plan za zadržavanje gradova, kreni s kodom”)
+- [x] Kod i testovi
+- [ ] CI i probna izgradnja bez objave
+- [ ] Spajanje i ručna objava podataka
+
 ## Izvori karte uvijek vidljivi na mobitelu (2026-12-23, „sredi kratice izvora na mobitelu na 360 px”)
 
 **Nalaz:** na uskoj karti (do 640 px) izvori su bili sklopljeni iza (i), a `CLAUDE.md` traži da su uvijek vidljivi.

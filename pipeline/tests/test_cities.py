@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import gzip
 import json
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import httpx
 import openpyxl
@@ -13,13 +15,15 @@ from cities_fixture import write_fixture  # scripts/ is on the test path (pyproj
 
 from energymap import build as pipeline
 from energymap import config, tiles
+from energymap.baseline import BaselineError, Published
 from energymap.cities import normalize, read
+from energymap.cities.carry import MAX_AGE, CarriedCities, carry
 from energymap.cities.load import load
 from energymap.geo.countries import CountryIndex
 from energymap.osm.download import DownloadError
 from energymap.osm.extract import ExtractResult
 from energymap.products import city_register, search_index
-from energymap.schema import Sector
+from energymap.schema import CityEnergy, Sector
 from energymap.validate import BuildValidationError
 
 SCOPE = frozenset({"HR", "SI", "HU", "RS", "BA", "ME", "IT", "AT"})
@@ -433,3 +437,86 @@ def test_build_with_cities_publishes_layer_register_and_attribution(
         pipeline.apply_cities(ExtractResult(), release, index, frozenset({"ME"}), NOW)
     with pytest.raises(DownloadError, match="cities download"):
         pipeline.apply_cities(ExtractResult(), tmp_path / "nowhere", index, SCOPE, NOW)
+
+
+def _carry(
+    features: Sequence[Mapping[str, Any]],
+    now: datetime = NOW,
+    info: Mapping[str, Any] | None = None,
+    **published: Any,
+) -> CarriedCities | None:
+    """`carry` against a published build with these city features, read from JRC at NOW."""
+    described = {"release": "2025_Sixth_release", "fetchedAt": NOW.isoformat(), **(info or {})}
+    files = {
+        "/m.json": json.dumps({"cities": described}).encode(),
+        "/c.gz": gzip.compress("\n".join(json.dumps(feature) for feature in features).encode()),
+    }
+    build = {
+        "base_url": "https://data.test/",
+        "build_id": "B1",
+        "counts": {"cities": len(features)},
+        "downloads": {"cities": "c.gz"},
+        "manifest": "m.json",
+        **published,
+    }
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=files[request.url.path]))
+    with httpx.Client(transport=transport) as client:
+        return carry(client, Published(**build), now)
+
+
+@pytest.fixture
+def features(release: Path, index: CountryIndex) -> list[dict[str, Any]]:
+    loaded = load(release, frozenset({"HR", "SI", "IT"}), NOW, lambda *_: True)
+    return [city.to_feature() for city in loaded.cities]
+
+
+def test_published_cities_come_back_as_they_were(features: list[dict[str, Any]]) -> None:
+    assert features and [CityEnergy.from_feature(f).to_feature() for f in features] == features
+    # a week later, with JRC away: the same records, with the dates they were read on
+    carried = _carry(features, NOW + timedelta(days=7))
+    assert carried is not None
+    assert [city.to_feature() for city in carried.cities] == features
+    info = carried.info(frozenset({"HR"}))
+    assert info["byCountry"] == {"HR": info["cities"]}
+    assert (info["fetchedAt"], info["carriedFrom"]) == (NOW.isoformat(), "B1")
+    # carried a second time, they still name the build that read them from JRC
+    again = _carry(features, info={"carriedFrom": "B0"})
+    assert again is not None and again.carried_from == "B0"
+
+
+def test_published_cities_are_kept_for_sixty_days_only(features: list[dict[str, Any]]) -> None:
+    assert _carry(features, NOW + MAX_AGE) is not None
+    assert _carry(features, NOW + MAX_AGE + timedelta(seconds=1)) is None
+    assert _carry(features, downloads={}) is None  # published without cities
+
+
+def test_broken_published_cities_stop_the_build(features: list[dict[str, Any]]) -> None:
+    broken = {**features[0], "properties": {**features[0]["properties"], "electricityMwh": -1}}
+    with pytest.raises(BaselineError, match="not a valid record"):
+        _carry([broken])
+    with pytest.raises(BaselineError, match="records, not 99"):
+        _carry(features, counts={"cities": 99})
+    with pytest.raises(BaselineError, match="invalid fetchedAt"):
+        _carry(features, info={"fetchedAt": "yesterday"})
+    with pytest.raises(BaselineError, match="no manifest"):
+        _carry(features, manifest=None)
+
+
+def test_build_keeps_the_published_cities_of_its_own_countries(
+    fixtures: Path, sample_pbf: Path, tmp_path: Path, release: Path, features: list[dict[str, Any]]
+) -> None:
+    from test_build import HR_ONLY, _prepare
+
+    paths = config.Paths(tmp_path / "data")
+    _prepare(paths, fixtures, sample_pbf)
+    carried = _carry(features)
+    assert carried is not None and any(city.country == "IT" for city in carried.cities)
+    scope = {"HR", "SI"}
+    kept = pipeline.build(paths, HR_ONLY, now=NOW, carried_cities=carried, scope=scope)
+    manifest = json.loads((kept / "manifest.json").read_text())
+    assert manifest["cities"]["byCountry"] == {"HR": 1, "SI": 1}
+    assert manifest["cities"]["carriedFrom"] == "B1" and "com" in manifest["attributionSources"]
+    # a downloaded release comes before the published cities
+    later = NOW + timedelta(days=1)
+    fresh = pipeline.build(paths, HR_ONLY, now=later, cities=release, carried_cities=carried, scope=scope)
+    assert "carriedFrom" not in json.loads((fresh / "manifest.json").read_text())["cities"]

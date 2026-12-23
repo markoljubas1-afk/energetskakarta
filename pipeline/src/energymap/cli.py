@@ -747,6 +747,11 @@ def run(args: argparse.Namespace) -> None:
                     marine=args.marine,
                     datacenter_list=args.datacenters,
                     cities=args.cities,
+                    carried_cities=(
+                        pipeline.published_cities(args.baseline_url, datetime.now(UTC))
+                        if args.baseline_url and args.cities is None
+                        else None
+                    ),
                     union_projects=args.union_projects,
                 )
             )

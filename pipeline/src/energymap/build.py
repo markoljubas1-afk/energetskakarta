@@ -19,6 +19,7 @@ from energymap import config, datacenters, diff
 from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.cities import load as cities_load
+from energymap.cities.carry import CarriedCities, carry
 from energymap.conflate import Overrides, conflate, leave_out_crowded_sites
 from energymap.files import read_json, sha256_file, write_json_atomic, write_text_atomic
 from energymap.gem import normalize as gem_normalize
@@ -126,6 +127,7 @@ def build(
     marine: Path | None = None,
     datacenter_list: Path | None = None,
     cities: Path | None = None,
+    carried_cities: CarriedCities | None = None,
     union_projects: Path | None = None,
 ) -> Path:
     """Build from already downloaded sources and publish atomically. Returns the build directory.
@@ -134,7 +136,9 @@ def build(
     extracts is used (for example in development).
 
     ``baseline`` is what the record counts are compared with: the last local build (default), explicit
-    counts (the published build, see ``published_counts``), or None when nothing was published yet."""
+    counts (the published build, see ``published_counts``), or None when nothing was published yet.
+
+    ``carried_cities`` stand in for the ``cities`` directory when JRC cannot be reached (cities/carry.py)."""
     paths.ensure()
     borders = paths.reference / "ne_10m_admin_0_countries.geojson"
     if not borders.exists():
@@ -185,7 +189,12 @@ def build(
     )
     merged.stats.update({f"datacenter_{key}": value for key, value in centre_stats.items()})
     centre_info = datacenters.summary(centre_stats, merged.datacenters)
-    cities_info = apply_cities(merged, cities, index, region, built_at) if cities is not None else None
+    cities_info: dict[str, Any] | None = None
+    if cities is not None:
+        cities_info = apply_cities(merged, cities, index, region, built_at)
+    elif carried_cities is not None and (kept := carried_cities.within(region)):
+        merged.cities.update({city.id: city for city in kept})
+        cities_info = carried_cities.info(region)
 
     counts = merged.counts()
     previous = previous_counts(paths.out) if baseline == LOCAL_BASELINE else baseline
@@ -396,6 +405,13 @@ def published_counts(base_url: str) -> Mapping[str, int] | None:
         "baseline from published build", extra={"build": published.build_id, "counts": dict(published.counts)}
     )
     return published.counts
+
+
+def published_cities(base_url: str, now: datetime) -> CarriedCities | None:
+    """The published build's cities, for a build whose JRC download failed."""
+    with make_client() as client:
+        published = fetch_published(client, base_url)
+        return carry(client, published, now) if published is not None else None
 
 
 def write_diff(build_dir: Path, base_url: str) -> diff.BuildDiff:

@@ -179,11 +179,14 @@ jobs:
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Cities (Covenant of Mayors / JRC, CC BY 4.0)
         id: cities
-        # A JRC outage must not silently drop the layer: the step may fail, but then the build compares
-        # its counts with the published ones and refuses the drop (validate.check_counts).
+        # A JRC outage must not silently drop the layer: the step may fail, but then the build keeps
+        # the published cities (cities/carry.py), and without them refuses the drop (validate.check_counts).
         continue-on-error: true
         run: |
-          energymap cities download --data-dir data
+          energymap cities download --data-dir data || {
+            echo "::warning::JRC could not be reached: the build keeps the published cities, for up to 60 days (cities/carry.py)."
+            exit 1
+          }
           echo "dir=data/cities" >> "$GITHUB_OUTPUT"
       - name: Build (compared with the published build)
         env:
