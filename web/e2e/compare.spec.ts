@@ -23,7 +23,7 @@ test("a month across the years: the choice goes into the link, and a month repor
   await openCompare(page);
   const card = page.getByRole("region", { name: "Jedan mjesec kroz godine" });
   await expect(card.getByRole("img", { name: /Složeni stupci proizvodnje po izvoru za/ })).toBeVisible();
-  await card.getByRole("combobox").selectOption({ label: "ožujak" });
+  await card.getByRole("button", { name: "ožujak", exact: true }).click();
   await expect(page).toHaveURL(/[?&]cm=3(&|$)/);
   await expect(card.getByRole("row", { name: /^2025 nepotpuno/ })).toBeVisible();
   await expect(card.getByRole("row", { name: /^2024 / })).toBeVisible();
@@ -39,15 +39,21 @@ test("a month across the years: the choice goes into the link, and a month repor
   // the same link opens the same comparison
   await page.reload();
   await expect(
-    page.getByRole("region", { name: "Jedan mjesec kroz godine" }).getByRole("combobox"),
-  ).toHaveValue("3");
+    page
+      .getByRole("region", { name: "Jedan mjesec kroz godine" })
+      .getByRole("button", { name: "ožujak", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("year against year compares the same months, and the countries stand side by side", async ({ page }) => {
   await openCompare(page);
   const years = page.getByRole("region", { name: "Godina prema godini" });
-  await expect(years.getByRole("combobox").first()).toHaveValue("2024");
-  await expect(years.getByRole("combobox").last()).toHaveValue("2025");
+  await expect(
+    years.getByRole("group", { name: "Prva godina" }).getByRole("button", { pressed: true }),
+  ).toHaveText("2024");
+  await expect(
+    years.getByRole("group", { name: "Druga godina" }).getByRole("button", { pressed: true }),
+  ).toHaveText("2025");
   // March 2025 was reported in part, so March is left out of both years
   await expect(
     years.getByText(
@@ -70,6 +76,7 @@ test("year against year compares the same months, and the countries stand side b
     countries.getByText("Za to razdoblje nema potpunih podataka ni za dvije zemlje."),
   ).toBeVisible();
   await expect(countries.getByRole("combobox")).toHaveCount(0);
+  await expect(countries.getByRole("group", { name: "Razdoblje" })).toHaveCount(0);
   await countries.getByRole("button", { name: "Mjesec" }).click();
   await expect(countries.getByRole("combobox")).toHaveValue("2025-12");
 });
@@ -140,8 +147,10 @@ test("the reports lead to the comparisons, the list and each month", async ({ pa
   await page.getByRole("link", { name: "Otvori usporedbe" }).click();
   await expect(page).toHaveURL(/\/\?p=compare&cm=10&cy=2024%2C2025&cp=2025-10$/);
   await expect(
-    page.getByRole("region", { name: "Jedan mjesec kroz godine" }).getByRole("combobox"),
-  ).toHaveValue("10");
+    page
+      .getByRole("region", { name: "Jedan mjesec kroz godine" })
+      .getByRole("button", { name: "listopad", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("region", { name: "Zemlje usporedno" }).getByRole("combobox")).toHaveValue(
     "2025-10",
   );

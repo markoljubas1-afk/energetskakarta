@@ -386,6 +386,42 @@ function stackOf(
 const noteLines = (...lines: (string | null)[]): string | null =>
   lines.filter((line) => line !== null && line !== "").join("\n") || null;
 
+/**
+ * One choice out of a few (a month, a year) as a row of buttons: every option is seen and one tap chooses,
+ * where a menu hid them behind two. The group is named by its label; the chosen button says so (`aria-pressed`).
+ * A button may show a short text and carry the full one as its name (`name`).
+ */
+function Choices<T extends string | number>(props: {
+  label: string;
+  options: readonly { value: T; text: string; name?: string }[];
+  value: T | null;
+  onPick: (value: T) => void;
+  /** twelve months: a fixed grid, so they wrap as two rows of six on a phone, not as a ragged line */
+  months?: boolean;
+}) {
+  const { label, options, value, onPick, months = false } = props;
+  return (
+    <div className={own.choice}>
+      <span>{label}</span>
+      <div className={months ? `${own.buttons} ${own.months}` : own.buttons} role="group" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={option.value === value}
+            {...(option.name === undefined ? {} : { "aria-label": option.name, title: option.name })}
+            onClick={() => {
+              onPick(option.value);
+            }}
+          >
+            {option.text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Chart(props: { children: ReactNode }) {
   const { t } = useI18n();
   return (
@@ -457,22 +493,19 @@ function MonthCard(props: {
       note={note}
       finding={monthFinding(years, areaName, i18n)}
       controls={
-        <label className={styles.select}>
-          <span>{t("compareMonth")}</span>
-          <select
-            name="compare-month"
-            value={month}
-            onChange={(event) => {
-              update({ month: Number(event.target.value) });
-            }}
-          >
-            {kit.names.map((name, index) => (
-              <option key={name} value={index + 1}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Choices
+          label={t("compareMonth")}
+          months
+          options={kit.names.map((name, index) => ({
+            value: index + 1,
+            text: i18n.months[index] ?? name,
+            name,
+          }))}
+          value={month}
+          onPick={(value) => {
+            update({ month: value });
+          }}
+        />
       }
     >
       {years.length === 0 ? (
@@ -629,27 +662,19 @@ function YearsCard(props: {
   );
   const scale = i18n.energyScale(pair ? Math.max(pair.total.a, pair.total.b) : 0);
   const pick = (index: 0 | 1) => (
-    <label className={styles.select}>
-      <span>{t(index === 0 ? "compareYearA" : "compareYearB")}</span>
-      <select
-        name="compare-year"
-        value={chosen?.[index] ?? ""}
-        onChange={(event) => {
-          if (!chosen) return;
-          const next: [string, string] = [chosen[0], chosen[1]];
-          next[index] = event.target.value;
-          // the same year twice compares nothing: the other one steps aside
-          if (next[0] === next[1]) next[1 - index] = chosen[index];
-          update({ years: [next[0], next[1]] });
-        }}
-      >
-        {years.map((year) => (
-          <option key={year} value={year}>
-            {year}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Choices
+      label={t(index === 0 ? "compareYearA" : "compareYearB")}
+      options={years.map((year) => ({ value: year, text: year }))}
+      value={chosen?.[index] ?? null}
+      onPick={(year) => {
+        if (!chosen) return;
+        const next: [string, string] = [chosen[0], chosen[1]];
+        next[index] = year;
+        // the same year twice compares nothing: the other one steps aside
+        if (next[0] === next[1]) next[1 - index] = chosen[index];
+        update({ years: [next[0], next[1]] });
+      }}
+    />
   );
   return (
     <Card
@@ -840,7 +865,18 @@ function CountriesCard(props: {
               </button>
             ))}
           </div>
-          {options.length > 0 && (
+          {options.length > 0 && unit === "year" && (
+            <Choices
+              label={t("energyPeriod")}
+              options={options.map((value) => ({ value, text: value }))}
+              value={period}
+              onPick={(value) => {
+                update({ period: value });
+              }}
+            />
+          )}
+          {/* the months are too many for buttons (every month since 2019): they stay a menu */}
+          {options.length > 0 && unit === "month" && (
             <label className={styles.select}>
               <span>{t("energyPeriod")}</span>
               <select
@@ -852,7 +888,7 @@ function CountriesCard(props: {
               >
                 {options.map((value) => (
                   <option key={value} value={value}>
-                    {unit === "month" ? i18n.period(value) : value}
+                    {i18n.period(value)}
                   </option>
                 ))}
               </select>

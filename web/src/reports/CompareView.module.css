@@ -131,3 +131,60 @@
 .total td {
   font-weight: 600;
 }
+
+/* a choice as a row of buttons (a month, a year): the label above, the options all in sight */
+.choice {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.buttons button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.buttons button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(44px, auto));
+}
+
+@media (max-width: 720px) {
+  .choice {
+    width: 100%;
+  }
+
+  .months {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .months button {
+    min-width: 0;
+    padding: 6px 2px;
+  }
+}

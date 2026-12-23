@@ -9759,7 +9759,7 @@ Ako je krivo: novinar do 3b nema kvadratnu sliku ni kôd za ugradnju usporedbe; 
 **Korak 3b (otvoreno):** kvadratni format slike (1080 × 1080); ugradnja jedne kartice usporedbe (`embed=1` uz
 novi parametar kartice, „Ugradi” u redu gumba).
 
-**Korak 4, čitljiviji grafikon i izbor — PLAN 2026-12-23 (vlasnik: „da, napiši plan za korak 4 usporedbi”) — ODOBRENO 23. 12. („da, odobren plan s tvojim prijedlozima, kreni s PR-om 4a”: godine kao dva reda gumba, na „Zemljama usporedno” istaknuta Hrvatska); 4a NAPRAVLJEN, 4b otvoren:**
+**Korak 4, čitljiviji grafikon i izbor — PLAN 2026-12-23 (vlasnik: „da, napiši plan za korak 4 usporedbi”) — ODOBRENO 23. 12. („da, odobren plan s tvojim prijedlozima, kreni s PR-om 4a”: godine kao dva reda gumba, na „Zemljama usporedno” istaknuta Hrvatska); 4a i 4b NAPRAVLJENI:**
 
 **Cilj:** čitatelj koji dođe sa stranice `/usporedbe/` na grafikonu odmah vidi što se uspoređuje, a mjesec i
 godine mijenja jednim dodirom. Brojke, tablice, CSV, rečenice nalaza i adrese ostaju iste.
@@ -9856,6 +9856,20 @@ na previewu obje teme, HR i EN, računalo i mobitel: zbroj šest izvora i „Ost
   prošla bi nezapaženo dok je netko ne vidi.
 - **Na mobitelu Chart.js preskače svaku drugu oznaku osi** (kao i prije), pa podebljana oznaka jedne od dvije
   istaknute godine može izostati; traka iza stupca ostaje.
+
+**Korak 4b, provedba (2026-12-23, grana `feat/compare-buttons`, na `feat/compare-chart`):**
+- [x] `CompareView`: `Choices` (skupina gumba `role="group"` s imenom, izabrani nosi `aria-pressed`). Mjesec: 12
+  gumba s kratkim imenom, puno ime je naziv gumba (`aria-label`, `title`). Godine: dva reda („Prva godina”,
+  „Druga godina”), pravilo o istoj godini nepromijenjeno. „Zemlje usporedno”: godine gumbima, mjeseci i dalje
+  izbornik. Područje nije dirano.
+- [x] Stil: gumb najmanje 40 × 44 px; mjeseci su mreža 12 u redu, ispod 720 px 6 u redu.
+- [x] `e2e/compare.spec.ts`: pet mjesta prešlo s izbornika na gumbe (L-146); dodano da bez potpunih godina
+  nema ni prazne skupine gumba.
+- [x] Pregledano u pregledniku (1366 px i 360 px): dodir na „ožu”, „2023” i „Godina” daje adresu
+  `cm=3&cy=2023,2026&cu=year&cp=2025`; novi gumbi visoki 40 px; bez prelijevanja i grešaka.
+- [ ] CI e2e; preview: HR i EN, obje teme, stare adrese otvaraju isti izbor.
+- Nije dirano: gumbi „Mjesec / Godina” na „Zemljama usporedno” ostaju 32 px (postojeća `.segmented`, dijeli je
+  „Proizvodnja kroz vrijeme”); ide uz otvorenu odluku o 40 px na mobitelu.
 
 **Nakon ovoga na popisu:** vođena priča za zrak; SEO i GEO pregled.
 
