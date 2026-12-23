@@ -17,9 +17,8 @@ from __future__ import annotations
 import json
 import logging
 from collections import defaultdict
-from collections.abc import Iterable, Iterator, Sequence
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
@@ -175,86 +174,117 @@ def _first_sequence(series: list[Series]) -> list[Interval]:
     return [iv for s in chosen for iv in s.intervals]
 
 
-@contextmanager
-def _side_by_side(workers: int) -> Iterator[ThreadPoolExecutor]:
-    """A pool that drops the queries not sent yet when the block fails, instead of asking them all first."""
-    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="entsoe-live")
+class _Queries:
+    """Queries side by side. Once one fails for good, no other is started: the worker that met the failure
+    notes it itself, before it can take the next query from the queue. A query dropped for that reason ends
+    with the same failure, so whichever is read first, the run ends with the real error."""
+
+    def __init__(self, workers: int) -> None:
+        self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="entsoe-live")
+        self._failure: BaseException | None = None
+
+    def ask[**P, T](self, query: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> Future[T]:
+        def run() -> T:
+            if self._failure is not None:
+                raise self._failure
+            try:
+                return query(*args, **kwargs)
+            except NoData:
+                raise  # an answer, not a failure
+            except BaseException as exc:
+                self._failure = exc
+                raise
+
+        return self._pool.submit(run)
+
+    def __enter__(self) -> _Queries:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._pool.shutdown(wait=True, cancel_futures=True)
+
+
+def _net_flow(
+    source: LiveSource, a: str, b: str, start: datetime, end: datetime, hours: Sequence[datetime]
+) -> list[float | None]:
+    """a→b minus b→a per hour. The second direction is asked only when the first has data."""
+    forward, backward = (
+        hourly(
+            [iv for s in source.flows(AREAS[sender], AREAS[receiver], start, end) for iv in s.intervals],
+            hours,
+            complete=True,
+        )
+        for sender, receiver in ((a, b), (b, a))
+    )
+    return [
+        None if f is None or r is None else round(f - r, 1) for f, r in zip(forward, backward, strict=True)
+    ]
+
+
+def _price(
+    source: LiveSource, zone: str, start: datetime, end: datetime, hours: Sequence[datetime]
+) -> list[float | None]:
+    return hourly(_first_sequence(source.prices(zone, start, end)), hours, complete=False)
+
+
+def _mix(
+    source: LiveSource, country: str, start: datetime, end: datetime, hours: Sequence[datetime]
+) -> dict[str, list[float | None]]:
+    """Generation is extra: if one country's query fails after the client's retries, flows and prices are
+    still published this hour and the country is listed as missing (logged, never silent)."""
     try:
-        yield pool
-    finally:
-        pool.shutdown(wait=True, cancel_futures=True)
+        return hourly_generation(source.generation(AREAS[country], start, end), hours)
+    except NoData:
+        return {}
+    except (EntsoeError, EntsoeParseError) as exc:
+        log.warning("generation unavailable", extra={"country": country, "error": str(exc)})
+        return {}
 
 
 def collect(source: LiveSource, now: datetime, workers: int = WORKERS) -> dict[str, Any]:
     """The live document. ``source`` is asked from several threads; the answers are read in a fixed order, so
-    the document and the error that ends a run do not depend on which query finishes first."""
+    the document does not depend on which query finishes first."""
     start, end = window(now)
     hours = local_hours(start, end)
-    with _side_by_side(workers) as pool:
-        asked_flows = {
-            (sender, receiver): pool.submit(source.flows, AREAS[sender], AREAS[receiver], start, end)
-            for a, b in BORDERS
-            for sender, receiver in ((a, b), (b, a))
-        }
-        asked_prices = {
-            name: pool.submit(source.prices, zone, start, end) for name, zone in PRICE_ZONES.items()
-        }
-        asked_generation = {
-            country: pool.submit(source.generation, AREAS[country], start, end)
+    flows = []
+    missing_flows = []
+    prices: dict[str, Any] = {}
+    missing_prices = []
+    generation: dict[str, dict[str, list[float | None]]] = {}
+    missing_generation = []
+    with _Queries(workers) as queries:
+        asked_flows = [(a, b, queries.ask(_net_flow, source, a, b, start, end, hours)) for a, b in BORDERS]
+        asked_prices = [
+            (name, zone, queries.ask(_price, source, zone, start, end, hours))
+            for name, zone in PRICE_ZONES.items()
+        ]
+        asked_generation = [
+            (country, queries.ask(_mix, source, country, start, end, hours))
             for country in GENERATION_COUNTRIES
-        }
+        ]
 
-        flows = []
-        missing_flows = []
-        for a, b in BORDERS:
+        for a, b, asked_flow in asked_flows:
             try:
-                forward = hourly(
-                    [iv for s in asked_flows[a, b].result() for iv in s.intervals],
-                    hours,
-                    complete=True,
-                )
-                backward = hourly(
-                    [iv for s in asked_flows[b, a].result() for iv in s.intervals],
-                    hours,
-                    complete=True,
-                )
+                net = asked_flow.result()
             except NoData:
-                missing_flows.append(f"{a}-{b}")
-                continue
-            net = [
-                None if f is None or r is None else round(f - r, 1)
-                for f, r in zip(forward, backward, strict=True)
-            ]
+                net = []
             if all(v is None for v in net):
                 missing_flows.append(f"{a}-{b}")
-                continue
-            flows.append({"from": a, "to": b, "mw": net})
+            else:
+                flows.append({"from": a, "to": b, "mw": net})
 
-        prices: dict[str, Any] = {}
-        missing_prices = []
-        for name, zone in PRICE_ZONES.items():
+        for name, zone, asked_price in asked_prices:
             try:
-                values = hourly(_first_sequence(asked_prices[name].result()), hours, complete=False)
+                values = asked_price.result()
             except NoData:
-                missing_prices.append(name)
-                continue
+                values = []
             if all(v is None for v in values):
                 missing_prices.append(name)
-                continue
-            prices[name] = {"zone": zone, "eurPerMwh": values}
+            else:
+                prices[name] = {"zone": zone, "eurPerMwh": values}
 
-        generation: dict[str, dict[str, list[float | None]]] = {}
-        missing_generation = []
-        for country in GENERATION_COUNTRIES:
-            # Generation is extra: if one country's query fails after the client's retries, flows and prices
-            # are still published this hour and the country is listed as missing (logged, never silent).
-            try:
-                by_tech = hourly_generation(asked_generation[country].result(), hours)
-            except NoData:
-                by_tech = {}
-            except (EntsoeError, EntsoeParseError) as exc:
-                log.warning("generation unavailable", extra={"country": country, "error": str(exc)})
-                by_tech = {}
+        for country, asked_mix in asked_generation:
+            by_tech = asked_mix.result()
             if by_tech:
                 generation[country] = by_tech
             else:
