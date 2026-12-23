@@ -17,6 +17,7 @@ import { geothermalLinks } from "./geothermal";
 import { reportLinks } from "./report";
 import { transitionLinks } from "./transition";
 import { airLinks } from "./airPages";
+import { compareLinks } from "./comparePages";
 import { gasLinks } from "./gasPages";
 import { DATASET_LICENSE } from "./license";
 import { PATHS, publisher, type SiteData } from "./site";
@@ -100,6 +101,7 @@ export function homeBody(site: SiteData, lang: Lang = "hr"): string {
     ...gasLinks(site, lang),
     ...airLinks(site, lang),
     ...reportLinks(site, lang),
+    ...compareLinks(site, lang),
     ...geothermalLinks(site, lang),
     `<a href="${PATHS[lang].api}">${e(copy.api.title)}</a>`,
   ];
