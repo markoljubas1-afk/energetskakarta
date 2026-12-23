@@ -1103,3 +1103,9 @@
 - What happened: #231 je tvrdio da se nakon greške ostali upiti ne šalju. Nit koja je pala stigla je uzeti sljedeći prije nego je glavna nit otkazala red, pa se neuspješan run gasio dvostruko dulje, a test je padao u oko 0,2 % pokretanja. U popravku sam zatim pretpostavio da se odbačeni upit uvijek čita nakon palog; ni to nije točno.
 - Root cause: o redoslijedu niti zaključivao sam iz redoslijeda predaje, a on ne jamči redoslijed izvršavanja.
 - Rule going forward: odluku „stani” donosi nit koja je naišla na grešku, a ishod ne smije ovisiti o tome koja je brža. Svaki test s nitima pustiti nekoliko tisuća puta prije pusha, ne jednom.
+
+### L-154 — Test sata u zoni posjetitelja prolazio je samo u Zagrebu (2026-12-23)
+- What happened: novi testovi semafora tražili su „u 09:00”; lokalno su prošli, a u CI-ju je pisalo „u 08:00” i #235 je pao.
+- Root cause: kartica ispisuje sat u vremenskoj zoni računala, a CI radi u UTC-u.
+- Rule going forward: očekivani sat u testu izračunaj u zoni računala ili zonu izričito zadaj; testove koji provjeravaju
+  ispisan sat prije slanja pokreni i s `TZ=UTC`.

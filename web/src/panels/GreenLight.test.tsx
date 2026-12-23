@@ -11,6 +11,9 @@ import { GreenLight } from "./GreenLight";
 /** Croatia's latest reported hour is 09:00 to 10:00: hydro 600 + wind 300 of 1300 MW, 69 %. */
 const SOON_AFTER = new Date("2026-11-16T11:20:00+01:00");
 
+/** That hour as the card writes it: in the zone of the machine, which on CI is UTC. */
+const HOUR = `${String(new Date("2026-11-16T09:00:00+01:00").getHours()).padStart(2, "0")}:00`;
+
 const show = (now: Date, onShow = vi.fn()) =>
   renderWithI18n(<GreenLight live={GREEN_LIVE} now={now} onShow={onShow} learnHref="/edukacija/" />);
 
@@ -63,7 +66,7 @@ describe("GreenLight", () => {
     expect(card).toHaveAttribute("data-green", "stale");
     expect(card).toHaveTextContent("Podatak je prestar da bi govorio o ovom trenutku");
     expect(card).toHaveTextContent("prije 7 h");
-    expect(card).toHaveTextContent("Koliko je struja bila zelena u 09:00");
+    expect(card).toHaveTextContent(`Koliko je struja bila zelena u ${HOUR}`);
     expect(card).not.toHaveTextContent(/\bsada\b/);
     expect(
       screen.getByRole("button", { name: /Hrvatska: 69 %/ }).querySelector("[data-state]"),
@@ -167,13 +170,13 @@ describe("GreenLight", () => {
     it.each([
       [
         "hr",
-        "U 09:00 obnovljivi izvori davali su 900 MW: 1,2 puta više nego što",
+        `U ${HOUR} obnovljivi izvori davali su 900 MW: 1,2 puta više nego što`,
         /U \d\d:00 obnovljivi izvori davali su \d+ MW: \d+ % onoga/,
         /\bsada\b/,
       ],
       [
         "en",
-        "At 09:00 renewable sources gave 900 MW: 1.2 times what",
+        `At ${HOUR} renewable sources gave 900 MW: 1.2 times what`,
         /At \d\d:00 renewable sources gave \d+ MW: \d+% of what/,
         /\bnow\b/,
       ],
