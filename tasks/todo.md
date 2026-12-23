@@ -10167,7 +10167,7 @@ pet; e2e u CI-ju; nakon spajanja dnevnik prvog runa (L-147) i karta.
   kaže gdje su legenda i popis („u kartici „Kvaliteta zraka” ispod karte”). Kartice ispod karte na mobitelu nisu
   dostupne dok priča traje, kao ni u drugim pričama.
 
-## Statična stranica „Usporedbe” (`/usporedbe/`) — PLAN 2026-12-23 (ČEKA ODOBRENJE; vlasnik 23. 12.: „da, napiši plan za stranicu usporedbi”)
+## Statična stranica „Usporedbe” (`/usporedbe/`) — PLAN 2026-12-23 (ODOBRENO 23. 12.: „da, odobren plan s jednom stranicom, kreni”)
 
 **Zašto:** usporedbe postoje samo u aplikaciji (`?p=compare`, Faza 49). Tražilice i AI pretraživači tu adresu
 čitaju kao početnu stranicu, pa ono što usporedbe kažu (isti mjesec kroz godine, godina prema godini, zemlje
@@ -10219,5 +10219,30 @@ prettier (L-144); e2e u CI-ju; na previewu pročitati stranicu u oba jezika, pro
 aplikaciju na istoj usporedbi i da se brojke slažu s aplikacijom; nakon objave `/usporedbe/` vraća 200 i nalazi se
 u karti stranica.
 
-**Odluka za vlasnika:** jedna stranica (preporuka) ili odmah i stranice po zemlji.
+**Odluka vlasnika (23. 12.):** jedna stranica.
+
+**Provedba (2026-12-23, grana `feat/compare-page`):**
+- [x] `web/src/seo/comparePages.ts`: `comparePages`, `hasComparePage`, `compareLinks`, `COMPARE_COPY` (oba jezika);
+  adrese `PATHS.compare` (`/usporedbe/`, `/en/comparisons/`); upis u `seo/pages.ts`; redak u `llms.txt`.
+- [x] `monthNames` i `monthSpan` premješteni iz `CompareView.tsx` u `reports/compare.ts` (čiste funkcije), da ih
+  statična stranica dijeli s aplikacijom bez uvoza Reacta.
+- [x] Testovi (`comparePages.test.ts`, 7): dvije stranice uparene po jeziku; bez podataka za Hrvatsku nema stranice
+  ni poveznica; godine nad zajedničkim potpunim mjesecima; mjesec kroz godine s izvještajem; samo zemlje s
+  potpunom godinom, Kosovo s fusnotom, Krško s brojkom; svaka poveznica u aplikaciju čita se kao ista usporedba
+  (`parseState`); Markdown i `llms.txt`.
+- **Odstupanja od plana:**
+  - „Zadnja potpuna godina prema prethodnoj” je postala **dvije zadnje godine nad mjesecima potpunima u obje**
+    (2026. prema 2025., siječanj–studeni): to je ono što aplikacija otvara bez izbora (`resolveChoice`), pa
+    stranica i aplikacija kažu isto. Cijena ako je krivo: usporedba nije nad cijelim godinama dok godina traje;
+    rečenica i napomena kažu koji su mjeseci.
+  - Tri pločice su tablica od tri retka (pokazatelj, promjena, prije → sada), ne pločice kao u aplikaciji:
+    statične stranice nemaju taj element, a tablica ulazi i u Markdown kopiju.
+  - Poveznice iz aplikacije i s `/izvjestaji/` na novu stranicu nisu dodane u ovom koraku (`compareLinks` je
+    spreman); stranica je u karti stranica i u `llms.txt`.
+- **Provjera:** tsc, eslint, prettier (L-144); vitest `src/seo` i `src/reports` (38 datoteka, 357 testova). Po
+  L-145 stranica je sagrađena iz prave `energy/periods-….json` s produkcije i pročitana: 2026. prema 2025.
+  (siječanj–studeni) 11,81 TWh, +4,2 %; studeni kroz osam godina; devet zemalja za 2025. (Albanija nema potpunu
+  godinu, pa je nema). **Nađeno i popravljeno:** isti poziv „Složite vlastitu usporedbu…” stajao je četiri puta;
+  ispod svake usporedbe sada je samo poveznica „Otvori ovu usporedbu u aplikaciji”.
+- [ ] Preview: obje stranice, poveznice u aplikaciju, brojke prema aplikaciji; nakon objave 200 i karta stranica.
 

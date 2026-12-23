@@ -208,6 +208,8 @@ interface Paths {
   geothermal: string;
   support: string;
   reports: string;
+  /** the comparisons in words and tables (seo/comparePages.ts); the app's own page is `mapLink` with `p=compare` */
+  compare: string;
   /** a month's report: "2026-10" */
   report: (month: string) => string;
   /** a month's card for sharing, a PNG beside its report (todo: „Nacrt: mjesečna kartica”) */
@@ -282,6 +284,7 @@ export const PATHS: Record<Lang, Paths> = {
     geothermal: "/geotermalna-energija/",
     support: "/podrska/",
     reports: "/izvjestaji/",
+    compare: "/usporedbe/",
     report: (month) => `/izvjestaji/${month}/`,
     reportCard: (month) => `/izvjestaji/${month}/kartica.png`,
     projections: (code) => `/projekcije/${code}/`,
@@ -309,6 +312,7 @@ export const PATHS: Record<Lang, Paths> = {
     geothermal: "/en/geothermal-energy/",
     support: "/en/support/",
     reports: "/en/reports/",
+    compare: "/en/comparisons/",
     report: (month) => `/en/reports/${month}/`,
     reportCard: (month) => `/en/reports/${month}/card.png`,
     projections: (code) => `/en/projections/${code}/`,

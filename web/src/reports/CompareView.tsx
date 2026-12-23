@@ -27,6 +27,8 @@ import {
   areaRows,
   change,
   countriesSide,
+  monthNames,
+  monthSpan,
   countryPeriods,
   krskoOfRows,
   krskoOverMonths,
@@ -89,41 +91,6 @@ async function load(base: URL, signal: AbortSignal): Promise<Loaded> {
   ]);
   if (!periods) throw new DataError("the energy pointer names a periods file that is not there");
   return { kind: "ready", pointer, periods, prices };
-}
-
-/** "listopad" / "October" */
-function monthNames(i18n: I18n): string[] {
-  const format = new Intl.DateTimeFormat(i18n.locale, { month: "long", timeZone: "UTC" });
-  return Array.from({ length: 12 }, (_, i) => format.format(new Date(Date.UTC(2024, i, 15))));
-}
-
-/** Up to this many months left out, the sentence names those instead of the eleven kept. */
-const FEW_LEFT_OUT = 3;
-
-/**
- * The months compared, in words: nothing for the whole year, a span ("siječanj–listopad"), the few left out
- * ("but" holds "ožujak"), or a list ("siječanj, ožujak i lipanj").
- */
-export function monthSpan(
-  months: readonly number[],
-  names: readonly string[],
-  and: string,
-): { kind: "all" | "span" | "but" | "list"; text: string } {
-  const name = (month: number): string => names[month - 1] ?? String(month);
-  const list = (items: readonly number[]): string =>
-    items.length === 1
-      ? name(items[0] ?? 0)
-      : `${items.slice(0, -1).map(name).join(", ")} ${and} ${name(items.at(-1) ?? 0)}`;
-  if (months.length === 12) return { kind: "all", text: "" };
-  const first = months[0];
-  const last = months.at(-1);
-  if (first === undefined || last === undefined) return { kind: "list", text: "" };
-  if (last - first + 1 === months.length) {
-    return { kind: "span", text: months.length === 1 ? name(first) : `${name(first)}–${name(last)}` };
-  }
-  const missing = Array.from({ length: 12 }, (_, i) => i + 1).filter((month) => !months.includes(month));
-  if (missing.length <= FEW_LEFT_OUT) return { kind: "but", text: list(missing) };
-  return { kind: "list", text: list(months) };
 }
 
 export function CompareView({ dataBaseUrl, compare, setState, theme }: Props) {

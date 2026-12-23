@@ -1,0 +1,160 @@
+import { describe, expect, it } from "vitest";
+
+import type { Periods } from "../data/energy";
+import { parseState } from "../state/url";
+import { COMPARE_COPY, compareLinks, comparePages, hasComparePage } from "./comparePages";
+import { pageMarkdown } from "./markdown";
+import { buildPages, type SiteData, type StaticPage } from "./pages";
+import { shiftMonth } from "./report";
+import { bareSite } from "./site.fixture";
+import { llmsTxt } from "./sitemap";
+
+/** Every month from January 2024 to October 2026 (34). */
+const MONTHS = Array.from({ length: 34 }, (_, i) => shiftMonth("2024-01", i));
+
+/**
+ * Invented MWh. Croatia: half hydro, half gas, except two Septembers the tests compare (90 % and 55 %
+ * renewable); October 2026 is only half reported, so 2026 is compared over January to September. By year:
+ * Croatia, Slovenia and Kosovo reported 2025 in full, Montenegro did not.
+ */
+const special: Record<string, Record<string, number>> = {
+  "2026-09": { hydro: 600, wind: 200, solar: 100, gas: 100 },
+  "2025-09": { hydro: 400, wind: 100, solar: 50, gas: 450 },
+};
+const techs = ["hydro", "wind", "solar", "gas"] as const;
+const hrMonth = (month: string): Record<string, number> => special[month] ?? { hydro: 500, gas: 500 };
+
+const block = (periods: string[], generation: Record<string, (number | null)[]>, coverage: number[]) => ({
+  periods,
+  generation,
+  consumption: {},
+  load: periods.map(() => null),
+  coverage: { generation: coverage, load: coverage },
+});
+const quiet = block(
+  MONTHS,
+  { hydro: MONTHS.map(() => 100) },
+  MONTHS.map(() => 0.5),
+);
+
+const energy: Periods = {
+  version: 1,
+  unit: "MWh",
+  countries: {
+    HR: {
+      months: block(
+        MONTHS,
+        Object.fromEntries(techs.map((t) => [t, MONTHS.map((m) => hrMonth(m)[t] ?? null)])),
+        MONTHS.map((m) => (m === "2026-10" ? 0.5 : 1)),
+      ),
+      years: block(["2024", "2025"], { hydro: [6_000, 6_000], gas: [6_000, 4_000] }, [1, 1]),
+    },
+    SI: {
+      months: quiet,
+      years: block(["2024", "2025"], { nuclear: [5_000, 5_000], hydro: [3_000, 5_000] }, [1, 1]),
+    },
+    XK: { months: quiet, years: block(["2024", "2025"], { lignite: [4_000, 4_000] }, [1, 1]) },
+    ME: { months: quiet, years: block(["2024", "2025"], { hydro: [1_000, 1_000] }, [1, 0.5]) },
+  },
+};
+
+const site: SiteData = bareSite({ energy });
+const plain = (value: string): string => value.replace(/[\u00a0\u202f]/g, " ");
+const page = (path: string, data: SiteData = site): StaticPage => {
+  const found = comparePages(data).find((each) => each.path === path);
+  if (!found) throw new Error(`no page ${path}`);
+  return found;
+};
+const html = (p: StaticPage): string =>
+  plain([p.lead, ...p.sections.map((section) => section.heading + section.html)].join(" "));
+/** every link into the app, as the app would read it */
+const appLinks = (p: StaticPage) =>
+  [...html(p).matchAll(/href="(\/(?:en\/)?\?[^"]*)"/g)].map(
+    ([, href = ""]) => parseState(href.slice(href.indexOf("?")).replaceAll("&amp;", "&"), p.lang).compare,
+  );
+
+describe("the comparisons page", () => {
+  it("is one page per language, each paired with its translation, and part of the site", () => {
+    expect(comparePages(site).map((each) => [each.path, each.alternatePath])).toEqual([
+      ["/usporedbe/", "/en/comparisons/"],
+      ["/en/comparisons/", "/usporedbe/"],
+    ]);
+    expect(buildPages(site).filter((each) => each.path === "/usporedbe/")).toHaveLength(1);
+    expect(page("/usporedbe/").title.length).toBeLessThanOrEqual(60);
+    expect(compareLinks(site, "hr")).toEqual([`<a href="/usporedbe/">${COMPARE_COPY.hr.linkText}</a>`]);
+  });
+
+  it("is not built without Croatia's monthly data, and nothing links to it then", () => {
+    expect(comparePages(bareSite())).toEqual([]);
+    expect(hasComparePage(bareSite())).toBe(false);
+    expect(compareLinks(bareSite(), "en")).toEqual([]);
+    const others = Object.fromEntries(Object.entries(energy.countries).filter(([code]) => code !== "HR"));
+    expect(comparePages(bareSite({ energy: { ...energy, countries: others } }))).toEqual([]);
+  });
+
+  it("compares the two latest years over the months both reported in full, and says which", () => {
+    const text = html(page("/usporedbe/"));
+    // October 2026 is half reported: January to September of both years
+    expect(text).toContain("Hrvatska: 2026. prema 2025.");
+    expect(text).toContain("Uspoređuju se samo mjeseci potpuno objavljeni u obje godine: siječanj–rujan.");
+    // 2025: 8 × 1000 + 1000 = 9000 MWh; 2026 the same total, with more of it renewable in September
+    expect(text).toMatch(/Hrvatska, 2026\. prema 2025\. \(siječanj–rujan\): proizvodnja struje 9 GWh/);
+    // hydro 8 × 500 + 400 = 4400 → 8 × 500 + 600 = 4600 MWh
+    expect(text).toMatch(/Hidro<\/th><td[^>]*>4,4 GWh<\/td><td[^>]*>4,6 GWh<\/td><td[^>]*>\+4,5 %/);
+    expect(text).toContain("Udio obnovljivih");
+    expect(html(page("/en/comparisons/"))).toContain("Croatia: 2026 against 2025");
+  });
+
+  it("shows the latest complete month across the years, the incomplete one marked, with its report", () => {
+    const text = html(page("/usporedbe/"));
+    expect(text).toContain("Hrvatska: rujan kroz godine");
+    // September 2026: 90 % renewable against 55 % a year earlier
+    expect(text).toMatch(/<th scope="row">2026<\/th><td[^>]*>1 GWh<\/td><td[^>]*>90 %/);
+    expect(text).toMatch(/<th scope="row">2025<\/th><td[^>]*>1 GWh<\/td><td[^>]*>55 %/);
+    expect(text).toContain('href="/izvjestaji/2026-09/"');
+    // the latest complete month is September, so no October row at all; a half month is never compared
+    expect(text).not.toContain("listopad kroz godine");
+  });
+
+  it("puts side by side only the countries that reported the year in full, Kosovo with its footnote", () => {
+    const text = html(page("/usporedbe/"));
+    expect(text).toContain("Zemlje usporedno: 2025.");
+    const table = text.slice(text.indexOf("Zemlje usporedno"));
+    // highest renewable share first: Croatia 60 %, Slovenia 50 %, Kosovo 0 %; Montenegro's year is half reported
+    expect([...table.matchAll(/<th scope="row">(?:<a[^>]*>)?([^<*]+)/g)].map(([, name]) => name)).toEqual([
+      "Hrvatska",
+      "Slovenija",
+      "Kosovo",
+    ]);
+    expect(table).toContain("Kosovo*");
+    expect(table).toContain("* Ovim se nazivom ne dovode u pitanje stajališta o statusu");
+    expect(table).not.toContain("Crna Gora");
+    // Croatia's half of Krško is Slovenia's generation here, and the page says so with the year's figure
+    expect(table).toMatch(/polovica Nuklearne elektrane Krško.*Hrvatska polovica: 2025: 2,5 GWh\./);
+  });
+
+  it("links each comparison into the app set to that same comparison", () => {
+    for (const path of ["/usporedbe/", "/en/comparisons/"]) {
+      const links = appLinks(page(path));
+      // under the lead: the app as it opens; then the years, the month and the countries
+      expect(links.map((each) => [each.years, each.month, each.unit, each.period])).toEqual([
+        [null, null, "month", null],
+        [["2025", "2026"], null, "month", null],
+        [null, 9, "month", null],
+        [null, null, "year", "2025"],
+      ]);
+    }
+    expect(html(page("/en/comparisons/"))).toContain('href="/en/?p=compare');
+  });
+
+  it("says how to read it, names its source, and has a Markdown copy and a line for the crawlers", () => {
+    const hr = page("/usporedbe/");
+    const text = html(hr);
+    expect(text).toContain("pokrivenost od najmanje 98 %");
+    expect(text).toContain("postotnim bodovima");
+    expect(text).toContain("ENTSO-E Transparency Platform");
+    expect(hr.jsonLd[0]).toMatchObject({ "@type": "Dataset", temporalCoverage: "2024-01/2026-09" });
+    expect(pageMarkdown(hr, site)).toContain("Hrvatska: 2026. prema 2025.");
+    expect(llmsTxt(site)).toContain("/en/comparisons/");
+  });
+});

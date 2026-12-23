@@ -17,8 +17,8 @@ import {
   sameChoice,
   yearAgainstYear,
   yearsOf,
+  monthSpan,
 } from "./compare";
-import { monthSpan } from "./CompareView";
 
 /** Months of 2024 and of 2025 up to March. */
 const MONTHS = [

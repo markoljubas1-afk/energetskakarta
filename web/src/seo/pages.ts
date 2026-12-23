@@ -40,6 +40,7 @@ import { capacityIndex, capacityPages } from "./capacity";
 import { energyPages } from "./energyPages";
 import { geothermalPages } from "./geothermal";
 import { reportPages } from "./report";
+import { comparePages } from "./comparePages";
 import { supportPages } from "./support";
 import { transitionPages } from "./transition";
 import { projectionPages } from "./projectionPages";
@@ -82,6 +83,7 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...airPages(site));
   pages.push(...tradePages(site));
   pages.push(...reportPages(site));
+  pages.push(...comparePages(site));
   pages.push(...geothermalPages(site));
   pages.push(...supportPages(site));
   return pages;
