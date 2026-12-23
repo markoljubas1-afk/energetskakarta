@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -150,3 +152,25 @@ def test_rate_limiter_spaces_requests() -> None:
     now[0] += 2.0
     limiter.wait()
     assert slept == [0.5]
+
+
+def test_the_spacing_holds_for_all_threads_together() -> None:
+    limiter = ec.RateLimiter(per_minute=6000)  # one every 10 ms, on the real clock
+
+    def ask(_: int) -> None:
+        limiter.wait()
+
+    began = time.monotonic()
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(ask, range(40)))
+    assert time.monotonic() - began >= 39 * 0.01 * 0.95
+
+
+def test_every_answer_leaves_its_duration_in_the_log(caplog: pytest.LogCaptureFixture) -> None:
+    answers = iter([httpx.Response(599), httpx.Response(200, content=document())])
+    with caplog.at_level(logging.INFO, logger="energymap.entsoe.client"):
+        make(lambda _: next(answers)).generation("x", START, END)
+    answered = [r for r in caplog.records if r.message == "ENTSO-E answer"]
+    assert [r.__dict__["status"] for r in answered] == [599, 200]
+    assert all(r.__dict__["seconds"] >= 0 for r in answered)
+    assert TOKEN not in caplog.text
