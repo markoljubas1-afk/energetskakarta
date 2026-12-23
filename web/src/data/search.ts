@@ -113,9 +113,30 @@ export type SearchHit =
       substance: Substance;
     };
 
-/** Lower-case and strip diacritics so "zerjav" finds "Žerjavinec". Đ/đ has no decomposition. */
+/**
+ * Serbian Cyrillic as the plain letters `normalize` compares: the data's names are in Latin letters
+ * (pipeline names.py), and a reader may still type "Ђердап".
+ */
+const FROM_CYRILLIC: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    ...{ а: "a", б: "b", в: "v", г: "g", д: "d", ђ: "d", е: "e", ж: "z", з: "z", и: "i" },
+    ...{ ј: "j", к: "k", л: "l", љ: "lj", м: "m", н: "n", њ: "nj", о: "o", п: "p", р: "r" },
+    ...{ с: "s", т: "t", ћ: "c", у: "u", ф: "f", х: "h", ц: "c", ч: "c", џ: "dz", ш: "s" },
+  }),
+);
+
+/**
+ * Lower-case and strip diacritics so "zerjav" finds "Žerjavinec", and read Serbian Cyrillic as Latin.
+ * Đ/đ has no decomposition.
+ */
 export function normalize(text: string): string {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "d").toLowerCase().trim();
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .replace(/[\u0400-\u04ff]/g, (letter) => FROM_CYRILLIC.get(letter) ?? letter)
+    .trim();
 }
 
 export function toHit(row: SearchIndex["rows"][number]): SearchHit {

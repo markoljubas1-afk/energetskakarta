@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import NamedTuple
 
+from energymap.names import has_cyrillic, latin
 from energymap.schema import ENERGY_SUBSTANCES, ExtractionKind, Medium, Status, Substance, Technology
 
 Tags = Mapping[str, str]
@@ -443,6 +444,22 @@ def text(tags: Tags, *keys: str) -> str | None:
         if value:
             return "; ".join(part.strip() for part in value.split(";") if part.strip())
     return None
+
+
+def name(tags: Tags) -> str | None:
+    """The object's name in Latin letters: a Cyrillic one as OSM writes it in Latin (``name:sr-Latn``), else
+    transliterated (names.py)."""
+    value = text(tags, "name", "name:en")
+    if value is None or not has_cyrillic(value):
+        return value
+    written = text(tags, "name:sr-Latn")
+    return written if written is not None and not has_cyrillic(written) else latin(value)
+
+
+def operator(tags: Tags, *others: str) -> str | None:
+    """Who runs the object, in Latin letters: the first non-empty of ``operator`` and ``others``."""
+    value = text(tags, "operator", *others)
+    return None if value is None else latin(value)
 
 
 _WIKIDATA = re.compile(r"^Q[1-9][0-9]*$")

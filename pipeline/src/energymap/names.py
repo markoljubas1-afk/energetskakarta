@@ -1,4 +1,8 @@
-"""A plant's name in Croatian, for the Croatian pages and the map's own labels.
+"""Names in the Latin script, and a plant's name in Croatian for the Croatian pages and the map's own labels.
+
+Serbian names come from OpenStreetMap in Cyrillic; `latin` writes them in Serbian's own Latin alphabet, letter
+by letter, so nothing is translated (plan „Latinična imena”, 2026-12-23). The rest of this module is about
+plants:
 
 About 3400 plants are known by an English name made of the plant's own name and a description of its kind,
 mostly from Global Energy Monitor: "Senj II hydroelectric plant", "Apelovac solar farm", and, for a project
@@ -27,6 +31,44 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # schema.py imports this module, so the enum is only a type here
     from energymap.schema import Technology
+
+_CYRILLIC = re.compile("[\u0400-\u052f]")
+#: Serbian Cyrillic and Serbian Latin are two alphabets of one language: every letter has its counterpart.
+_LATIN: dict[str, str] = {
+    **{"а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ђ": "đ", "е": "e", "ж": "ž", "з": "z", "и": "i"},
+    **{"ј": "j", "к": "k", "л": "l", "љ": "lj", "м": "m", "н": "n", "њ": "nj", "о": "o", "п": "p", "р": "r"},
+    **{"с": "s", "т": "t", "ћ": "ć", "у": "u", "ф": "f", "х": "h", "ц": "c", "ч": "č", "џ": "dž", "ш": "š"},
+}
+
+
+def has_cyrillic(text: str | None) -> bool:
+    return text is not None and _CYRILLIC.search(text) is not None
+
+
+def latin(text: str) -> str:
+    """Serbian Cyrillic in Latin letters: "ХЕ Ђердап" → "HE Đerdap", "ЊЕГОШ" → "NJEGOŠ".
+
+    Latin letters among them stay. A text with a letter Serbian does not have (Russian, Bulgarian) is returned
+    whole, as it came: half a transliteration would be a name nobody uses."""
+    if not has_cyrillic(text):
+        return text
+    source = unicodedata.normalize("NFC", text)
+    if any(ch.lower() not in _LATIN for ch in _CYRILLIC.findall(source)):
+        return text
+    parts: list[str] = []
+    for at, ch in enumerate(source):
+        letter = _LATIN.get(ch.lower())
+        if letter is None:
+            parts.append(ch)
+        elif ch.islower():
+            parts.append(letter)
+        else:
+            # Љ is "Lj" in "Љиг" and "LJ" in "ЉИГ": the letter after it tells, at a word's end the one before
+            after, before = source[at + 1 : at + 2], source[at - 1 : at] if at else ""
+            capitals = after.isupper() if after.isalpha() else before.isupper()
+            parts.append(letter.upper() if capitals else letter.capitalize())
+    return unicodedata.normalize("NFC", "".join(parts))
+
 
 #: The kind of plant as the start of a Croatian name, by technology (schema.Technology's values).
 KIND_HR: dict[str, str] = {

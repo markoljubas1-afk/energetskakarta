@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from energymap.build import cyrillic_left
 from energymap.conflate import (
     Overrides,
     OverridesError,
@@ -16,6 +17,8 @@ from energymap.conflate import (
 )
 from energymap.gem.normalize import GemPlant
 from energymap.geo.countries import CountryIndex
+from energymap.names import latin
+from energymap.osm.extract import ExtractResult
 from energymap.schema import PowerPlant, Provenance, Status, Technology
 
 NOW = datetime(2026, 9, 16, tzinfo=UTC)
@@ -47,6 +50,14 @@ def test_names_ignore_plant_type_words_and_diacritics() -> None:
     assert name_similarity("HE Varaždin", "HE Čakovec") < 0.6
     assert name_similarity(None, "Plomin") == 0.0
     assert name_similarity("HE", "Plomin") == 0.0  # nothing distinctive left
+
+
+def test_a_serbian_name_agrees_with_gem_once_it_is_in_latin_letters() -> None:
+    assert name_similarity("Термоелектрана „Костолац А”", "Kostolac power station") == 0.0
+    assert name_similarity(latin("Термоелектрана „Костолац А”"), "Kostolac power station") == 1.0
+    assert name_similarity(latin("Ветропарк Кошава"), "Kosava wind farm") == 1.0
+    # two plants of one river stay two: Vrla 1 is not GEM's Vlasina by name alone
+    assert name_similarity(latin("ХЕ Врла 1"), "Vlasina hydroelectric plant") < 0.6
 
 
 def test_family_and_status_rules() -> None:
@@ -350,3 +361,13 @@ def test_a_name_match_takes_its_plant_before_a_match_by_capacity_can(index: Coun
     result = conflate(plants, [sized, named], index=index, scope=SCOPE, retrieved_at=NOW)
     assert result.plants["osm:way/10"].provenance[1].source_id == "L100000000010:operating"
     assert "gem:L100000000011:operating" in result.plants
+
+
+def test_records_left_in_cyrillic_are_counted_by_id() -> None:
+    merged = ExtractResult()
+    merged.plants = {
+        "osm:way/1": osm("osm:way/1", 16.0, 45.5, name="HE Zvornik"),
+        "osm:way/2": osm("osm:way/2", 16.0, 45.5, name="ГЕС Гінтермур"),
+        "osm:way/3": osm("osm:way/3", 16.0, 45.5),
+    }
+    assert cyrillic_left(merged) == ["osm:way/2"]

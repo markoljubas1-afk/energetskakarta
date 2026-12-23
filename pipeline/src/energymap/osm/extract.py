@@ -273,9 +273,9 @@ def _add_data_center(
     result.datacenters[key] = DataCenter(
         id=key,
         status=status,
-        operator=t.text(tags, "operator"),
+        operator=t.operator(tags),
         provenance=_provenance(ctx, osm_type, osm_id),
-        name=t.text(tags, "name", "name:en"),
+        name=t.name(tags),
         # OSM has no agreed key for a data centre's electrical load, so it stays unknown here
         power_mw=None,
         commissioning_year=t.parse_year(tags.get("start_date")),
@@ -307,9 +307,9 @@ def _add_charger(
         status=status,
         # who runs it: the operator, else the charging network, else the brand on the pillar (the same
         # company more often than not); a station that names none stays without one
-        operator=t.text(tags, "operator", "network", "brand"),
+        operator=t.operator(tags, "network", "brand"),
         provenance=_provenance(ctx, osm_type, osm_id),
-        name=t.text(tags, "name", "name:en"),
+        name=t.name(tags),
         points=t.parse_points(tags.get("capacity")),
         max_kw=t.parse_output_kw(tags),
         country=country,
@@ -340,9 +340,9 @@ def _add_extraction_site(
     result.extraction[key] = ExtractionSite(
         id=key,
         status=site.status,
-        operator=t.text(tags, "operator"),
+        operator=t.operator(tags),
         provenance=_provenance(ctx, osm_type, osm_id),
-        name=t.text(tags, "name", "name:en"),
+        name=t.name(tags),
         kind=site.kind,
         substance=site.substance,
         country=country,
@@ -372,7 +372,7 @@ def _add_hot_spring(
     key = asset_id(osm_type, osm_id)
     result.springs[key] = HotSpring(
         id=key,
-        name=t.text(tags, "name", "name:en"),
+        name=t.name(tags),
         temperature_c=temperature,
         country=country,
         location=(round(lon, 6), round(lat, 6)),
@@ -407,9 +407,9 @@ def _add_pipeline(
     result.pipelines[key] = Pipeline(
         id=key,
         status=pipe.status,
-        operator=t.text(tags, "operator"),
+        operator=t.operator(tags),
         provenance=_provenance(ctx, "way", osm_id),
-        name=t.text(tags, "name", "name:en"),
+        name=t.name(tags),
         medium=pipe.medium,
         diameter_in=t.parse_diameter_in(tags.get("diameter")),
         length_km=kilometres if kilometres > 0 else None,
@@ -446,7 +446,7 @@ def _add_line(
     result.lines_for(role)[key] = TransmissionLine(
         id=key,
         status=cycle.status,
-        operator=t.text(tags, "operator"),
+        operator=t.operator(tags),
         provenance=_provenance(ctx, "way", osm_id),
         kind="cable" if cycle.kind is t.Kind.CABLE else "line",
         voltages_kv=voltages,
@@ -475,8 +475,8 @@ def _add_point(
     key = asset_id(osm_type, osm_id)
     location = (round(lon, 6), round(lat, 6))
     provenance = _provenance(ctx, osm_type, osm_id)
-    name = t.text(tags, "name", "name:en")
-    operator = t.text(tags, "operator")
+    name = t.name(tags)
+    operator = t.operator(tags)
 
     if cycle.kind is t.Kind.SUBSTATION:
         voltages = t.parse_voltages(tags.get("voltage"))

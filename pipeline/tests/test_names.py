@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from energymap.names import KIND_HR, croatian_name
+from energymap.names import KIND_HR, croatian_name, has_cyrillic, latin
 from energymap.products import SEARCH_FIELDS, search_index
 from energymap.schema import PowerPlant, Provenance, Status, Technology
 from energymap.tiles import tile_feature
@@ -140,3 +140,32 @@ def test_the_croatian_name_travels_with_the_plant_beside_its_own() -> None:
     assert len(rows[translated.id]) == len(SEARCH_FIELDS)
     assert rows[translated.id][-1] == "Sunčana elektrana Apelovac"
     assert rows[local.id][-1] is None
+
+
+@pytest.mark.parametrize(
+    ("cyrillic", "expected"),
+    [
+        ("абвгдђежзијклљмнњопрстћуфхцчџш", "abvgdđežzijklljmnnjoprstćufhcčdžš"),
+        ("ХЕ Бајина Башта", "HE Bajina Bašta"),
+        ("Термоелектрана „Костолац А”", "Termoelektrana „Kostolac A”"),
+        # a two-letter counterpart follows the case of its word
+        ("Љиг, Њива, Џеп", "Ljig, Njiva, Džep"),
+        ("ЉИГ ПОЉЕ КОЊ", "LJIG POLJE KONJ"),
+        ("Њ", "Nj"),
+        # the source mixes the alphabets: a Latin j in a Cyrillic word and the other way round
+        ("Бео Чиста Енергиjа", "Beo Čista Energija"),
+        ("„METER&CONTROL” d.o.o. Bijelјina", "„METER&CONTROL” d.o.o. Bijeljina"),
+        ("HE Zakučac", "HE Zakučac"),
+        # not Serbian: whole as it came, never half
+        ("ГЕС-ГАЕС Гінтермур", "ГЕС-ГАЕС Гінтермур"),
+        ("Белый", "Белый"),
+    ],
+)
+def test_serbian_cyrillic_becomes_latin(cyrillic: str, expected: str) -> None:
+    assert latin(cyrillic) == expected
+    assert latin(expected) == expected
+
+
+def test_every_serbian_capital_has_its_latin_letter() -> None:
+    assert not has_cyrillic(latin("АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ"))
+    assert not has_cyrillic(None)

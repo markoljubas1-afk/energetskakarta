@@ -10654,3 +10654,61 @@ s (i), bez prelijevanja i bez grešaka; visina ugla karte 76 px u oba slučaja.
 
 - [x] Kod i testovi
 - [ ] CI e2e i preview (i s podlogom MapTiler, koje lokalno nema)
+
+## Latinična imena — PLAN 2026-12-23 (vlasnik: „kreni s latiničnim imenima elektrana”) — ODOBREN 2026-12-23
+
+**Nalaz** (objavljeno izdanje 20261221T122617Z, izvještaj o spajanju tjednog runa 50777819894):
+1. Ćirilično ime ima 247 objekata: 64 elektrane, 138 trafostanica, 24 distribucijske trafostanice, 19 rudnika i jama,
+   2 punionice. Svi su u Srbiji, osim HE Zvornik (BiH). Uz to 114 zapisa ima ćiriličnog operatora, pa je
+   „Електропривреда Србије” drugi operator od „Elektroprivreda Srbije”.
+2. Tražilica karte ne nalazi ih latiničnim upitom: „Bajina Bašta” ne nalazi „ХЕ Бајина Башта”.
+3. `normalize_name` (`conflate.py`) briše ćirilicu, pa takva elektrana pri spajanju s GEM-om vrijedi kao da nema imena:
+   - 18 ih je spojeno samo po blizini ili snazi, bez provjere imena;
+   - 7 vjetroparkova izostavljeno je s karte jer „Ветропарк Кошава” i „Kosava wind farm” nisu prepoznati kao isti.
+
+**Pristup:**
+1. *Preslovljavanje u pipelineu*, u `names.py`: srpska ćirilica u latinicu po utvrđenoj tablici (30 slova; Љ, Њ i Џ daju Lj, Nj
+   i Dž, a među velikim slovima LJ, NJ i DŽ). Pismo se preslovljava jednoznačno, ništa se ne prevodi.
+   Tekst sa slovom izvan te tablice (ruski, bugarski…) ostaje cijel kakav jest i broji se u statistici izgradnje.
+2. *Na jednom mjestu*, pri čitanju OSM-a (`osm/extract.py`): ime je `name:sr-Latn` ako postoji i latinično je, inače preslovljeno
+   `name`; operator se preslovljava. Tako ga dobivaju karta, tražilica, stranice, API i preuzimanja odjednom.
+3. *Tražilica* (`web/src/data/search.ts`): upit na ćirilici preslovljava se istom tablicom, pa „Бајина Башта” i dalje nalazi.
+4. *Spajanje s GEM-om* sada uspoređuje stvarna imena. Izračunato na 18 današnjih parova: 16 se slaže u potpunosti, a dva
+   bi se rastala jer ih GEM zove po upravnom području (SE Saraorci i Solarni park Kladovo). Oba idu u
+   `overrides/conflation.yaml` kao `force`.
+
+**Što se još mijenja na karti:** Košava, Krivača i Alibunar mogu se spojiti s OSM-om. Tada dobivaju OSM položaj i adresu, a
+stare adrese stranica preusmjeravaju se same (`seo/moved.ts`, 301). Ostali izostavljeni vjetroparkovi ostaju takvi ako
+im se ime ne slaže. Točan popis daje probna izgradnja, ne ovaj plan.
+
+**Razmotreno i odbačeno:**
+- *Preslovljavati samo u webu:* spajanje i preuzimanja ostala bi na ćirilici, a tablica bi trebala na više mjesta.
+- *Dodati polje s izvornim imenom:* novo polje u svim slojevima radi 247 zapisa. Stranica već vodi na OSM objekt, gdje je
+  izvorno ime. Može se dodati kasnije.
+- *Koristiti `name:en`:* prijevod nije ime i često nedostaje.
+- *Popraviti „Resinﾏ solar project” (Italija):* pogrešan znak je u samom OSM-u i ondje se ispravlja.
+
+**Rizici:** spajanje je najosjetljivije, zato probna izgradnja prije objave i usporedba svih parova. Naslovi i opisi oko 200
+objekata mijenjaju se u oba jezika, što je i cilj. Wikipedijine poveznice (`sr:…`) su adrese i ostaju netaknute.
+
+**Datoteke:** `pipeline/src/energymap/names.py`, `osm/tags.py`, `osm/extract.py`, `overrides/conflation.yaml`,
+`web/src/data/search.ts` i testovi.
+
+**Provjera:**
+1. Testovi: svih 30 slova, dvoslovi među velikim slovima, miješano pismo („Енергиjа” s latiničnim j), navodnici, strana
+   ćirilica, prednost `name:sr-Latn`, parovi Kostolac i Košava; u webu upit na oba pisma.
+2. ruff, mypy, pytest; vitest, tsc, eslint, prettier; CI.
+3. Probni `osm-build` iz grane s isključenom objavom: popis spojenih i izostavljenih prije i poslije, bez ijednog izgubljenog
+   para i bez ćirilice u imenima i operatorima (osim prebrojenih iznimaka).
+4. Nakon spajanja PR-a objava ide ručnim runom ili tjednim (28. 12.), prema odluci vlasnika.
+
+- [x] Odobrenje vlasnika („da, odobren plan za latinična imena, kreni s kodom”)
+- [x] Kod i testovi
+- [ ] Probna izgradnja bez objave i usporedba parova
+- [ ] CI
+- [ ] Objava podataka i provjera na gridatlas.eu
+
+**Probna izgradnja bez objave (run 51388674471, 23. 12.; bez gradova, jer je JRC ugašen do 4. siječnja):** ćiriličnih
+imena i operatora 0 u svih 10 slojeva. Spojenih parova s GEM-om 1.235 (prije 1.231): novi su Košava, Kovačica, Krivača i
+Alibunar I, sva četiri s istim imenom u oba izvora; zato s karte odlaze njihova četiri GEM zapisa. Zbog imena nije
+izgubljen nijedan par. Pest V i XXI (Mađarska, bez imena) prešli su na nove OSM obrise istih elektrana.
