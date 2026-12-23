@@ -100,6 +100,8 @@ export interface StackedProps extends Common {
   axisTitle?: string;
   /** columns the chart is about (the two a finding compares): a band behind each and a bold label */
   marked?: readonly number[];
+  /** every column keeps its name, tilted when they do not fit side by side; default: some names are skipped */
+  everyLabel?: boolean;
 }
 
 /** The column (period) chosen by a click or a tap; null when none is. */
@@ -285,6 +287,7 @@ export function StackedChart(props: StackedProps) {
     tickFormat,
     axisTitle,
     marked,
+    everyLabel = false,
   } = props;
   const canvas = useChart(
     (chosen) => ({
@@ -353,8 +356,8 @@ export function StackedChart(props: StackedProps) {
             grid: { display: false },
             ticks: {
               color: ink,
-              maxRotation: 0,
-              autoSkipPadding: 8,
+              // skipping sizes every slot by the longest name, so one name too wide would drop every second one
+              ...(everyLabel ? { autoSkip: false, maxRotation: 90 } : { maxRotation: 0, autoSkipPadding: 8 }),
               ...(marked && marked.length > 0
                 ? { font: (ctx: { index: number }) => ({ weight: labelWeight(ctx.index, marked) }) }
                 : {}),
@@ -402,6 +405,7 @@ export function StackedChart(props: StackedProps) {
       tickFormat,
       axisTitle,
       marked,
+      everyLabel,
     ],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;

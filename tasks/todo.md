@@ -10471,7 +10471,7 @@ Nađeno pregledom #231 (agent) i potvrđeno u povijesti runova.
 (60 odgovora, 16 × 599 i 4 × 527). Odgovor traje oko 28 s, jutros s jednim upitom 15 do 21 s. Dva runa ne pokazuju
 usporavamo li platformu sami; pratiti nekoliko dana, pa po potrebi `WORKERS` smanjiti na 2 ili 3.
 
-## Usporedbe, korak 5: imena na osi, iznosi u „Ostalim izvorima”, izabrani gumb — PLAN 2026-12-23 — ČEKA ODOBRENJE
+## Usporedbe, korak 5: imena na osi, iznosi u „Ostalim izvorima”, izabrani gumb — PLAN 2026-12-23 — ODOBRENO 23. 12. („da, odobren plan s punim imenima, kreni s kodom”); KOD GOTOV
 
 Nađeno pregledom #229 i #230 (agent, na podacima s produkcije). Zbrojevi, adrese i tekstovi su ispravni.
 
@@ -10508,6 +10508,11 @@ osi, spremljena slika, oblačić za Kosovo bez izvora koje nema.
 
 **Izvan opsega:** upozorenje za stare podatke na sloju tokova i navod izvora na 360 px (čekaju vlasnika).
 
-- [ ] Odobrenje vlasnika
-- [ ] Kod i testovi
-- [ ] CI e2e i preview
+- [x] Odobrenje vlasnika (23. 12.)
+- [x] Kod i testovi (grana `feat/compare-axis-tooltip`): `everyLabel` u `StackedChart`; `foldSources` vraća izvore s
+  vrijednostima; oblačić ih navodi po stupcu, bez onih koji se zaokruže na nulu; rub izabranog gumba u boji teksta;
+  `CompareView.test.tsx` (4 testa).
+- [x] Izmjereno lokalno na podacima s produkcije (360, 412, 1100, 1366 px, oba jezika): sva imena na osi, bez
+  prelijevanja i grešaka. Grafikon zemalja na mobitelu viši je 100 px, pa su stupci na 360 px visoki oko 245 px
+  (prije 218).
+- [ ] CI e2e i preview (spremljena slika, svijetla i tamna tema)
