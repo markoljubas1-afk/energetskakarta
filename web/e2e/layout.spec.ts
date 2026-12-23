@@ -168,15 +168,27 @@ test("on a phone the credits stay folded when the shown sources change", async (
   await open(page, "");
   const credits = page.locator(".maplibregl-ctrl-attrib");
   await expect(credits).not.toHaveClass(/maplibregl-compact-show/);
+  // folded, every source is still named beside the (i), clear of it and inside the narrowest phone
+  const short = page.locator(".map-credits-short");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(short).toBeVisible();
+  await expect(short).toContainText("© OpenStreetMap, GEM");
+  const [line, button] = [await short.boundingBox(), await credits.boundingBox()];
+  if (!line || !button) throw new Error("the short credits and the (i) are on the map");
+  expect(line.x).toBeGreaterThanOrEqual(0);
+  expect(line.x + line.width).toBeLessThanOrEqual(button.x);
+  expect(Math.abs(line.y - button.y)).toBeLessThanOrEqual(1);
   // the air layer is credited while it is shown: the credits are replaced
   await page.goto("/?zrak=1");
   await expect(page.locator('[data-map-status="ready"]')).toBeVisible();
   await expect(credits).toContainText("Europska agencija za okoliš");
+  await expect(short).toContainText("© EEA");
   await expect(credits).not.toHaveClass(/maplibregl-compact-show/);
   // opened by hand they show, and the scale above them steps aside instead of climbing over the zoom buttons
   await credits.locator(".maplibregl-ctrl-attrib-button").click();
   await expect(credits).toHaveClass(/maplibregl-compact-show/);
   await expect(page.locator(".maplibregl-ctrl-scale")).toBeHidden();
+  await expect(short).toBeHidden();
 });
 
 /* Phones (Faza 57-C2): the legend is a sheet of its own, opened from the bar below the map, one sheet at a time. */

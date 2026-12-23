@@ -33,6 +33,36 @@
   color: var(--ink);
 }
 
+/* The short credits stand left of the folded (i), in the flow, so the corner's measured height counts them; the
+   corner takes the map's whole width to give them room (it lets the pointer through, and so do they). */
+.map :global(.maplibregl-ctrl-bottom-right) {
+  left: 0;
+}
+
+.map :global(.map-credits-short) {
+  clear: none;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 24px; /* as tall as the (i), and level with it */
+  max-width: calc(100% - 58px); /* the (i) with its margins, and this line's own */
+  margin: 10px 4px 10px 10px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 12px;
+  text-align: right;
+  pointer-events: none;
+}
+
+.map
+  :global(.maplibregl-ctrl-bottom-right:has(.maplibregl-ctrl-attrib.maplibregl-compact-show))
+  :global(.map-credits-short) {
+  display: none;
+}
+
 .map :global(.maplibregl-ctrl-scale) {
   background: color-mix(in srgb, var(--surface) 80%, transparent);
   border-color: var(--muted);

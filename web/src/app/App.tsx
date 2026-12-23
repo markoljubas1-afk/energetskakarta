@@ -1351,6 +1351,7 @@ function Explorer({
               onGasHover={setGasHover}
               onGeothermalSite={pickGeoSite}
               attribution={i18n.attribution(sources)}
+              shortAttribution={i18n.shortAttribution(sources)}
               theme={theme}
               state={mapState}
               onViewChange={onViewChange}
