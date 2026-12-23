@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any, ClassVar, Literal
@@ -425,3 +426,9 @@ class CityEnergy(_Model):
             "geometry": {"type": "Point", "coordinates": list(self.location)},
             "properties": props,
         }
+
+    @classmethod
+    def from_feature(cls, feature: Mapping[str, Any]) -> CityEnergy:
+        """The record a published feature was written from (the reverse of ``to_feature``), checked again."""
+        props = {key: value for key, value in feature["properties"].items() if key != "layer"}
+        return cls.model_validate({**props, "location": feature["geometry"]["coordinates"]})

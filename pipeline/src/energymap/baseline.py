@@ -34,6 +34,7 @@ class Published:
     build_id: str
     counts: Mapping[str, int]
     downloads: Mapping[str, str]
+    manifest: str | None = None
 
     def url(self, key: str) -> str:
         return urljoin(self.base_url, key)
@@ -74,6 +75,7 @@ def parse_pointer(base_url: str, data: Any) -> Published:
             for layer in (*CORE_LAYERS, *OPTIONAL_LAYERS)
             if layer in downloads
         },
+        manifest=_relative_key(data["manifest"], "manifest") if "manifest" in data else None,
     )
 
 
@@ -95,6 +97,26 @@ def fetch_published(client: httpx.Client, base_url: str) -> Published | None:
     except ValueError as exc:
         raise BaselineError(f"{url} is not valid JSON") from exc
     return parse_pointer(base, data)
+
+
+def read_manifest(client: httpx.Client, published: Published) -> dict[str, Any]:
+    """The published build's own manifest."""
+    if published.manifest is None:
+        raise BaselineError("Published pointer has no manifest")
+    url = published.url(published.manifest)
+    try:
+        response = client.get(url)
+    except httpx.HTTPError as exc:
+        raise BaselineError(f"Cannot reach {url}: {exc}") from exc
+    if response.status_code != 200:
+        raise BaselineError(f"{url} returned HTTP {response.status_code}")
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise BaselineError(f"{url} is not valid JSON") from exc
+    if not isinstance(data, dict):
+        raise BaselineError(f"{url} is not a JSON object")
+    return data
 
 
 def iter_layer(client: httpx.Client, published: Published, layer: str) -> Iterator[dict[str, Any]]:
