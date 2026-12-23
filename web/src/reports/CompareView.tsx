@@ -129,6 +129,7 @@ export function CompareView({ dataBaseUrl, compare, setState, theme }: Props) {
         <h2>{t("compareTitle")}</h2>
         <p className={styles.intro}>{t("compareIntro")}</p>
         <p className={own.links}>
+          <a href={PATHS[i18n.lang].compare}>{t("comparePageLink")}</a>
           <a href={PATHS[i18n.lang].reports}>{t("compareReportsLink")}</a>
           <a href={mapLink(i18n.lang, { p: "energy" })}>{t("compareEnergyLink")}</a>
         </p>
