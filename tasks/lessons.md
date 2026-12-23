@@ -1098,3 +1098,8 @@
 - What happened: `/usporedbe/` je objavljena s devet poveznica na zemlje koje vraćaju 404 (`/proizvodnja/HR/` umjesto `/hr/`), u oba jezika. Na previewu sam provjerio samo poveznice u aplikaciju.
 - Root cause: `generationCountry` prima kod malim slovima, a poziv ga je dao velikim; test je gledao samo poveznice u aplikaciju.
 - Rule going forward: nova statična stranica dobiva test da svaka unutarnja poveznica postoji među stranicama builda, a na previewu se provjeri status svih njezinih poveznica, ne samo novih.
+
+### L-153 — Otkazivanje niti oslonjeno na brzinu glavne niti (2026-12-23)
+- What happened: #231 je tvrdio da se nakon greške ostali upiti ne šalju. Nit koja je pala stigla je uzeti sljedeći prije nego je glavna nit otkazala red, pa se neuspješan run gasio dvostruko dulje, a test je padao u oko 0,2 % pokretanja. U popravku sam zatim pretpostavio da se odbačeni upit uvijek čita nakon palog; ni to nije točno.
+- Root cause: o redoslijedu niti zaključivao sam iz redoslijeda predaje, a on ne jamči redoslijed izvršavanja.
+- Rule going forward: odluku „stani” donosi nit koja je naišla na grešku, a ishod ne smije ovisiti o tome koja je brža. Svaki test s nitima pustiti nekoliko tisuća puta prije pusha, ne jednom.

@@ -12,7 +12,10 @@ permissions:
 
 concurrency:
   group: live-publish
-  cancel-in-progress: true # a newer run supersedes an older one
+  # Two triggers start this job: the trigger worker at :12 and GitHub's own cron whenever it comes. A newer run
+  # waits for the one under way; when it cancelled it, neither might finish (2026-12-23). Of the waiting runs
+  # GitHub keeps only the newest.
+  cancel-in-progress: false
 
 jobs:
   live:
@@ -21,7 +24,7 @@ jobs:
     if: github.event_name != 'schedule' || vars.SCHEDULE_ENTSOE == 'true'
     runs-on: ubuntu-24.04
     # A reserve for hours when the platform is slow (from 2026-12-20 runs were cut at 30 with the queries one
-    # after another; they now go side by side). Under 60: a newer run cancels an older one (concurrency above).
+    # after another; they now go side by side). Under 60, so that a stuck run does not hold up the next hour's.
     timeout-minutes: 50
     defaults:
       run:

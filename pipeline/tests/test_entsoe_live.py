@@ -250,7 +250,6 @@ def test_the_document_does_not_depend_on_how_many_queries_run_at_once() -> None:
     one, four = FakeLive(), FakeLive()
     assert live.collect(one, NOW, workers=1) == live.collect(four, NOW, workers=4)
     assert sorted(one.calls) == sorted(four.calls)
-    assert len(four.calls) == 2 * len(live.BORDERS) + len(live.PRICE_ZONES) + len(live.GENERATION_COUNTRIES)
 
 
 def test_queries_run_side_by_side() -> None:
@@ -269,24 +268,39 @@ def test_queries_run_side_by_side() -> None:
     assert not together.broken
 
 
+@pytest.mark.parametrize("workers", [1, 4])
 @pytest.mark.parametrize("failing", ["flows", "prices"])
-def test_a_failed_flow_or_price_query_stops_the_run_and_drops_the_rest(failing: str) -> None:
+def test_a_failed_flow_or_price_query_stops_the_run_and_no_new_query_starts(
+    failing: str, workers: int
+) -> None:
+    """Every query of the failing kind is refused, so each worker can meet at most one refusal: after its
+    own it takes nothing more. The main thread does not have to be quick for that."""
+    refused: list[str] = []
+
     class Rejected(FakeLive):
         def flows(self, sender: str, receiver: str, start: datetime, end: datetime) -> list[Series]:
             answer = super().flows(sender, receiver, start, end)
             if failing == "flows":
+                refused.append(sender)
                 raise EntsoeError("rejected the token")
             return answer
 
         def prices(self, zone: str, start: datetime, end: datetime) -> list[Series]:
-            answer = super().prices(zone, start, end)
             if failing == "prices":
+                refused.append(zone)
                 raise EntsoeError("rejected the token")
-            return answer
+            return super().prices(zone, start, end)
 
     source = Rejected()
     with pytest.raises(EntsoeError, match="rejected the token"):
-        live.collect(source, NOW, workers=1)
+        live.collect(source, NOW, workers=workers)
+    assert 1 <= len(refused) <= workers
+    assert not [call for call in source.calls if call[0] == "generation"]  # they stand last in the queue
     assert not [t for t in threading.enumerate() if t.name.startswith("entsoe-live")]
-    if failing == "flows":
-        assert len(source.calls) < 2 * len(live.BORDERS)  # the waiting queries were never sent
+
+
+def test_the_other_direction_is_not_asked_when_the_first_has_no_data() -> None:
+    source = FakeLive()
+    live.collect(source, NOW)
+    assert ("flow", "ME", "BA") in source.calls
+    assert ("flow", "BA", "ME") not in source.calls

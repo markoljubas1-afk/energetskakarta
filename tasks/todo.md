@@ -10445,10 +10445,28 @@ Nađeno provjerom produkcije nakon #230 i #231.
   Odbačeno: samo pražnjenje (ne dopire do preglednika) i kraće čuvanje `/assets/` (sve bi se češće preuzimalo).
 - [x] **Poveznice na zemlje** na `/usporedbe/` i `/en/comparisons/` (po devet, 404): kod zemlje malim slovima; test
   da svaka poveznica vodi na stranicu koju build ima.
-- [ ] CI e2e; preview: ime datoteke s otiskom, punionice na širem prikazu, svih 18 poveznica vraća 200.
+- [x] CI e2e; preview (#232): ime datoteke s otiskom, punionice na širem prikazu, svih 18 poveznica vraća 200.
 - Usput upisano: pregled previewa za #230 obavljen je 23. 12. (HR i EN, obje teme, stare adrese); prvi run
   `live-hourly` nakon #231 trajao je 20 min (60 odgovora, 23 puta 599) i objavio podatke.
 
 **Ostalo iz provjere, čeka vlasnika:** dva okidača `live-hourly` prekidaju jedan drugoga; gašenje neuspješnog runa i
 nestabilan test iz #231; imena na osi i iznosi u „Ostalim izvorima” na usporedbama; izabrani gumb u svijetloj temi;
 upozorenje za stare podatke na sloju tokova; navod izvora na 360 px.
+
+## `live-hourly`: okidači, gašenje i nestabilan test (2026-12-23, vlasnik: „da, spoji #232 i kreni s PR-om za live-hourly”)
+
+Nađeno pregledom #231 (agent) i potvrđeno u povijesti runova.
+
+- [x] **Dva okidača:** Worker pokreće posao u :12, GitHubov raspored kad stigne, a noviji je prekidao stariji (danas
+  09:52 → prekinut u 10:12). `cancel-in-progress: false`: noviji čeka; od onih na čekanju GitHub zadržava najnoviji.
+  Odbačeno: ukinuti GitHubov raspored, jer je to rezerva ako token Workera istekne.
+- [x] **Gašenje neuspješnog runa:** nit koja naiđe na konačnu grešku sama je zabilježi, pa nijedna ne uzima novi upit.
+  Prije je stigla uzeti još jedan i čekati sva njegova ponavljanja (do 13 min). Upiti koji već traju i dalje se dovrše.
+- [x] **Oba smjera granice jedan su posao:** drugi se smjer pita samo ako prvi ima podatke, kao prije #231. Uredan run
+  više ne čeka upit čiji se odgovor ne koristi.
+- [x] **Nestabilan test** iz #231 zamijenjen: broji odbijene upite (najviše jedan po niti), ne ovisi o brzini glavne niti.
+- [ ] CI; nakon spajanja: GitHubov raspored usred runa ne prekida ga.
+
+**Prva dva runa nakon #231** (oba uspjela, prije ih je pola istjecalo): 20 min (60 odgovora, 23 greške 599) i 25 min
+(60 odgovora, 16 × 599 i 4 × 527). Odgovor traje oko 28 s, jutros s jednim upitom 15 do 21 s. Dva runa ne pokazuju
+usporavamo li platformu sami; pratiti nekoliko dana, pa po potrebi `WORKERS` smanjiti na 2 ili 3.
