@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
 import { localData } from "./vite/localData.ts";
-import { securityHeaders } from "./vite/securityHeaders.ts";
+import { policyTag, securityHeaders } from "./vite/securityHeaders.ts";
 import { swPrecache } from "./vite/swPrecache.ts";
 
 export default defineConfig(({ command, mode, isSsrBuild }) => {
@@ -21,8 +21,13 @@ export default defineConfig(({ command, mode, isSsrBuild }) => {
       // the files the service worker keeps at install, written into /sw.js (Faza 59)
       swPrecache(),
     ],
-    // MapLibre's worker is an ES module that imports a shared chunk
-    worker: { format: "es" },
+    // MapLibre's worker is an ES module that imports a shared chunk. Its name changes with the security policy.
+    worker: {
+      format: "es",
+      rolldownOptions: {
+        output: { entryFileNames: `assets/[name]-${policyTag(dataBaseUrl)}-[hash].js` },
+      },
+    },
     build: {
       target: "es2022",
       sourcemap: true,

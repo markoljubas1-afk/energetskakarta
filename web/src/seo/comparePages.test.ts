@@ -151,6 +151,23 @@ describe("the comparisons page", () => {
     expect(table).toMatch(/polovica Nuklearne elektrane Krško.*Hrvatska polovica: 2025: 2,5 GWh\./);
   });
 
+  it("links each country to a page the site has", () => {
+    const paths = new Set(buildPages(site).map((each) => each.path));
+    for (const [path, own] of [
+      ["/usporedbe/", "/proizvodnja/"],
+      ["/en/comparisons/", "/en/electricity-generation/"],
+    ] as const) {
+      const links = [...html(page(path)).matchAll(/<th scope="row"><a href="([^"]+)"/g)].map(
+        ([, href = ""]) => href,
+      );
+      expect(links.length).toBeGreaterThan(0);
+      for (const link of links) {
+        expect(link.startsWith(own)).toBe(true);
+        expect(paths).toContain(link);
+      }
+    }
+  });
+
   it("links each comparison into the app set to that same comparison", () => {
     for (const path of ["/usporedbe/", "/en/comparisons/"]) {
       const links = appLinks(page(path));

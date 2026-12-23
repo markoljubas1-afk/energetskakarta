@@ -61,6 +61,15 @@ export function contentSecurityPolicy(dataBaseUrl: string): string {
   ].join("; ");
 }
 
+/**
+ * A short mark of the policy, for the names of worker files. A worker obeys the policy its own file was served
+ * with, and files under /assets/ are kept for a year: under an unchanged name a worker would go on obeying an
+ * old policy after the site's has changed (2026-12-23: the charging stations, refused the new data address).
+ */
+export function policyTag(dataBaseUrl: string): string {
+  return createHash("sha256").update(contentSecurityPolicy(dataBaseUrl), "utf8").digest("hex").slice(0, 8);
+}
+
 export function headersFile(dataBaseUrl: string): string {
   return [
     "/*",

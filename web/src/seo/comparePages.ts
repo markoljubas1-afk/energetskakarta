@@ -272,7 +272,7 @@ function countriesSection(site: SiteData, lang: Lang, i18n: I18n, all: Shown, ye
     const name = e(i18n.country(each.code)) + (each.code === "XK" ? "*" : "");
     return [
       hasGenerationPage(site, each.code)
-        ? `<a href="${PATHS[lang].generationCountry(each.code)}">${name}</a>`
+        ? `<a href="${PATHS[lang].generationCountry(each.code.toLowerCase())}">${name}</a>`
         : name,
       each.row.share === null ? "" : i18n.percent(each.row.share),
       each.intensity === null ? "" : i18n.number(Math.round(each.intensity)),
