@@ -9798,7 +9798,7 @@ godine mijenja jednim dodirom. Brojke, tablice, CSV, rečenice nalaza i adrese o
 5. **Godine:** dva označena reda gumba („Godina” i „prema godini”), svaki s po jednim izabranim; pravilo „ista
    godina dvaput: druga se pomiče” ostaje. Redovi se na uskom zaslonu prelamaju.
 6. **„Zemlje usporedno”:** za jedinicu „godina” gumbi godina; za „mjesec” ostaje izbornik (mjeseci ima
-   osamdesetak). Područje ostaje izbornik.
+   devedesetak). Područje ostaje izbornik.
 7. Imena polja (`compare-month`, `compare-year`) nestaju s izbornicima: `e2e/compare.spec.ts` red 26
    (`getByRole("combobox").selectOption`) prelazi na gumb (L-146).
 
