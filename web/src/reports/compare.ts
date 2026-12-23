@@ -12,6 +12,7 @@ import { ALL, series, type Area, type Periods } from "../data/energy";
 import { krskoHalfOfPeriod } from "../data/krsko";
 import { priceMonth, type PriceMonths } from "../data/priceMonths";
 import { SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode, type Technology } from "../domain";
+import type { I18n } from "../i18n";
 import { RENEWABLE, seriesRows, type PeriodRow } from "../seo/energyPages";
 import { rowIntensity } from "../seo/report";
 
@@ -144,6 +145,41 @@ export function yearAgainstYear(monthRows: readonly PeriodRow[], a: string, b: s
     total: { a: add("a"), b: add("b") },
     renewable: { a: add("a", RENEWABLE), b: add("b", RENEWABLE) },
   };
+}
+
+/** "listopad" / "October" */
+export function monthNames(i18n: Pick<I18n, "locale">): string[] {
+  const format = new Intl.DateTimeFormat(i18n.locale, { month: "long", timeZone: "UTC" });
+  return Array.from({ length: 12 }, (_, i) => format.format(new Date(Date.UTC(2024, i, 15))));
+}
+
+/** Up to this many months left out, the sentence names those instead of the eleven kept. */
+const FEW_LEFT_OUT = 3;
+
+/**
+ * The months compared, in words: nothing for the whole year, a span ("siječanj–listopad"), the few left out
+ * ("but" holds "ožujak"), or a list ("siječanj, ožujak i lipanj").
+ */
+export function monthSpan(
+  months: readonly number[],
+  names: readonly string[],
+  and: string,
+): { kind: "all" | "span" | "but" | "list"; text: string } {
+  const name = (month: number): string => names[month - 1] ?? String(month);
+  const list = (items: readonly number[]): string =>
+    items.length === 1
+      ? name(items[0] ?? 0)
+      : `${items.slice(0, -1).map(name).join(", ")} ${and} ${name(items.at(-1) ?? 0)}`;
+  if (months.length === 12) return { kind: "all", text: "" };
+  const first = months[0];
+  const last = months.at(-1);
+  if (first === undefined || last === undefined) return { kind: "list", text: "" };
+  if (last - first + 1 === months.length) {
+    return { kind: "span", text: months.length === 1 ? name(first) : `${name(first)}–${name(last)}` };
+  }
+  const missing = Array.from({ length: 12 }, (_, i) => i + 1).filter((month) => !months.includes(month));
+  if (missing.length <= FEW_LEFT_OUT) return { kind: "but", text: list(missing) };
+  return { kind: "list", text: list(months) };
 }
 
 /** The change from `a` to `b` as a share of `a` (0.12 for +12 %); null when `a` is zero. */

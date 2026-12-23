@@ -10025,7 +10025,10 @@ spremniku; nakon B na previewu i produkciji bajtovi po L-148: paljenje sloja zra
   `ruff format --check .`, `mypy src tests scripts` (L-137). Po L-145 podjela je puštena na pravu `air/now.json` s
   produkcije (22. 12., 27 gradova, 124 niza): 27 datoteka gradova (4,6 do 38 KB, medijan 7,5 KB), sažetak
   20.082 bajta, `now.json` nepromijenjena sadržaja; nijedan niz bez zadnje vrijednosti.
-- [ ] Nakon spajanja: dnevnik prvog satnog runa (L-147) i veličine triju vrsta datoteka na spremniku.
+- [x] Nakon spajanja (#225, ce2a1df): run 51183451880 (22. 12., 22:12 UTC) objavio je 29 datoteka, nijedan zahtjev
+  odbijen (Sarajevo preskočeno: nema `OPENAQ_API_KEY`). Na spremniku: sažetak 20.077 B, gradovi 4,6 do 38 KB,
+  `now.json` 234.611 B. Svih 28 novih datoteka pročitano čitačem weba (`parseAirNow`, `parseAirWeek`): sažetak se
+  slaže s datotekom svakoga grada (L-145).
 - **CI na #225:** prvi `check` pipelinea pao je na mom testu (podklasa dataclassa sa `slots=True`; lokalno
   Python 3.14, CI 3.12). Test zamijenjen `monkeypatch`-om; lekcija L-149.
 - [ ] PR C (uklanjanje `now.json`), najranije tjedan dana nakon objave weba.
@@ -10043,8 +10046,40 @@ spremniku; nakon B na previewu i produkciji bajtovi po L-148: paljenje sloja zra
   `src/air`, `seo/airData`, `mapSources`, `style`, `App`, `i18n`). Puni skup i e2e potvrđuje CI.
 - **Ne spajati prije nego što spremnik ima nove datoteke:** build weba čita popis gradova iz sažetka; bez njega
   ne bi bilo stranica `/zrak/…` ni sloja zraka.
-- [ ] Nakon prvog runa s #225: preview (bajtovi po L-148 pri paljenju sloja i otvaranju grada; pomak rasporeda
-  kartice na mobitelu i računalu, L-142), pa spajanje i ista provjera na produkciji.
+- [x] Preview i produkcija (#226, ea572b6; 22. 12., mobitel i računalo, zaseban preglednik, isključena
+  predmemorija, usporena mreža):
+
+| | Produkcija prije | Preview | Produkcija poslije |
+|---|---|---|---|
+| Paljenje sloja zraka | 229 KB (`now.json`) | 19,6 KB | 19,6 KB |
+| Otvaranje Zagreba | 0 KB | 10,3 KB | 10,3 KB |
+| Zadnje vrijednosti nakon klika | 0,1 s | 0,1 do 0,7 s | 0,1 s |
+| Grafikoni nakon klika | 0,5 s | 0,8 do 1,1 s | 0,7 s |
+| Pomak rasporeda koji se broji | 0 | 0 | 0 |
+
+  Za datoteku grada alat je prijavio 0 bajta (`Network.dataReceived` za malu datoteku); 10,3 KB je njezina
+  veličina na spremniku, koji je tada slao nekomprimirano. Bez grešaka; `/zrak/zagreb/` i dalje 200.
+
+**Kompresija i adresa podataka (2026-12-22, vlasnik: „ispitaj kompresiju na spremniku”, „odradi sve na
+cloudflare”, „promijeni DATA_BASE_URL i pokreni novi build”):**
+- **Nalaz:** produkcija je podatke čitala preko `r2.dev`, adrese koju Cloudflare namjenjuje razvoju: nema
+  kompresije (provjereno s gzip, br, zstd i zaglavljima preglednika), nema predmemorije, ima ograničenje prometa.
+  Tekstualne datoteke po stranici: karta 70 KB, karta sa zrakom 299 KB, grafikoni 274 KB, usporedbe 232 KB.
+- **Napravljeno:** u Cloudflare računu vlasnika spremniku `energetska-karta-podaci` dodana je vlastita domena
+  `podaci.gridatlas.eu` (CNAME dodao Cloudflare); `r2.dev` ostaje uključen; CORS nije diran. Varijabla repozitorija
+  `DATA_BASE_URL` promijenjena je s `https://pub-d31a08305f8447e7941aae56e9954102.r2.dev/` na
+  `https://podaci.gridatlas.eu/`; run 51188383568 na mainu pušten ponovno (pokušaj 2: check, e2e, deploy prošli).
+- **Provjereno na novoj adresi:** kompresija (gzip, br, zstd), `Access-Control-Allow-Origin: *`, čitanje pločica u
+  dijelovima (206), JSON se ne sprema u predmemoriju (`DYNAMIC`).
+- **Provjereno na produkciji** (22. 12., 23:40 UTC, mobitel, isključena predmemorija): CSP dopušta
+  `podaci.gridatlas.eu`; nijedan zahtjev više ne ide na `r2.dev`; JSON stiže komprimiran (zstd). Karta sa zrakom
+  18,6 KB (prije 299 KB, od toga 229 KB `now.json`), grafikoni 72 KB (prije 274), usporedbe 65 KB (prije 232),
+  stranica zraka 15 KB (prije 287). Sažetak zraka 3,2 KB. Karta se učita, bez grešaka i neuspjelih zahtjeva.
+- **Vraćanje:** `DATA_BASE_URL` na staru vrijednost i novi build; `r2.dev` zato ostaje uključen.
+- **Odbačeno:** gzip pri objavi (`Content-Encoding` na objektu): mijenja svaku objavu i čitače, a ne rješava
+  ograničenje prometa.
+- [ ] Poslovi pipelinea čitaju objavljeno preko iste varijable: pročitati prvi run `air-update`, `energy-daily`
+  i `osm-scheduled` nakon promjene (L-147).
 
 ## Vođena priča za zrak — PLAN 2026-12-22 (ODOBRENO 22. 12.: „odobren plan za vođenu priču”; vlasnik 21. 12.: „jel smo radili i vođene priče za zrak?”)
 
@@ -10131,3 +10166,83 @@ pet; e2e u CI-ju; nakon spajanja dnevnik prvog runa (L-147) i karta.
   mobitelu gumb „Prikaži kartice” leži ispod kartice priče, pa tekst prvog koraka više ne upućuje na gumb nego
   kaže gdje su legenda i popis („u kartici „Kvaliteta zraka” ispod karte”). Kartice ispod karte na mobitelu nisu
   dostupne dok priča traje, kao ni u drugim pričama.
+
+## Statična stranica „Usporedbe” (`/usporedbe/`) — PLAN 2026-12-23 (ODOBRENO 23. 12.: „da, odobren plan s jednom stranicom, kreni”)
+
+**Zašto:** usporedbe postoje samo u aplikaciji (`?p=compare`, Faza 49). Tražilice i AI pretraživači tu adresu
+čitaju kao početnu stranicu, pa ono što usporedbe kažu (isti mjesec kroz godine, godina prema godini, zemlje
+usporedno) nema vlastitu adresu ni tekst. `/usporedbe/` danas vraća 404. U Fazi 51 „statične stranice usporedbi”
+ostale su zapisane kao „čeka vlasnika”.
+
+**Cilj:** jedna statična stranica po jeziku (`/usporedbe/`, `/en/comparisons/`) koja zadnje potpune usporedbe kaže
+riječima i tablicom, i od svake vodi u aplikaciju postavljenu na tu usporedbu. Stranica ne zamjenjuje aplikaciju:
+slaganje vlastitih usporedbi ostaje ondje (odluka vlasnika iz Faze 49).
+
+**Što je na stranici** (sve iz podataka koje build već ima, `site.periods`, istim funkcijama kao aplikacija):
+1. **Zadnji potpuni mjesec kroz godine, Hrvatska:** rečenica nalaza (`monthFinding`), tri pločice kao u aplikaciji
+   (proizvodnja, udio obnovljivih, CO₂) i tablica po godinama; poveznica „Otvori u usporedbama” (`compareLink`).
+2. **Zadnja potpuna godina prema prethodnoj, Hrvatska:** `yearsFinding` nad mjesecima potpunima u obje godine, s
+   izrekom koji su mjeseci uspoređeni; tablica po izvoru.
+3. **Zemlje usporedno za zadnju potpunu godinu:** `countriesFinding` i tablica (udio obnovljivih, CO₂, najveći
+   izvor), samo zemlje s potpunim podacima; svaka zemlja vodi na svoju stranicu proizvodnje.
+4. **Kako čitati:** što je „potpuno” (pokrivenost ≥ 98 %), da se udjeli mijenjaju u postotnim bodovima, da je CO₂
+   izračun iz mješavine; izvor i licenca (ENTSO-E), datum zadnjeg podatka.
+5. Vrata prema mjesečnim izvještajima i slikama za dijeljenje.
+
+**Pristup:** novi `web/src/seo/comparePages.ts` po uzoru na `airPages.ts` / `report.ts` (čista funkcija
+`comparePages(site): StaticPage[]`), upisan u `seo/pages.ts`; adrese u `seo/site.ts` (`compare`); karta stranica,
+`llms.txt` i `llms-full.txt` dobivaju stranicu (danas u `llms.txt` stoji samo poveznica na aplikaciju);
+zaglavlje statičnih stranica već ima „Usporedbe” (`html.ts`) i dalje vodi u aplikaciju, a aplikacija i
+`/izvjestaji/` dobivaju poveznicu na novu stranicu. Strukturirani podaci: `WebPage` + `Dataset` kao na
+stranicama proizvodnje, bez novih vrsta.
+
+**Razmotreno i odbačeno:**
+- *Stranica po zemlji* (deset stranica × dva jezika): sadržaj bi se preklapao sa stranicama proizvodnje po zemlji
+  i mjesečnim izvještajima; ostaje kao mogući drugi korak ako prva stranica dobije posjete.
+- *Stranica po mjesecu:* to su već mjesečni izvještaji (`/izvjestaji/GGGG-MM/`).
+- *Prikazati aplikaciju na `/usporedbe/`* (prerender React stranice): grafikoni se crtaju u pregledniku, pa bi
+  tražilica dobila praznu ljusku; a dvije adrese za isto traže kanonsku odluku.
+
+**Pravila sadržaja:** nijedna brojka koja nije u `periods`; bez projekcija i bez tumačenja uzroka; nepotpuno
+razdoblje se ne uspoređuje, nego se kaže da je nepotpuno; Kosovo s fusnotom kao na ostalim stranicama; Krško po
+pravilu iz usporedbi (pola slovenske proizvodnje, uz napomenu).
+
+**Rizici:**
+- Preklapanje s mjesečnim izvještajem (ista rečenica o mjesecu): stranica zato vodi godinom i zemljama, a mjesec
+  je kratak, s poveznicom na izvještaj.
+- Stranica se mijenja jednom mjesečno; `lastmod` u karti stranica mora pratiti zadnji potpuni mjesec, ne build.
+- Bez `periods` (podaci nisu objavljeni) stranice nema, kao ni stranica proizvodnje (`hasGenerationOverview`).
+
+**Provjera:** vitest nove datoteke na `site.fixture.ts` (rečenice, tablice, poveznice u aplikaciju s ispravnim
+`cm`/`cy`/`cp`, stanje bez podataka, oba jezika); postojeći testovi karte stranica i `llms.txt`; tsc, eslint,
+prettier (L-144); e2e u CI-ju; na previewu pročitati stranicu u oba jezika, provjeriti da svaka poveznica otvara
+aplikaciju na istoj usporedbi i da se brojke slažu s aplikacijom; nakon objave `/usporedbe/` vraća 200 i nalazi se
+u karti stranica.
+
+**Odluka vlasnika (23. 12.):** jedna stranica.
+
+**Provedba (2026-12-23, grana `feat/compare-page`):**
+- [x] `web/src/seo/comparePages.ts`: `comparePages`, `hasComparePage`, `compareLinks`, `COMPARE_COPY` (oba jezika);
+  adrese `PATHS.compare` (`/usporedbe/`, `/en/comparisons/`); upis u `seo/pages.ts`; redak u `llms.txt`.
+- [x] `monthNames` i `monthSpan` premješteni iz `CompareView.tsx` u `reports/compare.ts` (čiste funkcije), da ih
+  statična stranica dijeli s aplikacijom bez uvoza Reacta.
+- [x] Testovi (`comparePages.test.ts`, 7): dvije stranice uparene po jeziku; bez podataka za Hrvatsku nema stranice
+  ni poveznica; godine nad zajedničkim potpunim mjesecima; mjesec kroz godine s izvještajem; samo zemlje s
+  potpunom godinom, Kosovo s fusnotom, Krško s brojkom; svaka poveznica u aplikaciju čita se kao ista usporedba
+  (`parseState`); Markdown i `llms.txt`.
+- **Odstupanja od plana:**
+  - „Zadnja potpuna godina prema prethodnoj” je postala **dvije zadnje godine nad mjesecima potpunima u obje**
+    (2026. prema 2025., siječanj–studeni): to je ono što aplikacija otvara bez izbora (`resolveChoice`), pa
+    stranica i aplikacija kažu isto. Cijena ako je krivo: usporedba nije nad cijelim godinama dok godina traje;
+    rečenica i napomena kažu koji su mjeseci.
+  - Tri pločice su tablica od tri retka (pokazatelj, promjena, prije → sada), ne pločice kao u aplikaciji:
+    statične stranice nemaju taj element, a tablica ulazi i u Markdown kopiju.
+  - Poveznice iz aplikacije i s `/izvjestaji/` na novu stranicu nisu dodane u ovom koraku (`compareLinks` je
+    spreman); stranica je u karti stranica i u `llms.txt`.
+- **Provjera:** tsc, eslint, prettier (L-144); vitest `src/seo` i `src/reports` (38 datoteka, 357 testova). Po
+  L-145 stranica je sagrađena iz prave `energy/periods-….json` s produkcije i pročitana: 2026. prema 2025.
+  (siječanj–studeni) 11,81 TWh, +4,2 %; studeni kroz osam godina; devet zemalja za 2025. (Albanija nema potpunu
+  godinu, pa je nema). **Nađeno i popravljeno:** isti poziv „Složite vlastitu usporedbu…” stajao je četiri puta;
+  ispod svake usporedbe sada je samo poveznica „Otvori ovu usporedbu u aplikaciji”.
+- [ ] Preview: obje stranice, poveznice u aplikaciju, brojke prema aplikaciji; nakon objave 200 i karta stranica.
+

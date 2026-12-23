@@ -10,6 +10,7 @@ import { hasGenerationOverview, hasPrices } from "./energyPages";
 import { hasGeothermal } from "./geothermal";
 import { hasFeed } from "./feed";
 import { compareLink, reportMonths } from "./report";
+import { comparePages } from "./comparePages";
 import { monthName } from "./reportCopy";
 import { hasTransition } from "./transition";
 import { airPages } from "./airPages";
@@ -177,6 +178,9 @@ export function llmsTxt(site: SiteData): string {
           `- [Comparisons (interactive)](${base}${compareLink("en", null)}): the same month across the years, one year against another over the months both reported in full, and the countries side by side, with the monthly reports' figures; every choice is kept in the address, so a comparison can be linked`,
         ]
       : []),
+    ...comparePages(site)
+      .filter((page) => page.lang === "en")
+      .map((page) => `- [${page.heading} (English)](${base}${page.path}): ${page.description}`),
     ...(hasPrices(site)
       ? [
           `- [Electricity prices today and tomorrow (English)](${base}${PATHS.en.prices}): hourly day-ahead prices per bidding zone, rebuilt daily`,
