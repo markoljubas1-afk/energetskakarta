@@ -10244,5 +10244,26 @@ u karti stranica.
   (siječanj–studeni) 11,81 TWh, +4,2 %; studeni kroz osam godina; devet zemalja za 2025. (Albanija nema potpunu
   godinu, pa je nema). **Nađeno i popravljeno:** isti poziv „Složite vlastitu usporedbu…” stajao je četiri puta;
   ispod svake usporedbe sada je samo poveznica „Otvori ovu usporedbu u aplikaciji”.
-- [ ] Preview: obje stranice, poveznice u aplikaciju, brojke prema aplikaciji; nakon objave 200 i karta stranica.
+- [x] Preview (#227, 23. 12.): obje stranice 200, Markdown kopija, karta stranica, kanonska adresa i `hreflang`;
+  svaka od šest poveznica u aplikaciju ispisuje istu rečenicu nalaza; bez prelijevanja i grešaka.
+- [x] Produkcija (spojeno 23. 12., 5de9798; build maina prošao): `/usporedbe/` i `/en/comparisons/` vraćaju 200,
+  kao i `index.md`; obje su u `sitemap-*.xml`; engleska je u `llms.txt`.
+- [x] `DATA_BASE_URL` (L-147): prvi `air-update` na `podaci.gridatlas.eu` (run 51254030835) prošao je bez
+  upozorenja, 307 datoteka; `weatherYearsKept: 0` jednako je kao u runu prije promjene (51053999092).
+  `energy-daily` i `osm-scheduled` još nisu imali run na novoj adresi.
+
+### Poveznice na stranicu usporedbi (23. 12., vlasnik: „da, kreni s poveznicama na stranicu usporedbi”)
+
+Stranica je bila dostupna samo preko karte stranica i `llms.txt`. Tri mjesta, sva preko `compareLinks`
+(prazno kad stranice nema) ili `PATHS[lang].compare`:
+
+- [x] Statična početna: u popisu poveznica, iza mjesečnih izvještaja (`seo/home.ts`).
+- [x] `/izvjestaji/` i `/en/reports/`: ispod poziva na aplikaciju. `reportPages(site, related)` dobiva poveznice
+  izvana (`seo/pages.ts`), jer `comparePages.ts` već čita `report.ts`; tako nema kružnog uvoza. Mjesečni
+  izvještaji ostaju kakvi jesu.
+- [x] Aplikacija, zaglavlje „Usporedbi”: „Usporedbe na jednoj stranici” / „Comparisons on one page”
+  (`comparePageLink`), ispred „Mjesečni izvještaji”. Red je `flex-wrap`, pa se na mobitelu prelama.
+- [x] Test u `comparePages.test.ts`; tsc, eslint, prettier, vitest `src/seo`, `src/reports`, `src/i18n`.
+- [ ] CI e2e; preview: tri mjesta u oba jezika, mobitel bez prelijevanja.
+- Izvan opsega: „Usporedbe” u zaglavlju statičnih stranica i dalje vode u aplikaciju (dogovoreno uz #227).
 

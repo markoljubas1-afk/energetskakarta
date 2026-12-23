@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { Periods } from "../data/energy";
 import { parseState } from "../state/url";
+import { homeBody } from "./home";
 import { COMPARE_COPY, compareLinks, comparePages, hasComparePage } from "./comparePages";
 import { pageMarkdown } from "./markdown";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
-import { shiftMonth } from "./report";
+import { reportPages, shiftMonth } from "./report";
 import { bareSite } from "./site.fixture";
 import { llmsTxt } from "./sitemap";
 
@@ -82,6 +83,23 @@ describe("the comparisons page", () => {
     expect(buildPages(site).filter((each) => each.path === "/usporedbe/")).toHaveLength(1);
     expect(page("/usporedbe/").title.length).toBeLessThanOrEqual(60);
     expect(compareLinks(site, "hr")).toEqual([`<a href="/usporedbe/">${COMPARE_COPY.hr.linkText}</a>`]);
+  });
+
+  it("is linked from the home page and from the list of reports, in each language", () => {
+    for (const [lang, path, reports] of [
+      ["hr", "/usporedbe/", "/izvjestaji/"],
+      ["en", "/en/comparisons/", "/en/reports/"],
+    ] as const) {
+      const link = `<a href="${path}">${COMPARE_COPY[lang].linkText}</a>`;
+      expect(homeBody(site, lang)).toContain(link);
+      expect(buildPages(site).find((each) => each.path === reports)?.lead).toContain(link);
+    }
+    // on its own the list of reports names no page built on it; a monthly report never does
+    expect(reportPages(site).some((each) => each.lead.includes("/usporedbe/"))).toBe(false);
+    const monthly = buildPages(site).filter((each) => each.path.startsWith("/izvjestaji/2"));
+    expect(monthly.length).toBeGreaterThan(0);
+    expect(monthly.some((each) => each.lead.includes('href="/usporedbe/"'))).toBe(false);
+    expect(homeBody(bareSite(), "hr")).not.toContain("/usporedbe/");
   });
 
   it("is not built without Croatia's monthly data, and nothing links to it then", () => {

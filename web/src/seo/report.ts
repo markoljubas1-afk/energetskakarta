@@ -616,7 +616,7 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
   };
 }
 
-function indexPage(site: SiteData, lang: Lang, ctx: Context): StaticPage {
+function indexPage(site: SiteData, lang: Lang, ctx: Context, related: readonly string[]): StaticPage {
   const copy = REPORT_COPY[lang];
   const i18n = createI18n(lang);
   const hr = ctx.byCountry.get("HR");
@@ -667,7 +667,8 @@ function indexPage(site: SiteData, lang: Lang, ctx: Context): StaticPage {
     heading: copy.indexTitle,
     lead:
       `<p>${e(copy.indexLead)}</p>` +
-      callout(copy.compare.index, { href: compareLink(lang, null), label: copy.compare.label }),
+      callout(copy.compare.index, { href: compareLink(lang, null), label: copy.compare.label }) +
+      (related.length > 0 ? list([...related]) : ""),
     sections,
     jsonLd: [
       {
@@ -693,11 +694,18 @@ function indexPage(site: SiteData, lang: Lang, ctx: Context): StaticPage {
 }
 
 /** The list and every month's report, in both languages; nothing without Croatia's monthly data. */
-export function reportPages(site: SiteData): StaticPage[] {
+/**
+ * The list of reports and a page per month. `related` gives the list page its links to pages built on the reports
+ * (the comparisons page); they are handed in because those pages read this module.
+ */
+export function reportPages(
+  site: SiteData,
+  related: (lang: Lang) => readonly string[] = () => [],
+): StaticPage[] {
   const ctx = context(site);
   if (!ctx) return [];
   return LANGS.flatMap((lang) => [
-    indexPage(site, lang, ctx),
+    indexPage(site, lang, ctx, related(lang)),
     ...ctx.months.map((month) => reportPage(site, lang, ctx, month)),
   ]);
 }
