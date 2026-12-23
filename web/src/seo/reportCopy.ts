@@ -76,7 +76,8 @@ interface ReportCopy {
   compare: { index: string; month: (name: string) => string; label: string };
   latestLink: (name: string) => string;
   title: (name: string) => string;
-  description: (name: string) => string;
+  /** `lead`: the month's own sentence with its figures, or empty when the month has none */
+  description: (name: string, lead: string) => string;
   /** "U listopadu 2026. obnovljivi izvori dali su …"; `opening` is `inMonth` */
   lead: (opening: string, share: string, comparisons: string[], co2: string | null) => string;
   totals: (total: string, load: string | null) => string;
@@ -184,8 +185,9 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
     },
     latestLink: (name) => `Zadnji mjesečni izvještaj: ${name}`,
     title: (name) => `Struja u Hrvatskoj i regiji: ${name}`,
-    description: (name) =>
-      `Mjesečni izvještaj (${name}): proizvodnja struje po izvorima, udio obnovljivih izvora i CO₂ intenzitet u Hrvatskoj, usporedba s prethodnim mjesecom, istim mjesecom godinu ranije i susjednim zemljama, iz podataka ENTSO-E.`,
+    description: (name, lead) =>
+      `${lead || `Mjesečni izvještaj (${name}): proizvodnja struje po izvorima i udio obnovljivih izvora u Hrvatskoj i regiji.`} ` +
+      "Proizvodnja po izvorima, usporedba s prethodnim mjesecom i istim mjesecom godinu ranije te susjedne zemlje, iz podataka ENTSO-E.",
     lead: (opening, share, comparisons, co2) =>
       `${opening} obnovljivi izvori dali su ${share} proizvodnje struje u Hrvatskoj${comparisons.length > 0 ? ` (${comparisons.join(", ")})` : ""}${co2 ? `, uz CO₂ intenzitet od oko ${co2} g/kWh` : ""}.`,
     totals: (total, load) =>
@@ -309,8 +311,9 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
     },
     latestLink: (name) => `Latest monthly report: ${name}`,
     title: (name) => `Electricity in Croatia and the region: ${name}`,
-    description: (name) =>
-      `Monthly report (${name}): electricity generation by source, the renewable share and carbon intensity in Croatia, compared with the previous month, the same month a year earlier and the neighbouring countries, from ENTSO-E data.`,
+    description: (name, lead) =>
+      `${lead || `Monthly report (${name}): electricity generation by source and the renewable share in Croatia and the region.`} ` +
+      "Generation by source, compared with the previous month, the same month a year earlier and the neighbouring countries, from ENTSO-E data.",
     lead: (opening, share, comparisons, co2) =>
       `${opening} renewable sources provided ${share} of Croatia's electricity${comparisons.length > 0 ? ` (${comparisons.join(", ")})` : ""}${co2 ? `, with a carbon intensity of about ${co2} g/kWh` : ""}.`,
     totals: (total, load) => `Total generation: ${total}${load ? `; consumption (grid load): ${load}` : ""}.`,

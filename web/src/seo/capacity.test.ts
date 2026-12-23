@@ -1,3 +1,4 @@
+import { weakDescriptions } from "./descriptions.fixture";
 import { SOURCE_TERMS } from "./license";
 import { describe, expect, it } from "vitest";
 
@@ -39,6 +40,10 @@ const page = (path: string): StaticPage => {
 const html = (path: string): string => renderPage(page(path), site);
 
 describe("grid capacity pages", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(pages)).toEqual([]);
+  });
+
   it("make an overview and one page per substation in both languages", () => {
     const paths = pages.map((p) => p.path);
     expect(paths).toContain("/kapaciteti/");

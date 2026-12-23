@@ -37,7 +37,8 @@ const DRAWN: readonly Drawn[] = ["solar", "wind", "hydro"];
 interface ProjectionCopy {
   title: (country: string, year: number) => string;
   heading: (country: string, year: number) => string;
-  description: (country: string, year: number) => string;
+  /** `figures`: the base scenario per technology, "sunce 2,68 GW" */
+  description: (country: string, year: number, figures: string) => string;
   link: (country: string) => string;
   section: Record<Drawn | "battery", string>;
   /** the technology as the answer names it: "sunčanih elektrana", "solar" */
@@ -107,8 +108,8 @@ export const PROJECTION_COPY: Record<Lang, ProjectionCopy> = {
   hr: {
     title: (country, year) => `${country}: projekcije sunca, vjetra i hidra do ${HR_YEAR(year)}`,
     heading: (country, year) => `${country}: projekcije do ${HR_YEAR(year)}`,
-    description: (country, year) =>
-      `${country}: tri scenarija do ${HR_YEAR(year)} za instaliranu snagu i proizvodnju sunčanih, vjetro- i hidroelektrana, iz Eurostatovih podataka i planiranih projekata s godinom. Scenarij, ne prognoza.`,
+    description: (country, year, figures) =>
+      `${country} krajem ${HR_YEAR(year)} prema osnovnom scenariju: ${figures}. Scenarij, ne prognoza. Tri scenarija snage i proizvodnje iz Eurostatovih podataka i planiranih projekata s godinom.`,
     link: (country) => `${country}: projekcije sunca, vjetra i hidra`,
     section: {
       solar: "Sunčane elektrane",
@@ -166,8 +167,8 @@ export const PROJECTION_COPY: Record<Lang, ProjectionCopy> = {
   en: {
     title: (country, year) => `${country}: solar, wind and hydro projections to ${String(year)}`,
     heading: (country, year) => `${country}: projections to ${String(year)}`,
-    description: (country, year) =>
-      `${country}: three scenarios to ${String(year)} for the installed capacity and generation of solar, wind and hydro, from Eurostat's figures and planned projects with a known year. A scenario, not a forecast.`,
+    description: (country, year, figures) =>
+      `${country} at the end of ${String(year)} in the base scenario: ${figures}. A scenario, not a forecast. Three scenarios of capacity and generation, from Eurostat's figures and planned projects with a known year.`,
     link: (country) => `${country}: solar, wind and hydro projections`,
     section: { solar: "Solar", wind: "Wind", hydro: "Hydro", battery: "Batteries" },
     what: { solar: "solar", wind: "wind", hydro: "hydro" },
@@ -229,6 +230,8 @@ interface Built {
   question: string;
   answer: string;
   figure: KeyFigure | null;
+  /** the base scenario in the horizon's year, for the description: "sunce 2,68 GW" */
+  told: string;
 }
 
 const mw = (ctx: Context, value: number): string => ctx.i18n.power(value);
@@ -356,6 +359,7 @@ function technologySection(ctx: Context, tech: Drawn): Built | null {
     section: { heading: ctx.copy.section[tech], html: parts.join("") },
     question: ctx.copy.question(what, ctx.country, year),
     answer,
+    told: `${ctx.copy.techName[tech].toLocaleLowerCase(ctx.lang)} ${mw(ctx, base)}`,
     figure: {
       label: ctx.copy.figure(ctx.copy.techName[tech], year),
       value,
@@ -436,7 +440,7 @@ function projectionPage(site: SiteData, doc: Projections, code: CountryCode, lan
       ),
     },
   ];
-  const description = copy.description(ctx.country, to);
+  const description = copy.description(ctx.country, to, built.map((each) => each.told).join(", "));
   return {
     path,
     lang,

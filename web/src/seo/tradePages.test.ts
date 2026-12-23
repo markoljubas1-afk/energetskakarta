@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Periods } from "../data/energy";
 import { SAMPLE_EXCHANGE } from "../data/exchange.fixture";
 import { SAMPLE_TRADE } from "../data/trade.fixture";
+import { weakDescriptions } from "./descriptions.fixture";
 import { countryPage } from "./countryPages";
 import { buildPages } from "./pages";
 import type { SiteData } from "./site";
@@ -23,6 +24,10 @@ function page(path: string) {
 }
 
 describe("trade pages", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(tradePages(site))).toEqual([]);
+  });
+
   it("are made for every country the document has, in both languages", () => {
     expect(tradePages(site).map((each) => each.path)).toEqual([
       "/uvoz-izvoz/hr/",

@@ -246,7 +246,7 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
   en: {
     title: (country) => `${country}: imports and exports of electricity, gas and oil`,
     description: (country) =>
-      `How much electricity, gas and oil ${country} imported and exported, from and to whom: Eurostat, by year and month, compared with a year earlier.`,
+      `How much electricity, gas and oil ${country} imported and exported, from and to whom, by year and month. Eurostat's figures, compared with a year earlier.`,
     heading: (country) => `${country}: energy imports and exports`,
     inPeriod: (period) => (period.length === 4 ? `In ${period},` : `In ${monthName("en", period)},`),
     period: (period) => (period.length === 4 ? period : monthName("en", period)),

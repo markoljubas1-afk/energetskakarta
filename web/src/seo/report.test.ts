@@ -1,3 +1,4 @@
+import { weakDescriptions } from "./descriptions.fixture";
 import { SOURCE_TERMS } from "./license";
 import { describe, expect, it } from "vitest";
 
@@ -112,6 +113,10 @@ const html = (p: StaticPage): string =>
   plain([p.lead, ...[...p.sections, ...(p.nav ? [p.nav] : [])].map((s) => s.heading + s.html)].join(" "));
 
 describe("monthly reports", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(reportPages(site))).toEqual([]);
+  });
+
   it("cover the last 24 complete months, in both languages, plus a list", () => {
     expect(reportMonths(site)).toHaveLength(23);
     expect(reportMonths(site)[0]).toBe(REPORTS_FROM); // September and October 2024 are before the reports began

@@ -548,7 +548,7 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
   en: {
     title: "Learning corner: how the power system works",
     description:
-      "How electricity gets from a plant to a socket, what MW, MWh and kV mean, what a transmission line, a substation and an interconnector are, and how to find them all on GridAtlas.",
+      "How electricity gets from a plant to a socket, what MW, MWh and kV mean, and what a line, a substation and an interconnector are. And how to find them all on GridAtlas.",
     lead: [
       "Electricity cannot be kept in a warehouse like goods: at every moment exactly as much has to be generated as is being used. That makes the power system one large, constantly balanced machine that spans a whole continent.",
       "A few minutes of reading here explain its main parts and the words the map uses. Each explanation comes with a link that opens the map on exactly that.",

@@ -4,6 +4,7 @@ import { storyFacts, wholeWinters } from "../air/story";
 import { AIR_PATTERNS_RAW } from "../data/airPatterns.fixture";
 import { parsePatterns, type AirPatterns } from "../data/airPatterns";
 import { createI18n } from "../i18n";
+import { weakDescriptions } from "./descriptions.fixture";
 import { airLinks, airPages, chartLabel } from "./airPages";
 import { buildPages } from "./pages";
 import { bareSite } from "./site.fixture";
@@ -32,6 +33,10 @@ const body = (path: string): string =>
     .join("");
 
 describe("airPages", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(pages)).toEqual([]);
+  });
+
   it("makes an overview and a page per city in both languages, each paired with its translation", () => {
     expect(pages.map((each) => each.path).sort()).toEqual(
       [

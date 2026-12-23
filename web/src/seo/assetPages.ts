@@ -269,10 +269,15 @@ export function assetPage(
     hit.kind === "city"
       ? copy.asset.cityTitle(hit.name, country)
       : copy.asset.title(titleName, singularKind(hit, lang, i18n), keyFigure(hit, i18n), country);
-  const description =
+  const description = copy.asset.description(
+    kind,
+    own,
+    detailText,
+    country,
+    extras.told,
     // an expansion's detail already says "planirano proširenje"
-    (notRunning && !expansion ? `${notRunning}: ` : "") +
-    copy.asset.description(kind, own, detailText, country);
+    notRunning && !expansion ? `${notRunning}: ` : "",
+  );
   const breadcrumbs: Crumb[] = [
     home(lang),
     ...(hit.kind === "city" && site.cities ? [{ name: copy.cities.title, path: PATHS[lang].cities }] : []),

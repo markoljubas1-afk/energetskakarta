@@ -1,3 +1,4 @@
+import { weakDescriptions } from "./descriptions.fixture";
 import { SOURCE_TERMS } from "./license";
 import { describe, expect, it } from "vitest";
 
@@ -350,6 +351,18 @@ describe("a description in a search result", () => {
 });
 
 describe("the pages of the terminal and the storage", () => {
+  it("describes every page in whole sentences that fit a search result", async () => {
+    const { gasPlacePages } = await import("./gasPlaces");
+    const { lngPages } = await import("./lngPages");
+    expect(
+      weakDescriptions([
+        ...gasPages(site),
+        ...gasPlacePages(site),
+        ...lngPages(bareSite({ gasFlows: FLOWS, gasStorage: STORAGE, lng: SAMPLE_LNG })),
+      ]),
+    ).toEqual([]);
+  });
+
   it("say the day's figure of each place, with the learning page's facts and sources", async () => {
     const { gasPlacePages, gasPlaceLinks } = await import("./gasPlaces");
     const pages = gasPlacePages(site);

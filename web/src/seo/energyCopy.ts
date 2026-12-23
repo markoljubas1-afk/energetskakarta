@@ -81,7 +81,7 @@ const hr: EnergyCopy = {
   generation: {
     title: "Proizvodnja struje po zemljama i izvorima: Hrvatska i regija",
     description:
-      "Koliko struje proizvode Hrvatska, Slovenija, Mađarska, Srbija, BiH, Crna Gora, Italija, Austrija, Albanija i Kosovo i iz kojih izvora: godišnji zbrojevi i udio obnovljivih izvora prema ENTSO-E Transparency platformi.",
+      "Koliko struje proizvode Hrvatska i zemlje regije i iz kojih izvora: godišnji zbrojevi i udio obnovljivih, podaci ENTSO-E. Uz Hrvatsku: Slovenija, Mađarska, Srbija, BiH, Crna Gora, Italija, Austrija, Albanija i Kosovo.",
     heading: "Proizvodnja struje po zemljama i izvorima",
     lead: (year) =>
       `Zadnja potpuna godina u podacima ENTSO-E Transparency platforme: ${year}. Proizvodnja je zbroj prijavljene proizvodnje po izvoru; potrošnja je ukupno opterećenje sustava.`,
@@ -124,7 +124,7 @@ const hr: EnergyCopy = {
   prices: {
     title: "Cijena struje danas i sutra: burza, Hrvatska i regija",
     description:
-      "Satne cijene struje na burzi dan-unaprijed za danas i sutra: Hrvatska (CROPEX), Slovenija, Mađarska, Srbija, Austrija, sjeverna Italija, Albanija i Kosovo (ALPEX), s prosjekom, najnižom i najvišom cijenom dana.",
+      "Satne cijene struje na burzi za danas i sutra u Hrvatskoj (CROPEX) i regiji, s prosjekom, najnižom i najvišom cijenom dana. Uz Hrvatsku: Slovenija, Mađarska, Srbija, Austrija, sjeverna Italija, Albanija i Kosovo (ALPEX), burza dan unaprijed.",
     heading: (date) => `Cijena struje na burzi, ${date}`,
     lead: (date, country, average, low, lowHour, high, highHour) =>
       `Cijena struje na burzi dan-unaprijed za ${date}, ${country}: prosječno ${average} €/MWh, najniža ${low} €/MWh (${lowHour}), najviša ${high} €/MWh (${highHour}).`,
@@ -149,7 +149,7 @@ const en: EnergyCopy = {
   generation: {
     title: "Electricity generation by country and source: the region",
     description:
-      "How much electricity Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo generate and from which sources: yearly totals and the renewable share, from the ENTSO-E Transparency Platform.",
+      "How much electricity Croatia and the countries of the region generate and from which sources: yearly totals and renewable shares. Besides Croatia: Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo, from the ENTSO-E Transparency Platform.",
     heading: "Electricity generation by country and source",
     lead: (year) =>
       `Latest complete year in the ENTSO-E Transparency Platform data: ${year}. Generation is the sum of reported generation per source; consumption is the total system load.`,
@@ -192,7 +192,7 @@ const en: EnergyCopy = {
   prices: {
     title: "Electricity prices today and tomorrow: Croatia and region",
     description:
-      "Hourly day-ahead electricity prices for today and tomorrow: Croatia (CROPEX), Slovenia, Hungary, Serbia, Austria, northern Italy, Albania and Kosovo (ALPEX), with the day's average, lowest and highest price.",
+      "Hourly day-ahead electricity prices for today and tomorrow in Croatia (CROPEX) and the region, with the day's average, lowest and highest. Besides Croatia: Slovenia, Hungary, Serbia, Austria, northern Italy, Albania and Kosovo (ALPEX).",
     heading: (date) => `Electricity prices, ${date}`,
     lead: (date, country, average, low, lowHour, high, highHour) =>
       `Day-ahead electricity price for ${date}, ${country}: ${average} €/MWh on average, lowest ${low} €/MWh (${lowHour}), highest ${high} €/MWh (${highHour}).`,

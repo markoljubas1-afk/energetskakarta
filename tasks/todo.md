@@ -10567,7 +10567,7 @@ jezika); tsc, eslint, prettier; CI e2e; preview s podmetnutom starom datotekom n
       gumba. Sat koji više nije današnji nosi datum.
 - [x] Lokalno s javnim podacima i satom preglednika pomaknutim 7 h (360 i 1366 px, hr/en, obje teme): upozorenje stoji,
       gumb vraća strelice, bez vodoravnog pomicanja i grešaka; sa svježim podacima upozorenja nema
-- [ ] CI e2e i preview
+- [x] CI e2e i preview; spojeno u #235; provjereno i na produkciji s pomaknutim satom.
 
 ## Jedna vremenska zona za sate podataka uživo — 2026-12-23 (vlasnik: „ujednači vremensku zonu na semaforu i traci uživo”)
 
@@ -10577,4 +10577,67 @@ cijeni, dnevna kartica, punionice; edukacijska stranica ima istu zonu u svojoj s
 posjetitelja, jer poveznice (`lt=`) i podjela na dane idu po Zagrebu.
 
 - [x] Kod i testovi (puštani u UTC-u, Zagrebu i New Yorku)
+- [x] CI e2e i preview; sat je jednak iz Zagreba, New Yorka i Tokija; spojeno u #236.
+
+## Opisi stranica u rezultatima pretrage — PLAN 2026-12-23 (vlasnik: „da, napiši plan za opise stranica”) — ODOBREN 2026-12-23
+
+**Nalaz** (SEO/GEO pregled 23. 12., 1.044 žive stranice: sve osim objekata i trafostanica, od njih po 150 po jeziku):
+1. Prekinuto s „…”: 25 mjesečnih izvještaja u svakom jeziku, svih 10 engleskih projekcija i 10 engleskih stranica zemalja
+   te većina krovnih stranica (cijene, usporedbe, proizvodnja, najveće elektrane, O karti, tranzicija…).
+2. Prekratko: 10 hrvatskih projekcija ima 30 do 43 znaka („Srbija: tri scenarija do 2031.”), stranica BiH 54 i bez brojke.
+3. Općenito: 7.286 stranica objekata (84 % karte stranica) završava s „Podaci, izvori i položaj na GridAtlasu”, iako
+   zapis često zna status, operatora, godinu, napone ili mjesto na ljestvici.
+
+**Uzrok:** `snippet()` (`markup.ts`) reže na 155 znakova: uzima cijele rečenice koje stanu, a kad prva ne stane, reže je
+uz „…”. Zato duga prva rečenica daje prekid, a redni broj s točkom („2031. za instaliranu”) ili kratka prva rečenica
+(BiH) ostavi samo početak. Tekstovi su pisani bez te granice i bez brojki.
+
+**Pristup:**
+1. *Pravilo za tekst:* prva rečenica je potpuna, stane u 155 znakova i kaže ono po čemu se stranica razlikuje, s glavnom
+   brojkom gdje je ima. Ostatak opisa ide iza nje i ostaje u JSON-LD-u, Markdownu i slici za dijeljenje.
+2. *Izvještaji:* udio obnovljivih i CO₂ intenzitet tog mjeseca („Studeni 2026.: obnovljivi izvori dali su 63,3 % struje u
+   Hrvatskoj, CO₂ oko 203 g/kWh.”). *Projekcije:* sunce i vjetar u osnovnom scenariju. *Zemlje:* snaga u pogonu, broj
+   elektrana i kilometri vodova. Brojke dolaze iz istih varijabli kao uvod stranice, ne računaju se drugi put.
+3. *Krovne stranice:* skraćen tekst; umjesto nabrajanja deset zemalja „Hrvatska i devet zemalja regije”
+   (`SCOPE_COUNT_WORD`). *Cijene struje:* bez današnje cijene, jer bi se opis mijenjao svaki dan, a tražilica bi
+   pokazivala staru.
+4. *Objekti:* iza imena, vrste, snage i zemlje dolaze poznate činjenice istim redom: status, godina, operator, naponi,
+   mjesto na ljestvici („Najveća hidroelektrana u Hrvatskoj.”). Bez ijedne takve činjenice ostaje današnji završetak.
+   Ništa se ne izmišlja da bi opis bio dulji.
+5. `snippet()`: redni broj i godina s točkom nisu kraj rečenice kad iza njih slijedi malo slovo. Rezanje s „…” ostaje kao
+   zaštita za neočekivano duga imena.
+6. *Test koji to čuva:* za sve stranice iz testnih podataka, u oba jezika: opis bez „…”, najmanje 70 znakova (osim objekata
+   bez dodatnih činjenica), bez dva ista opisa među stranicama koje nisu objekti.
+
+**Razmotreno i odbačeno:**
+- *Povećati granicu od 155:* tražilica bi sama odrezala tekst.
+- *Uvod stranice kao opis:* uvodi su dulji i sadrže poveznice, pa bi se opet rezali.
+- *Izbaciti tanke stranice objekata iz karte stranica:* tek nakon uvida u Search Console, zasebna odluka.
+- *Izuzeti opis iz `pageHash`:* `lastmod` tada ne bi rekao istinu.
+
+**Rizici:** `lastmod` se jednokratno mijenja na većini od 8.700 stranica i sve idu na IndexNow (granica je 10.000 po
+zahtjevu). Opis s brojkom mijenja se kad i brojka, a tada se ionako mijenja i stranica. Hrvatski padeži: činjenice
+se slažu kao zasebne kratke rečenice, bez sklanjanja imena. Google opis može zamijeniti svojim; učinak se vidi tek u
+Search Consoleu nakon nekoliko tjedana.
+
+**Datoteke:** `seo/markup.ts`, `copy.ts`, `assetPages.ts`, `assetFacts.ts`, `countryPages.ts`, `reportCopy.ts`, `report.ts`,
+`projectionPages.ts`, `energyCopy.ts`, `comparePages.ts`, `capacityCopy.ts`, `gasPages.ts`, `gasPlaces.ts`, `lngPages.ts`,
+`geothermal.ts`, `transition.ts`, `airPages.ts`, `learnPages.ts`, `tradePages.ts` i njihovi testovi.
+
+**Provjera:** vitest, tsc, eslint, prettier; CI e2e; na previewu isto mjerenje kao 23. 12. (duljina, prekid i ponavljanje po
+vrsti stranice) i ručno čitanje po tri opisa od svake vrste u oba jezika.
+
+**Izvan opsega:** vidljivost e-adrese bez JavaScripta (postavka Cloudflarea), latinična imena elektrana (pipeline),
+poveznice s drugih stranica.
+
+**Odstupanja od plana:** mjesto na ljestvici dolazi odmah iza imena, a ne zadnje, jer najviše govori, a zadnja rečenica prva
+ispada kad nema mjesta. Uz broj zemalja piše „Hrvatska i regija, deset zemalja”, kao na naslovnici. Usput ispravljeno:
+elektrana tehnologije „Ostalo” više se ne zove najvećom u zemlji (L-156), ni u opisu ni u uvodu stranice.
+
+**Mjerenje na svih 8.700 stranica** (lokalna izgradnja s podacima izdanja 20261221T122617Z): prekinutih 0, duljih od 155
+znakova 0, kraćih od 70 znakova 12 (engleske stranice objekata bez ijedne dodatne činjenice), neispravnih 0. Od 3.643
+objekta 2.170 ima barem jednu činjenicu, ostali zadržavaju opći završetak.
+
+- [x] Odobrenje vlasnika („da, odobren plan za opise stranica, kreni s kodom”, 23. 12.)
+- [x] Kod i testovi
 - [ ] CI e2e i preview

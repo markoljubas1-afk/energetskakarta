@@ -71,7 +71,7 @@ export interface CapacityCopy {
 const hr: CapacityCopy = {
   title: "Slobodni kapacitet za priključenje: HEP ODS po trafostanici",
   description:
-    "Gdje u distribucijskoj mreži HEP ODS-a još ima mjesta za nove elektrane i baterijske spremnike: kategorija prihvata i slobodni kapacitet po trafostanici 110/x i 35/x kV, po distribucijskom području i kroz vrijeme.",
+    "Gdje u mreži HEP ODS-a još ima mjesta za nove elektrane i baterije: kategorija prihvata i slobodni kapacitet po trafostanici. Trafostanice 110/x i 35/x kV, po distribucijskom području i kroz vrijeme.",
   heading: "Slobodni kapaciteti distribucijske mreže (HEP ODS)",
   lead: (none, total, noneUpgraded, date, version) =>
     `Prema podacima HEP ODS-a (stanje ${date}, verzija ${version}) u postojećoj mreži ${none} od ${total} nema mogućnosti prihvata nove proizvodnje; uz nadogradnju transformacije 110/x kV bilo bi ih ${noneUpgraded}.`,
@@ -117,7 +117,7 @@ const hr: CapacityCopy = {
   station: {
     title: (name, ratio) => `${name}${ratio ? ` ${ratio}` : ""}: slobodni kapacitet za priključenje`,
     description: (name, category, free) =>
-      `Trafostanica ${name}: ${category}${free ? `, slobodno ${free}` : ""}. Podaci HEP ODS-a o mogućnosti priključenja elektrana i baterijskih spremnika, s poviješću izdanja.`,
+      `Trafostanica ${name}: ${category}${free ? `, slobodno ${free}` : ""}. Mogućnost priključenja elektrana i baterija prema HEP ODS-u, po izdanjima.`,
     factsHeading: "Podaci",
     feedsHeading: "Trafostanice koje napaja",
     historyHeading: "Kategorija kroz izdanja",
@@ -152,7 +152,7 @@ const hr: CapacityCopy = {
 const en: CapacityCopy = {
   title: "Free grid capacity for new connections: HEP ODS",
   description:
-    "Where HEP ODS's distribution grid in Croatia still has room for new power plants and battery storage: acceptance category and free capacity per 110/x and 35/x kV substation, by distribution area and over time.",
+    "Where HEP ODS's grid in Croatia still has room for new power plants and batteries: acceptance category and free capacity per substation. Substations of 110/x and 35/x kV, by distribution area and over time.",
   heading: "Free capacity in the distribution grid (HEP ODS)",
   lead: (none, total, noneUpgraded, date, version) =>
     `According to HEP ODS (state of ${date}, version ${version}), ${none} of ${total} in the existing network take no new generation; with upgraded 110/x kV transformers it would be ${noneUpgraded}.`,
@@ -198,7 +198,7 @@ const en: CapacityCopy = {
   station: {
     title: (name, ratio) => `${name}${ratio ? ` ${ratio}` : ""}: free grid capacity for new connections`,
     description: (name, category, free) =>
-      `Substation ${name}: ${category}${free ? `, ${free} free` : ""}. HEP ODS data on connecting power plants and battery storage, with the history of releases.`,
+      `Substation ${name}: ${category}${free ? `, ${free} free` : ""}. Room for new power plants and batteries according to HEP ODS, release by release.`,
     factsHeading: "Figures",
     feedsHeading: "Substations it feeds",
     historyHeading: "Category across releases",

@@ -70,7 +70,7 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
   hr: {
     title: "Usporedbe proizvodnje struje: Hrvatska i regija",
     description:
-      "Proizvodnja struje u Hrvatskoj godinu prema godini i isti mjesec kroz godine, te zemlje regije usporedno: udio obnovljivih izvora i CO₂, prema podacima ENTSO-E-a.",
+      "Proizvodnja struje u Hrvatskoj godinu prema godini i isti mjesec kroz godine, te zemlje regije usporedno. Udio obnovljivih izvora i CO₂, prema podacima ENTSO-E-a.",
     heading: "Usporedbe proizvodnje struje",
     lead: "Zadnje potpune usporedbe proizvodnje struje, riječima i u tablicama: Hrvatska godinu prema godini, isti mjesec kroz godine i zemlje regije jedna uz drugu. Brojke su mjesečni i godišnji zbrojevi s ENTSO-E Transparency platforme; ništa nije procijenjeno.",
     open: {
@@ -110,7 +110,7 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
   en: {
     title: "Electricity generation compared: Croatia and the region",
     description:
-      "Croatia's electricity generation year against year and the same month across the years, and the region's countries side by side: the renewable share and CO₂, from ENTSO-E data.",
+      "Croatia's electricity generation year against year and the same month across the years, and the region's countries side by side. The renewable share and CO₂, from ENTSO-E data.",
     heading: "Electricity generation compared",
     lead: "The latest complete comparisons of electricity generation, in words and tables: Croatia year against year, the same month across the years, and the region's countries side by side. The figures are monthly and yearly totals from the ENTSO-E Transparency Platform; nothing is estimated.",
     open: {

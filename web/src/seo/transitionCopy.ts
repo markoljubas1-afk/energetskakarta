@@ -88,6 +88,19 @@ interface TransitionCopy {
 
 const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** The first two topics are the sentence a search result shows whole; the rest go into a second one. */
+function describedAs(
+  phrases: readonly string[],
+  and: string,
+  where: string,
+  also: string,
+  from: string,
+): string {
+  const [first, rest] = [phrases.slice(0, 2), phrases.slice(2)];
+  const opening = `${capitalized(listed(first, and))} ${where}`;
+  return rest.length > 0 ? `${opening}. ${also} ${listed(rest, and)}, ${from}.` : `${opening}, ${from}.`;
+}
+
 export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
   hr: {
     title: "Zelena tranzicija u Hrvatskoj: pokazatelji",
@@ -99,7 +112,7 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       pipeline: "što se gradi",
       grid: "slobodni kapacitet mreže",
     },
-    describe: (phrases) => `${capitalized(listed(phrases, " i "))} u Hrvatskoj, iz otvorenih podataka.`,
+    describe: (phrases) => describedAs(phrases, " i ", "u Hrvatskoj", "Uz to", "iz otvorenih podataka"),
     heading: "Zelena tranzicija u Hrvatskoj",
     linkText: "Zelena tranzicija: pokazatelji za Hrvatsku",
     leadShare: (year, share, prevYear, prevShare) =>
@@ -233,13 +246,13 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     title: "Croatia's energy transition: indicators",
     topics: {
       official: "the official renewable share (Eurostat) against the 2030 target",
-      share: "renewable share of electricity generation",
+      share: "the renewable share of electricity generation",
       co2: "carbon intensity",
       capacity: "installed renewable capacity and what is being closed",
       pipeline: "what is being built",
       grid: "free grid capacity",
     },
-    describe: (phrases) => `${capitalized(listed(phrases, ", and "))} in Croatia, from open data.`,
+    describe: (phrases) => describedAs(phrases, ", and ", "in Croatia", "Also", "from open data"),
     heading: "Croatia's energy transition",
     linkText: "Energy transition: indicators for Croatia",
     leadShare: (year, share, prevYear, prevShare) =>

@@ -155,7 +155,7 @@ const AIR_COPY: Record<Lang, AirCopy> = {
     index: {
       title: "Winter air by city: PM2.5, winter by winter",
       description:
-        "Fine particles (PM2.5) in winter in the cities of Croatia and the region, from EEA's validated measurements: the median of the last whole winter and the days above 25 µg/m³, city by city.",
+        "Winter fine particles (PM2.5) in the cities of Croatia and the region: the median of the last whole winter and the days above 25 µg/m³. City by city, from EEA's validated measurements.",
       lead: (cities) =>
         `The cities on this page: ${cities}. For each, the median of daily PM2.5 in its last whole winter and its days above 25 µg/m³, the EU's daily limit value from 2030. The source is the validated measurements the countries report to the European Environment Agency (EEA).`,
       heading: "Cities",

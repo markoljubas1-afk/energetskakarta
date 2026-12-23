@@ -36,7 +36,7 @@ const COPY = {
   hr: {
     title: "Geotermalna energija: Hrvatska i zemlje karte",
     description:
-      "Što od geotermalne energije u Hrvatskoj radi danas, koji se projekti pripremaju i gdje je potvrđen potencijal za grijanje gradova; toplinski tok iz podzemlja i geotermalne elektrane u zemljama karte, iz otvorenih izvora.",
+      "Što od geotermalne energije u Hrvatskoj radi danas, koji se projekti pripremaju i gdje je potvrđen potencijal za grijanje gradova. Toplinski tok iz podzemlja i geotermalne elektrane u zemljama karte, iz otvorenih izvora.",
     heading: "Geotermalna energija u Hrvatskoj i zemljama karte",
     linkText: "Geotermalna energija: elektrane, toplina i potencijal",
     today: (mw: string, heat: string) => `U Hrvatskoj u pogonu: ${mw} geotermalne struje i ${heat}.`,
@@ -116,7 +116,7 @@ const COPY = {
   en: {
     title: "Geothermal energy: Croatia and the map's countries",
     description:
-      "What geothermal energy in Croatia delivers today, which projects are being prepared and where potential for district heating is confirmed; heat flow from below ground and geothermal power plants in the map's countries, from open sources.",
+      "What geothermal energy in Croatia delivers today, which projects are being prepared and where district heating potential is confirmed. Heat flow from below ground and geothermal power plants in the map's countries, from open sources.",
     heading: "Geothermal energy in Croatia and the map's countries",
     linkText: "Geothermal energy: power plants, heat and potential",
     today: (mw: string, heat: string) =>

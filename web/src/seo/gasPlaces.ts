@@ -73,7 +73,7 @@ const COPY: Record<Lang, PlaceCopy> = {
     terminal: {
       title: "LNG terminal Krk: koliko plina šalje u sustav",
       description:
-        "Koliko je plina LNG terminal na Krku (Omišalj) poslao u hrvatski transportni sustav po plinskom danu i koliki je to dio ulaza, uz osnovne podatke o terminalu.",
+        "Koliko je plina LNG terminal na Krku (Omišalj) poslao u hrvatski transportni sustav po plinskom danu i koliki je to dio ulaza. Uz to osnovni podaci o terminalu.",
       heading: "LNG terminal na Krku",
       sent: (date, value, share, total) =>
         `Plinskog dana ${date} LNG terminal na Krku poslao je u hrvatski transportni sustav ${value} GWh plina, ${share} % svega što je taj dan ušlo u sustav (${total} GWh).`,
@@ -117,7 +117,7 @@ const COPY: Record<Lang, PlaceCopy> = {
     terminal: {
       title: "Krk LNG terminal: how much gas it sends out",
       description:
-        "How much gas the LNG terminal on Krk (Omišalj) sent into Croatia's transmission system on each gas day and what share of the inflow that is, with the terminal's basic facts.",
+        "How much gas the LNG terminal on Krk (Omišalj) sent into Croatia's grid on each gas day and what share of the inflow that is. Also the terminal's basic facts.",
       heading: "The LNG terminal on Krk",
       sent: (date, value, share, total) =>
         `On the gas day of ${date} the LNG terminal on Krk sent ${value} GWh of gas into Croatia's transmission system, ${share}% of everything that entered the system that day (${total} GWh).`,
@@ -132,7 +132,7 @@ const COPY: Record<Lang, PlaceCopy> = {
     storage: {
       title: (name) => `Okoli gas storage (${name}): how full it is`,
       description:
-        "The fill of the Okoli underground gas storage on each gas day, how much gas it holds and whether it is being filled or emptied, as its operator reports to GIE AGSI.",
+        "How full the Okoli underground gas storage is on each gas day, how much gas it holds and whether it is being filled or emptied. As its operator reports to GIE AGSI.",
       heading: (name) => `Okoli gas storage (${name})`,
       full: (name, date, full, twh, capacity) =>
         `The ${name} gas storage was ${full}% full on the gas day of ${date}${twh ? `: it held ${twh} TWh of gas${capacity ? ` of the ${capacity} TWh it can hold` : ""}` : ""}.`,

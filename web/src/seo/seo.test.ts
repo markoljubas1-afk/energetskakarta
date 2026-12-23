@@ -4,6 +4,7 @@ import type { Current } from "../data/current";
 import type { SearchIndex } from "../data/search";
 import type { Stats } from "../data/stats";
 import { SCOPE_COUNTRIES } from "../domain";
+import { weakDescriptions } from "./descriptions.fixture";
 import { renderNotFound, renderPage } from "./html";
 import { ASSET_PAGE_MIN_KV, ASSET_PAGE_MIN_MW, assetSlug, buildPages, mapLink, type SiteData } from "./pages";
 import { apiFiles } from "./api";
@@ -65,6 +66,10 @@ const site: SiteData = {
 };
 
 describe("buildPages", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(buildPages(site))).toEqual([]);
+  });
+
   it("makes an about page and a page per country in both languages, plus the assets worth one", () => {
     const pages = buildPages(site);
     const paths = pages.map((page) => page.path);

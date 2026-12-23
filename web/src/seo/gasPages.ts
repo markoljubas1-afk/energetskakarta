@@ -149,7 +149,7 @@ export const GAS_COPY: Record<Lang, GasCopy> = {
   en: {
     title: "Gas in Croatia: daily inflow, deliveries and storage",
     description:
-      "Daily gas figures for Croatia: inflow from the Krk LNG terminal, domestic fields and storage, deliveries to customers, and how full the Okoli storage is.",
+      "Gas in Croatia day by day: inflow from the Krk LNG terminal, domestic fields and storage, deliveries, and how full the Okoli storage is.",
     heading: "Gas in Croatia: the day's picture",
     provisional: "The operator's figures for that day are still provisional.",
     entered: (date, total, first, firstGwh, share) =>

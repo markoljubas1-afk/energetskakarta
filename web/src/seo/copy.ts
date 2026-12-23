@@ -4,6 +4,7 @@
  */
 import { SCOPE_COUNT_WORD, type CountryCode, type Technology } from "../domain";
 import type { Lang } from "../state/url";
+import { composed } from "./markup";
 
 /** A topic page per country: one per plant technology, plus substations, data centres and extraction sites. */
 /** The author's public contact and KEKS Pay tag, shown at their request (2026-11-16). */
@@ -40,6 +41,32 @@ export interface PlantFigures {
   plannedMw: string | null;
   /** whether anything is under construction or planned at all */
   pipeline: boolean;
+}
+
+/** A country's main figures, already formatted with their nouns; null when the build has none. */
+export interface CountryFigures {
+  /** "5,6 GW (123 elektrane)" */
+  operating: string | null;
+  lineKm: string | null;
+  substations: string | null;
+}
+
+/** "Hrvatska: a, b, c." or, with no figure at all, the country with what the page is about. */
+function countryLine(country: string, figures: (string | null)[], otherwise: string): string {
+  const known = figures.filter((figure) => figure !== null);
+  return `${country}: ${known.length > 0 ? known.join(", ") : otherwise}.`;
+}
+
+/** "Najveća hidroelektrana u pogonu u Hrvatskoj po upisanoj snazi", "2. najveća …" */
+function rankedHr(ordinal: string | null, kind: string, where: string, masculine: boolean): string {
+  const largest = masculine ? "najveći" : "najveća";
+  const first = largest.charAt(0).toUpperCase() + largest.slice(1);
+  return `${ordinal === null ? first : `${ordinal} ${largest}`} ${kind}${where} po upisanoj snazi`;
+}
+
+/** "The largest operating wind farm in Croatia by recorded capacity", "The 2nd largest …" */
+function rankedEn(ordinal: string | null, kind: string, where: string): string {
+  return `The ${ordinal === null ? "" : `${ordinal} `}largest ${kind} ${where} by recorded capacity`;
 }
 
 export interface Faq {
@@ -92,7 +119,8 @@ export interface Copy {
   country: {
     /** "{country}: elektrane, dalekovodi i trafostanice" */
     title: (country: string) => string;
-    description: (country: string, operatingMw: string) => string;
+    /** the country's own figures first; a figure the build does not have is null and left out */
+    description: (country: string, figures: CountryFigures) => string;
     heading: (country: string) => string;
     intro: (country: string, operatingMw: string, plants: string, lineKm: string) => string;
     capacityHeading: string;
@@ -105,8 +133,18 @@ export interface Copy {
     energyHeading: string;
   };
   asset: {
-    /** detail and country may be empty: the sentence must still read well */
-    description: (kind: string, name: string, detail: string, country: string) => string;
+    /**
+     * detail and country may be empty: the sentence must still read well. `facts` are whole sentences, the
+     * most telling first; `before` opens it ("Planirano: ").
+     */
+    description: (
+      kind: string,
+      name: string,
+      detail: string,
+      country: string,
+      facts?: readonly string[],
+      before?: string,
+    ) => string;
     /** "HE X: hidroelektrana 120 MW, Hrvatska"; figure and country may be empty */
     title: (name: string, kind: string, figure: string, country: string) => string;
     /** a city page is about consumption by purpose, and its title says so */
@@ -136,6 +174,16 @@ export interface Copy {
         masculine: boolean,
         operating: boolean,
       ) => string;
+      /** the rank alone, for the description: "2. najveća hidroelektrana u pogonu u Hrvatskoj po upisanoj snazi." */
+      rankShort: (
+        rank: number,
+        ordinal: string,
+        kind: string,
+        inCountry: string,
+        masculine: boolean,
+        operating: boolean,
+      ) => string;
+      since: (year: string) => string;
       share: (percent: string, inCountry: string) => string;
       /** on an expansion's page, the plant that runs; on that plant's page, its expansions (Faza V-2) */
       expansionOf: string;
@@ -290,7 +338,7 @@ const hr: Copy = {
   variables: ["instalirana snaga (MW)", "napon (kV)", "duljina vodova (km)", "status objekta"],
   metaDescription: `Otvorena karta elektrana, dalekovoda, trafostanica i plinovoda Hrvatske i regije, ${SCOPE_COUNT_WORD.hr} zemalja, s podacima uživo. Besplatno, pod otvorenom licencom.`,
   siteDescription:
-    "Otvorena karta elektrana, dalekovoda, trafostanica, cjevovoda i podatkovnih centara Hrvatske, Slovenije, Mađarske, Srbije, BiH, Crne Gore, Italije, Austrije, Albanije i Kosova. Podaci OpenStreetMap, Global Energy Monitor i ENTSO-E, tjedno ažurirani, za preuzimanje pod otvorenom licencom.",
+    "Otvorena karta elektrana, dalekovoda, trafostanica, cjevovoda i podatkovnih centara Hrvatske i regije. Obuhvaća Hrvatsku, Sloveniju, Mađarsku, Srbiju, BiH, Crnu Goru, Italiju, Austriju, Albaniju i Kosovo. Podaci OpenStreetMap, Global Energy Monitor i ENTSO-E, tjedno ažurirani, za preuzimanje pod otvorenom licencom.",
   about: {
     title: "O karti: izvori, licence i način rada",
     intro: [
@@ -393,8 +441,12 @@ const hr: Copy = {
   },
   country: {
     title: (country) => `${country}: elektrane, dalekovodi i trafostanice`,
-    description: (country, operatingMw) =>
-      `Elektroenergetska infrastruktura: ${country}. ${operatingMw} u pogonu, elektrane po tehnologiji, kilometri dalekovoda po naponu, trafostanice i podatkovni centri. Otvoreni podaci, tjedno ažurirani.`,
+    description: (country, { operating, lineKm, substations }) =>
+      `${countryLine(
+        country,
+        [operating && `snaga u pogonu ${operating}`, lineKm && `dalekovodi ${lineKm}`, substations],
+        "elektrane, dalekovodi, trafostanice i podatkovni centri na karti",
+      )} Elektrane po tehnologiji i vodovi po naponu, otvoreni podaci.`,
     heading: (country) => `Energetska infrastruktura: ${country}`,
     intro: (country, operatingMw, plants, lineKm) =>
       `${country} ima ${operatingMw} instalirane snage u pogonu i ${lineKm} dalekovoda u pogonu. Elektrane u pogonu zabilježene na karti: ${plants}. Brojke su zbroj onoga što je upisano u izvorima, pa su donja granica stvarnog stanja.`,
@@ -406,8 +458,11 @@ const hr: Copy = {
     energyHeading: "Proizvodnja struje i cijene",
   },
   asset: {
-    description: (kind, name, detail, country) =>
-      `${kindAndName(kind, name)}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Podaci, izvori i položaj na GridAtlasu.`,
+    description: (kind, name, detail, country, facts = [], before = "") =>
+      composed(
+        `${before}${kindAndName(kind, name)}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}.`,
+        [...facts, "Podaci, izvori i položaj na GridAtlasu."],
+      ),
     title: (name, kind, figure, country) => assetTitle(name, kind, figure, country),
     cityTitle: (name, country) => `${name}: potrošnja struje po namjeni${country ? `, ${country}` : ""}`,
     plant: {
@@ -437,13 +492,13 @@ const hr: Copy = {
       sources: "Izvori i licence",
       nearby: "U blizini",
       rank: (rank, ordinal, kind, inCountry, of, masculine, operating) => {
-        const largest = masculine ? "najveći" : "najveća";
-        const where = `${kind}${operating ? " u pogonu" : ""} ${inCountry} po upisanoj snazi`;
+        const where = `${operating ? " u pogonu" : ""} ${inCountry}`;
         const among = `(od ${of}${operating ? " u pogonu" : ""} s upisanom snagom)`;
-        return rank === 1
-          ? `${largest.charAt(0).toUpperCase()}${largest.slice(1)} ${where}${of === "1" ? "" : ` ${among}`}.`
-          : `${ordinal} ${largest} ${where} ${among}.`;
+        return `${rankedHr(rank === 1 ? null : ordinal, kind, where, masculine)}${of === "1" ? "" : ` ${among}`}.`;
       },
+      rankShort: (rank, ordinal, kind, inCountry, masculine, operating) =>
+        `${rankedHr(rank === 1 ? null : ordinal, kind, `${operating ? " u pogonu" : ""} ${inCountry}`, masculine)}.`,
+      since: (year) => `U pogonu od ${year}.`,
       share: (percent, inCountry) => `To je ${percent} snage u pogonu zabilježene ${inCountry}.`,
       expansionOf: "Elektrana u pogonu",
       expansions: "Proširenja u izgradnji i planirana",
@@ -457,7 +512,7 @@ const hr: Copy = {
   cities: {
     title: "Registar gradova: potrošnja struje po namjeni",
     description:
-      "Koliko struje troše gradovi Hrvatske i regije: javna rasvjeta, javni prijevoz, zgrade i industrija, prema inventarima koje su gradovi predali Sporazumu gradonačelnika. Otvoreni podaci JRC-a (CC BY 4.0).",
+      "Koliko struje troše gradovi Hrvatske i regije: javna rasvjeta, javni prijevoz, zgrade i industrija, iz inventara samih gradova. Inventari su predani Sporazumu gradonačelnika; otvoreni podaci JRC-a (CC BY 4.0).",
     heading: "Registar gradova: potrošnja struje po namjeni",
     intro: [
       "Gradovi koji su potpisali Sporazum gradonačelnika predaju inventar potrošnje energije po sektoru i energentu. Ovaj registar izdvaja struju: ukupno te za javnu rasvjetu i javni prijevoz, uz godinu na koju se inventar odnosi.",
@@ -580,8 +635,7 @@ const hr: Copy = {
   },
   largest: {
     title: "Najveće elektrane Hrvatske i regije: popis po snazi",
-    description:
-      "Sto najvećih elektrana u pogonu u Hrvatskoj, Sloveniji, Mađarskoj, Srbiji, BiH, Crnoj Gori, Italiji, Austriji, Albaniji i na Kosovu po upisanoj snazi, s tehnologijom, zemljom i položajem na karti, te najveći projekti u izgradnji i planirani.",
+    description: `Sto najvećih elektrana u pogonu u Hrvatskoj i regiji, ${SCOPE_COUNT_WORD.hr} zemalja, po upisanoj snazi, s tehnologijom i položajem na karti. Uz njih najveći projekti u izgradnji i planirani.`,
     heading: "Najveće elektrane Hrvatske i regije",
     lead: (count) =>
       `${count} elektrana u pogonu s najvećom upisanom snagom u ${SCOPE_COUNT_WORD.hr} zemalja karte. Snaga je ono što je upisano u izvorima (OpenStreetMap, Global Energy Monitor).`,
@@ -654,7 +708,7 @@ const en: Copy = {
   variables: ["installed capacity (MW)", "voltage (kV)", "line length (km)", "asset status"],
   metaDescription: `An open map of power plants, transmission lines, substations and gas pipelines in Croatia and the region, ${SCOPE_COUNT_WORD.en} countries, with live data. Free.`,
   siteDescription:
-    "An open map of power plants, transmission lines, substations, pipelines and data centres in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo. Data from OpenStreetMap, Global Energy Monitor and ENTSO-E, updated weekly, downloadable under an open licence.",
+    "An open map of power plants, transmission lines, substations, pipelines and data centres in Croatia and the region. It covers Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo. Data from OpenStreetMap, Global Energy Monitor and ENTSO-E, updated weekly, downloadable under an open licence.",
   about: {
     title: "About the map: sources, licences and how it works",
     intro: [
@@ -757,8 +811,16 @@ const en: Copy = {
   },
   country: {
     title: (country) => `${country}: power plants, transmission lines and substations`,
-    description: (country, operatingMw) =>
-      `Electricity infrastructure of ${country}: ${operatingMw} operating, power plants by technology, kilometres of transmission lines by voltage, substations and data centres. Open data, updated weekly.`,
+    description: (country, { operating, lineKm, substations }) =>
+      `${countryLine(
+        country,
+        [
+          operating && `operating capacity ${operating}`,
+          lineKm && `${lineKm} of transmission lines`,
+          substations,
+        ],
+        "power plants, transmission lines, substations and data centres on a map",
+      )} Plants by technology and lines by voltage, open data.`,
     heading: (country) => `Energy infrastructure: ${country}`,
     intro: (country, operatingMw, plants, lineKm) =>
       `${country} has ${operatingMw} of operating capacity and ${lineKm} of transmission lines in operation. Operating power plants recorded on the map: ${plants}. The figures sum what the sources record, so they are a lower bound.`,
@@ -770,8 +832,11 @@ const en: Copy = {
     energyHeading: "Electricity generation and prices",
   },
   asset: {
-    description: (kind, name, detail, country) =>
-      `${kindAndName(kind, name)}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}. Data, sources and location on GridAtlas.`,
+    description: (kind, name, detail, country, facts = [], before = "") =>
+      composed(
+        `${before}${kindAndName(kind, name)}${detail ? ` (${detail})` : ""}${country ? `, ${country}` : ""}.`,
+        [...facts, "Data, sources and location on GridAtlas."],
+      ),
     title: (name, kind, figure, country) => assetTitle(name, kind, figure, country),
     cityTitle: (name, country) => `${name}: electricity use by purpose${country ? `, ${country}` : ""}`,
     plant: {
@@ -801,12 +866,13 @@ const en: Copy = {
       sources: "Sources and licences",
       nearby: "Nearby",
       rank: (rank, ordinal, kind, inCountry, of, _masculine, operating) => {
-        const where = `${operating ? "operating " : ""}${kind} ${inCountry} by recorded capacity`;
+        const what = `${operating ? "operating " : ""}${kind}`;
         const among = `(of ${of}${operating ? " operating" : ""} with a recorded capacity)`;
-        return rank === 1
-          ? `The largest ${where}${of === "1" ? "" : ` ${among}`}.`
-          : `The ${ordinal} largest ${where} ${among}.`;
+        return `${rankedEn(rank === 1 ? null : ordinal, what, inCountry)}${of === "1" ? "" : ` ${among}`}.`;
       },
+      rankShort: (rank, ordinal, kind, inCountry, _masculine, operating) =>
+        `${rankedEn(rank === 1 ? null : ordinal, `${operating ? "operating " : ""}${kind}`, inCountry)}.`,
+      since: (year) => `In operation since ${year}.`,
       share: (percent, inCountry) => `That is ${percent} of the operating capacity recorded ${inCountry}.`,
       expansionOf: "The plant in operation",
       expansions: "Expansions under construction and planned",
@@ -820,7 +886,7 @@ const en: Copy = {
   cities: {
     title: "City register: electricity consumption by purpose",
     description:
-      "How much electricity the cities of Croatia and the region use: public lighting, public transport, buildings and industry, from the inventories cities submitted to the Covenant of Mayors. Open JRC data (CC BY 4.0).",
+      "How much electricity the cities of Croatia and the region use: public lighting, public transport, buildings and industry. From the inventories cities submitted to the Covenant of Mayors; open JRC data (CC BY 4.0).",
     heading: "City register: electricity consumption by purpose",
     intro: [
       "Cities that signed the Covenant of Mayors submit an inventory of energy consumption by sector and carrier. This register singles out electricity: in total and for public lighting and public transport, with the year the inventory refers to.",
@@ -943,8 +1009,7 @@ const en: Copy = {
   },
   largest: {
     title: "Largest power plants in Croatia and the region by capacity",
-    description:
-      "The hundred largest operating power plants in Croatia, Slovenia, Hungary, Serbia, Bosnia and Herzegovina, Montenegro, Italy, Austria, Albania and Kosovo by recorded capacity, with technology, country and location on the map, and the largest projects under construction and planned.",
+    description: `The hundred largest operating power plants in Croatia and the region, ${SCOPE_COUNT_WORD.en} countries, by recorded capacity, with technology and location. Also the largest projects under construction and planned.`,
     heading: "Largest power plants in Croatia and the region",
     lead: (count) =>
       `The ${count} operating power plants with the largest recorded capacity in the ${SCOPE_COUNT_WORD.en} countries of the map. Capacity is what the sources record (OpenStreetMap, Global Energy Monitor).`,
