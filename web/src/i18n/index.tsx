@@ -78,7 +78,19 @@ const SHORT_SOURCES: Partial<Record<DataSource, string>> = {
   eea: "©\u00a0EEA",
 };
 
+const made = new Map<Lang, I18n>();
+
+/**
+ * The language's texts and formats, made once and shared: the browser's formatters are slow to make, and the
+ * static pages ask for them on every page (making them anew took most of the time of building the reports).
+ */
 export function createI18n(lang: Lang): I18n {
+  const i18n = made.get(lang) ?? makeI18n(lang);
+  made.set(lang, i18n);
+  return i18n;
+}
+
+function makeI18n(lang: Lang): I18n {
   const dict = DICTIONARIES[lang];
   const locale = LOCALES[lang];
   const regions = new Intl.DisplayNames([locale], { type: "region" });
@@ -103,6 +115,21 @@ export function createI18n(lang: Lang): I18n {
       return value === undefined ? match : String(value);
     });
   const rules = new Intl.PluralRules(locale);
+  const percentOf = (least: number): Intl.NumberFormat =>
+    new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+      minimumFractionDigits: least,
+    });
+  const percent = percentOf(0);
+  const percentFixed = percentOf(1);
+  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+  const monthYear = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" });
+  // the day and hour in Croatia, whatever the time zone of the machine that formats them (Faza 31)
+  const timeZone = "Europe/Zagreb";
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short", timeZone });
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone });
   const plural = (key: PluralKey, count: number): string => {
     const category = rules.select(count);
     const form: MessageKey = category === "one" || category === "few" ? `${key}_${category}` : `${key}_other`;
@@ -138,36 +165,13 @@ export function createI18n(lang: Lang): I18n {
     period: (key) => {
       const [year, month] = key.split("-");
       if (!month) return key;
-      return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(
-        new Date(Date.UTC(Number(year), Number(month) - 1, 1)),
-      );
+      return monthYear.format(new Date(Date.UTC(Number(year), Number(month) - 1, 1)));
     },
-    months: Array.from({ length: 12 }, (_, i) =>
-      new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
-        new Date(Date.UTC(2020, i, 1)),
-      ),
-    ),
-    time: (iso) =>
-      new Intl.DateTimeFormat(locale, {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Europe/Zagreb",
-      }).format(new Date(iso)),
-    dateTime: (iso) =>
-      new Intl.DateTimeFormat(locale, {
-        dateStyle: "short",
-        timeStyle: "short",
-        timeZone: "Europe/Zagreb",
-      }).format(new Date(iso)),
-    percent: (share, keep = false) =>
-      new Intl.NumberFormat(locale, {
-        style: "percent",
-        maximumFractionDigits: 1,
-        minimumFractionDigits: keep ? 1 : 0,
-      }).format(share),
-    // the day in Croatia, whatever the time zone of the machine that formats it (Faza 31)
-    date: (iso) =>
-      new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Europe/Zagreb" }).format(new Date(iso)),
+    months: Array.from({ length: 12 }, (_, i) => month.format(new Date(Date.UTC(2020, i, 1)))),
+    time: (iso) => time.format(new Date(iso)),
+    dateTime: (iso) => dateTime.format(new Date(iso)),
+    percent: (share, keep = false) => (keep ? percentFixed : percent).format(share),
+    date: (iso) => date.format(new Date(iso)),
     // the browser writes "Bosnia & Herzegovina"; prose and titles use the full form (Faza 31)
     country: (code) =>
       lang === "en" && code === "BA" ? "Bosnia and Herzegovina" : (regions.of(code) ?? code),

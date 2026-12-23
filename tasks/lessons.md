@@ -1126,3 +1126,11 @@
 - Root cause: `dayOf` je dan računao prema srednjem danu dokumenta, pa je oznaka vrijedila samo dok je dokument od danas.
 - Rule going forward: riječi „danas”, „jučer” i „sutra” računaju se prema satu u zoni podataka i imaju test na samoj
   ponoći; statična stranica umjesto njih piše datum.
+
+### L-158 — Spor test popravljen u testu, a spor je bio kod (2026-12-23)
+- What happened: run na glavnoj grani dvaput je pao na 5 s u `report.test.ts` i zaustavio objavu. Prvi popravak
+  (#243) dijelio je izgradnju stranica unutar testa; sljedeći put pao je drugi test iste datoteke.
+- Root cause: `createI18n` je pri svakom pozivu stvarao 12 formatera za imena mjeseci, a svaki datum i postotak
+  još jedan. Stvaranje je sporo, pa je izgradnja 50 izvještaja trajala oko 10 s. Nije bilo izmjereno.
+- Rule going forward: kad test prelazi vrijeme, prvo profilirati što troši vrijeme, pa tek onda dirati test. Formateri
+  (`Intl.*`) stvaraju se jednom po jeziku.
