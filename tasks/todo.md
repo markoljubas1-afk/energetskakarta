@@ -10365,3 +10365,46 @@ Stranica je bila dostupna samo preko karte stranica i `llms.txt`. Tri mjesta, sv
 - [ ] CI e2e; preview: tri mjesta u oba jezika, mobitel bez prelijevanja.
 - Izvan opsega: „Usporedbe” u zaglavlju statičnih stranica i dalje vode u aplikaciju (dogovoreno uz #227).
 
+## `live-hourly` istječe: podaci uživo kasne satima — PLAN 2026-12-23 — ČEKA ODOBRENJE
+
+**Nađeno:** 23. 12. u 09:29 UTC `live/current.json` na produkciji bio je od 05:13 UTC. Runovi u 06, 07 i 08 sati
+prekinuti su na granici od 30 minuta. Istekli runovi po danu: do 19. 12. najviše dva, 20. 12. pet, 21. 12. sedam,
+22. 12. deset, 23. 12. pet od prvih jedanaest.
+
+**Uzrok (izmjereno na runovima 51254030786 i 51283910646):**
+- Jedan run šalje 60 upita jedan za drugim (36 tokova, 16 cijena, 8 proizvodnja). Uspješan run bez ijednog
+  ponavljanja trajao je 899 s, dakle oko 15 s po upitu.
+- Kad platforma vrati HTTP 599, klijent čeka 60 s, pa 180 s, i cijeli red stoji. U prekinutom runu bilo je 11
+  ponavljanja, oko 12,5 od 30 minuta čekanja. Ostatak je spor odgovor, oko 21 s po pokušaju: i bez čekanja trebalo
+  bi oko 26 minuta.
+- Naš kod za satne podatke se u tom razdoblju nije mijenjao (od 18. 12. samo zapis o rupama u cijenama, #173);
+  usporila je platforma.
+
+**Pristup (prijedlog):**
+1. `live.py`: upiti idu kroz `ThreadPoolExecutor` s 4 radnika. Petlje i redoslijed ostaju isti, samo čitaju
+   `.result()`, pa `NoData` i `EntsoeError` izlaze na istim mjestima kao sada. Čekanje jednog upita ne zaustavlja
+   ostale. Kod greške koja ruši run preostali upiti se otkazuju.
+2. `client.py`: `RateLimiter.wait` dobiva bravu, da ograničenje od 120 upita u minuti vrijedi za sve radnike zajedno
+   (L-147). Trajanje svakog upita ide u dnevnik; danas uspješni upiti ne ostavljaju trag.
+3. `live-hourly.yml`: `timeout-minutes` 30 → 50, kao rezerva. Ispod 60, jer novi run prekida stari.
+
+**Očekivano:** uz iste odzive oko 4 minute za uredan run i oko 8 za run poput prekinutog. To vrijedi samo ako
+platforma ne uspori kad dobije četiri upita odjednom, što nije provjereno.
+
+**Razmotreno i odbačeno:**
+- *Samo dulji rok:* uklanja dio prekida, ali podaci i dalje kasne pola sata i više.
+- *Kraće čekanje kod 599:* upiti za cijene SI i RS vratili su 599 dvaput zaredom u razmaku od minute, pa bi se četiri
+  pokušaja brzo potrošila i run bi pao. Klijent uz to dijele i ostali ENTSO-E poslovi.
+- *Objava djelomičnih podataka:* mijenja što karta pokazuje; zasebna odluka ako ovo ne bude dovoljno.
+
+**Rizici:** platforma može usporiti ili odbiti istodobne upite; tada se broj radnika smanjuje. Granica od 400 upita u
+minuti nije blizu.
+
+**Provjera:** testovi (isti dokument s jednim i s četiri radnika, `NoData`, greška tokena ruši run i otkazuje ostalo,
+ograničenje brzine vrijedi preko niti); `ruff`, `mypy --strict`, CI na Pythonu 3.12 (L-149). Nakon spajanja pročitati
+prvih nekoliko runova: trajanje, broj 599, trajanje po upitu. Run s grane objavljuje na produkciju, pa se ne pokreće
+bez odobrenja vlasnika.
+
+- [ ] Odobrenje vlasnika
+- [ ] Kod i testovi
+- [ ] Prvi runovi nakon spajanja
