@@ -10640,7 +10640,7 @@ objekta 2.170 ima barem jednu činjenicu, ostali zadržavaju opći završetak.
 
 - [x] Odobrenje vlasnika („da, odobren plan za opise stranica, kreni s kodom”, 23. 12.)
 - [x] Kod i testovi
-- [ ] CI e2e i preview
+- [x] CI e2e i preview
 
 ## Zadržavanje gradova kad JRC nije dostupan (2026-12-23, „da, napiši plan za zadržavanje gradova”) — ODOBREN 2026-12-23
 
@@ -10684,8 +10684,8 @@ spajanja #238”).
 
 - [x] Odobrenje vlasnika („da, odobren plan za zadržavanje gradova, kreni s kodom”)
 - [x] Kod i testovi
-- [ ] CI i probna izgradnja bez objave
-- [ ] Spajanje i ručna objava podataka
+- [x] CI i probna izgradnja bez objave
+- [x] Spajanje i ručna objava podataka
 
 ## Izvori karte uvijek vidljivi na mobitelu (2026-12-23, „sredi kratice izvora na mobitelu na 360 px”)
 
@@ -10749,9 +10749,9 @@ objekata mijenjaju se u oba jezika, što je i cilj. Wikipedijine poveznice (`sr:
 
 - [x] Odobrenje vlasnika („da, odobren plan za latinična imena, kreni s kodom”)
 - [x] Kod i testovi
-- [ ] Probna izgradnja bez objave i usporedba parova
-- [ ] CI
-- [ ] Objava podataka i provjera na gridatlas.eu
+- [x] Probna izgradnja bez objave i usporedba parova
+- [x] CI
+- [x] Objava podataka i provjera na gridatlas.eu
 
 **Probna izgradnja bez objave (run 51388674471, 23. 12.; bez gradova, jer je JRC ugašen do 4. siječnja):** ćiriličnih
 imena i operatora 0 u svih 10 slojeva. Spojenih parova s GEM-om 1.235 (prije 1.231): novi su Košava, Kovačica, Krivača i
@@ -10768,7 +10768,7 @@ vrijeme”, „Usporedbe” i „Zrak”. S karte se do njih dolazi u dva dodira
 **Mjerenje lokalno:** 320 i 360 px, jedan redak, visina gumba 38 px, bez prelijevanja i grešaka.
 
 - [x] Kod i testovi
-- [ ] CI e2e i preview
+- [x] CI e2e i preview
 
 ## Oznake „danas” i „jučer” oko ponoći (2026-12-23, „sredi oznake danas/jučer oko ponoći”)
 
@@ -10778,4 +10778,13 @@ dokumenta jučerašnji dan zvao se „danas”, a današnji „sutra”.
 „Prema istom satu dan prije”, bez „danas”. Stranica cijena u stupcu za sutra ima datum. L-157.
 
 - [x] Kod i testovi
-- [ ] CI e2e i preview (sat pomaknut iza ponoći)
+- [x] CI e2e i preview (sat pomaknut iza ponoći)
+
+## Zaglavlje na 320 px (2026-12-23, „sredi zaglavlje na 320 px”)
+
+**Nalaz:** na 320 px ime je završavalo 2 px ispod okvira s gumbima stranica. Od 340 px naviše mjesta ima dovoljno.
+**Rješenje:** do 340 px rub zaglavlja je 8 px (umjesto 10), a razmak stupaca 6 px (umjesto 10). Razmak imena i gumba
+sada je 6 px; gumbi i veličina imena ostaju isti.
+
+- [x] Mjereno na 320, 340, 360 i 390 px, karta i proizvodnja, oba jezika
+- [ ] CI e2e i preview

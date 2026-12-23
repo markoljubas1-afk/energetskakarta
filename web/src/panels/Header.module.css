@@ -261,6 +261,14 @@
   }
 }
 
+/* the narrowest phones: the end of the name lay 2 px under the page buttons (measured at 320 px, 2026-12-23) */
+@media (max-width: 340px) {
+  .header {
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
+}
+
 /* phones only (Header.tsx): the chart pages by name, in the row the search has on the map */
 .charts {
   grid-area: search;
