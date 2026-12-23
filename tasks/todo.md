@@ -10698,7 +10698,7 @@ vrijedi na računalu kad MapLibre sklopi izvore nakon pomicanja karte.
 s (i), bez prelijevanja i bez grešaka; visina ugla karte 76 px u oba slučaja.
 
 - [x] Kod i testovi
-- [ ] CI e2e i preview (i s podlogom MapTiler, koje lokalno nema)
+- [x] CI e2e i preview; podloga MapTiler provjerena na gridatlas.eu nakon objave (#239)
 
 ## Latinična imena — PLAN 2026-12-23 (vlasnik: „kreni s latiničnim imenima elektrana”) — ODOBREN 2026-12-23
 
@@ -10757,3 +10757,15 @@ objekata mijenjaju se u oba jezika, što je i cilj. Wikipedijine poveznice (`sr:
 imena i operatora 0 u svih 10 slojeva. Spojenih parova s GEM-om 1.235 (prije 1.231): novi su Košava, Kovačica, Krivača i
 Alibunar I, sva četiri s istim imenom u oba izvora; zato s karte odlaze njihova četiri GEM zapisa. Zbog imena nije
 izgubljen nijedan par. Pest V i XXI (Mađarska, bez imena) prešli su na nove OSM obrise istih elektrana.
+
+## Put do „Usporedbi” i „Zraka” na mobitelu (2026-12-23, „sredi put do Usporedbi i Zraka na mobitelu”)
+
+**Nalaz:** do 480 px gumbi „Usporedbe” i „Zrak” bili su skriveni, a s „Proizvodnje kroz vrijeme” do njih nije vodila
+nijedna poveznica.
+**Rješenje:** izvan karte nema tražilice, pa njezin red u zaglavlju na mobitelu drži kartice „Proizvodnja kroz
+vrijeme”, „Usporedbe” i „Zrak”. S karte se do njih dolazi u dva dodira. Zaglavlje karte i računala ostaje isto.
+**Odbačeno:** treći i četvrti gumb u prvom redu (na 360 px guraju ime stranice); izbornik „Više” (skriva što nudi).
+**Mjerenje lokalno:** 320 i 360 px, jedan redak, visina gumba 38 px, bez prelijevanja i grešaka.
+
+- [x] Kod i testovi
+- [ ] CI e2e i preview

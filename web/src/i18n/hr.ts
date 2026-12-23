@@ -562,6 +562,7 @@ export const hr = {
   reportsLink: "Izvještaji",
   authorLink: "GridAtlas",
   authorTitle: "Tko stoji iza GridAtlasa",
+  pageCharts: "Grafovi",
   pageMap: "Karta",
   pageEnergy: "Proizvodnja kroz vrijeme",
   pageCompare: "Usporedbe",

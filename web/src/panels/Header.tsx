@@ -12,6 +12,7 @@ import {
   Wind,
 } from "lucide-react";
 
+import { useMediaQuery } from "../app/useMediaQuery";
 import { useI18n } from "../i18n";
 import { PATHS } from "../seo/pages";
 import type { Theme } from "../map/palette";
@@ -36,11 +37,18 @@ const PAGE_ICONS = {
   air: Wind,
 } as const;
 const PAGE_LABELS = { map: "pageMap", energy: "pageEnergy", compare: "pageCompare", air: "pageAir" } as const;
-/** on a phone the row has room for two buttons; the other pages are reached from links */
-const WIDE_ONLY: ReadonlySet<Page> = new Set(["compare", "air"]);
+/**
+ * On a phone the row has room for two buttons, the map and the charts. Off the map there is no search, and its
+ * row holds the chart pages by name instead, so each is one tap from the others.
+ */
+const PHONE = "(max-width: 480px)";
+const PHONE_ROW: ReadonlySet<Page> = new Set(["map", "energy"]);
 
 export function Header({ theme, page, pages, onPage, onToggleTheme, onToggleLang, children }: Props) {
   const { t, lang } = useI18n();
+  const phone = useMediaQuery(PHONE);
+  const inRow = phone ? pages.filter((option) => PHONE_ROW.has(option)) : pages;
+  const charts = phone && page !== "map" ? pages.filter((option) => option !== "map") : [];
   return (
     <header className={styles.header}>
       <a className={styles.skip} href="#map">
@@ -60,7 +68,7 @@ export function Header({ theme, page, pages, onPage, onToggleTheme, onToggleLang
         {page === "map" ? children : null}
       </div>
       <div className={styles.pages} role="group" aria-label={t("pageLabel")}>
-        {pages.map((option) => {
+        {inRow.map((option) => {
           const Icon = PAGE_ICONS[option];
           return (
             <button
@@ -69,9 +77,6 @@ export function Header({ theme, page, pages, onPage, onToggleTheme, onToggleLang
               aria-pressed={page === option}
               // the words are hidden on narrow windows: a mouse still gets them (Faza 57)
               title={t(PAGE_LABELS[option])}
-              // on a phone the comparisons are reached from the reports: the row has no room for a third
-              // button, not even on the comparisons page itself, where it would run into the name
-              className={WIDE_ONLY.has(option) ? styles.widePage : undefined}
               onClick={() => {
                 onPage(option);
               }}
@@ -82,6 +87,22 @@ export function Header({ theme, page, pages, onPage, onToggleTheme, onToggleLang
           );
         })}
       </div>
+      {charts.length > 1 && (
+        <div className={styles.charts} role="group" aria-label={t("pageCharts")}>
+          {charts.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={page === option}
+              onClick={() => {
+                onPage(option);
+              }}
+            >
+              {t(PAGE_LABELS[option])}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={styles.actions}>
         <a className={styles.textButton} href={PATHS[lang].learn} title={t("learnLink")}>
           <GraduationCap size={16} strokeWidth={1.75} aria-hidden="true" />

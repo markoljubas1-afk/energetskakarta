@@ -566,6 +566,7 @@ export const en: Dictionary = {
   reportsLink: "Reports",
   authorLink: "GridAtlas",
   authorTitle: "Who is behind GridAtlas",
+  pageCharts: "Charts",
   pageMap: "Map",
   pageEnergy: "Generation over time",
   pageCompare: "Compare",
