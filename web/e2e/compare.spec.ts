@@ -76,7 +76,8 @@ test("year against year compares the same months, and the countries stand side b
     countries.getByText("Za to razdoblje nema potpunih podataka ni za dvije zemlje."),
   ).toBeVisible();
   await expect(countries.getByRole("combobox")).toHaveCount(0);
-  await expect(countries.getByRole("group", { name: "Razdoblje" })).toHaveCount(0);
+  // no year to pick either (the "Mjesec / Godina" switch is a group named "Razdoblje" too, so count the years)
+  await expect(countries.getByRole("button", { name: /^\d{4}$/ })).toHaveCount(0);
   await countries.getByRole("button", { name: "Mjesec" }).click();
   await expect(countries.getByRole("combobox")).toHaveValue("2025-12");
 });
