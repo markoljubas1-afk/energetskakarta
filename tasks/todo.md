@@ -9759,6 +9759,78 @@ Ako je krivo: novinar do 3b nema kvadratnu sliku ni kôd za ugradnju usporedbe; 
 **Korak 3b (otvoreno):** kvadratni format slike (1080 × 1080); ugradnja jedne kartice usporedbe (`embed=1` uz
 novi parametar kartice, „Ugradi” u redu gumba).
 
+**Korak 4, čitljiviji grafikon i izbor — PLAN 2026-12-23 (vlasnik: „da, napiši plan za korak 4 usporedbi”), ČEKA ODOBRENJE:**
+
+**Cilj:** čitatelj koji dođe sa stranice `/usporedbe/` na grafikonu odmah vidi što se uspoređuje, a mjesec i
+godine mijenja jednim dodirom. Brojke, tablice, CSV, rečenice nalaza i adrese ostaju iste.
+
+**Stanje danas (`reports/CompareView.tsx`, `energy/charts.tsx`):**
+- `techsOf` daje grafikonu sve izvore koji imaju ikakvu vrijednost: do 11 boja u stupcu i u legendi.
+- Os i oblačić dijele jedan `format` (`i18n.energy`), koji jedinicu bira po veličini svakog broja: na istoj osi
+  stoje „500 GWh” i „1,00 TWh”.
+- Stupci su jednako istaknuti; rečenica nalaza govori o dva od njih, a grafikon ne pokazuje koja.
+- Mjesec (12 stavki) i dvije godine biraju se padajućim izbornicima; „Zemlje usporedno” već imaju gumbe za
+  „mjesec / godina”, a razdoblje u izborniku.
+
+**Pristup, dva PR-a:**
+
+*PR 4a: grafikon.*
+1. **Šest izvora i „Ostali izvori”.** Čista funkcija `foldSources(series, keep = 6)` u `reports/compare.ts`:
+   zadržava šest najvećih, ostale zbraja u jedan niz. Redoslijed po veličini u prikazanom grafikonu: zbroj kroz
+   stupce za „mjesec kroz godine” i „godinu prema godini”; za „zemlje usporedno” (udjeli) po **najvećem udjelu u
+   bilo kojoj zemlji**, da lignit Kosova ili nuklearke Slovenije ne nestanu jer su u zbroju regije male.
+   Tehnologija `other` („Ostalo”) uvijek ide u skupinu, pa na grafikonu postoji samo jedna siva skupina, pod
+   imenom „Ostali izvori” (novi ključ `compareOtherSources`), u boji `other`. Ako bi u skupini ostao samo jedan
+   izvor, ne presavija se (prikazuje se pod svojim imenom). Oblačić skupine nabraja što je u njoj.
+   Tablica i CSV i dalje imaju sve izvore; slika za dijeljenje crta isto što i grafikon.
+2. **Jedna jedinica na osi.** `energyScale(maxMwh)` (u `i18n`, uz `energy`) bira MWh, GWh ili TWh po najvišem
+   stupcu i daje oznake osi bez jedinice; jedinica stoji jednom, u naslovu osi. `StackedChart` dobiva neobavezni
+   `tickFormat` i `axisTitle`; bez njih se ponaša kao danas (ostali grafikoni se ne mijenjaju). Oblačić zadržava
+   `i18n.energy`, jer bi mali izvor u TWh glasio „0,00”.
+3. **Istaknuto ono o čemu govori nalaz.** `StackedChart` dobiva neobavezni `marked: number[]`: iza tih stupaca
+   crta se ista traka koju danas crta dodir (`chosenBand`), a njihove oznake na osi su podebljane. „Mjesec kroz
+   godine”: dvije godine iz rečenice nalaza (`monthFinding` ih već bira; izvozi se koje su). „Zemlje usporedno”:
+   Hrvatska. „Godina prema godini” ima samo dva stupca, pa nema isticanja. Dodir na stupac radi kao i dosad.
+
+*PR 4b: izbor gumbima.*
+4. **Mjesec:** 12 gumba s kratkim imenima (`i18n.months`), skupina `role="group"` s `aria-pressed`, po uzoru na
+   postojeću `.segmented`. Na mobitelu dva reda po šest, gumb visok najmanje 40 px.
+5. **Godine:** dva označena reda gumba („Godina” i „prema godini”), svaki s po jednim izabranim; pravilo „ista
+   godina dvaput: druga se pomiče” ostaje. Redovi se na uskom zaslonu prelamaju.
+6. **„Zemlje usporedno”:** za jedinicu „godina” gumbi godina; za „mjesec” ostaje izbornik (mjeseci ima
+   osamdesetak). Područje ostaje izbornik.
+7. Imena polja (`compare-month`, `compare-year`) nestaju s izbornicima: `e2e/compare.spec.ts` red 26
+   (`getByRole("combobox").selectOption`) prelazi na gumb (L-146).
+
+**Razmotreno i odbačeno:**
+- Presaviti male izvore u postojeću tehnologiju „Ostalo”: isto ime značilo bi jedno na grafikonu, a drugo u
+  tablici ispod njega.
+- Stalan popis šest izvora: sakrio bi izvor koji je u nekoj zemlji glavni (rizik iz plana gore).
+- Oblačić u jedinici osi: gubi male vrijednosti.
+- Godine u jednom redu s dva izabrana gumba: nije jasno koju od dvije godine treći dodir zamjenjuje.
+- Isticanje bljeđim ostalim stupcima: bljeđi stupac već znači „nepotpuno razdoblje”.
+
+**Datoteke:** `reports/compare.ts` (+ test), `reports/compareFindings.ts` (izvoz godina nalaza),
+`reports/CompareView.tsx`, `reports/CompareView.module.css`, `energy/charts.tsx`, `i18n/index.tsx`, `i18n/hr.ts`,
+`i18n/en.ts`, `e2e/compare.spec.ts`. Statična stranica `/usporedbe/` se ne mijenja (ima tablice, ne grafikone).
+
+**Rizici:**
+- `StackedChart` dijele i drugi prikazi: nova svojstva su neobavezna, a test potvrđuje da je konfiguracija bez
+  njih ista kao danas.
+- Siva skupina uz obojene izvore: boje šest izvora i sive provjeriti alatom za palete (`dataviz`, svijetla i
+  tamna podloga); legenda ostaje, jer ima više od jednog niza.
+- 12 gumba na 360 px: mjeriti širinu, bez vodoravnog pomicanja (L-142: provjera vrijedi za računalo i mobitel).
+- Slika za dijeljenje nasljeđuje presavijanje: pregledati spremljenu sliku, ne samo zaslon.
+
+**Provjera:** tsc, eslint, prettier (L-144), vitest `src/reports`, `src/energy`, `src/i18n`, `src/share`; CI e2e;
+na previewu obje teme, HR i EN, računalo i mobitel: zbroj šest izvora i „Ostalih” jednak je ukupnom u tablici
+(studeni, Hrvatska, izračunato i neovisno iz objavljene datoteke); os u jednoj jedinici; stare adrese
+(`cm`, `cy`, `cu`, `cp`) otvaraju isti izbor na gumbima; spremljena slika.
+
+**Otvoreno za vlasnika:**
+- Godine kao dva reda gumba (prijedlog) ili ostaju dva izbornika, a gumbi samo za mjesec?
+- Isticanje Hrvatske na „Zemljama usporedno”: uvijek Hrvatska (prijedlog), ili bez isticanja?
+
 **Nakon ovoga na popisu:** vođena priča za zrak; SEO i GEO pregled.
 
 **Spojeno na main 2026-12-21/22 (vlasnik: „sve je došlo i licenca, spoji”):** usporedbe #209 i #210; cijeli lanac
