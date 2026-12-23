@@ -51,9 +51,7 @@ export function alertText(alert: Alert, i18n: I18n): { title: string; text: stri
     return { title: t(`occasion_${alert.occasion}_title`), text: t(`occasion_${alert.occasion}_text`) };
   }
   if (alert.kind === "free") {
-    const hour = new Intl.DateTimeFormat(i18n.locale, { hour: "2-digit", minute: "2-digit" }).format(
-      new Date(alert.lowest.hour),
-    );
+    const hour = i18n.time(alert.lowest.hour);
     return {
       title: t("alertFreeTitle"),
       text: t(alert.when === "today" ? "alertFreeToday" : "alertFreeTomorrow", {

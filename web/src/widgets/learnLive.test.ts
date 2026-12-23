@@ -110,3 +110,14 @@ describe("the learning page's live box", () => {
     expect(stale?.querySelector<HTMLElement>('[data-part="stale"]')?.hidden).toBe(false);
   });
 });
+
+describe("the hour in the box", () => {
+  it("is Croatia's, as on the map, whatever the reader's zone", () => {
+    const figures = nowFigures(GREEN_LIVE, null, "HR", SOON_AFTER);
+    if (!figures) throw new Error("Croatia has a reported hour");
+    const box = document.createElement("div");
+    box.innerHTML = '<span data-v="hour"></span>';
+    fill(box, figures, "hr");
+    expect(box).toHaveTextContent(/^16\. studenoga.* 09:00$/);
+  });
+});

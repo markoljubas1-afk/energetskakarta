@@ -76,6 +76,8 @@ export function fill(box: HTMLElement, figures: NowFigures, lang: string): void 
       month: "long",
       hour: "2-digit",
       minute: "2-digit",
+      // the hour in Croatia, as on the map
+      timeZone: "Europe/Zagreb",
     }).format(hour),
   );
   set(box, "share", number(figures.share * 100));

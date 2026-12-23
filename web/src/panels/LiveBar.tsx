@@ -430,14 +430,13 @@ function FreeNotice({
   const { t } = i18n;
   const day = freeDay(live, index);
   if (!day) return null;
-  const time = new Intl.DateTimeFormat(i18n.locale, { hour: "2-digit", minute: "2-digit" });
   const lowest = day.hours.reduce((low, hour) => (hour.eur < low.eur ? hour : low));
   return (
     <div className={styles.free} role="note">
       <p>
         <strong>{t("freeTitle", { country: i18n.country(day.country) })}</strong>{" "}
-        {t("freeLowest", { eur: i18n.number(lowest.eur, 2), hour: time.format(new Date(lowest.hour)) })}{" "}
-        {t("freeWhat")} {learnHref && <a href={learnHref}>{t("freeWhy")}</a>}
+        {t("freeLowest", { eur: i18n.number(lowest.eur, 2), hour: i18n.time(lowest.hour) })} {t("freeWhat")}{" "}
+        {learnHref && <a href={learnHref}>{t("freeWhy")}</a>}
       </p>
       <ul aria-label={t("freeHours")}>
         {day.hours.map((hour) => (
@@ -449,7 +448,7 @@ function FreeNotice({
                 onHour(hourKey(hour.hour));
               }}
             >
-              {time.format(new Date(hour.hour))}
+              {i18n.time(hour.hour)}
             </button>
           </li>
         ))}
