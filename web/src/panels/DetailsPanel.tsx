@@ -488,9 +488,7 @@ export function DetailsPanel({
                 {t("chargerMixNote", {
                   country: i18n.country(selection.country),
                   share: percent(mix.green.share),
-                  hour: new Intl.DateTimeFormat(i18n.locale, { hour: "2-digit", minute: "2-digit" }).format(
-                    new Date(mix.green.hour),
-                  ),
+                  hour: i18n.time(mix.green.hour),
                 })}
               </span>
             </Row>

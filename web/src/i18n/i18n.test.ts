@@ -55,6 +55,13 @@ describe("formatting", () => {
     expect(enI18n.plural("overviewPlants", count)).toBe(english);
   });
 
+  it("writes an hour in Croatia's time, whatever the zone it is given in or read in", () => {
+    for (const i18n of [hrI18n, enI18n]) {
+      expect(i18n.time("2026-11-16T09:00:00+01:00")).toBe("09:00");
+      expect(i18n.time("2026-07-16T07:00:00Z")).toBe("09:00"); // summer time
+    }
+  });
+
   it("names countries in the interface language", () => {
     expect(hrI18n.country("HR")).toBe("Hrvatska");
     expect(enI18n.country("HR")).toBe("Croatia");

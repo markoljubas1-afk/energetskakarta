@@ -77,9 +77,7 @@ export function GreenLight({
   const stale = age > STALE_AFTER_HOURS;
   const state = stale ? "stale" : band(green.share);
   const change = changeFromYesterday(live, country, green);
-  const hour = new Intl.DateTimeFormat(i18n.locale, { hour: "2-digit", minute: "2-digit" }).format(
-    new Date(green.hour),
-  );
+  const hour = i18n.time(green.hour);
   const share = percent(green.share);
   // a calculation from the same hour's generation and published factors (data/carbon.ts), not a measurement
   const carbon = carbonAt(live, country, green.index);

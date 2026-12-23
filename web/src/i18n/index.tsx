@@ -49,6 +49,8 @@ export interface I18n {
   percent: (share: number, fixed?: boolean) => string;
   /** date and time, e.g. "16. 9. 2026. 12:12" */
   dateTime: (iso: string) => string;
+  /** the time of day in Croatia, "09:00": the zone of the live layer's hours and of its links */
+  time: (iso: string) => string;
   date: (iso: string) => string;
   /** Localised country name for an ISO code (scope countries and neighbours alike). */
   country: (code: string) => string;
@@ -134,6 +136,12 @@ export function createI18n(lang: Lang): I18n {
         new Date(Date.UTC(2020, i, 1)),
       ),
     ),
+    time: (iso) =>
+      new Intl.DateTimeFormat(locale, {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Europe/Zagreb",
+      }).format(new Date(iso)),
     dateTime: (iso) =>
       new Intl.DateTimeFormat(locale, {
         dateStyle: "short",

@@ -11,8 +11,8 @@ import { GreenLight } from "./GreenLight";
 /** Croatia's latest reported hour is 09:00 to 10:00: hydro 600 + wind 300 of 1300 MW, 69 %. */
 const SOON_AFTER = new Date("2026-11-16T11:20:00+01:00");
 
-/** That hour as the card writes it: in the zone of the machine, which on CI is UTC. */
-const HOUR = `${String(new Date("2026-11-16T09:00:00+01:00").getHours()).padStart(2, "0")}:00`;
+/** That hour as the card writes it: in Croatia's time on every machine, as on the live bar's slider. */
+const HOUR = "09:00";
 
 const show = (now: Date, onShow = vi.fn()) =>
   renderWithI18n(<GreenLight live={GREEN_LIVE} now={now} onShow={onShow} learnHref="/edukacija/" />);

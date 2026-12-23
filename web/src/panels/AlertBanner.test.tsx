@@ -99,9 +99,9 @@ describe("AlertBanner", () => {
     renderWithI18n(<AlertBanner alert={alert} onShow={onShow} onClose={onClose} />);
     const banner = screen.getByRole("status");
     expect(banner).toHaveTextContent("Cijena struje nula ili niže.");
-    // the hour is written in the reader's own time zone (L-073)
+    // Croatia's time on every machine, as on the live bar the notice leads to
     expect(banner).toHaveTextContent(
-      /Hrvatska: sutra cijena na burzi pada na nulu ili ispod nje, najniže −50,5 €\/MWh u \d\d:00\./,
+      /Hrvatska: sutra cijena na burzi pada na nulu ili ispod nje, najniže −50,5 €\/MWh u 13:00\./,
     );
     expect(banner).toHaveTextContent("račun kućanstva je ne prati");
     await userEvent.click(screen.getByRole("button", { name: "Prikaži taj sat na karti" }));

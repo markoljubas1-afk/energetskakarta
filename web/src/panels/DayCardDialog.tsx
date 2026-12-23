@@ -145,9 +145,7 @@ interface Picture {
 /** What the picture says, in the reader's language. Every figure carries the time it is for. */
 export function cardText(card: DayCard, i18n: I18n): CardText {
   const { t } = i18n;
-  const hour = new Intl.DateTimeFormat(i18n.locale, { hour: "2-digit", minute: "2-digit" }).format(
-    new Date(card.hour),
-  );
+  const hour = i18n.time(card.hour);
   const figures = [
     {
       value: String(Math.round(card.share * 100)),

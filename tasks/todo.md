@@ -10568,3 +10568,13 @@ jezika); tsc, eslint, prettier; CI e2e; preview s podmetnutom starom datotekom n
 - [x] Lokalno s javnim podacima i satom preglednika pomaknutim 7 h (360 i 1366 px, hr/en, obje teme): upozorenje stoji,
       gumb vraća strelice, bez vodoravnog pomicanja i grešaka; sa svježim podacima upozorenja nema
 - [ ] CI e2e i preview
+
+## Jedna vremenska zona za sate podataka uživo — 2026-12-23 (vlasnik: „ujednači vremensku zonu na semaforu i traci uživo”)
+
+Semafor je sat pisao u zoni posjetitelja, a klizač, karta i poveznice u zagrebačkoj. Sat sada svugdje piše zajednički
+`i18n.time` (Europe/Zagreb, kao `i18n.date` i `i18n.dateTime`): semafor, gumbi sati s cijenom nula ili nižom, obavijest o
+cijeni, dnevna kartica, punionice; edukacijska stranica ima istu zonu u svojoj skripti. Odbačeno: sve u zoni
+posjetitelja, jer poveznice (`lt=`) i podjela na dane idu po Zagrebu.
+
+- [x] Kod i testovi (puštani u UTC-u, Zagrebu i New Yorku)
+- [ ] CI e2e i preview
