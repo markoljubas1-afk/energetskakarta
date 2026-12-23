@@ -18,6 +18,11 @@ export function emphasis(index: number, chosen: number | null): number {
   return chosen === null || index === chosen ? 1 : NOT_CHOSEN_ALPHA;
 }
 
+/** The weight of the axis label of column `index`: bold for the columns a chart marks, as it is otherwise. */
+export function labelWeight(index: number, marked: readonly number[]): "bold" | "normal" {
+  return marked.includes(index) ? "bold" : "normal";
+}
+
 /** the dot of a line drawn without dots, and of its marked value */
 export const LONE_DOT = 3;
 export const MARK_DOT = 5;

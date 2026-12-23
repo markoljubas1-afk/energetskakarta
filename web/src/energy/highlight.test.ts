@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NOT_CHOSEN_ALPHA, ringArcs, ringPartAt } from "../share/ring";
-import { bareDot, emphasis, LONE_DOT, MARK_DOT, nextChoice } from "./highlight";
+import { bareDot, emphasis, labelWeight, LONE_DOT, MARK_DOT, nextChoice } from "./highlight";
 import { ringLayout, rowAt } from "./RingChart";
 
 describe("choosing by a click", () => {
@@ -106,5 +106,17 @@ describe("dots on a line drawn without dots", () => {
   it("marks the chosen value with a larger dot", () => {
     expect(bareDot(week, 9, 9)).toBe(MARK_DOT);
     expect(bareDot(week, 0, 0)).toBe(MARK_DOT);
+  });
+});
+
+describe("the columns a chart marks", () => {
+  it("have bold labels; the others, and every label when nothing is marked, are as they were", () => {
+    expect([0, 1, 2, 3].map((index) => labelWeight(index, [1, 3]))).toEqual([
+      "normal",
+      "bold",
+      "normal",
+      "bold",
+    ]);
+    expect(labelWeight(0, [])).toBe("normal");
   });
 });

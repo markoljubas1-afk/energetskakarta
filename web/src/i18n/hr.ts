@@ -565,6 +565,7 @@ export const hr = {
   compareIntro:
     "Odaberite zemlju, mjesec, dvije godine ili razdoblje. Svaki prikaz možete podijeliti kao poveznicu, sliku, tablicu (CSV) ili citat. Brojke su iste kao u mjesečnim izvještajima, iz podataka ENTSO-E. Sunčana proizvodnja iz ENTSO-E-a većinom ne uključuje krovne elektrane za vlastitu potrošnju, pa je manja od Eurostatove godišnje brojke za istu zemlju.",
   compareReportsLink: "Mjesečni izvještaji",
+  compareOtherSources: "Ostali izvori",
   comparePageLink: "Usporedbe na jednoj stranici",
   compareEnergyLink: "Proizvodnja kroz vrijeme",
   compareMonth: "Mjesec",
