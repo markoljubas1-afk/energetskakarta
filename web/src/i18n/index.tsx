@@ -36,6 +36,11 @@ export interface I18n {
   distance: (metres: number) => string;
   /** MWh, GWh or TWh, whichever reads best; `fixed` keeps the decimals (see `fixed`) */
   energy: (mwh: number, fixed?: boolean) => string;
+  /**
+   * One unit for a whole axis, chosen by its largest value (`energy` chooses per value, so an axis would mix
+   * GWh and TWh): the unit's name and a value in it, without the unit.
+   */
+  energyScale: (maxMwh: number) => { unit: string; tick: (mwh: number) => string };
   /** "srp 2025" / "Jul 2025" for "2025-07"; a year stays as it is */
   period: (key: string) => string;
   /** short month names, January first */
@@ -110,6 +115,12 @@ export function createI18n(lang: Lang): I18n {
       if (size >= 1e6) return `${n(mwh / 1e6, 2)} ${dict.unitTwh}`;
       if (size >= 1e3) return `${n(mwh / 1e3, size >= 1e5 ? 0 : 1)} ${dict.unitGwh}`;
       return `${number(mwh)} ${dict.unitMwh}`;
+    },
+    energyScale: (maxMwh) => {
+      const size = Math.abs(maxMwh);
+      if (size >= 1e6) return { unit: dict.unitTwh, tick: (mwh) => number(mwh / 1e6, 2) };
+      if (size >= 1e3) return { unit: dict.unitGwh, tick: (mwh) => number(mwh / 1e3, 1) };
+      return { unit: dict.unitMwh, tick: (mwh) => number(mwh) };
     },
     period: (key) => {
       const [year, month] = key.split("-");

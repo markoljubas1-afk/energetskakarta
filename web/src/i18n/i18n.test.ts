@@ -86,6 +86,24 @@ describe("energy formatting", () => {
     expect(hr.energy(26_410.9)).toBe("26,4 GWh");
     expect(hr.energy(412_000)).toBe("412 GWh");
     expect(hr.energy(12_345_678)).toBe("12,35 TWh");
+    // an axis has one unit, chosen by its largest value, and says the unit once
+    const twh = hr.energyScale(1_360_000);
+    expect([twh.unit, twh.tick(1_360_000), twh.tick(500_000), twh.tick(0)]).toEqual([
+      "TWh",
+      "1,36",
+      "0,5",
+      "0",
+    ]);
+    const gwh = hr.energyScale(900_000);
+    expect([gwh.unit, gwh.tick(900_000), gwh.tick(250_500), gwh.tick(869)]).toEqual([
+      "GWh",
+      "900",
+      "250,5",
+      "0,9",
+    ]);
+    expect(hr.energyScale(950).unit).toBe("MWh");
+    expect(hr.energyScale(950).tick(950)).toBe("950");
+    expect(hr.energyScale(0).unit).toBe("MWh");
     expect(hr.period("2025")).toBe("2025");
     expect(hr.months).toHaveLength(12);
     expect(createI18n("en").period("2025-07")).toBe("Jul 2025");

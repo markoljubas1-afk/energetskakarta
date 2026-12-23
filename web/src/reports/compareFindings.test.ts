@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createI18n } from "../i18n";
 import type { PeriodRow } from "../seo/energyPages";
 import { yearAgainstYear, type CountryRow } from "./compare";
-import { countriesFinding, monthFinding, yearsFinding, type Finding } from "./compareFindings";
+import { countriesFinding, monthFinding, monthPair, yearsFinding, type Finding } from "./compareFindings";
 
 const hr = createI18n("hr");
 const en = createI18n("en");
@@ -82,6 +82,16 @@ describe("monthFinding", () => {
       monthFinding([row("2026-11", 1_360_000, 884_000, { complete: false })], "Hrvatska", hr),
     ).toBeNull();
     expect(monthFinding([], "Hrvatska", hr)).toBeNull();
+  });
+
+  it("names the two rows it compares, for the chart to mark", () => {
+    expect(monthPair(rows)).toEqual({ newest: rows[2], before: rows[1] });
+    const partial = [
+      row("2025-11", 1_160_000, 672_800, { complete: false }),
+      row("2026-11", 1_360_000, 884_000),
+    ];
+    expect(monthPair(partial)).toEqual({ newest: partial[1], before: null });
+    expect(monthPair([])).toBeNull();
   });
 
   it("calls a fall a fall, with less renewable as the bad direction", () => {

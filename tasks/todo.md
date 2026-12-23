@@ -9759,7 +9759,7 @@ Ako je krivo: novinar do 3b nema kvadratnu sliku ni kôd za ugradnju usporedbe; 
 **Korak 3b (otvoreno):** kvadratni format slike (1080 × 1080); ugradnja jedne kartice usporedbe (`embed=1` uz
 novi parametar kartice, „Ugradi” u redu gumba).
 
-**Korak 4, čitljiviji grafikon i izbor — PLAN 2026-12-23 (vlasnik: „da, napiši plan za korak 4 usporedbi”), ČEKA ODOBRENJE:**
+**Korak 4, čitljiviji grafikon i izbor — PLAN 2026-12-23 (vlasnik: „da, napiši plan za korak 4 usporedbi”) — ODOBRENO 23. 12. („da, odobren plan s tvojim prijedlozima, kreni s PR-om 4a”: godine kao dva reda gumba, na „Zemljama usporedno” istaknuta Hrvatska); 4a NAPRAVLJEN, 4b otvoren:**
 
 **Cilj:** čitatelj koji dođe sa stranice `/usporedbe/` na grafikonu odmah vidi što se uspoređuje, a mjesec i
 godine mijenja jednim dodirom. Brojke, tablice, CSV, rečenice nalaza i adrese ostaju iste.
@@ -9830,6 +9830,32 @@ na previewu obje teme, HR i EN, računalo i mobitel: zbroj šest izvora i „Ost
 **Otvoreno za vlasnika:**
 - Godine kao dva reda gumba (prijedlog) ili ostaju dva izbornika, a gumbi samo za mjesec?
 - Isticanje Hrvatske na „Zemljama usporedno”: uvijek Hrvatska (prijedlog), ili bez isticanja?
+
+**Korak 4a, provedba (2026-12-23, grana `feat/compare-chart`):**
+- [x] `reports/compare.ts`: `foldSources` (šest najvećih, ostali u skupinu; `by: "max"` za udjele; `other` uvijek
+  u skupini; skupina od jednog izvora se ne radi; stupac bez ijedne brojke ostaje prazan, ne nula). 4 testa,
+  među njima da zbroj svakog stupca ostaje isti.
+- [x] `i18n`: `energyScale(maxMwh)` daje jedinicu i oznake bez jedinice; test (TWh, GWh, MWh, nula).
+- [x] `energy/charts.tsx`: neobavezni `tickFormat`, `axisTitle`, `marked` na `StackedChart` i `hatched` na nizu.
+  `energy/highlight.ts`: `labelWeight` (test).
+- [x] `compareFindings.ts`: `monthPair` (dva retka o kojima govori nalaz; `monthFinding` čita iz nje; test).
+- [x] `CompareView`: sve tri kartice crtaju `stackOf(foldSources(…))`; „mjesec” i „godine” imaju os u jednoj
+  jedinici; „mjesec” ističe dvije godine nalaza, „zemlje” Hrvatsku. Oblačić u dnu nabraja izvore skupine.
+- [x] Pregledano u pregledniku na stvarnim podacima (računalo 1366 px i mobitel 390 px): os „TWh”, šest izvora i
+  skupina, trake iza 2025. i 2026. i iza Hrvatske, bez prelijevanja i grešaka.
+- [ ] CI e2e; preview: svijetla i tamna tema, HR i EN, spremljena slika, zbroj prema tablici.
+
+**Odstupanja od plana (4a):**
+- **Skupina „Ostali izvori” je šrafirana.** Na prvoj snimci stajala je siva skupina tik do sivog „Ugljena” i nisu
+  se razlikovali. Šrafura ih razlikuje i bez boje (i u legendi); provjera alatom za palete time otpada, jer se
+  skupina više ne oslanja na nijansu.
+- **Traka istaknutih stupaca je bljeđa (0,08) od trake dodira (0,14),** da dodir na stupac ostane vidljiv.
+- **Nema testa „konfiguracija bez novih svojstava ista je kao prije”.** Grafikoni se u jsdomu ne crtaju, a test
+  bi tražio lažni Chart.js. Umjesto toga nova svojstva dodaju ključ konfiguraciji samo kad su zadana (uvjetno
+  širenje objekta), a ostale prikaze pokriva CI e2e. Ako je krivo: promjena izgleda drugog složenog grafikona
+  prošla bi nezapaženo dok je netko ne vidi.
+- **Na mobitelu Chart.js preskače svaku drugu oznaku osi** (kao i prije), pa podebljana oznaka jedne od dvije
+  istaknute godine može izostati; traka iza stupca ostaje.
 
 **Nakon ovoga na popisu:** vođena priča za zrak; SEO i GEO pregled.
 

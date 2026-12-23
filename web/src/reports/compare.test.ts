@@ -18,6 +18,9 @@ import {
   yearAgainstYear,
   yearsOf,
   monthSpan,
+  foldSources,
+  SOURCES_SHOWN,
+  type SourceSeries,
 } from "./compare";
 
 /** Months of 2024 and of 2025 up to March. */
@@ -283,5 +286,72 @@ describe("a comparison as a link", () => {
       month: 10,
       period: "2026-10",
     });
+  });
+});
+
+describe("foldSources", () => {
+  const one = (tech: SourceSeries["tech"], ...values: (number | null)[]): SourceSeries => ({ tech, values });
+  const nine: SourceSeries[] = [
+    one("oil", 1, 1),
+    one("hydro", 500, 400),
+    one("other", 900, 900),
+    one("wind", 300, 350),
+    one("gas", 200, 100),
+    one("solar", 50, 150),
+    one("coal", 120, 0),
+    one("biomass", 40, 45),
+    one("nuclear", 20, null),
+  ];
+  const techs = (series: readonly SourceSeries[]) => series.map((each) => each.tech);
+
+  it("names the six largest and adds the rest up, column by column", () => {
+    const folded = foldSources(nine);
+    expect(SOURCES_SHOWN).toBe(6);
+    expect(techs(folded.shown)).toEqual(["hydro", "wind", "gas", "solar", "coal", "biomass"]);
+    // "other" joins the group however large it is: a chart has one grey series
+    expect(folded.rest).toEqual({ techs: ["nuclear", "oil", "other"], values: [921, 901] });
+    // nothing is lost: every column still adds up to what it did
+    for (const column of [0, 1]) {
+      const before = nine.reduce((sum, each) => sum + (each.values[column] ?? 0), 0);
+      const after =
+        folded.shown.reduce((sum, each) => sum + (each.values[column] ?? 0), 0) +
+        (folded.rest?.values[column] ?? 0);
+      expect(after).toBe(before);
+    }
+  });
+
+  it("does not make a group of one source, and leaves few sources as they are", () => {
+    const seven = nine.filter((each) => each.tech !== "oil" && each.tech !== "other");
+    const folded = foldSources(seven);
+    expect(folded.rest).toBeNull();
+    expect(techs(folded.shown)).toEqual(["hydro", "wind", "gas", "solar", "coal", "biomass", "nuclear"]);
+    // "other" alone keeps its own name, last
+    const withOther = foldSources([one("other", 900), one("hydro", 5)]);
+    expect(withOther.rest).toBeNull();
+    expect(techs(withOther.shown)).toEqual(["hydro", "other"]);
+    expect(foldSources([])).toEqual({ shown: [], rest: null });
+  });
+
+  it("ranks shares side by side by the largest in any column, so one country's main source stays", () => {
+    // coal: 90 % in one country, nothing in the others; by the sum it would be the smallest of eight
+    const shares: SourceSeries[] = [
+      one("hydro", 40, 40, 40),
+      one("wind", 35, 35, 35),
+      one("gas", 34, 34, 34),
+      one("solar", 33, 33, 33),
+      one("nuclear", 32, 32, 32),
+      one("biomass", 31, 31, 31),
+      one("oil", 31, 30, 30),
+      one("coal", 90, 0, 0),
+    ];
+    expect(techs(foldSources(shares).shown)).not.toContain("coal");
+    const folded = foldSources(shares, "max");
+    expect(techs(folded.shown)[0]).toBe("coal");
+    expect(folded.rest?.techs).toEqual(["biomass", "oil"]);
+  });
+
+  it("keeps a column without any figure empty, not zero", () => {
+    const folded = foldSources([one("hydro", 5, 5), one("oil", null, 1), one("other", null, 2)], "sum", 1);
+    expect(folded.rest?.values).toEqual([null, 3]);
   });
 });

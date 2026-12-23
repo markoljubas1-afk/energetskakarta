@@ -569,6 +569,7 @@ export const en: Dictionary = {
   compareIntro:
     "Choose a country, a month, two years or a period. Every view can be shared as a link, a picture, a table (CSV) or a citation. The figures are those of the monthly reports, from ENTSO-E data. Solar generation from ENTSO-E mostly leaves out rooftop systems that power their own building, so it is lower than Eurostat's yearly figure for the same country.",
   compareReportsLink: "Monthly reports",
+  compareOtherSources: "Other sources",
   compareEnergyLink: "Generation over time",
   compareMonth: "Month",
   compareMonthTitle: "One month across the years",

@@ -23,7 +23,7 @@ import {
 } from "chart.js";
 import { useEffect, useRef } from "react";
 
-import { bareDot, emphasis, nextChoice } from "./highlight";
+import { bareDot, emphasis, labelWeight, nextChoice } from "./highlight";
 
 Chart.register(
   BarController,
@@ -42,6 +42,8 @@ export interface BarSeries {
   label: string;
   color: string;
   values: (number | null)[];
+  /** drawn in stripes: a group of sources, told from a single source by more than its colour */
+  hatched?: boolean;
 }
 
 /**
@@ -93,6 +95,11 @@ export interface StackedProps extends Common {
   /** the series side by side instead of stacked (two cities' months); default stacked */
   grouped?: boolean;
   limit?: Limit;
+  /** the value axis in one unit, named once by `axisTitle`; the tooltip keeps `format`. Default: `format` */
+  tickFormat?: (value: number) => string;
+  axisTitle?: string;
+  /** columns the chart is about (the two a finding compares): a band behind each and a bold label */
+  marked?: readonly number[];
 }
 
 /** The column (period) chosen by a click or a tap; null when none is. */
@@ -120,23 +127,38 @@ function clickedColumn(
   return elements[0]?.index ?? null;
 }
 
+/** A soft band behind column `index`. */
+function drawBand(chart: Chart, index: number, colour: string, opacity: number): void {
+  const scale = chart.scales.x;
+  const count = chart.data.labels?.length ?? 0;
+  if (!scale || count === 0) return;
+  const width = (chart.chartArea.right - chart.chartArea.left) / count;
+  const x = scale.getPixelForValue(index);
+  const { ctx } = chart;
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.fillStyle = colour;
+  ctx.fillRect(x - width / 2, chart.chartArea.top, width, chart.chartArea.bottom - chart.chartArea.top);
+  ctx.restore();
+}
+
 /** A soft band behind the chosen column, so it stands out even where its bars or points are small. */
 function chosenBand(chosen: Chosen, colour: string): Plugin {
   return {
     id: "chosenBand",
     beforeDatasetsDraw(chart) {
       const index = chosen();
-      const scale = chart.scales.x;
-      const count = chart.data.labels?.length ?? 0;
-      if (index === null || !scale || count === 0) return;
-      const width = (chart.chartArea.right - chart.chartArea.left) / count;
-      const x = scale.getPixelForValue(index);
-      const { ctx } = chart;
-      ctx.save();
-      ctx.globalAlpha = 0.14;
-      ctx.fillStyle = colour;
-      ctx.fillRect(x - width / 2, chart.chartArea.top, width, chart.chartArea.bottom - chart.chartArea.top);
-      ctx.restore();
+      if (index !== null) drawBand(chart, index, colour, 0.14);
+    },
+  };
+}
+
+/** A fainter band behind the columns the chart is about; it stays, whatever is chosen by a click. */
+function markedBands(marked: readonly number[], colour: string): Plugin {
+  return {
+    id: "markedBands",
+    beforeDatasetsDraw(chart) {
+      for (const index of marked) drawBand(chart, index, colour, 0.08);
     },
   };
 }
@@ -209,6 +231,41 @@ function alpha(hex: string, value: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${value})`;
 }
 
+const hatches = new Map<string, CanvasPattern | string>();
+
+/**
+ * Diagonal stripes of `colour` at `opacity`, as a fill; the plain colour where a canvas cannot make a pattern.
+ * Kept by colour and opacity, because a bar asks again on every draw.
+ */
+function hatch(colour: string, opacity: number): CanvasPattern | string {
+  const key = `${colour}/${String(opacity)}`;
+  const kept = hatches.get(key);
+  if (kept !== undefined) return kept;
+  const size = 8;
+  const tile = document.createElement("canvas");
+  tile.width = size;
+  tile.height = size;
+  const ctx = tile.getContext("2d");
+  let made: CanvasPattern | string = alpha(colour, opacity);
+  if (ctx) {
+    ctx.fillStyle = alpha(colour, opacity * 0.35);
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = alpha(colour, opacity);
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "square";
+    // one diagonal and its two corners, so the stripes meet across the tiles
+    for (const shift of [-size, 0, size]) {
+      ctx.beginPath();
+      ctx.moveTo(shift, size);
+      ctx.lineTo(shift + size, 0);
+      ctx.stroke();
+    }
+    made = ctx.createPattern(tile, "repeat") ?? made;
+  }
+  hatches.set(key, made);
+  return made;
+}
+
 const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function StackedChart(props: StackedProps) {
@@ -225,10 +282,14 @@ export function StackedChart(props: StackedProps) {
     max,
     grouped = false,
     limit,
+    tickFormat,
+    axisTitle,
+    marked,
   } = props;
   const canvas = useChart(
     (chosen) => ({
       type: "bar",
+      ...(marked && marked.length > 0 ? { plugins: [markedBands(marked, ink)] } : {}),
       data: {
         labels,
         datasets: [
@@ -240,9 +301,10 @@ export function StackedChart(props: StackedProps) {
             // incomplete periods are paler, so a short bar is never mistaken for low generation; while a
             // column is chosen, the others fade
             backgroundColor: (ctx: ScriptableContext<"bar">) => {
+              const fill = bar.hatched ? hatch : alpha;
               const at = columnOf(ctx);
-              if (at === undefined) return alpha(bar.color, 0.88);
-              return alpha(bar.color, ((coverage[at] ?? 1) >= 1 ? 0.88 : 0.35) * emphasis(at, chosen()));
+              if (at === undefined) return fill(bar.color, 0.88);
+              return fill(bar.color, ((coverage[at] ?? 1) >= 1 ? 0.88 : 0.35) * emphasis(at, chosen()));
             },
             borderColor: (ctx: ScriptableContext<"bar">) => {
               const at = columnOf(ctx);
@@ -289,14 +351,22 @@ export function StackedChart(props: StackedProps) {
           x: {
             stacked: !grouped,
             grid: { display: false },
-            ticks: { color: ink, maxRotation: 0, autoSkipPadding: 8 },
+            ticks: {
+              color: ink,
+              maxRotation: 0,
+              autoSkipPadding: 8,
+              ...(marked && marked.length > 0
+                ? { font: (ctx: { index: number }) => ({ weight: labelWeight(ctx.index, marked) }) }
+                : {}),
+            },
           },
           y: {
             stacked: !grouped,
             beginAtZero: true,
             ...(max === undefined ? {} : { max }),
             grid: { color: grid },
-            ticks: { color: ink, callback: (value) => format(Number(value)) },
+            ticks: { color: ink, callback: (value) => (tickFormat ?? format)(Number(value)) },
+            ...(axisTitle === undefined ? {} : { title: { display: true, text: axisTitle, color: ink } }),
           },
         },
         plugins: {
@@ -317,7 +387,22 @@ export function StackedChart(props: StackedProps) {
       },
     }),
     ink,
-    [labels, bars, line, coverage, note, format, ink, grid, max, grouped, limit],
+    [
+      labels,
+      bars,
+      line,
+      coverage,
+      note,
+      format,
+      ink,
+      grid,
+      max,
+      grouped,
+      limit,
+      tickFormat,
+      axisTitle,
+      marked,
+    ],
   );
   return <canvas ref={canvas} role="img" aria-label={description} />;
 }

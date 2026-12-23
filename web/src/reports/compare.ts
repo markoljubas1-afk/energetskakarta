@@ -34,6 +34,56 @@ export function areaRows(periods: Periods, area: Area, unit: "month" | "year"): 
 export const latestUsable = (rows: readonly PeriodRow[]): string | null =>
   [...rows].reverse().find(usable)?.period ?? null;
 
+// ---------------------------------------------------------------- what a chart stacks
+
+/** One source's values, a value per column of the chart (null: no figure). */
+export interface SourceSeries {
+  tech: Technology;
+  values: readonly (number | null)[];
+}
+
+export interface FoldedSources {
+  /** the sources drawn under their own names, largest first */
+  shown: SourceSeries[];
+  /** the small sources as one series, and which they are; null when nothing is folded */
+  rest: { techs: Technology[]; values: (number | null)[] } | null;
+}
+
+/** how many sources a comparison's chart names; the rest are one group */
+export const SOURCES_SHOWN = 6;
+
+/**
+ * The sources a chart draws: the `keep` largest under their names and the rest as one group, so a column is
+ * read at a glance (the table and the CSV keep every source). "Largest" is by the sum over the columns, or with
+ * `by: "max"` by the largest value in any column: for shares side by side, where a source that leads in one
+ * country must not vanish because it is small in the others. The technology "other" always joins the group,
+ * so a chart has one grey series, not two. A group of one is not a group: that source keeps its name.
+ */
+export function foldSources(
+  series: readonly SourceSeries[],
+  by: "sum" | "max" = "sum",
+  keep = SOURCES_SHOWN,
+): FoldedSources {
+  const weight = (each: SourceSeries): number => {
+    const known = each.values.filter((value): value is number => value !== null);
+    return by === "sum" ? known.reduce((sum, value) => sum + value, 0) : Math.max(0, ...known);
+  };
+  const ranked = [...series].sort((a, b) => weight(b) - weight(a));
+  const named = ranked.filter((each) => each.tech !== "other");
+  const small = [...named.slice(keep), ...ranked.filter((each) => each.tech === "other")];
+  const shown = named.slice(0, keep);
+  if (small.length <= 1) return { shown: [...shown, ...small], rest: null };
+  const columns = Math.max(0, ...small.map((each) => each.values.length));
+  const values = Array.from({ length: columns }, (_, column) => {
+    const known = small.flatMap((each) => {
+      const value = each.values[column] ?? null;
+      return value === null ? [] : [value];
+    });
+    return known.length === 0 ? null : known.reduce((sum, value) => sum + value, 0);
+  });
+  return { shown, rest: { techs: small.map((each) => each.tech), values } };
+}
+
 const monthKey = (year: string, month: number): string => `${year}-${String(month).padStart(2, "0")}`;
 
 // ---------------------------------------------------------------- what is shown

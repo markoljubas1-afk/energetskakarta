@@ -137,16 +137,30 @@ function moved(
 }
 
 /**
+ * The two rows `monthFinding` speaks of: the newest month reported in full and the same month a year earlier
+ * (null when that one was not reported in full). The chart marks the same two columns. Null without a
+ * complete month.
+ */
+export function monthPair(
+  rows: readonly PeriodRow[],
+): { newest: PeriodRow; before: PeriodRow | null } | null {
+  const newest = rows.filter(usable).at(-1);
+  if (!newest) return null;
+  const year = Number(newest.period.slice(0, 4));
+  const earlier = rows.find((row) => row.period === `${String(year - 1)}${newest.period.slice(4)}`);
+  return { newest, before: usable(earlier) ? earlier : null };
+}
+
+/**
  * One month across the years (compare.ts `monthAcrossYears`): the newest month reported in full, against the
  * same month a year earlier when that one was reported in full too. Null without a complete month.
  */
 export function monthFinding(rows: readonly PeriodRow[], area: string, i18n: I18n): Finding | null {
   const { t } = i18n;
-  const newest = rows.filter(usable).at(-1);
-  if (!newest) return null;
+  const found = monthPair(rows);
+  if (!found) return null;
+  const { newest, before } = found;
   const year = Number(newest.period.slice(0, 4));
-  const earlier = rows.find((row) => row.period === `${String(year - 1)}${newest.period.slice(4)}`);
-  const before = usable(earlier) ? earlier : null;
   const now = sideOf(newest);
   const then = before ? sideOf(before) : null;
   const grew = then ? change(then.total, now.total) : null;
