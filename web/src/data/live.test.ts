@@ -30,7 +30,13 @@ describe("hours", () => {
   });
 
   it("names days relative to the middle day", () => {
-    expect([0, 1, 2].map((i) => dayOf(SAMPLE_LIVE, i))).toEqual([-1, 0, 1]);
+    const days = (now: string) => [0, 1, 2].map((i) => dayOf(SAMPLE_LIVE, i, new Date(now)));
+    expect(days("2026-09-16T12:00:00+02:00")).toEqual([-1, 0, 1]);
+    // the last second of the day, and the first of the next with the same document still shown
+    expect(days("2026-09-16T23:59:59+02:00")).toEqual([-1, 0, 1]);
+    expect(days("2026-09-17T00:00:00+02:00")).toEqual([null, -1, 0]);
+    // the day is Croatia's, not the visitor's: the same second as New York writes it
+    expect(days("2026-09-16T18:00:00-04:00")).toEqual([null, -1, 0]);
   });
 });
 

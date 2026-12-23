@@ -5,6 +5,7 @@ import type { AsyncState } from "../app/useAsync";
 import { ageHours, STALE_AFTER_HOURS } from "../data/greenShare";
 import {
   dayOf,
+  localDate,
   dayRange,
   flowsAt,
   freeDay,
@@ -135,10 +136,11 @@ export function LiveBar({
   } else {
     const live = data.value.live;
     const last = live.hours.length - 1;
-    // a past day is named by its date: "yesterday" and "tomorrow" only mean something around today
+    // a day further off is named by its date: "yesterday" and "tomorrow" only mean something around today
     const labelOf = (at: number): string => {
       const hour = live.hours[at] ?? "";
-      return `${day ? i18n.date(hour.slice(0, 10)) : t(DAY_KEYS[dayOf(live, at)])} ${hour.slice(11, 16)}`;
+      const near = day ? null : dayOf(live, at, now);
+      return `${near === null ? i18n.date(hour.slice(0, 10)) : t(DAY_KEYS[near])} ${hour.slice(11, 16)}`;
     };
     const label = labelOf(index);
     const go = (to: number): void => {
@@ -387,9 +389,11 @@ function LateNotice({
   if (latest && hours !== null) {
     // the hour as the slider writes it, with its date once that is no longer today's in the data's own zone
     const date = latest.hour.slice(0, 10);
-    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: live.timezone }).format(now);
     const time = latest.hour.slice(11, 16);
-    text = t("liveLate", { hour: date === today ? time : `${i18n.date(date)} ${time}`, hours });
+    text = t("liveLate", {
+      hour: date === localDate(live, now) ? time : `${i18n.date(date)} ${time}`,
+      hours,
+    });
   }
   return (
     <div className={styles.late}>

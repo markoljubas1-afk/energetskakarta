@@ -60,6 +60,8 @@ test("opened without an hour, the day plays by itself from 00:00; a link to an h
 test("an hour without data shows no arrow and says so in the table", async ({ page }) => {
   const all = await hours(page);
   const todayMidnight = all.find((h) => h.slice(0, 10) === all[36]?.slice(0, 10)) ?? "";
+  // "today" follows the clock: noon of the data's middle day, also when the run itself crosses midnight
+  await page.clock.setFixedTime(new Date(all[36] ?? ""));
   await openLive(page, `&lt=${todayMidnight.slice(0, 13)}`);
   const bar = page.getByRole("region", { name: "Tokovi preko granica i cijene po satu" });
   await expect(bar.getByText("danas 00:00")).toBeVisible();

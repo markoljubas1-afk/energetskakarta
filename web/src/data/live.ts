@@ -289,12 +289,19 @@ export function pickHour(live: Live, wanted: string | null, now: Date): number {
   return index >= 0 ? index : live.hours.length - 1;
 }
 
-/** Day relative to the document's middle day ("yesterday", "today", "tomorrow"). */
-export function dayOf(live: Live, index: number): -1 | 0 | 1 {
-  const days = [...new Set(live.hours.map((h) => h.slice(0, 10)))];
-  const day = live.hours[index]?.slice(0, 10) ?? "";
-  const position = days.indexOf(day) - 1;
-  return position < 0 ? -1 : position > 0 ? 1 : 0;
+/** The date it is at `now` where the data is from ("2026-09-16"), whatever the visitor's own time zone. */
+export const localDate = (live: Live, now: Date): string =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: live.timezone }).format(now);
+
+/**
+ * The hour's day as seen at `now`: yesterday (-1), today (0) or tomorrow (1); null for a day further off, which
+ * only its date names. Counted from the clock and not from the document: after midnight, until the next hourly
+ * document comes, its middle day is already yesterday.
+ */
+export function dayOf(live: Live, index: number, now: Date): -1 | 0 | 1 | null {
+  const day = Date.parse(live.hours[index]?.slice(0, 10) ?? "");
+  const days = (day - Date.parse(localDate(live, now))) / 86_400_000;
+  return days === -1 || days === 0 || days === 1 ? days : null;
 }
 
 const isCountry = (code: string): code is CountryCode =>
