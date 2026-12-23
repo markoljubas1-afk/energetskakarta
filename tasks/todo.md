@@ -9866,7 +9866,8 @@ na previewu obje teme, HR i EN, računalo i mobitel: zbroj šest izvora i „Ost
 - [x] `e2e/compare.spec.ts`: pet mjesta prešlo s izbornika na gumbe (L-146); dodano da bez potpunih godina
   nema ni prazne skupine gumba.
 - [x] CI e2e na f7bf59d pao na toj novoj provjeri (oba projekta): brojila je skupine imena „Razdoblje”, a tako se
-  zove i preklopnik „Mjesec / Godina”. Aplikacija je bila ispravna; test sada broji gumbe s godinama.
+  zove i preklopnik „Mjesec / Godina”. Test sada broji gumbe s godinama, a skupina
+  godina zove se „Godina”, da čitač zaslona ne čuje dvije skupine istog imena.
 - [x] Pregledano u pregledniku (1366 px i 360 px): dodir na „ožu”, „2023” i „Godina” daje adresu
   `cm=3&cy=2023,2026&cu=year&cp=2025`; novi gumbi visoki 40 px; bez prelijevanja i grešaka.
 - [ ] CI e2e; preview: HR i EN, obje teme, stare adrese otvaraju isti izbor.

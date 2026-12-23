@@ -867,7 +867,7 @@ function CountriesCard(props: {
           </div>
           {options.length > 0 && unit === "year" && (
             <Choices
-              label={t("energyPeriod")}
+              label={t("compareUnitYear")}
               options={options.map((value) => ({ value, text: value }))}
               value={period}
               onPick={(value) => {
