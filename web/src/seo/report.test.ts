@@ -104,8 +104,16 @@ const capacityHistory: HepHistory = {
 
 const site: SiteData = bareSite({ energy, capacityHistory });
 const plain = (value: string): string => value.replace(/[\u00a0\u202f]/g, " ");
+/** Every report page of the data, built once: building them all for each page looked up took CI a minute. */
+const built = new WeakMap<SiteData, StaticPage[]>();
+const pagesOf = (data: SiteData): StaticPage[] => {
+  const pages = built.get(data) ?? reportPages(data);
+  built.set(data, pages);
+  return pages;
+};
+
 const report = (path: string, data: SiteData = site): StaticPage => {
-  const found = reportPages(data).find((p) => p.path === path);
+  const found = pagesOf(data).find((p) => p.path === path);
   if (!found) throw new Error(`no page ${path}`);
   return found;
 };
@@ -114,14 +122,14 @@ const html = (p: StaticPage): string =>
 
 describe("monthly reports", () => {
   it("describes every page in whole sentences that fit a search result", () => {
-    expect(weakDescriptions(reportPages(site))).toEqual([]);
+    expect(weakDescriptions(pagesOf(site))).toEqual([]);
   });
 
   it("cover the last 24 complete months, in both languages, plus a list", () => {
     expect(reportMonths(site)).toHaveLength(23);
     expect(reportMonths(site)[0]).toBe(REPORTS_FROM); // September and October 2024 are before the reports began
     expect(reportMonths(site).at(-1)).toBe("2026-09"); // October is only half reported
-    const pages = reportPages(site);
+    const pages = pagesOf(site);
     expect(pages).toHaveLength(2 * 24);
     expect(report("/izvjestaji/2026-09/").alternatePath).toBe("/en/reports/2026-09/");
     expect(report("/izvjestaji/").alternatePath).toBe("/en/reports/");
@@ -238,7 +246,7 @@ describe("monthly reports", () => {
     // a Croatian month name ends in a full stop already
     expect(trend?.html).toContain("rujan 2026. i rujan 2025. Mjesec");
     // no style attribute anywhere: the pages' content security policy allows none
-    for (const each of reportPages(site)) {
+    for (const each of pagesOf(site)) {
       expect(each.sections.map((s) => s.html).join("") + (each.figures ?? "")).not.toMatch(/\sstyle=/);
     }
   });
