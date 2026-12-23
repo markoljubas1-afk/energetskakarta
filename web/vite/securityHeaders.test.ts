@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { renderNotFound, renderPage } from "../src/seo/html";
 import { buildPages } from "../src/seo/pages";
 import { bareSite } from "../src/seo/site.fixture";
-import { contentSecurityPolicy, headersFile, STATIC_STYLE_HASH } from "./securityHeaders";
+import { contentSecurityPolicy, headersFile, policyTag, STATIC_STYLE_HASH } from "./securityHeaders";
 
 /** The SHA-256 the browser computes for the text of every inline <style> in a page. */
 function inlineStyleHashes(html: string): string[] {
@@ -38,6 +38,13 @@ describe("content security policy", () => {
     expect(headersFile("/d/")).toMatch(
       /\/assets\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/,
     );
+  });
+
+  it("gives a worker another name when the policy it is served with changes", () => {
+    const tag = policyTag("https://podaci.example.hr/");
+    expect(tag).toMatch(/^[0-9a-f]{8}$/);
+    expect(policyTag("https://podaci.example.hr/")).toBe(tag);
+    expect(policyTag("https://pub-old.r2.dev/")).not.toBe(tag);
   });
 
   it("has browsers ask for the service worker every time, so a release reaches them (Faza 59)", () => {

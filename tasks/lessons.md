@@ -1088,3 +1088,13 @@
 - What happened: na #230 nova e2e provjera da na „Zemljama usporedno” nema skupine „Razdoblje” pala je u CI-ju u oba projekta: našla je preklopnik „Mjesec / Godina”, koji se zove jednako.
 - Root cause: `energyUnit` i `energyPeriod` na hrvatskom su oba „Razdoblje”; novoj skupini dao sam postojeći tekst bez provjere tko ga na kartici već nosi. Dvije skupine istog imena bile su i nedostatak za čitač zaslona.
 - Rule going forward: prije nego nova kontrola dobije ime, provjeriti u `hr.ts` i `en.ts` nosi li ga na istoj kartici već neka druga. Provjera „toHaveCount(0)” traži ono što stvarno ne smije postojati (gumbe s godinama), a ne opće ime skupine.
+
+### L-151 — Promjena adrese podataka nije stigla do datoteke koja se čuva godinu dana (2026-12-23)
+- What happened: nakon prelaska na `podaci.gridatlas.eu` karta na širem prikazu nije pokazivala punionice i pisalo je da ih nema. Program karte dolazio je iz predmemorije sa starim sigurnosnim pravilom (CSP), koje novu adresu ne dopušta.
+- Root cause: worker se drži pravila iz zaglavlja vlastite datoteke, a ime datoteke ovisi samo o njezinu sadržaju. Promijenilo se zaglavlje, ime nije, a čuva se godinu dana.
+- Rule going forward: kad se mijenja zaglavlje za datoteke koje se trajno čuvaju, ime mora pratiti i zaglavlje (`policyTag`). Nakon takve promjene na produkciji `curl -I` svake datoteke na koju zaglavlje utječe, bez dodatka u adresi, i pregled sloja koji čita s nove adrese.
+
+### L-152 — Poveznice provjerene samo po jednoj vrsti (2026-12-23)
+- What happened: `/usporedbe/` je objavljena s devet poveznica na zemlje koje vraćaju 404 (`/proizvodnja/HR/` umjesto `/hr/`), u oba jezika. Na previewu sam provjerio samo poveznice u aplikaciju.
+- Root cause: `generationCountry` prima kod malim slovima, a poziv ga je dao velikim; test je gledao samo poveznice u aplikaciju.
+- Rule going forward: nova statična stranica dobiva test da svaka unutarnja poveznica postoji među stranicama builda, a na previewu se provjeri status svih njezinih poveznica, ne samo novih.

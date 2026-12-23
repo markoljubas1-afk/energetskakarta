@@ -10430,3 +10430,25 @@ bez odobrenja vlasnika.
 - Vrijedi i za rekorde: `records.py` zove isti `collect`, pa i on šalje po četiri upita.
 - Razlika: kad jedan smjer granice nema podataka, drugi se smjer ipak pita (prije se preskakao). Dokument je isti.
 - Kad run padne na grešci, upiti koji su već poslani dovrše se (uključujući čekanje ponavljanja), a ostali se ne šalju.
+
+## Punionice na širem prikazu i poveznice na zemlje (2026-12-23, vlasnik: „da, kreni s punionicama i poveznicama i isprazni predmemoriju”)
+
+Nađeno provjerom produkcije nakon #230 i #231.
+
+- **Punionice:** karta je na širem prikazu govorila da ih nema (u podacima ih je 20.332). Program karte koji čita
+  mrežu punionica (`maplibre-gl-worker-*.js`) drži se sigurnosnog pravila (CSP) s kojim je sam isporučen. Datoteke u
+  `/assets/` čuvaju se godinu dana, pa ga je Cloudflare isporučivao sa starim pravilom, bez `podaci.gridatlas.eu`
+  (adresa promijenjena 22. 12.).
+- [x] Predmemorija Cloudflarea ispražnjena samo za tu datoteku (23. 12.); sada stiže s novim pravilom.
+- [x] `policyTag` (`vite/securityHeaders.ts`) i `worker.rolldownOptions` (`vite.config.ts`): ime datoteke nosi otisak
+  pravila, pa promjena pravila daje novo ime. To pokriva i preglednike koji staru datoteku već imaju.
+  Odbačeno: samo pražnjenje (ne dopire do preglednika) i kraće čuvanje `/assets/` (sve bi se češće preuzimalo).
+- [x] **Poveznice na zemlje** na `/usporedbe/` i `/en/comparisons/` (po devet, 404): kod zemlje malim slovima; test
+  da svaka poveznica vodi na stranicu koju build ima.
+- [ ] CI e2e; preview: ime datoteke s otiskom, punionice na širem prikazu, svih 18 poveznica vraća 200.
+- Usput upisano: pregled previewa za #230 obavljen je 23. 12. (HR i EN, obje teme, stare adrese); prvi run
+  `live-hourly` nakon #231 trajao je 20 min (60 odgovora, 23 puta 599) i objavio podatke.
+
+**Ostalo iz provjere, čeka vlasnika:** dva okidača `live-hourly` prekidaju jedan drugoga; gašenje neuspješnog runa i
+nestabilan test iz #231; imena na osi i iznosi u „Ostalim izvorima” na usporedbama; izabrani gumb u svijetloj temi;
+upozorenje za stare podatke na sloju tokova; navod izvora na 360 px.
