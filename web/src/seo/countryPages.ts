@@ -15,7 +15,7 @@ import { createI18n, type I18n } from "../i18n";
 import type { Lang } from "../state/url";
 import { displayName, hubKeyOf, pageWorthy } from "./assetPages";
 import { COPY, type HubKey, type PlantFigures } from "./copy";
-import { counted, definitions, e, type Forms, linkedTable, list, table } from "./markup";
+import { counted, definitions, e, type Forms, linkedTable, list, stationsOf, table } from "./markup";
 import {
   CHART_COPY,
   keyFigures,
@@ -103,6 +103,12 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
   // Faza 54-3: the page's own figures as tiles, the tables as charts with the tables behind a click
   const [operatingValue, operatingUnit] = splitUnit(operating);
   const [kmValue, kmUnit] = splitUnit(i18n.km(totalKm));
+  const description = copy.country.description(name, {
+    operating:
+      summary.operatingMw > 0 ? `${operating} (${counted(lang, plantCount, words.plantForms)})` : null,
+    lineKm: totalKm > 0 ? i18n.km(totalKm) : null,
+    substations: summary.substations > 0 ? stationsOf(lang, summary.substations) : null,
+  });
   const entsoe = site.installed ? installedFigure(site.installed, lang, code) : null;
   const figures = keyFigures(
     [
@@ -153,7 +159,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
     lang,
     alternatePath: PATHS[other(lang)].country(code.toLowerCase()),
     title: copy.country.title(name),
-    description: copy.country.description(name, operating),
+    description,
     heading: copy.country.heading(name),
     lead:
       `<p>${e(copy.country.intro(name, operating, plants, i18n.km(totalKm)))}</p>` +
@@ -256,7 +262,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
         "@context": "https://schema.org",
         "@type": "Dataset",
         name: copy.country.title(name),
-        description: copy.country.description(name, operating),
+        description,
         inLanguage: lang,
         ...DATASET_LICENSE,
         isAccessibleForFree: true,

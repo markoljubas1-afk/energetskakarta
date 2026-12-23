@@ -1109,3 +1109,13 @@
 - Root cause: kartica ispisuje sat u vremenskoj zoni računala, a CI radi u UTC-u.
 - Rule going forward: očekivani sat u testu izračunaj u zoni računala ili zonu izričito zadaj; testove koji provjeravaju
   ispisan sat prije slanja pokreni i s `TZ=UTC`.
+
+### L-155 — Opis u rezultatima pretrage završavao je na „2031.” (2026-12-23)
+- What happened: opis deset hrvatskih stranica projekcija u rezultatima pretrage bio je samo „Srbija: tri scenarija do 2031.”, a 50 izvještaja i većina krovnih stranica završavali su s „…”.
+- Root cause: `snippet()` je svaku točku s razmakom smatrao krajem rečenice, a hrvatski redni broj i godina imaju točku usred rečenice. Tekstovi su uz to pisani bez granice od 155 znakova, a test je provjeravao samo funkciju, ne stvarne opise.
+- Rule going forward: hrvatski tekst ne dijeli se na rečenice samo po točki. Opis složen iz podataka gradi se dodavanjem cijelih rečenica (`composed`), a svaka nova vrsta stranice u svom testu zove `weakDescriptions`.
+
+### L-156 — „Najveća elektrana u Italiji” bila je najveća među nerazvrstanima (2026-12-23)
+- What happened: stranica elektrane Taranto (240 MW, tehnologija „Ostalo”) tvrdila je da je najveća elektrana u pogonu u Italiji.
+- Root cause: ljestvica se računa po tehnologiji, a naziv vrste „ostalo” u rečenici je samo „elektrana”, pa je rečenica izgubila ograničenje.
+- Rule going forward: rečenica o mjestu na ljestvici mora imenovati skupinu unutar koje vrijedi; skupina bez imena nema takvu rečenicu. Novi tekst iz podataka pročitati na stvarnim zapisima svake vrste, ne samo na testnima.

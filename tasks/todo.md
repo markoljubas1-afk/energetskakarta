@@ -10567,7 +10567,7 @@ jezika); tsc, eslint, prettier; CI e2e; preview s podmetnutom starom datotekom n
       gumba. Sat koji više nije današnji nosi datum.
 - [x] Lokalno s javnim podacima i satom preglednika pomaknutim 7 h (360 i 1366 px, hr/en, obje teme): upozorenje stoji,
       gumb vraća strelice, bez vodoravnog pomicanja i grešaka; sa svježim podacima upozorenja nema
-- [ ] CI e2e i preview
+- [x] CI e2e i preview; spojeno u #235; provjereno i na produkciji s pomaknutim satom.
 
 ## Jedna vremenska zona za sate podataka uživo — 2026-12-23 (vlasnik: „ujednači vremensku zonu na semaforu i traci uživo”)
 
@@ -10577,9 +10577,9 @@ cijeni, dnevna kartica, punionice; edukacijska stranica ima istu zonu u svojoj s
 posjetitelja, jer poveznice (`lt=`) i podjela na dane idu po Zagrebu.
 
 - [x] Kod i testovi (puštani u UTC-u, Zagrebu i New Yorku)
-- [ ] CI e2e i preview
+- [x] CI e2e i preview; sat je jednak iz Zagreba, New Yorka i Tokija; spojeno u #236.
 
-## Opisi stranica u rezultatima pretrage — PLAN 2026-12-23 (vlasnik: „da, napiši plan za opise stranica”) — ČEKA ODOBRENJE
+## Opisi stranica u rezultatima pretrage — PLAN 2026-12-23 (vlasnik: „da, napiši plan za opise stranica”) — ODOBREN 2026-12-23
 
 **Nalaz** (SEO/GEO pregled 23. 12., 1.044 žive stranice: sve osim objekata i trafostanica, od njih po 150 po jeziku):
 1. Prekinuto s „…”: 25 mjesečnih izvještaja u svakom jeziku, svih 10 engleskih projekcija i 10 engleskih stranica zemalja
@@ -10630,6 +10630,14 @@ vrsti stranice) i ručno čitanje po tri opisa od svake vrste u oba jezika.
 **Izvan opsega:** vidljivost e-adrese bez JavaScripta (postavka Cloudflarea), latinična imena elektrana (pipeline),
 poveznice s drugih stranica.
 
-- [ ] Odobrenje vlasnika
-- [ ] Kod i testovi
+**Odstupanja od plana:** mjesto na ljestvici dolazi odmah iza imena, a ne zadnje, jer najviše govori, a zadnja rečenica prva
+ispada kad nema mjesta. Uz broj zemalja piše „Hrvatska i regija, deset zemalja”, kao na naslovnici. Usput ispravljeno:
+elektrana tehnologije „Ostalo” više se ne zove najvećom u zemlji (L-156), ni u opisu ni u uvodu stranice.
+
+**Mjerenje na svih 8.700 stranica** (lokalna izgradnja s podacima izdanja 20261221T122617Z): prekinutih 0, duljih od 155
+znakova 0, kraćih od 70 znakova 12 (engleske stranice objekata bez ijedne dodatne činjenice), neispravnih 0. Od 3.643
+objekta 2.170 ima barem jednu činjenicu, ostali zadržavaju opći završetak.
+
+- [x] Odobrenje vlasnika („da, odobren plan za opise stranica, kreni s kodom”, 23. 12.)
+- [x] Kod i testovi
 - [ ] CI e2e i preview

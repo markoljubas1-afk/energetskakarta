@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SAMPLE_PROJECTIONS } from "../data/projections.fixture";
+import { weakDescriptions } from "./descriptions.fixture";
 import { rangeColumns } from "./charts";
 import { pageMarkdown } from "./markdown";
 import { projectionLinks, projectionPages } from "./projectionPages";
@@ -16,6 +17,10 @@ const page = (path: string) => {
 const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("projection pages", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(pages)).toEqual([]);
+  });
+
   it("exist for every country in both languages, and not without the document", () => {
     expect(pages).toHaveLength(16);
     expect(page("/projekcije/hr/").alternatePath).toBe("/en/projections/hr/");

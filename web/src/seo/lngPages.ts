@@ -95,7 +95,7 @@ const COPY: Record<Lang, LngCopy> = {
     region: {
       title: "LNG terminali u Hrvatskoj i Italiji: koliko isporučuju",
       description:
-        "Koliko plina LNG terminali na Krku i u Italiji isporučuju u mrežu po plinskom danu i mjesecu, koliki im je dio deklariranog kapaciteta i koliko LNG-a imaju u spremnicima, prema podacima operatora na platformi GIE ALSI.",
+        "Koliko plina LNG terminali na Krku i u Italiji isporučuju u mrežu po plinskom danu i mjesecu i koliki im je to dio kapaciteta. Uz to koliko LNG-a imaju u spremnicima, prema podacima operatora na platformi GIE ALSI.",
       heading: "LNG terminali u Hrvatskoj i Italiji",
       said: (date, count, sent, share) =>
         `Plinskog dana ${date} ${count} LNG terminala u Hrvatskoj i Italiji isporučilo je u mrežu ukupno ${sent} GWh plina` +
@@ -156,7 +156,7 @@ const COPY: Record<Lang, LngCopy> = {
     region: {
       title: "LNG terminals in Croatia and Italy: how much they send out",
       description:
-        "How much gas the LNG terminals on Krk and in Italy send into the grid per gas day and month, what share of their declared capacity that is and how much LNG they hold in their tanks, as the operators report to GIE ALSI.",
+        "How much gas the LNG terminals on Krk and in Italy send into the grid per gas day and month and what share of their capacity that is. Also how much LNG they hold in their tanks, as the operators report to GIE ALSI.",
       heading: "LNG terminals in Croatia and Italy",
       said: (date, count, sent, share) =>
         `On the gas day of ${date} the ${count} LNG terminals in Croatia and Italy sent ${sent} GWh of gas into the grid in all` +

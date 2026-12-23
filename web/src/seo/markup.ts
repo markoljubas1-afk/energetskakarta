@@ -47,6 +47,22 @@ export const e = escapeHtml;
 /** What a search result shows of a description before it cuts it. */
 export const SNIPPET_LENGTH = 155;
 
+const SENTENCE_END = /(?<=[.!?])(?<!\d\.(?=\s+[\p{Ll}\d]))\s+/u;
+
+/**
+ * A description put together from what is known: the opening, then every sentence that still fits a search
+ * result, in the order given. One that does not fit is left out whole, so nothing is ever cut inside a name.
+ */
+export function composed(opening: string, sentences: readonly string[], limit = SNIPPET_LENGTH): string {
+  return sentences.reduce((text, sentence) => {
+    const next = `${text} ${sentence}`;
+    return next.length <= limit ? next : text;
+  }, opening);
+}
+
+/** A phrase as a sentence: a name that ends in a full stop ("HEP d.d.") does not get a second one. */
+export const fullStop = (text: string): string => (text.endsWith(".") ? text : `${text}.`);
+
 /**
  * A page's description for a search result (Faza 47-4): the whole of it when it fits, else its leading
  * sentences that do, else its first sentence cut at a word with an ellipsis. The page's full description
@@ -55,9 +71,10 @@ export const SNIPPET_LENGTH = 155;
 export function snippet(description: string, limit = SNIPPET_LENGTH): string {
   const text = description.trim();
   if (text.length <= limit) return text;
-  // a sentence ends where its mark is followed by a space: "34.1 %" is not two sentences
+  // a sentence ends where its mark is followed by a space: "34.1 %" is not two sentences, and a Croatian
+  // ordinal does not end one either: "do 2031. za sunce" (L-155)
   let kept = "";
-  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+  for (const sentence of text.split(SENTENCE_END)) {
     const next = kept === "" ? sentence : `${kept} ${sentence}`;
     if (next.length > limit) break;
     kept = next;

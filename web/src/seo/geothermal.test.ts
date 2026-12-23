@@ -1,3 +1,4 @@
+import { weakDescriptions } from "./descriptions.fixture";
 import { SOURCE_TERMS } from "./license";
 import { describe, expect, it } from "vitest";
 
@@ -26,6 +27,10 @@ const text = (p: StaticPage): string =>
   plain([p.lead, ...p.sections.map((s) => s.heading + s.html)].join(" "));
 
 describe("geothermal page", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(geothermalPages(site))).toEqual([]);
+  });
+
   it("exists in both languages, each pointing at the other", () => {
     expect(page("hr").path).toBe("/geotermalna-energija/");
     expect(page("hr").alternatePath).toBe("/en/geothermal-energy/");

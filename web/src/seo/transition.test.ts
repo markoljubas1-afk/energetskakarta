@@ -1,3 +1,4 @@
+import { weakDescriptions } from "./descriptions.fixture";
 import { SOURCE_TERMS } from "./license";
 import { describe, expect, it } from "vitest";
 
@@ -92,6 +93,10 @@ const text = (p: StaticPage): string =>
   plain([p.lead, ...p.sections.map((s) => s.heading + s.html)].join(" "));
 
 describe("energy transition page", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(transitionPages(site))).toEqual([]);
+  });
+
   it("sits under Croatia in the trail (Faza 58-A)", () => {
     expect(page("hr").breadcrumbs.map((crumb) => crumb.path)).toEqual(["/", "/zemlja/hr/"]);
     expect(page("en").breadcrumbs.map((crumb) => crumb.path)).toEqual(["/en/", "/en/country/hr/"]);
@@ -278,11 +283,9 @@ describe("official renewable share (Eurostat) on the transition page", () => {
     expect(dataset.variableMeasured).toHaveLength(6);
     expect(dataset.isBasedOn[0]).toBe(SAMPLE_RENEWABLES.sourceUrl);
     expect(official("hr").description).toMatch(
-      /^Službeni udio obnovljivih izvora prema Eurostatu i cilj za 2030\., /,
+      /^Službeni udio obnovljivih izvora prema Eurostatu i cilj za 2030\. i udio .* u Hrvatskoj\. Uz to /,
     );
-    expect(official("hr").description).toMatch(
-      / i slobodni kapacitet mreže u Hrvatskoj, iz otvorenih podataka\.$/,
-    );
+    expect(official("hr").description).toMatch(/ i slobodni kapacitet mreže, iz otvorenih podataka\.$/);
   });
 
   it("is a page on Eurostat's share alone, converts to Markdown and is in llms.txt", () => {

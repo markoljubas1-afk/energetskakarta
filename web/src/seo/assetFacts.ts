@@ -8,11 +8,11 @@ import { distanceM } from "../data/geo";
 import type { SearchHit } from "../data/search";
 import { summarize } from "../data/stats";
 import { DATA_SOURCES, isOneOf, SCOPE_COUNTRIES, type CountryCode, type Technology } from "../domain";
-import { createI18n } from "../i18n";
+import { createI18n, type I18n } from "../i18n";
 import type { Lang } from "../state/url";
 import { COPY } from "./copy";
 import { assetSlug, PATHS, type SiteData } from "./site";
-import { escapeHtml as e } from "./markup";
+import { escapeHtml as e, fullStop } from "./markup";
 import { wikidataUrl, wikipediaUrl, type AssetRecord } from "./records";
 
 /** Nearest assets listed on a page, and how far away they may be. */
@@ -102,8 +102,14 @@ const ordinalEn = (n: number): string => {
   return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 };
 
+/** "400 / 220 / 110 kV" */
+const voltagesText = (voltages: readonly number[], i18n: I18n): string =>
+  `${voltages.map((kv) => i18n.number(kv)).join(" / ")} ${i18n.t("unitKv")}`;
+
 export interface AssetExtras {
   facts: [string, string][];
+  /** what the description says after the name: the rank first, then year, operator and voltages; plain text */
+  told: string[];
   /** citable sentences for the lead, already escaped */
   lead: string;
   links: string[];
@@ -125,11 +131,8 @@ export function assetExtras(
   if (record?.status) facts.push([labels.status, e(i18n.t(`status_${record.status}`))]);
   if (record?.operator) facts.push([labels.operator, e(record.operator)]);
   if (record?.commissioningYear) facts.push([labels.year, String(record.commissioningYear)]);
-  if (record && record.voltagesKv.length > 1)
-    facts.push([
-      labels.voltages,
-      e(`${record.voltagesKv.map((kv) => i18n.number(kv)).join(" / ")} ${i18n.t("unitKv")}`),
-    ]);
+  const voltages = record && record.voltagesKv.length > 1 ? voltagesText(record.voltagesKv, i18n) : null;
+  if (voltages) facts.push([labels.voltages, e(voltages)]);
   if (record && record.sources.length > 0) {
     const sources = record.sources.map((s) => {
       const name = e(isOneOf(DATA_SOURCES, s.source) ? i18n.t(`source_${s.source}`) : s.source);
@@ -139,7 +142,9 @@ export function assetExtras(
   }
 
   const sentences: string[] = [];
-  const rank = rankOf(context, hit);
+  const told: string[] = [];
+  // "other" is not a kind: its largest is not "the largest power plant" of the country (L-156)
+  const rank = hit.kind === "plant" && hit.technology === "other" ? null : rankOf(context, hit);
   if (rank && rank.rank <= RANK_LIMIT && hit.kind === "plant" && hit.country) {
     const ordinal = lang === "hr" ? `${rank.rank}.` : ordinalEn(rank.rank);
     // Croatian agrees the adjective: "najveći baterijski spremnik", "najveća hidroelektrana"
@@ -155,7 +160,24 @@ export function assetExtras(
         context.operatingOnly,
       ),
     );
+    // "the largest of one" says nothing in a search result
+    if (rank.of > 1)
+      told.push(
+        labels.rankShort(
+          rank.rank,
+          ordinal,
+          kindLabel,
+          copy.hub.inCountry[hit.country],
+          masculine,
+          context.operatingOnly,
+        ),
+      );
   }
+  // the year a plant is expected in is not the year it started
+  if (record?.status === "operating" && record.commissioningYear)
+    told.push(labels.since(String(record.commissioningYear)));
+  if (record?.operator) told.push(fullStop(`${labels.operator}: ${record.operator}`));
+  if (voltages) told.push(`${labels.voltages}: ${voltages}.`);
   const operating = hit.country ? context.operatingMw.get(hit.country) : undefined;
   if (
     hit.kind === "plant" &&
@@ -196,6 +218,7 @@ export function assetExtras(
   const kind = (other: SearchHit): string => i18n.t(`kind_${other.kind}`).toLowerCase();
   return {
     facts,
+    told,
     lead: sentences.map((sentence) => `<p>${e(sentence)}</p>`).join(""),
     links,
     sameAs,

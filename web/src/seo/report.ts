@@ -145,7 +145,8 @@ function hepRelease(
 }
 
 /** The report's opening sentence: the month's renewable share against the month before and a year before. */
-function leadSentence(lang: Lang, ctx: Context, month: string): string {
+/** `compared`: with the shares of the month before and the year before in brackets; the description goes without. */
+function leadSentence(lang: Lang, ctx: Context, month: string, compared = true): string {
   const copy = REPORT_COPY[lang];
   const i18n = createI18n(lang);
   const hr = ctx.byCountry.get("HR");
@@ -161,7 +162,7 @@ function leadSentence(lang: Lang, ctx: Context, month: string): string {
   return copy.lead(
     inMonth(lang, month),
     i18n.percent(row.share ?? 0),
-    comparisons,
+    compared ? comparisons : [],
     co2 === null ? null : i18n.number(Math.round(co2)),
   );
 }
@@ -571,12 +572,15 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
   };
 
   const path = PATHS[lang].report(month);
+  // a month without a share has no figure to open with, and must not say 0 %
+  const known = croatia(ctx, month)?.share != null;
+  const description = copy.description(name, known ? leadSentence(lang, ctx, month, false) : "");
   return {
     path,
     lang,
     alternatePath: PATHS[other(lang)].report(month),
     title: copy.title(name),
-    description: copy.description(name),
+    description,
     heading: copy.title(name),
     lead:
       `<p>${e(leadSentence(lang, ctx, month))}</p>` +
@@ -591,7 +595,7 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
         "@context": "https://schema.org",
         "@type": "Dataset",
         name: copy.title(name),
-        description: copy.description(name),
+        description,
         inLanguage: lang,
         isAccessibleForFree: true,
         temporalCoverage: month,

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Current } from "../data/current";
 import type { SearchIndex } from "../data/search";
 import { NEARBY } from "./assetFacts";
+import { weakDescriptions } from "./descriptions.fixture";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
 import { parseSeoManifest, SEO_MANIFEST, staticFiles } from "./prerender";
 import {
@@ -249,6 +250,49 @@ describe("asset pages with the complete record", () => {
         "https://hr.wikipedia.org/wiki/HE_Velika",
       ],
     });
+  });
+
+  it("tell what the record knows in the description, the rank first", () => {
+    expect(weakDescriptions(pages)).toEqual([]);
+    expect(page("/objekt/osm-way-2/").description).toBe(
+      "Elektrana HE Velika (Hidro, 276 MW), Hrvatska. Najveća hidroelektrana u pogonu u Hrvatskoj po upisanoj snazi. U pogonu od 1962. Operator: HEP Proizvodnja.",
+    );
+    expect(page("/en/asset/osm-way-3/").description).toContain(
+      "The 2nd largest operating hydropower plant in Croatia by recorded capacity.",
+    );
+    expect(page("/objekt/osm-node-50/").description).toBe(
+      "Trafostanica TS Blizu (400 kV), Hrvatska. Naponi: 400 / 220 / 110 kV. Podaci, izvori i položaj na GridAtlasu.",
+    );
+    // the only battery is not "the largest" of anything
+    expect(page("/objekt/osm-way-4/").description).not.toContain("Najveći");
+  });
+
+  it("never call the largest plant of an unknown technology the country's largest (L-156)", () => {
+    const rows: SearchIndex["rows"] = [
+      ...index.rows,
+      ["osm:way/8", "Tvornica", "plants", "HR", 15.1, 44.1, "other|240"],
+      ["osm:way/9", "Toplana", "plants", "HR", 15.2, 44.2, "other|30"],
+    ];
+    const running: AssetRecord = { ...bare, status: "operating" };
+    const found = buildPages({
+      ...site,
+      index: { ...index, rows },
+      records: new Map([...(site.records ?? []), ["osm:way/8", running], ["osm:way/9", running]]),
+    }).filter((each) => /osm-way-8\/$/.test(each.path));
+    expect(found).toHaveLength(2);
+    for (const each of found) expect(each.description + each.lead).not.toMatch(/najveć|largest/i);
+  });
+
+  it("never give a planned plant's expected year as the year it started", () => {
+    const planned = buildPages({
+      ...site,
+      records: new Map([
+        ...(site.records ?? []),
+        ["osm:way/1", { ...bare, status: "planned", commissioningYear: 2031 }],
+      ]),
+    }).find((each) => each.path === "/objekt/osm-way-1/");
+    expect(planned?.description).toMatch(/^Planirano: /);
+    expect(planned?.description).not.toContain("2031");
   });
 
   it("say in the title and the description when a plant does not run yet (Faza V-2)", () => {

@@ -5,6 +5,7 @@ import type { Periods } from "../data/energy";
 import type { Live } from "../data/live";
 import { INSTALLED } from "../data/installed.fixture";
 import { installedCountry } from "../data/installed";
+import { weakDescriptions } from "./descriptions.fixture";
 import { dayPrices, droppedSources, lastComplete, localDate, priceDays, yearRows } from "./energyPages";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
 import { llmsTxt } from "./sitemap";
@@ -99,6 +100,10 @@ const page = (path: string): StaticPage => {
 };
 
 describe("generation by year", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(pages)).toEqual([]);
+  });
+
   it("sums the sources, counts renewables without pumped storage and marks incomplete years", () => {
     const rows = yearRows(energy, "HR") ?? [];
     // 2025: 6.5 + 2.2 + 0.9 + 1.4 + 0.1 = 11.1 TWh; renewables 6.5 + 2.2 + 0.9 = 9.6 TWh

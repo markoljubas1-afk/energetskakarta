@@ -4,6 +4,7 @@ import { askedGasPicture } from "../share/gasCard";
 import { LANGS } from "../state/url";
 import { parseState } from "../state/url";
 import { STORIES, STORY_KEYS } from "../stories/stories";
+import { weakDescriptions } from "./descriptions.fixture";
 import { LEARN_COPY, learnPage } from "./learnPages";
 import { e } from "./markup";
 import { buildPages } from "./pages";
@@ -11,6 +12,10 @@ import { PATHS } from "./site";
 import { bareSite } from "./site.fixture";
 
 describe("the learning corner", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(buildPages(bareSite()))).toEqual([]);
+  });
+
   it("is a page in both languages, each pointing at the other", () => {
     const pages = buildPages(bareSite());
     const hr = pages.find((page) => page.path === "/edukacija/");

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Periods } from "../data/energy";
 import { parseState } from "../state/url";
+import { weakDescriptions } from "./descriptions.fixture";
 import { homeBody } from "./home";
 import { COMPARE_COPY, compareLinks, comparePages, hasComparePage } from "./comparePages";
 import { pageMarkdown } from "./markdown";
@@ -75,6 +76,10 @@ const appLinks = (p: StaticPage) =>
   );
 
 describe("the comparisons page", () => {
+  it("describes every page in whole sentences that fit a search result", () => {
+    expect(weakDescriptions(comparePages(site))).toEqual([]);
+  });
+
   it("is one page per language, each paired with its translation, and part of the site", () => {
     expect(comparePages(site).map((each) => [each.path, each.alternatePath])).toEqual([
       ["/usporedbe/", "/en/comparisons/"],
