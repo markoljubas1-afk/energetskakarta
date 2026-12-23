@@ -221,6 +221,17 @@ test("nothing switched on in this part of the map is said on the map, with a way
   await expect(notice).toBeHidden();
 });
 
+test("on the narrowest phone the name stays clear of the page buttons", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "a phone's header");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, "");
+  const name = await page.locator("header h1").boundingBox();
+  const pages = await page.getByRole("button", { name: "Karta", exact: true }).locator("..").boundingBox();
+  if (!name || !pages) throw new Error("the name and the page buttons are in the header");
+  expect(pages.x - (name.x + name.width)).toBeGreaterThanOrEqual(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 /* The comparisons and the air had no way in from a phone's header, only an address (23 December 2026). */
 test("on a phone the chart pages are reached from one another", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "computers have all four pages in the header");
