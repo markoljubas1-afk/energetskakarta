@@ -1083,3 +1083,8 @@
   lokalno okruženje nije ista inačica Pythona kao CI, a ja sam lokalni prolaz uzeo kao dokaz.
 - Rule going forward: klase sa `slots=True` se u testovima ne nasljeđuju (zamijeniti metodu s `monkeypatch` ili
   omotati). Za pipeline je mjerodavan CI na 3.12: PR nije „provjeren” dok njegov `check` ne prođe.
+
+### L-150 — Nova provjera „nema skupine” brojila je drugu skupinu istog imena (2026-12-23)
+- What happened: na #230 nova e2e provjera da na „Zemljama usporedno” nema skupine „Razdoblje” pala je u CI-ju u oba projekta: našla je preklopnik „Mjesec / Godina”, koji se zove jednako.
+- Root cause: `energyUnit` i `energyPeriod` na hrvatskom su oba „Razdoblje”; novoj skupini dao sam postojeći tekst bez provjere tko ga na kartici već nosi. Dvije skupine istog imena bile su i nedostatak za čitač zaslona.
+- Rule going forward: prije nego nova kontrola dobije ime, provjeriti u `hr.ts` i `en.ts` nosi li ga na istoj kartici već neka druga. Provjera „toHaveCount(0)” traži ono što stvarno ne smije postojati (gumbe s godinama), a ne opće ime skupine.
