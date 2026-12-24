@@ -11580,3 +11580,63 @@ probna izgradnja: mijenjaju se samo potvrđeni parovi.
   Na popisu ostaje samo Acquoria / Arci (0,05 km, 49 i 5 MW), tamo od prije: nema izvora koji kaže je li to ista elektrana.
 - [ ] CI, probna izgradnja, spajanje nakon #270
 - [ ] PR B: plan za vjetroelektrane na moru
+
+## Dvostruke vjetroelektrane na moru, EMODnet i GEM — PLAN 2026-12-24 (vlasnik: „napiši plan za vjetroelektrane na moru”; kod tek nakon odobrenja)
+
+**Cilj:** planirana vjetroelektrana koju imaju i EMODnet i GEM na karti je jednom, a „u planu” za Italiju ne broji je dvaput.
+
+### Nalaz (podaci izgradnje #265)
+- EMODnet daje 103 planirane vjetroelektrane, sve u Italiji, 87.374 MW. Od svih 115.964 MW u planu za Italiju 106.037 je vjetar.
+- Pravilo iz #271 (isto ime, snaga do 20 % razlike, najbliži par), primijenjeno i na EMODnet, nalazi točno **15 parova**.
+  GEM-ovi zapisi u njima imaju 13.059 MW. Trinaest parova ima jednaku snagu, Odra Energia 1.300 / 1.350, Kailia 1.170 / 1.176.
+- GEM-ova je točka kod svih 15 približna, 5 do 69 km od EMODnetove.
+
+| GEM | EMODnet | km | | GEM | EMODnet | km |
+|---|---|--:|---|---|---|--:|
+| Sardinia South 1 | 242 | 29 | | Eureka Wind | 193 | 5 |
+| Odra Energia | 223 | 69 | | Tyrrhenian | 588 | 19 |
+| Sicily South | 251 | 14 | | San Pietro Nord | 234 | 9 |
+| Kailia Energia | 204 | 20 | | San Pietro Sud | 235 | 16 |
+| Hexicon Puglia 2 | 584 | 30 | | Sardegna | 237 | 40 |
+| Puglia A | 227 | 30 | | Rimini | 232 | 17 |
+| Bluwind Pozzallo | 180 | 9 | | Nora Energia 1 | 219 | 48 |
+| Puglia B | 228 | 13 | | | | |
+
+- Pod drugim imenom možda isto: Lupiae Maris 525 i Seawind Brindisi 532 (7 km); Corigliano 420 i Ionio 420 (29 km).
+- Unutar EMODneta možda isto: Romagna 2 i Agnes 2 Romagna 2 (400 MW, 17 km); Sicily i MDV - Mazara del Vallo (504, ista točka);
+  Crotone i dva zapisa Repower FOWT (495, do 7 km); Calabria i Enotria (555, 14 km). Jesu li dvojnici, tek treba provjeriti.
+
+**Uzrok:** `merge_windfarms` EMODnetov zapis ispušta samo do 5 km od poznate elektrane, a dolazi nakon spajanja s GEM-om, pa ručne
+odluke (`force`, `same`) na njega ne djeluju.
+
+### Pristup
+1. **Ručna odluka `same` smije imati i EMODnetov zapis:** `{keep: emodnet:windfarms/242, double: gem:L100000920411:planned}`. Takvi se
+   parovi primjenjuju nakon dodavanja EMODneta, istim kodom (`merge_doubles` se dijeli da se ručni dio može pozvati zasebno).
+   Nema nove vrste odluke. Neiskorištena se odluka prijavi kao i dosad.
+2. **Ostaje EMODnetov zapis** (ime, položaj, snaga), a iz GEM-a preuzima što mu nedostaje: operatora i godinu. GEM ostaje naveden kao
+   izvor, pa stara stranica preusmjerava na novu.
+3. **Tjedni popis dvojnika gleda i EMODnet,** pa se novi parovi vide čim ih donese novo izdanje. Stupac „OpenStreetMap” zato
+   dobiva naziv „OpenStreetMap / EMODnet”.
+4. **Pregled:** petnaest parova upisuje se odmah. Šest nejasnih slučajeva (dva pod drugim imenom, četiri unutar EMODneta) provjerava se u
+   talijanskom registru postupaka procjene utjecaja (va.mite.gov.it); spajaju se samo uz izvor.
+
+**Razmotreno i odbačeno:** automatsko spajanje po imenu i snazi (danas bi pogodilo svih 15, ali „Sardegna” i „Sicily” su imena
+otoka, L-105); veći `DUPLICATE_WIND_KM` (na moru se različiti projekti preklapaju: Puglia A i B); izbacivanje jednog izvora (GEM ima
+sedam projekata od 200 MW naviše bez imenjaka u EMODnetu, a EMODnet 88 zapisa bez para u GEM-u).
+
+**Datoteke:** `pipeline/src/energymap/{conflate,build,doubles_check}.py`, testovi (`test_conflate`, `test_emodnet` ili `test_build`,
+`test_doubles_check`), `overrides/conflation.yaml`.
+
+**Rizici:** EMODnetov broj zapisa može se promijeniti novim izdanjem: tada se odluka prijavi kao neiskorištena, a par se vrati na tjedni
+popis. Izgradnja bez EMODneta te odluke prijavi kao neiskorištene, ali se ne zaustavlja.
+
+**Izvan opsega:** koliko je od 87 GW ozbiljan projekt, a koliko samo zahtjev za priključak. EMODnet sve vodi kao „planned”.
+
+**Provjera:** testovi (EMODnet i GEM postaju jedan zapis s oba izvora; godina i operator iz GEM-a; odluka bez zapisa prijavljena; par na
+popisu dok nije upisan); pytest, ruff, mypy; probna izgradnja u odnosu na #271: nestaje točno 15 GEM-ovih zapisa (uz moguće potvrđene
+nejasne), u planu za Italiju 13.059 MW manje, u pogonu bez promjene.
+
+- [ ] odobrenje plana
+- [ ] kod i testovi, petnaest odluka
+- [ ] provjera šest nejasnih slučajeva
+- [ ] CI, probna izgradnja, spajanje nakon #271
