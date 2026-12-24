@@ -54,6 +54,12 @@ force:
   - osm: osm:relation/19083074 # Impianto fotovoltaico di Montalto di Castro
     gem: L100000805762:operating # Cassiopea solar farm, 24 MW
 
+  # GEM has both under Romania; the capacity is Serbia's part (gem/normalize.parse_unit)
+  - osm: osm:relation/10245510 # Hidroelektrana Đerdap I; OpenStreetMap gives both sides, 2371.8 MW
+    gem: L100000604099:operating # Iron Gate I hydroelectric plant, 1140 MW
+  - osm: osm:relation/6271685 # Đerdap II; OpenStreetMap gives both sides, 550 MW
+    gem: L100000604100:operating # Iron Gate II hydroelectric plant, 270 MW
+
   # taken by a namesake or a neighbour (snaga elektrana, 2026-12-24)
   - osm: osm:way/32027443 # San Floriano near Egna, 180 MW; GEM's point is at the 4 MW San Floriano near Nove
     gem: L100000602226:operating # San Floriano hydroelectric plant, SF Energy, 180 MW
@@ -125,6 +131,10 @@ never:
 # the capacity of a plant as its owner gives it, where GEM's (which otherwise stands) is another plant's or
 # covers phases that OpenStreetMap maps apart; applied last. An entry reported as unused can be deleted
 capacity:
+  # GEM has it as pumped storage; Montenegro reports none to ENTSO-E, and nothing there pumps water back
+  - plant: osm:way/211199776 # HE Perućica
+    technology: hydro
+    source: https://www.power-technology.com/marketdata/power-plant-profile-perucica-montenegro/
   # the new unit; TG3 and TG4 are gone, TG5 and TV2 are only a reserve and not counted
   - plant: osm:way/725941841 # Marghera Levante, GEM 1546 MW with the old units
     mw: 780

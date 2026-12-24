@@ -253,6 +253,8 @@ def test_overrides_file(tmp_path: Path) -> None:
         ("capacity:\n  - {plant: osm:way/1, mw: true, source: https://a.example}\n", "above 0"),
         ("capacity:\n  - {plant: osm:way/1, mw: .nan, source: https://a.example}\n", "above 0"),
         ("capacity:\n  - {plant: osm:way/1, mw: 5, source: https://a.example, yaer: 2001}\n", "at most a"),
+        ("capacity:\n  - {plant: osm:way/1, source: https://a.example}\n", "or a known"),
+        ("capacity:\n  - {plant: osm:way/1, technology: tidal, source: https://a.example}\n", "or a known"),
         ("capacity:" + 2 * "\n  - {plant: osm:way/1, mw: 5, source: https://a.example}", "twice"),
         ("force: [\n", "not valid YAML"),
     ]
@@ -522,6 +524,27 @@ def test_a_capacity_known_from_the_owner_replaces_the_one_of_the_sources(
         {"kind": "capacity", "plant": "osm:way/2"},
         {"kind": "capacity", "plant": "osm:way/9"},
     ]
+
+
+def test_a_technology_known_from_elsewhere_replaces_the_one_of_gem(
+    index: CountryIndex, tmp_path: Path
+) -> None:
+    plants = {p.id: p for p in (osm("osm:way/1", 16.0, 45.5, name="HE Perućica", mw=307),
+                                osm("osm:way/2", 16.3, 45.5, name="HE Piva", mw=342))}  # fmt: skip
+    pumped = gem(1, 16.0, 45.5, name="Perućica", tech=Technology.PUMPED_STORAGE, mw=307)
+    path = tmp_path / "overrides.yaml"
+    path.write_text(
+        "capacity:\n"
+        "  - {plant: osm:way/1, technology: hydro, source: https://example.org/perucica}\n"
+        "  - {plant: osm:way/2, technology: hydro, source: https://example.org/piva}\n"
+    )
+    overrides = Overrides.load(path)
+    result = conflate(plants, [pumped], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    plant = result.plants["osm:way/1"]
+    assert (plant.technology, plant.capacity_mw) == (Technology.HYDRO, 307)
+    row = result.report({})["capacityCorrected"][0]
+    assert (row["fromTechnology"], row["toTechnology"], row["toMw"]) == ("pumped_storage", "hydro", 307)
+    assert result.unused_overrides == [{"kind": "capacity", "plant": "osm:way/2"}]
 
 
 def test_a_plant_says_when_its_place_is_approximate(index: CountryIndex) -> None:

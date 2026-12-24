@@ -1159,3 +1159,10 @@
   poslu za zrak sporedni izvor (vrijeme) mogao je srušiti glavni (mjerenja).
 - Rule going forward: kad se sumnja na krivi podatak u izvoru, usporediti dvije objave istog sata iz različitog
   vremena; to pokazuje je li vrijednost privremena. Sporedni izvor ne smije zaustaviti glavni.
+
+### L-162 — Upozorenje o ispuštenom zapisu značilo je da nedostaje elektrana od 270 MW (2026-12-24)
+- What happened: Đerdap II nije bio na karti. Izgradnja ga je od studenoga navodila u upozorenju o obrisima koji se ne
+  sastave (`relation/6271685`), a bilješka uz #32 kaže „nije bučno”. Đerdap I je istodobno nosio i rumunjsku polovicu.
+- Root cause: provjeren je broj redaka u upozorenju, ne što je u njima. GEM je oba imao pod Rumunjskom, pa ni on nije pomogao.
+- Rule going forward: svaki zapis iz upozorenja „ispušteno” provjeriti po imenu i snazi prije nego se proglasi nevažnim.
+  Zbroj po državi koji odstupa od službenog tražiti i u onome čega nema, ne samo u onome što je previše.
