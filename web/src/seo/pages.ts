@@ -49,6 +49,7 @@ import { gasPages } from "./gasPages";
 import { gasPlacePages } from "./gasPlaces";
 import { lngPages } from "./lngPages";
 import { tradePages } from "./tradePages";
+import { unionPages } from "./unionPages";
 
 /** Every static page of a release, both languages: about, API, cities, the largest plants, countries with
  * their topic pages, then the assets. Every asset page is linked from a topic page (no orphans). */
@@ -77,6 +78,7 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...energyPages(site));
   pages.push(...transitionPages(site));
   pages.push(...projectionPages(site));
+  pages.push(...unionPages(site));
   pages.push(...gasPages(site));
   pages.push(...gasPlacePages(site));
   pages.push(...lngPages(site));

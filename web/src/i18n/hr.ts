@@ -1199,6 +1199,7 @@ export const hr = {
   unionLegendSite: "skladište: mjesto projekta",
   unionLegendCount: "Na karti {drawn} od {total} projekata; ostale tekst popisa ne smješta dovoljno točno.",
   unionLegendAct: "Popis Unije (pregledano {date})",
+  unionLegendPage: "Popis svih projekata",
   source_eu: "Europska komisija",
   attr_eu: "Projekti od zajedničkog i uzajamnog interesa: Europska komisija, popis Unije (CC BY 4.0)",
   layer_solar_note:

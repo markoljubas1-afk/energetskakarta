@@ -25,12 +25,16 @@ const Project = z.object({
   code: z.string().regex(/^\d{1,2}\.\d{1,2}(\.\d{1,2})?$/),
   list: z.enum(["PCI", "PMI"]),
   name: z.string().min(1),
+  /** the act's Croatian text; builds before step U-3 have neither this nor the two fields below */
+  nameHr: z.string().min(1).optional(),
   knownAs: z.string().nullable(),
+  knownAsHr: z.string().nullable().optional(),
   kind: z.enum(UNION_KINDS),
   countries: z.array(z.string()).min(1),
   geometry: Geometry.nullable(),
   places: z.array(z.object({ name: z.string(), country: z.string(), ref: z.string() })),
   notDrawn: z.string().nullable(),
+  notDrawnHr: z.string().nullable().optional(),
 });
 export type UnionProject = z.infer<typeof Project>;
 
@@ -83,6 +87,10 @@ export function unionFeatures(
   }
   return { type: "FeatureCollection", features };
 }
+
+/** Whether the document has the names the page "Planirani projekti" is written with (seo/unionPages.ts). */
+export const hasCroatianNames = (doc: UnionProjects): boolean =>
+  doc.projects.length > 0 && doc.projects.every((project) => project.nameHr !== undefined);
 
 /** How many of the list's projects are on the map, and how many it holds in all. */
 export function unionCounts(doc: UnionProjects): { drawn: number; total: number } {

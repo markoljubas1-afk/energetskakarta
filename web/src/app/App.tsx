@@ -44,7 +44,7 @@ import { SCOPE_COUNTRIES, type CountryCode, type LayerKey, type Technology } fro
 import { PATHS } from "../seo/pages";
 import { assetUrl, fetchJson, loadCurrent, regionBounds, type Current } from "../data/current";
 import { SpringsSchema, withSprings } from "../data/springs";
-import { unionCounts, unionFeatures, UnionProjectsSchema } from "../data/unionProjects";
+import { hasCroatianNames, unionCounts, unionFeatures, UnionProjectsSchema } from "../data/unionProjects";
 import { loadSearchIndex, placeOf, type SearchHit } from "../data/search";
 import { I18nProvider, useI18n } from "../i18n";
 import type { Basemap } from "../map/basemap";
@@ -771,8 +771,15 @@ function Explorer({
   const unionMap = useMemo(() => (unionDoc ? unionFeatures(unionDoc) : null), [unionDoc]);
   const unionLegend = useMemo(
     () =>
-      unionDoc ? { actUrl: unionDoc.actUrl, reviewed: unionDoc.reviewed, ...unionCounts(unionDoc) } : null,
-    [unionDoc],
+      unionDoc
+        ? {
+            actUrl: unionDoc.actUrl,
+            reviewed: unionDoc.reviewed,
+            ...unionCounts(unionDoc),
+            pageHref: hasCroatianNames(unionDoc) ? PATHS[state.lang].union : null,
+          }
+        : null,
+    [unionDoc, state.lang],
   );
   const unpublished = useMemo<ReadonlySet<LayerKey>>(
     () => new Set(current.unionProjects ? [] : ["union"]),

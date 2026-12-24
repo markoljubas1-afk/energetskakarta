@@ -30,7 +30,14 @@ interface Props {
    * The Union list layer is on and its list has loaded (Faza U): how its projects are drawn, how many are,
    * and the act they come from. Null while the layer is off or the list is not there.
    */
-  union?: { actUrl: string; reviewed: string; drawn: number; total: number } | null;
+  union?: {
+    actUrl: string;
+    reviewed: string;
+    drawn: number;
+    total: number;
+    /** the page that lists every project, when this release has it */
+    pageHref: string | null;
+  } | null;
   /** The gas production layer is on. */
   gas: boolean;
   /** The cities layer is on. */
@@ -282,6 +289,12 @@ export function Legend({
             <a href={union.actUrl} target="_blank" rel="noopener noreferrer">
               {t("unionLegendAct", { date: union.reviewed })}
             </a>
+            {union.pageHref !== null && (
+              <>
+                {" "}
+                <a href={union.pageHref}>{t("unionLegendPage")}</a>
+              </>
+            )}
           </p>
         </>
       )}

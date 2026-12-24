@@ -49,8 +49,17 @@ def test_the_sample_loads() -> None:
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (lambda d: d["projects"][2].update(notDrawn=None), "either a geometry or the reason"),
-        (lambda d: d["projects"][1].update(notDrawn="unknown"), "either a geometry or the reason"),
+        (
+            lambda d: d["projects"][2].update(notDrawn=None, notDrawnHr=None),
+            "either a geometry or the reason",
+        ),
+        (
+            lambda d: d["projects"][1].update(notDrawn="unknown", notDrawnHr="nepoznato"),
+            "either a geometry or the reason",
+        ),
+        (lambda d: d["projects"][2].pop("notDrawnHr"), "in both languages"),
+        (lambda d: d["projects"][0].pop("nameHr"), "Field required"),
+        (lambda d: d["projects"][0].pop("knownAs"), "knownAsHr translates knownAs"),
         (lambda d: d["projects"].append(dict(d["projects"][2])), "duplicate project codes"),
         (lambda d: d["projects"][0].update(countries=["SI"]), "not in countries"),
         (lambda d: d["projects"][1].update(kind="interconnector"), "a line has segments, not a site"),
@@ -105,6 +114,9 @@ def test_the_product_orders_by_code_and_keeps_what_the_act_says() -> None:
         {"name": "Uzorak", "country": "HR", "ref": "osm:way/902"},
     ]
     assert (line["list"], line["knownAs"], line["notDrawn"]) == ("PMI", "Test Corridor", None)
+    assert line["nameHr"] == "Interkonekcijski vod između Primjera (SI) i Uzorka (HR)"
+    assert (line["knownAsHr"], site["knownAsHr"], line["notDrawnHr"]) == ("Probni koridor", None, None)
+    assert smart["notDrawnHr"] == "projekt pametne mreže nema jedno mjesto na karti"
     assert site["geometry"] == {"type": "Point", "coordinates": [16.4, 45.3]}
     assert (smart["geometry"], smart["notDrawn"]) == (
         None,

@@ -24,7 +24,13 @@ describe("Legend", () => {
         extraction={false}
         gas={false}
         cities={false}
-        union={{ actUrl: "https://example.org/act", reviewed: "2026-12-09", drawn: 9, total: 30 }}
+        union={{
+          actUrl: "https://example.org/act",
+          reviewed: "2026-12-09",
+          drawn: 9,
+          total: 30,
+          pageHref: "/planirani-projekti/",
+        }}
       />,
     );
     expect(screen.getByText("vod: ravna crta između krajnjih točaka, ne trasa")).toBeInTheDocument();
@@ -32,6 +38,10 @@ describe("Legend", () => {
     expect(screen.getByRole("link", { name: "Popis Unije (pregledano 2026-12-09)" })).toHaveAttribute(
       "href",
       "https://example.org/act",
+    );
+    expect(screen.getByRole("link", { name: "Popis svih projekata" })).toHaveAttribute(
+      "href",
+      "/planirani-projekti/",
     );
   });
 

@@ -17,6 +17,7 @@ import { airPages } from "./airPages";
 import { hasGasPage } from "./gasPages";
 import { gasPlacePages } from "./gasPlaces";
 import { lngPages } from "./lngPages";
+import { unionPages } from "./unionPages";
 
 /** Sitemaps are capped at 50 000 URLs; the pages are split into files of this many, home first. */
 export const SITEMAP_CHUNK = 5000;
@@ -169,7 +170,7 @@ export function llmsTxt(site: SiteData): string {
           `- [Gas in Croatia: the day's picture (English)](${base}${PATHS.en.gas}): what entered the gas transmission system on the latest gas day and at which point (the LNG terminal on Krk, domestic fields, storage, the borders), how much was delivered to customers on each of the last gas days, and how full the gas storage facilities are; from the ENTSOG Transparency Platform and GIE AGSI, rebuilt daily`,
         ]
       : []),
-    ...[...gasPlacePages(site), ...lngPages(site), ...airPages(site)]
+    ...[...gasPlacePages(site), ...lngPages(site), ...airPages(site), ...unionPages(site)]
       .filter((page) => page.lang === "en")
       .map((page) => `- [${page.heading}](${base}${page.path}): ${page.description}`),
     ...(reportMonths(site).length > 0

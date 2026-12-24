@@ -65,7 +65,11 @@ class UnionProject(_Model):
     designation: Literal["PCI", "PMI"] = Field(alias="list")
     #: the project's definition as the act writes it
     name: Annotated[str, StringConstraints(min_length=1)]
+    #: the same definition in the act's Croatian text
+    name_hr: Annotated[str, StringConstraints(min_length=1)]
     known_as: str | None = None
+    #: only where the act's Croatian text translates it
+    known_as_hr: str | None = None
     kind: Kind
     countries: Annotated[tuple[CountryCode, ...], Field(min_length=1)]
     #: lines: one pair of end points per link (Medlink has two); storage: none, see ``site``
@@ -73,6 +77,7 @@ class UnionProject(_Model):
     site: EndPoint | None = None
     #: why the project has no geometry on the map; required exactly when it has none
     not_drawn: str | None = None
+    not_drawn_hr: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> UnionProject:
@@ -85,6 +90,10 @@ class UnionProject(_Model):
         drawn = bool(self.segments) or self.site is not None
         if drawn == (self.not_drawn is not None):
             raise ValueError(f"{self.code}: give either a geometry or the reason it is not drawn, not both")
+        if (self.not_drawn is None) != (self.not_drawn_hr is None):
+            raise ValueError(f"{self.code}: give the reason it is not drawn in both languages")
+        if self.known_as_hr is not None and self.known_as is None:
+            raise ValueError(f"{self.code}: knownAsHr translates knownAs, which is missing")
         named = {point.country for point in self.end_points()}
         if not named <= set(self.countries):
             raise ValueError(
@@ -164,12 +173,15 @@ def _project(project: UnionProject) -> dict[str, Any]:
         "code": project.code,
         "list": project.designation,
         "name": project.name,
+        "nameHr": project.name_hr,
         "knownAs": project.known_as,
+        "knownAsHr": project.known_as_hr,
         "kind": project.kind,
         "countries": list(project.countries),
         "geometry": _geometry(project),
         "places": [{"name": p.name, "country": p.country, "ref": p.ref} for p in project.end_points()],
         "notDrawn": project.not_drawn,
+        "notDrawnHr": project.not_drawn_hr,
     }
 
 

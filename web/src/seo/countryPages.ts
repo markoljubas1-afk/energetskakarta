@@ -52,6 +52,7 @@ import { gasLinks } from "./gasPages";
 import { tradeLinks } from "./tradePages";
 import { energyLinks } from "./energyPages";
 import { projectionLinks } from "./projectionPages";
+import { unionLinks } from "./unionPages";
 import { installedComparison, installedFigure } from "./installed";
 import { kosovoNote } from "./kosovo";
 import { statusOf } from "./records";
@@ -224,6 +225,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
         ...energyLinks(site, lang, code),
         ...tradeLinks(site, lang, code),
         ...projectionLinks(site, lang, code),
+        ...unionLinks(site, lang, code),
         ...(code === "HR" ? [...transitionLinks(site, lang), ...gasLinks(site, lang)] : []),
       ].length > 0
         ? [
@@ -233,6 +235,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
                 ...energyLinks(site, lang, code),
                 ...tradeLinks(site, lang, code),
                 ...projectionLinks(site, lang, code),
+                ...unionLinks(site, lang, code),
                 ...(code === "HR" ? [...transitionLinks(site, lang), ...gasLinks(site, lang)] : []),
               ]),
             },

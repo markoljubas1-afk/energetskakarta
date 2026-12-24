@@ -24,29 +24,36 @@ projects:
     kind: interconnector
     countries: [IT, FR]
     name: "Interconnection between mainland Italy - Corsica (FR) and Sardinia (IT)"
+    nameHr: "Interkonekcija između kopna Italije – Korzike (FR) i Sardinije (IT)"
     knownAs: "SACOI 3"
     notDrawn: "the act names regions, not substations"
+    notDrawnHr: "akt navodi regije, a ne trafostanice"
 
   - code: "1.11"
     list: PCI
     kind: storage
     countries: [AT]
     name: "Kaunertal Storage Extension Project (AT)"
+    nameHr: "Projekt proširenja skladišta u Kaunertalu (AT)"
     notDrawn: "no public source for the site's location has been checked yet"
+    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
 
   - code: "1.19"
     list: PMI
     kind: interconnector
     countries: [IT, TN]
     name: "Interconnection between Sicily (IT) and Tunisia node (TN)"
+    nameHr: "Interkonekcija između Sicilije (IT) i tuniskog čvorišta (TN)"
     knownAs: "ELMED"
     notDrawn: "the act names Sicily and a 'Tunisia node', not substations"
+    notDrawnHr: "akt navodi Siciliju i „tunisko čvorište”, a ne trafostanice"
 
   - code: "1.23"
     list: PCI
     kind: internal_line
     countries: [IT]
     name: "Internal line between Montalto and Avenza (IT)"
+    nameHr: "Unutarnji dalekovod između Montalta i Avenze (IT)"
     knownAs: "HG North Tyrrhenian Corridor"
     # Montalto: Terna's 380 kV station (not the power station's own yard); Avenza: Terna's 220 kV station, the only Terna one
     segments:
@@ -64,49 +71,62 @@ projects:
     kind: storage
     countries: [IT]
     name: "Pumped Hydroelectric Energy Storage Villarosa (IT)"
+    nameHr: "Crpna hidroelektrana Villarosa (IT)"
     notDrawn: "no public source for the site's location has been checked yet"
+    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
 
   - code: "1.29"
     list: PCI
     kind: storage
     countries: [IT]
     name: "Pumped Hydroelectric Energy Storage Taccu Sa Pruna (IT)"
+    nameHr: "Crpna hidroelektrana Taccu Sa Pruna (IT)"
     notDrawn: "no public source for the site's location has been checked yet"
+    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
 
   - code: "1.30"
     list: PCI
     kind: storage
     countries: [IT]
     name: "Pumped Hydroelectric Energy Storage Favazzina (IT)"
+    nameHr: "Crpna hidroelektrana Favazzina (IT)"
     notDrawn: "no public source for the site's location has been checked yet"
+    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
 
   - code: "1.31"
     list: PCI
     kind: storage
     countries: [IT]
     name: "Pumped Hydroelectric Energy Storage Serra Del Corvo (IT)"
+    nameHr: "Crpna hidroelektrana Serra Del Corvo (IT)"
     notDrawn: "no public source for the site's location has been checked yet"
+    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
 
   - code: "1.35"
     list: PMI
     kind: interconnector
     countries: [IT, DZ, TN]
     name: "Interconnection between La Spezia (IT) and Annaba (DZ) and between Suvereto (IT) and Marsa Dhib (TN)"
+    nameHr: "Interkonekcija La Spezia (IT) – Annaba (DZ) i Suvereto (IT) – Marsa Dhib (TN)"
     knownAs: "Medlink"
     notDrawn: "no public source with the place of the stations at Annaba and Marsa Dhib has been found"
+    notDrawnHr: "nije nađen javni izvor s položajem stanica u Annabi i Marsa Dhibu"
 
   - code: "2.1.1"
     list: PCI
     kind: interconnector
     countries: [DE, AT]
     name: "Interconnection between Isar/Altheim/Ottenhofen (DE) - St.Peter (AT)"
+    nameHr: "Interkonekcija između Isara/Altheima/Ottenhofena (DE) i St. Petera (AT)"
     notDrawn: "the act names three German substations for one end"
+    notDrawnHr: "akt za jedan kraj navodi tri njemačke trafostanice"
 
   - code: "2.1.3"
     list: PCI
     kind: internal_line
     countries: [AT]
     name: "Internal line between Westtirol - Zell/Ziller (AT)"
+    nameHr: "Unutarnji dalekovod između Westtirola i Zell-Zillera (AT)"
     segments:
       - - name: "Westtirol"
           country: AT
@@ -122,6 +142,7 @@ projects:
     kind: interconnector
     countries: [DE, AT]
     name: "Interconnector between Pleinting (DE) - St.Peter (AT)"
+    nameHr: "Interkonekcijski vod između Pleintinga (DE) i St. Petera (AT)"
     segments:
       - - name: "Pleinting"
           country: DE
@@ -137,6 +158,7 @@ projects:
     kind: interconnector
     countries: [AT, IT]
     name: "Interconnector between Würmlach (AT) - Somplago (IT)"
+    nameHr: "Interkonekcijski vod između Würmlacha (AT) i Somplaga (IT)"
     segments:
       - - name: "Würmlach"
           country: AT
@@ -152,6 +174,7 @@ projects:
     kind: interconnector
     countries: [HU, RO]
     name: "Interconnector between Józsa (HU) and Oradea (RO)"
+    nameHr: "Interkonekcijski vod između Józse (HU) i Oradee (RO)"
     # Oradea: Oradea Sud, the only 400 kV station there
     segments:
       - - name: "Józsa"
@@ -168,6 +191,7 @@ projects:
     kind: interconnector
     countries: [RO, HU]
     name: "Interconnector between Nadab (RO) and Bekescsaba (HU)"
+    nameHr: "Interkonekcijski vod između Nadaba (RO) i Bekescsabe (HU)"
     # Bekescsaba: MAVIR's 400 kV station, not the distribution ones
     segments:
       - - name: "Nadab"
@@ -184,14 +208,18 @@ projects:
     kind: interconnector
     countries: [AT, IT]
     name: "Interconnector between Lienz (AT) - Veneto region (IT)"
+    nameHr: "Interkonekcijski vod između Lienza (AT) i regije Veneto (IT)"
     notDrawn: "the act names the Veneto region, not a substation"
+    notDrawnHr: "akt navodi regiju Veneto, a ne trafostanicu"
 
   - code: "2.12"
     list: PMI
     kind: interconnector
     countries: [RS, HU]
     name: "Interconnector between Subotica (RS) and Sándorfalva (HU)"
+    nameHr: "Interkonekcijski vod između Subotice (RS) i Sándorfalve (HU)"
     knownAs: "Pannonian Corridor"
+    knownAsHr: "Panonski koridor"
     # Subotica: EMS's 400 kV station Subotica 3
     segments:
       - - name: "Subotica"
@@ -208,6 +236,7 @@ projects:
     kind: internal_line
     countries: [IT]
     name: "Internal line between Villanova and Fano (IT)"
+    nameHr: "Unutarnji dalekovod između Villanove i Fana (IT)"
     knownAs: "Adriatic HVDC link"
     # Villanova: the 380 kV station near Pescara (also the Italy-Montenegro converter); Fano: Terna's 380 kV Fano Entroterra
     segments:
@@ -225,21 +254,26 @@ projects:
     kind: internal_line
     countries: [AT]
     name: "Internal line between Lienz, Malta and Obersielach (AT)"
+    nameHr: "Unutarnji dalekovod između Lienza, Malte i Obersielacha (AT)"
     notDrawn: "the act names three places, and the substation at Malta is not located yet"
+    notDrawnHr: "akt navodi tri mjesta, a položaj trafostanice Malta još nije utvrđen"
 
   - code: "2.17"
     list: PCI
     kind: interconnector
     countries: [IT, GR]
     name: "Interconnection between Galatina (IT) and Thesprotia (EL)"
+    nameHr: "Interkonekcija između Galatine (IT) i Thesprotie (EL)"
     knownAs: "GRITA 2"
     notDrawn: "the substation in Thesprotia is new, and no public source with its place has been found"
+    notDrawnHr: "trafostanica u Tesprotiji je nova i nije nađen javni izvor s njezinim položajem"
 
   - code: "2.18"
     list: PCI
     kind: internal_line
     countries: [AT]
     name: "Internal line between St. Peter and Dürnrohr (AT)"
+    nameHr: "Unutarnji dalekovod između St. Petera i Dürnrohra (AT)"
     # APG's 380 kV yards in both places (St. Peter am Hart has two adjacent ways; the older one is used)
     segments:
       - - name: "St. Peter"
@@ -256,6 +290,7 @@ projects:
     kind: internal_line
     countries: [IT]
     name: "Internal line between Foggia and Forli (IT)"
+    nameHr: "Unutarnji dalekovod između Foggie i Forlija (IT)"
     knownAs: "HG Adriatic Corridor"
     # Terna's 380 kV stations Foggia and Forlì via Oraziana
     segments:
@@ -273,6 +308,7 @@ projects:
     kind: interconnector
     countries: [HU, SK]
     name: "Interconnection between Sajóivánka (HU) - Rimavská Sobota (SK)"
+    nameHr: "Interkonekcijski vod između Sajóivánke (HU) i Rimavske Sobote (SK)"
     segments:
       - - name: "Sajóivánka"
           country: HU
@@ -288,6 +324,7 @@ projects:
     kind: storage
     countries: [SI]
     name: "Hydro-pumped storage in Kozjak (SI)"
+    nameHr: "Reverzibilna hidroelektrana u Kozjaku (SI)"
     # GEM: Kozjak pumped storage, 440 MW, on the Drava near Maribor
     site:
       name: "Kozjak"
@@ -300,6 +337,7 @@ projects:
     kind: interconnector
     countries: [IT, ME]
     name: "Second interconnection between Villanova (IT) and Lastva (ME)"
+    nameHr: "Druga interkonekcija između Villanove (IT) i Lastve (ME)"
     # Lastva: the HVDC converter station of the first link
     segments:
       - - name: "Villanova"
@@ -316,7 +354,9 @@ projects:
     kind: interconnector
     countries: [BG, RS]
     name: "Interconnection between Bobov Dol (BG) and Leskovac 2 (RS)"
+    nameHr: "Interkonekcija između Bobovog Dola (BG) i Leskovca 2 (RS)"
     knownAs: "Central Balkan Corridor"
+    knownAsHr: "središnji balkanski koridor"
     # Bobov Dol: the 220 kV station at the power plant, to be raised to 400 kV on the spot
     segments:
       - - name: "Bobov Dol"
@@ -333,25 +373,33 @@ projects:
     kind: smart_grid
     countries: [HU, SK]
     name: "Danube InGrid (HU, SK)"
+    nameHr: "Danube InGrid (HU, SK)"
     notDrawn: "a smart grid project has no single place on the map"
+    notDrawnHr: "projekt pametne mreže nema jedno mjesto na karti"
 
   - code: "12.5"
     list: PCI
     kind: smart_grid
     countries: [AT, HR, SI]
     name: "GreenSwitch (AT, HR, SI)"
+    nameHr: "GreenSwitch (AT, HR, SI)"
     notDrawn: "a smart grid project has no single place on the map"
+    notDrawnHr: "projekt pametne mreže nema jedno mjesto na karti"
 
   - code: "12.6"
     list: PCI
     kind: smart_grid
     countries: [CZ, HU, SK]
     name: "Selena (CZ, HU, SK)"
+    nameHr: "Selena (CZ, HU, SK)"
     notDrawn: "a smart grid project has no single place on the map"
+    notDrawnHr: "projekt pametne mreže nema jedno mjesto na karti"
 
   - code: "12.7"
     list: PCI
     kind: smart_grid
     countries: [HU, SI, SK]
     name: "Tune (HU, SI, SK)"
+    nameHr: "Tune (HU, SI, SK)"
     notDrawn: "a smart grid project has no single place on the map"
+    notDrawnHr: "projekt pametne mreže nema jedno mjesto na karti"
