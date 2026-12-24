@@ -47,12 +47,41 @@ closed:
   - osm: osm:way/31289685 # Kraftwerk Dürnrohr
     source: https://de.wikipedia.org/wiki/Kraftwerk_D%C3%BCrnrohr
 
-# two OpenStreetMap records of one plant whose names differ too much for the automatic rule
+# two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell
 same:
   - keep: osm:relation/17688669 # HE Rama podzemna centrala, 160 MW
     double: osm:way/753002400 # HE Rama mašinska hala, 160 MW
   - keep: osm:way/1507432128 # Centrale Idroelettrica di Roncovalgrande, 1000 MW
     double: osm:way/384166024 # Centrale Roncovalgrande, 1040 MW
+
+  # Italian wind farms GEM has twice, under the place and under the company or the other owner (2026-12-24)
+  # built and owned by EDF and Fri-El together, 36 turbines:
+  # https://www.power-eng.com/renewables/wind-energy/edf-commissions-72-mw-wind-farm-in-italy/
+  - keep: gem:L100000915453:operating # Sant Agata wind farm, Fri-El, 72 MW
+    double: gem:L100000915454:operating # Sant'Agata Di Puglia (EDF), 72 MW, 0.3 km
+  # the next six are one wind farm each, listed with the company that runs it in Alerion's prospectus of 2022:
+  # https://www.borsaitaliana.it/obbligazioni/distribuzionedirettamot/alerioniniziodistribuzione17052022.pdf
+  - keep: gem:L100000915414:operating # Campidano (Alerion), 70 MW
+    double: gem:L100000915415:operating # Campidano (EDF), 70 MW
+  - keep: gem:L100000912849:operating # Ururi, 26 MW
+    double: gem:L100000912752:operating # Andromeda Wind S.R.L., 26 MW
+  - keep: gem:L100000912576:operating # San Basilio, 25 MW
+    double: gem:L100000912573:operating # Guardionara, 25 MW
+  - keep: gem:L100000912198:operating # Castel Di Lucio, 23 MW
+    double: gem:L100000912248:operating # Minerva (Fri-El), 23 MW
+  - keep: gem:L100000910282:operating # Lacedonia (Alerion), 15 MW
+    double: gem:L100000910215:operating # Ecoenergia Campania S.R.L, 15 MW
+  - keep: gem:L100000913648:operating # Agrigento, 33 MW
+    double: gem:L100000913740:operating # Wind Power Sud, 34 MW
+  # 13 turbines of 2 MW for Parco Eolico Ordona, a company of Inergia; Ponte Rotto is the locality:
+  # https://w3.windfair.net/wind-energy/news/5848-italy-vestas-receives-wind-turbine-order-from-inergia-subsidiary
+  - keep: gem:L100000912814:operating # Ordona (Inergia), 26 MW
+    double: gem:L100000912820:operating # Ponte Rotto, 26 MW
+
+# where GEM puts plants it knows only the country of; they stay off the map until it has their place
+nowhere:
+  - lat: 42.6384 # the middle of Italy: ten plants, several of them Sicilian (Alcantara, Messina Randazzo)
+    lon: 12.6743
 
 never: []
 #  - osm: osm:node/654321

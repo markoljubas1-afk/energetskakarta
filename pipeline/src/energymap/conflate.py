@@ -217,18 +217,26 @@ def merge_doubles(
     plants: dict[str, PowerPlant], same: Iterable[tuple[str, str]] = ()
 ) -> tuple[list[dict[str, Any]], list[tuple[str, str]]]:
     """Merge (in place) plants OpenStreetMap has twice, typically the building and the whole site. ``same``
-    are pairs decided by hand, (kept, double). Returns a report row per merged record, and the pairs of
-    ``same`` that no longer apply. The record with a GEM source stays, then one with a capacity."""
+    are pairs decided by hand, (kept, double), in OpenStreetMap or in GEM. Returns a report row per merged
+    record, and the pairs of ``same`` that no longer apply. The record with a GEM source stays, then one with
+    a capacity."""
     rows: list[dict[str, Any]] = []
     unused: list[tuple[str, str]] = []
 
     def merge(kept: PowerPlant, double: PowerPlant) -> None:
         plants[kept.id] = _absorb(plants[kept.id], double)
         del plants[double.id]
+        for part in [p for p in plants.values() if p.expansion_of == double.id]:
+            plants[part.id] = part.model_copy(update={"expansion_of": kept.id})
         rows.append({"kept": kept.id, "keptName": kept.name, "double": double.id, "doubleName": double.name})
 
     for kept_id, double_id in sorted(same):
-        if kept_id in plants and double_id in plants and not _has_gem(plants[double_id]):
+        # an OpenStreetMap record that found its GEM plant is no double; one that is only GEM's can be
+        if (
+            kept_id in plants
+            and double_id in plants
+            and (double_id.startswith(GEM_ID_PREFIX) or not _has_gem(plants[double_id]))
+        ):
             merge(plants[kept_id], plants[double_id])
         else:
             unused.append((kept_id, double_id))
@@ -258,16 +266,18 @@ class OverridesError(ValueError):
 class Overrides:
     force: frozenset[tuple[str, str]] = frozenset()
     never: frozenset[tuple[str, str]] = frozenset()
-    #: (kept, double): two OpenStreetMap records of one plant
+    #: (kept, double): two records of one plant in OpenStreetMap ("osm:way/1") or in GEM ("gem:L1…:operating")
     same: frozenset[tuple[str, str]] = frozenset()
     #: (OpenStreetMap id, public source): plants still tagged as running that are shut for good
     closed: frozenset[tuple[str, str]] = frozenset()
+    #: (lat, lon) that GEM gives to plants it knows only the country of: the middle of the country
+    nowhere: frozenset[tuple[float, float]] = frozenset()
 
     @classmethod
     def load(cls, path: Path | None) -> Overrides:
         """YAML with ``force`` and ``never`` lists of ``{osm: <osm id>, gem: <GEM location>:<status>}`` and a
-        ``same`` list of ``{keep: <osm id>, double: <osm id>}`` and a ``closed`` list of
-        ``{osm: <osm id>, source: <https link>}``."""
+        ``same`` list of ``{keep: <record id>, double: <record id>}``, a ``closed`` list of
+        ``{osm: <osm id>, source: <https link>}`` and a ``nowhere`` list of ``{lat, lon}``."""
         if path is None or not path.exists():
             return cls()
         try:
@@ -275,7 +285,9 @@ class Overrides:
         except yaml.YAMLError as exc:
             raise OverridesError(f"{path}: not valid YAML: {exc}") from exc
         if not isinstance(data, dict):
-            raise OverridesError(f"{path}: expected a mapping with 'force', 'never', 'same' and/or 'closed'")
+            raise OverridesError(
+                f"{path}: expected a mapping with 'force', 'never', 'same', 'closed' and/or 'nowhere'"
+            )
 
         def pairs(name: str, first: str = "osm", second: str = "gem") -> frozenset[tuple[str, str]]:
             items = data.get(name) or []
@@ -294,7 +306,24 @@ class Overrides:
                 result.add((item[first], item[second]))
             return frozenset(result)
 
-        unknown = set(data) - {"force", "never", "same", "closed"}
+        def points(name: str) -> frozenset[tuple[float, float]]:
+            items = data.get(name) or []
+            if not isinstance(items, list):
+                raise OverridesError(f"{path}: '{name}' must be a list")
+            result = set()
+            for item in items:
+                if not (
+                    isinstance(item, dict)
+                    and isinstance(item.get("lat"), float)
+                    and isinstance(item.get("lon"), float)
+                ):
+                    raise OverridesError(
+                        f"{path}: every '{name}' entry needs decimal 'lat' and 'lon': {item!r}"
+                    )
+                result.add((item["lat"], item["lon"]))
+            return frozenset(result)
+
+        unknown = set(data) - {"force", "never", "same", "closed", "nowhere"}
         if unknown:
             raise OverridesError(f"{path}: unknown keys {sorted(unknown)}")
         closed = pairs("closed", "osm", "source")
@@ -309,6 +338,7 @@ class Overrides:
             never=pairs("never"),
             same=pairs("same", "keep", "double"),
             closed=closed,
+            nowhere=points("nowhere"),
         )
 
 
@@ -319,7 +349,7 @@ class ConflationResult:
     review: list[Candidate] = field(default_factory=list)
     stats: Counter[str] = field(default_factory=Counter)
     unused_overrides: list[dict[str, str]] = field(default_factory=list)
-    #: GEM plants left off the map because their point lies far from the country GEM names
+    #: GEM plants left off the map: their point is far from the country GEM names, or only its middle
     misplaced: list[dict[str, Any]] = field(default_factory=list)
     #: records of plants OpenStreetMap has twice, merged into the other record
     doubles: list[dict[str, Any]] = field(default_factory=list)
@@ -561,8 +591,24 @@ def conflate(
             result.review.append(candidate)
 
     # 4. GEM plants without an OSM counterpart become their own records
+    nowhere_used: set[tuple[float, float]] = set()
     for gem in gems.values():
         if gem.key in used_gem:
+            continue
+        point = (gem.latitude, gem.longitude)
+        if point in overrides.nowhere:
+            nowhere_used.add(point)
+            result.stats["gem_position_unknown"] += 1
+            result.misplaced.append(
+                {
+                    "gem": gem.key,
+                    "gemName": gem.name,
+                    "country": gem.country,
+                    "lon": gem.longitude,
+                    "lat": gem.latitude,
+                    "kmFromCountry": None,
+                }
+            )
             continue
         place = gem_country(gem, index)
         if place.how == "misplaced":
@@ -589,6 +635,9 @@ def conflate(
         result.plants[f"{GEM_ID_PREFIX}{gem.key}"] = gem_only_plant(gem, country, retrieved_at)
         record_of[gem.key] = f"{GEM_ID_PREFIX}{gem.key}"
         result.stats["gem_only"] += 1
+
+    for lat, lon in sorted(overrides.nowhere - nowhere_used):
+        result.unused_overrides.append({"kind": "nowhere", "point": f"{lat}, {lon}"})
 
     # 5. GEM splits a location by status, under one name: the planned or under-construction part of a
     # plant that already runs is marked as its expansion, so the two do not read as duplicates

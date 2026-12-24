@@ -244,6 +244,8 @@ def test_overrides_file(tmp_path: Path) -> None:
         ("force:\n  - osm: 1\n", "string"),
         ("maybe: []\n", "unknown keys"),
         ("closed:\n  - osm: osm:way/1\n", "string"),
+        ("nowhere: 3\n", "must be a list"),
+        ("nowhere:\n  - lat: 42.6384\n", "'lat' and 'lon'"),
         ("closed:\n  - osm: osm:way/1\n    source: somebody said so\n", "https link"),
         ("force: [\n", "not valid YAML"),
     ]
@@ -491,3 +493,35 @@ def test_a_plant_says_when_its_place_is_approximate(index: CountryIndex) -> None
     result = conflate(plants, [vague, known, matched], index=index, scope=SCOPE, retrieved_at=NOW)
     told = {id_: p.to_feature()["properties"]["locationAccuracy"] for id_, p in result.plants.items()}
     assert told == {f"gem:{vague.key}": "approximate", f"gem:{known.key}": "exact", "osm:way/1": "exact"}
+
+
+def test_two_gem_records_of_one_plant_named_by_hand(index: CountryIndex) -> None:
+    # Ururi, listed again as "Andromeda Wind", the company that runs it
+    ururi = gem(1, 16.0, 45.5, name="Ururi", tech=Technology.WIND, mw=26.0)
+    company = gem(2, 16.0 + 1.7 * KM, 45.5, name="Andromeda Wind", tech=Technology.WIND, mw=26.0)
+    planned = gem(
+        2, 16.0 + 1.7 * KM, 45.5, name="Andromeda Wind", tech=Technology.WIND, status=Status.PLANNED
+    )
+    pair = (f"gem:{ururi.key}", f"gem:{company.key}")
+    result = conflate({}, [ururi, company, planned], index=index, scope=SCOPE, retrieved_at=NOW,
+                      overrides=Overrides(same=frozenset({pair})))  # fmt: skip
+    assert result.plants.keys() == {pair[0], f"gem:{planned.key}"} and not result.unused_overrides
+    # both sources stay, so the old page is sent on; the planned part follows the record that stayed
+    assert {p.source_id for p in result.plants[pair[0]].provenance} == {ururi.key, company.key}
+    assert result.plants[f"gem:{planned.key}"].expansion_of == pair[0]
+
+
+def test_an_openstreetmap_plant_with_its_gem_record_is_never_the_double() -> None:
+    plants = {p.id: p for p in (osm("osm:way/1", 16.0, 45.5), osm("osm:way/2", 16.0, 45.5))}
+    gem_source = plants["osm:way/2"].provenance[0].model_copy(update={"source": "gem"})
+    plants["osm:way/2"] = plants["osm:way/2"].model_copy(update={"provenance": (gem_source,)})
+    assert merge_doubles(plants, [("osm:way/1", "osm:way/2")]) == ([], [("osm:way/1", "osm:way/2")])
+
+
+def test_plants_in_the_middle_of_the_country_stay_off_the_map(index: CountryIndex) -> None:
+    lost, placed = gem(1, 16.0, 45.5, name="Alcantara"), gem(2, 16.0001, 45.5, name="Sred")
+    result = conflate({}, [lost, placed], index=index, scope=SCOPE, retrieved_at=NOW,
+                      overrides=Overrides(nowhere=frozenset({(45.5, 16.0), (44.0, 17.0)})))  # fmt: skip
+    assert result.plants.keys() == {f"gem:{placed.key}"} and result.stats["gem_position_unknown"] == 1
+    assert [row["gem"] for row in result.report({})["gemMisplaced"]] == [lost.key]
+    assert result.unused_overrides == [{"kind": "nowhere", "point": "44.0, 17.0"}]
