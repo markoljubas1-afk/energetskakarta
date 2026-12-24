@@ -142,6 +142,16 @@ force:
     gem: L100000913337:operating # Opor Wind Park, 30 MW
   - osm: osm:way/1525915566 # VE Ivan Sedlo, Interenergo, 25 MW, 2025, 26 km; GEM's place is approximate
     gem: L100000912628:operating # Ivan Sedlo wind farm, 25 MW, 2025
+  # the same, without a capacity in OpenStreetMap (provjera dvojnika na udaljenim mjestima, 2026-12-24)
+  # https://www.edison.it/it/node/1166
+  - osm: osm:way/929089405 # Taranto CET Power Plant, CET2 and CET3 of the steelworks, 5.8 km; approximate
+    gem: L100000408762:operating # Taranto CHP power station, 1044 MW
+  # 43 turbines, 98.9 MW: https://www.enerzine.com/edf-en-parc-eolien-de-monte-grighine-de-989-mw/8031-2010-07
+  - osm: osm:relation/17203840 # Monte Grighine Wind Farm, 21.5 km; GEM's place is approximate
+    gem: L100000915678:operating # Monte Grighine wind farm, 99 MW
+  # https://www.enelgreenpower.com/our-projects/operating/carlo-feltrinelli-hydroelectric-power-plant-in-cadarese
+  - osm: osm:way/102861659 # Centrale idroelettrica di Cadarese, Enel Green Power, 1929, 4 km
+    gem: L100001023101:operating # Cadarese hydroelectric plant, Enel Green Power, 68 MW, 1929
 
 # plants OpenStreetMap still tags as running that are shut for good; delete an entry once it is retagged there
 closed:

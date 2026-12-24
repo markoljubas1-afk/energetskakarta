@@ -11574,7 +11574,9 @@ bez imena (do 2 km već 109 parova, većinom susjedi); popis mađarskih naziva z
 spojeno: nije; samo najbliži; crtica u imenu); pytest, ruff, mypy; na podacima prije #270 točno 11 parova, nakon odluka nula;
 probna izgradnja: mijenjaju se samo potvrđeni parovi.
 
-- [ ] odobrenje plana
-- [ ] PR A: pravilo, testovi, pregled pet parova
+- [x] odobrenje plana (vlasnik 2026-12-24: „da, odobren plan, kreni s kodom za PR A”)
+- [x] PR A: pravilo, testovi, pregled parova. Odstupanje: Ferrara V i VI ne trebaju `never`, jer pravilo u kodu uspoređuje i
+  brojku u imenu; pravilo zato nalazi 9 parova umjesto 11, bez lažnih. Taranto, Monte Grighine i Cadarese potvrđeni i spojeni.
+  Na popisu ostaje samo Acquoria / Arci (0,05 km, 49 i 5 MW), tamo od prije: nema izvora koji kaže je li to ista elektrana.
 - [ ] CI, probna izgradnja, spajanje nakon #270
 - [ ] PR B: plan za vjetroelektrane na moru

@@ -548,50 +548,85 @@ def leave_out_crowded_sites(plants: dict[str, PowerPlant], site_ids: frozenset[s
 #: above them, 150 of any size).
 SUSPECT_MIN_MW = 5.0
 SUSPECT_MIN_MW_IN_PIECES = 10.0
+#: of two plants of one name: the largest difference of their capacities, as a share of the larger, and
+#: how far apart they may be when one has none (Monte Grighine, 21.5 km). Measured in December 2026
+NAMESAKE_CAPACITY = 0.20
+NAMESAKE_KM = 25.0
+
+
+def _name_words(name: str | None) -> frozenset[str]:
+    """``_full_name`` with "Pantaleon-Erla" as two words; empty when every word is too short for
+    the name of a place ("St.")."""
+    words = frozenset(part for word in _full_name(name) for part in word.split("-") if part)
+    return words if any(len(word.rstrip(".")) > 2 for word in words) else frozenset()
+
+
+def _same_plant_elsewhere(gem: PowerPlant, osm: PowerPlant, distance_km: float) -> bool:
+    """The same name in the same country, wherever GEM's point is (Rosenau, 58 km from the plant)."""
+    a, b = _name_words(gem.name), _name_words(osm.name)
+    if gem.country != osm.country or not a or not b or not (a <= b or b <= a):
+        return False
+    if gem.capacity_mw is None or osm.capacity_mw is None:
+        return distance_km <= NAMESAKE_KM
+    return abs(gem.capacity_mw - osm.capacity_mw) <= NAMESAKE_CAPACITY * max(gem.capacity_mw, osm.capacity_mw)
 
 
 def suspected_doubles(
     plants: Mapping[str, PowerPlant], never: frozenset[tuple[str, str]] = frozenset()
 ) -> list[dict[str, Any]]:
     """Pairs that may be one plant on the map twice, for a person to decide: a record only GEM has and one
-    only OpenStreetMap has, of one family and status, on the same spot, that neither name nor capacity
-    joined. Pairs of ``never`` are known to be two plants. Largest first, by the smaller capacity: that much
-    is counted twice."""
+    only OpenStreetMap has, of one family and status, that the matching left apart. Either they are on the
+    same spot, whatever their names and capacities, or they have one name and GEM's point is elsewhere; of
+    such namesakes only the nearest. Pairs of ``never`` are known to be two plants. Largest first, by the
+    smaller capacity: that much is counted twice."""
     # a cell of 0.01 degrees is wider than SAME_SPOT_KM in this region
     grid: defaultdict[tuple[int, int], list[PowerPlant]] = defaultdict(list)
+    by_word: defaultdict[str, list[PowerPlant]] = defaultdict(list)
     for plant in plants.values():
         if plant.id.startswith("osm:") and not _has_gem(plant):
             grid[int(plant.location[0] // 0.01), int(plant.location[1] // 0.01)].append(plant)
+            for word in _name_words(plant.name):
+                by_word[word].append(plant)
     rows: list[dict[str, Any]] = []
     for gem in plants.values():
-        if not gem.id.startswith(GEM_ID_PREFIX) or gem.location_accuracy is not LocationAccuracy.EXACT:
+        if not gem.id.startswith(GEM_ID_PREFIX):
             continue
         key = gem.id.removeprefix(GEM_ID_PREFIX)
+        exact = gem.location_accuracy is LocationAccuracy.EXACT
+        least = SUSPECT_MIN_MW_IN_PIECES if gem.technology in _IN_PIECES else SUSPECT_MIN_MW
         x, y = int(gem.location[0] // 0.01), int(gem.location[1] // 0.01)
-        for osm in (p for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in grid.get((x + dx, y + dy), ())):
-            distance = haversine_m(*gem.location, *osm.location) / 1000
-            least = SUSPECT_MIN_MW_IN_PIECES if gem.technology in _IN_PIECES else SUSPECT_MIN_MW
+        nearby = (p for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in grid.get((x + dx, y + dy), ()))
+        alike = (p for word in _name_words(gem.name) for p in by_word.get(word, ()))
+        same_spot: list[tuple[float, PowerPlant]] = []
+        namesakes: list[tuple[float, PowerPlant]] = []
+        for osm in {p.id: p for p in (*nearby, *alike)}.values():
             if (
                 _family(gem.technology) != _family(osm.technology)
                 or gem.status != osm.status
-                or distance > SAME_SPOT_KM
                 or max(gem.capacity_mw or 0.0, osm.capacity_mw or 0.0) < least
                 or (osm.id, key) in never
             ):
                 continue
-            rows.append(
-                {
-                    "osm": osm.id,
-                    "osmName": osm.name,
-                    "osmMw": osm.capacity_mw,
-                    "gem": key,
-                    "gemName": gem.name,
-                    "gemMw": gem.capacity_mw,
-                    "country": gem.country,
-                    "technology": gem.technology.value,
-                    "distanceKm": round(distance, 3),
-                }
-            )
+            distance = haversine_m(*gem.location, *osm.location) / 1000
+            if exact and distance <= SAME_SPOT_KM:
+                same_spot.append((distance, osm))
+            elif _same_plant_elsewhere(gem, osm, distance):
+                namesakes.append((distance, osm))
+        nearest = sorted(namesakes, key=lambda pair: (pair[0], pair[1].id))[:1]
+        rows += [
+            {
+                "osm": osm.id,
+                "osmName": osm.name,
+                "osmMw": osm.capacity_mw,
+                "gem": key,
+                "gemName": gem.name,
+                "gemMw": gem.capacity_mw,
+                "country": gem.country,
+                "technology": gem.technology.value,
+                "distanceKm": round(distance, 3),
+            }
+            for distance, osm in same_spot or nearest
+        ]
     return sorted(
         rows,
         key=lambda row: (
