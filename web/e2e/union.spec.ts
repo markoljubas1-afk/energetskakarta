@@ -46,6 +46,10 @@ test("the legend explains the drawing and links the act; the layer has its switc
       "href",
       "https://example.invalid/union-list",
     );
+    await expect(legend.getByRole("link", { name: "Popis svih projekata" })).toHaveAttribute(
+      "href",
+      "/planirani-projekti/",
+    );
   }
 
   const toggle = page.getByRole("button", { name: "Filtri i pregled" });

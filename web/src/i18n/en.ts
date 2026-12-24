@@ -1207,6 +1207,7 @@ export const en: Dictionary = {
   unionLegendCount:
     "{drawn} of {total} projects on the map; the list does not place the others precisely enough.",
   unionLegendAct: "Union list (reviewed {date})",
+  unionLegendPage: "List of all projects",
   source_eu: "European Commission",
   attr_eu: "Projects of common and mutual interest: European Commission, Union list (CC BY 4.0)",
   layer_solar_note:

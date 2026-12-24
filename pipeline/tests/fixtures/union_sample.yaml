@@ -10,7 +10,9 @@ projects:
     kind: interconnector
     countries: [SI, HR]
     name: "Interconnector between Primjer (SI) and Uzorak (HR)"
+    nameHr: "Interkonekcijski vod između Primjera (SI) i Uzorka (HR)"
     knownAs: "Test Corridor"
+    knownAsHr: "Probni koridor"
     segments:
       - - name: "Primjer"
           country: SI
@@ -25,6 +27,7 @@ projects:
     kind: storage
     countries: [HR]
     name: "Hydro-pumped storage in Uzorak (HR)"
+    nameHr: "Crpna hidroelektrana Uzorak (HR)"
     site:
       name: "Uzorak"
       country: HR
@@ -34,5 +37,7 @@ projects:
     list: PCI
     kind: smart_grid
     countries: [SI, HR]
-    name: "Pametna mreža (SI, HR)"
+    name: "Smart grid (SI, HR)"
+    nameHr: "Pametna mreža (SI, HR)"
     notDrawn: "a smart grid project has no single place on the map"
+    notDrawnHr: "projekt pametne mreže nema jedno mjesto na karti"

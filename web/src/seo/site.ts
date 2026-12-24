@@ -24,6 +24,7 @@ import type { Renewables } from "../data/eurostat";
 import type { Geothermal } from "../data/geothermal";
 import type { GeothermalStats } from "../data/geothermalStats";
 import type { Springs } from "../data/springs";
+import type { UnionProjects } from "../data/unionProjects";
 import type { HepHistory, HepRelease } from "../data/hep";
 import type { Live } from "../data/live";
 import type { SearchIndex } from "../data/search";
@@ -99,6 +100,8 @@ export interface SiteData {
   solarCapita?: SolarCapita | null;
   /** five-year projections of capacity and generation (plan P-3), when the bucket has them */
   projections?: Projections | null;
+  /** the Union list of PCIs and PMIs (Faza U), from a build that has it */
+  union?: UnionProjects | null;
   /** installed capacity per source by country and year (ENTSO-E A68), when the bucket has it */
   installed?: Installed | null;
   /** simplified country outlines for the map picture of the country and topic pages (D4-B), when the build has them */
@@ -215,6 +218,8 @@ interface Paths {
   /** a month's card for sharing, a PNG beside its report (todo: „Nacrt: mjesečna kartica”) */
   reportCard: (month: string) => string;
   projections: (code: string) => string;
+  /** the Union list's projects (seo/unionPages.ts) */
+  union: string;
   country: (code: string) => string;
   hub: (code: string, key: HubKey) => string;
   asset: (slug: string) => string;
@@ -288,6 +293,7 @@ export const PATHS: Record<Lang, Paths> = {
     report: (month) => `/izvjestaji/${month}/`,
     reportCard: (month) => `/izvjestaji/${month}/kartica.png`,
     projections: (code) => `/projekcije/${code}/`,
+    union: "/planirani-projekti/",
     country: (code) => `/zemlja/${code}/`,
     hub: (code, key) => `/zemlja/${code}/${HUB_SLUGS.hr[key]}/`,
     asset: (slug) => `/objekt/${slug}/`,
@@ -316,6 +322,7 @@ export const PATHS: Record<Lang, Paths> = {
     report: (month) => `/en/reports/${month}/`,
     reportCard: (month) => `/en/reports/${month}/card.png`,
     projections: (code) => `/en/projections/${code}/`,
+    union: "/en/planned-projects/",
     country: (code) => `/en/country/${code}/`,
     hub: (code, key) => `/en/country/${code}/${HUB_SLUGS.en[key]}/`,
     asset: (slug) => `/en/asset/${slug}/`,

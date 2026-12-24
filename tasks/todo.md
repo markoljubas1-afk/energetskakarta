@@ -11478,8 +11478,9 @@ stranice na 320 i 1280 px; probna izgradnja bez objave.
 **Redoslijed:** nakon #267. Hrvatski nazivi stižu tek s objavom podataka nakon spajanja, pa se stranica pojavi kad se web
 izgradi nad tim izdanjem.
 
-- [ ] plan odobren
-- [ ] podaci: `nameHr` i `notDrawnHr`, model, testovi
-- [ ] stranica HR i EN, adrese, poveznice, legenda, testovi
+- [x] plan odobren (vlasnik 2026-12-24: „da, odobren plan za stranicu Planirani projekti, kreni s kodom”)
+- [x] podaci: `nameHr` i `notDrawnHr`, model, testovi; uz njih `knownAsHr` za dva imena koja akt prevodi (Panonski koridor,
+  središnji balkanski koridor)
+- [x] stranica HR i EN, adrese, poveznice, legenda, testovi
 - [ ] provjere, probna izgradnja, PR
 - [ ] provjera na gridatlas.eu nakon objave
