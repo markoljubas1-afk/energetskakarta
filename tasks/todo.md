@@ -5781,7 +5781,7 @@ vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka pr
 - [x] Krajnje točke izvan deset zemalja (vlasnik 2026-12-24: „da, dodaj tih pet projekata u #267”): ucrtani 2.1.4, 2.5.1,
   2.5.7, 2.20 i 2.26, sada 14 od 30. Bez crte ostaju 2.17 (nova trafostanica u Tesprotiji) i 1.35 (Annaba, Marsa Dhib):
   nije nađen izvor s položajem.
-- [ ] U-3 po želji.
+- [ ] U-3: plan u odjeljku „Stranica „Planirani projekti” (U-3)”.
 
 ## Ručni osm-build: drugi pokušaj preuzimanja na novom runneru, i D-4 — PLAN 2026-12-09 (vlasnik: „može, kreni s osm-build i D-4”)
 
@@ -11427,3 +11427,59 @@ Workera mijenja produkciju i traži posebno odobrenje. Za prvu primjenu oboje mo
 - [x] tijek, Worker i testovi; `due` isprobana na karti staroj 5 h, 23 h (stvarna) i 7 dana te bez čitljivog pokazivača
 - [ ] spajanje, zatim objava Workera uz odobrenje
 - [ ] provjera pokretanja u 03:12 UTC i da rezerva istog dana ne ponovi izgradnju
+
+## Stranica „Planirani projekti” (U-3) — PLAN 2026-12-24 (vlasnik: „napiši plan za stranicu Planirani projekti”)
+
+**Cilj:** svih 30 projekata s Unijina popisa (PCI/PMI) koji dodiruju naših deset zemalja na jednoj stranici, HR i EN, i onih
+16 koji na karti nemaju crtu. Sloj na karti je isključen dok ga posjetitelj ne uključi, a tražilice ga ne vide.
+
+**Zatečeno:**
+- `union.json` ima oznaku, PCI/PMI, naziv, poznato ime, vrstu, zemlje, krajnje točke i razlog zašto projekt nije ucrtan.
+  Naziv i razlog su samo na engleskom.
+- Službeni list ima i hrvatski tekst akta (provjereno 2026-12-24), npr. 2.4 „Interkonekcijski vod između Würmlacha (AT) i
+  Somplaga (IT)”. Hrvatski nazivi se zato preuzimaju iz akta, ne prevode.
+- Po vrsti: 14 interkonekcija, 6 vodova unutar zemlje, 6 skladišta, 4 pametne mreže; 25 PCI i 5 PMI. Po zemlji (projekt se
+  broji u svakoj): Italija 14, Austrija 9, Mađarska 7, Slovenija 3, Srbija 2, Hrvatska 1 (GreenSwitch), Crna Gora 1; BiH,
+  Albanija i Kosovo nijedan.
+- Akt ne navodi stanje radova, godinu, snagu ni cijenu. Stranica to kaže i ništa od toga ne dodaje.
+
+**Pristup:**
+1. Podaci: `overrides/union_projects.yaml` dobiva `nameHr` (iz hrvatskog teksta akta) za svaki projekt i `notDrawnHr` uz
+   svaki `notDrawn`. `union.py` ih traži (bez njih izgradnja staje) i objavljuje u `union.json`. `UnionProjectsSchema` ih
+   čita kao neobavezne, jer starija izdanja nemaju ta polja.
+2. Stranica: `web/src/seo/unionPages.ts`, adrese `/planirani-projekti/` i `/en/planned-projects/`. Naslov „Planirani
+   projekti EU-a: vodovi, skladišta i pametne mreže”. Redom: uvod s brojevima izračunatima iz podataka; što su PCI i PMI;
+   četiri tablice po vrsti (oznaka, naziv, zemlje, popis, na karti ili razlog); projekti po zemljama, s poveznicom na
+   stranicu zemlje i izričitom nulom gdje ih nema; što popis ne govori; izvor s poveznicom na akt i datumom provjere.
+   Uz Kosovo stoji fusnota kao na ostalim stranicama.
+3. Karta: gumb otvara kartu s uključenim slojem (`l=` zadani slojevi + `union`), a ucrtani projekt ima poveznicu na svoj
+   pogled (`v=`). U legendi sloja dolazi poveznica „Popis svih projekata” na stranicu.
+4. Pronalaženje: `buildPages`, `PATHS`, početna, stranice zemalja s barem jednim projektom, `llms.txt`; karta weba i
+   hreflang nastaju iz `buildPages`. Strukturirani podaci kao na sličnim stranicama, bez novih vrsta.
+5. Bez `unionProjects` u `current.json` ili bez hrvatskih naziva stranica i sve poveznice na nju izostaju; ostatak weba
+   se gradi normalno.
+
+**Razmotreno i odbačeno:** zasebna stranica po projektu (akt daje jednu rečenicu, bile bi prazne); vlastiti prijevod naziva
+(postoji službeni); rokovi i cijene iz TYNDP-a (drugi izvor i održavanje, može kao kasniji korak); nazivi u kodu weba umjesto
+u podacima (dva mjesta za isti popis).
+
+**Datoteke:** `overrides/union_projects.yaml`, `pipeline/src/energymap/union.py` i testovi; `web/src/data/unionProjects.ts` i
+uzorak, `web/src/seo/{unionPages,site,pages,prerender,home,countryPages,sitemap}.ts`, `web/src/panels/Legend.tsx`,
+`web/src/i18n/{hr,en}.ts`, testovi.
+
+**Rizici:** „planirani” može zvučati kao obećanje, pa uvod kaže da je to popis prioriteta EU-a, a ne potvrda gradnje. Naziv
+se lako zamijeni s elektranama u planu, koje karta već ima, pa stranica upućuje i na njih. Popis se mijenja svake dvije
+godine; datum provjere je na stranici.
+
+**Provjera:** hrvatski nazivi strojno uspoređeni s hrvatskim tekstom akta; pytest, ruff, mypy; vitest (30 projekata, zbrojevi
+po vrsti i zemlji, izostanak stranice bez podataka, obje adrese u karti weba); tsc, eslint, prettier, e2e; pregled obje
+stranice na 320 i 1280 px; probna izgradnja bez objave.
+
+**Redoslijed:** nakon #267. Hrvatski nazivi stižu tek s objavom podataka nakon spajanja, pa se stranica pojavi kad se web
+izgradi nad tim izdanjem.
+
+- [ ] plan odobren
+- [ ] podaci: `nameHr` i `notDrawnHr`, model, testovi
+- [ ] stranica HR i EN, adrese, poveznice, legenda, testovi
+- [ ] provjere, probna izgradnja, PR
+- [ ] provjera na gridatlas.eu nakon objave
