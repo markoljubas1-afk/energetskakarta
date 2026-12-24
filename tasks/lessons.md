@@ -1166,3 +1166,10 @@
 - Root cause: provjeren je broj redaka u upozorenju, ne što je u njima. GEM je oba imao pod Rumunjskom, pa ni on nije pomogao.
 - Rule going forward: svaki zapis iz upozorenja „ispušteno” provjeriti po imenu i snazi prije nego se proglasi nevažnim.
   Zbroj po državi koji odstupa od službenog tražiti i u onome čega nema, ne samo u onome što je previše.
+
+### L-163 — Predložen lijek prije nego što je izmjereno od čega izgradnja pada (2026-12-24)
+- What happened: nakon tri pada u jednom danu predložio sam ponavljanje izgradnje nekoliko sati kasnije. Logovi 44
+  pokušaja pokazali su da Geofabrik odbija svih 14 računala s adresom 3.41.x ili 3.42.x, a odgovara svim ostalima.
+- Root cause: dijagnostički korak (L-082) od studenoga ispisuje adresu, a nitko nije usporedio adrese kroz više izgradnji.
+- Rule going forward: kad nešto pada povremeno, prije prijedloga usporediti zapise uspjelih i palih pokušaja po svemu što
+  bilježe. Vrijeme publikacije ne navoditi po rasporedu, nego po stvarnim pokretanjima: GitHub kasni satima.
