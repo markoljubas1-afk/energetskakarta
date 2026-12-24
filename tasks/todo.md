@@ -10936,7 +10936,7 @@ središtu pokrajine. Kod tek nakon odobrenja.
   računa udaljenost, približna elektrana ne ulazi ili nosi ogradu.
 
 ### P-2 Talijanske sunčane elektrane u svoju općinu (PR B, nakon P-1)
-- **Izvor općina:** GeoNames (CC BY 4.0), sažet u datoteku u `pipeline/data/reference/`: općina, pokrajina, položaj sjedišta,
+- **Izvor općina:** GeoNames (CC BY 4.0), sažet u datoteku `pipeline/src/energymap/gem/italian_towns.csv` (`pipeline/data/` git zanemaruje): općina, pokrajina, položaj sjedišta,
   datum preuzimanja. Skripta za obnovu ide uz nju; izgradnja ne ovisi o tuđem poslužitelju. GeoNames ulazi u
   atribuciju na karti, u manifest i na stranicu o izvorima.
 - **Pravilo:** Italija, sunce, `approximate`; ime bez vrste objekta i rednog broja mora biti točno „općina pokrajina” ili
@@ -10967,7 +10967,13 @@ središtu pokrajine. Kod tek nakon odobrenja.
 - [x] P-1 kod i testovi. Polje ima `exact` i `approximate`; `municipality` dolazi tek s P-2. Popis „U blizini” na
   stranicama izostavlja približne elektrane u oba smjera, jer i on navodi udaljenost.
 - [ ] P-1 CI, web na produkciji
-- [ ] P-2 datoteka općina, kod, testovi, probna izgradnja
+- [x] P-2 datoteka općina, kod i testovi. Odstupanje od plana: nema treće vrijednosti `municipality`; zapis ostaje
+  `approximate` i nosi ime općine, pa ni web iz P-1 premještenu elektranu ne bi prikazao kao točnu.
+  Pomak dobiva **909** elektrana (886 u pogonu, 2.912 MW, 611 općina), u sredini 22 km; zapisi i zbrojevi isti su kao bez
+  pomaka. Manje od 953 iz nalaza: 151 elektrana nosi ime koje je i općina i pokrajina („Padova solar farm VI”), pa ostaje
+  gdje jest. Zato su dodani Rim, Firenca, Reggio i Sardinija, gdje GEM pokrajinu zove drukčije. „Sud Sardegna” ide i do
+  190 km, jer je GEM cijelu drži kod Sassarija. Premještena elektrana ne izbacuje OSM-ove „site” relacije u blizini.
+- [ ] P-2 probna izgradnja bez objave, CI
 - [ ] Objava podataka uz odobrenje vlasnika
 
 **Izvan opsega:** spajanje s oko 6.000 OSM obrisa sunčanih elektrana bez snage (638 od 953 imaju barem jedan do 4 km od

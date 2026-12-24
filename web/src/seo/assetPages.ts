@@ -236,7 +236,11 @@ export function assetPage(
     [
       copy.asset.coordinates,
       approximate
-        ? copy.asset.approximately(hit.lat.toFixed(1), hit.lon.toFixed(1))
+        ? copy.asset.approximately(
+            hit.lat.toFixed(1),
+            hit.lon.toFixed(1),
+            context.records.get(hit.id)?.municipality ?? null,
+          )
         : `${hit.lat.toFixed(5)}, ${hit.lon.toFixed(5)}`,
     ],
   ];

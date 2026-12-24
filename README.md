@@ -182,6 +182,12 @@ Izvan sloja ostaju stupni transformatori (`power=transformer`): to nisu vodovi, 
   oblačića, kostur umjesto praznine dok se pregled učitava; sve to jedan `--motion` ugasi uz
   `prefers-reduced-motion`.
 
+### Talijanske sunčane elektrane u svojoj općini
+
+GEM ih zove „općina pokrajina solar farm”, a stavlja u središte pokrajine. Kad ime ne ostavlja dvojbu, prikazuju se u
+sjedištu općine i to pišu (`energymap/gem/towns.py`). Popis općina je iz GeoNamesa (**CC BY 4.0**) i stoji u repozitoriju;
+obnavlja se skriptom `pipeline/scripts/italian_towns.py`.
+
 ### Gradovi: potrošnja energije po namjeni (Faza 10)
 
 Sloj **Gradovi** i registar `/gradovi/` prikazuju što su gradovi predali Sporazumu gradonačelnika

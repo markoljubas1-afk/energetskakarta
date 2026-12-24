@@ -19,6 +19,7 @@ describe("DetailsPanel", () => {
           kind: "plant",
           expansion: true,
           approximate: false,
+          municipality: null,
           status: "planned",
           operator: null,
           name: "NE Primjer",
@@ -46,6 +47,7 @@ describe("DetailsPanel", () => {
           kind: "plant",
           expansion: false,
           approximate: true,
+          municipality: null,
           status: "operating",
           operator: null,
           name: "SE Primjer",
@@ -61,6 +63,34 @@ describe("DetailsPanel", () => {
     expect(screen.getByText(/može biti i desetke kilometara dalje/)).toBeInTheDocument();
   });
 
+  it("names the municipality a plant is shown in", () => {
+    renderWithI18n(
+      <DetailsPanel
+        id="gem:L1:operating"
+        onClose={vi.fn()}
+        selection={{
+          id: "gem:L1:operating",
+          sources: ["gem", "geonames"],
+          gemUrl: null,
+          kind: "plant",
+          expansion: false,
+          approximate: true,
+          municipality: "Canino",
+          status: "operating",
+          operator: null,
+          name: "SE Canino",
+          nameHr: null,
+          technology: "solar",
+          capacityMw: 5,
+          commissioningYear: null,
+          country: "IT",
+        }}
+      />,
+    );
+    expect(screen.getByText("U općini Canino")).toBeInTheDocument();
+    expect(screen.getByText(/točka stoji u središtu općine/)).toBeInTheDocument();
+  });
+
   it("shows a plant with source link", () => {
     renderWithI18n(
       <DetailsPanel
@@ -73,6 +103,7 @@ describe("DetailsPanel", () => {
           kind: "plant",
           expansion: false,
           approximate: false,
+          municipality: null,
           status: "operating",
           operator: null,
           name: "RHE Primjer",
@@ -100,6 +131,7 @@ describe("DetailsPanel", () => {
       kind: "plant" as const,
       expansion: false,
       approximate: false,
+      municipality: null,
       status: "operating" as const,
       operator: null,
       name: "RHE Primjer",
@@ -215,6 +247,7 @@ describe("DetailsPanel", () => {
               kind: "plant",
               expansion: false,
               approximate: false,
+              municipality: null,
               status: "planned",
               operator: "Primjer d.o.o.",
               name: apelovac.name,
@@ -367,6 +400,7 @@ describe("DetailsPanel", () => {
           kind: "plant",
           expansion: false,
           approximate: false,
+          municipality: null,
           status: "operating",
           operator: "Vjetar d.d.",
           name: "Vjetroelektrana Daleko",
@@ -395,6 +429,7 @@ describe("DetailsPanel", () => {
       kind: "plant" as const,
       expansion: false,
       approximate: false,
+      municipality: null,
       status: "operating" as const,
       operator: null,
       name: "Apelovac solar farm",

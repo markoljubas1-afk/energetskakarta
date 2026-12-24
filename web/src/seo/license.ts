@@ -9,7 +9,7 @@ export const DATA_LICENSE = {
   url: "https://opendatacommons.org/licenses/odbl/1-0/",
   use: "non-commercial (as a whole)",
   nonCommercialUrl: "https://creativecommons.org/licenses/by-nc/4.0/",
-  note: "Attribution required. The database is ODbL 1.0 but contains TransitionZero Solar Asset Mapper records under CC BY-NC 4.0, so the download as a whole is for non-commercial use only. Each record names its licence; records that are not CC-BY-NC-4.0 may be used commercially under ODbL. Other parts: Global Energy Monitor CC BY 4.0, Covenant of Mayors/JRC CC BY 4.0, EMODnet open.",
+  note: "Attribution required. The database is ODbL 1.0 but contains TransitionZero Solar Asset Mapper records under CC BY-NC 4.0, so the download as a whole is for non-commercial use only. Each record names its licence; records that are not CC-BY-NC-4.0 may be used commercially under ODbL. Other parts: Global Energy Monitor CC BY 4.0, GeoNames CC BY 4.0, Covenant of Mayors/JRC CC BY 4.0, EMODnet open.",
 } as const;
 
 /**
