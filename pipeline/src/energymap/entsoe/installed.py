@@ -13,7 +13,8 @@ of it is Croatia's by treaty, which the pages say where they show it.
 
 The document is published only when it is whole: any failed request fails the fetch, every country has at
 least one year, a country's latest total is not less than half of the year before, and against the published
-document no country lost a year (``--allow-drop`` accepts that). Licence: the platform's terms of use, source
+document no country lost a year (``--allow-drop`` accepts that). A year whose wind or solar falls steeply is
+kept out and listed in ``withheld`` (``without_broken_years``). Licence: the platform's terms of use, source
 acknowledged (as for the generation data).
 
 Albania and Kosovo (Faza AX, step AX-2; surveys of 2026-12-08):
@@ -56,6 +57,11 @@ SOURCE_URL = "https://transparency.entsoe.eu/"
 LICENSE = "ENTSO-E Transparency Platform terms of use"
 #: a country's latest total below this share of the year before is a broken answer, not a closure
 MIN_KEPT = 0.5
+#: wind and solar only grow; a year that has less than this share of the year before, and this many MW less,
+#: is a broken figure. Of every country and year from 2015 this finds one: Italy 2027 (measured 2026-12-24).
+MIN_KEPT_GROWING = 0.75
+MIN_FALL_MW = 200.0
+_GROWING = (Technology.WIND, Technology.SOLAR)
 #: a country whose last year is this much older than the newest country's is shown with its own years
 LAG_YEARS = 2
 
@@ -82,6 +88,39 @@ class Year(BaseModel):
         if abs(self.total - round(sum(self.mw.values()), 1)) > 0.05:
             raise ValueError(f"{self.year}: total {self.total} is not the sum of the technologies")
         return self
+
+
+class Withheld(BaseModel):
+    """A year the platform lists that is not shown, and why."""
+
+    model_config = _CONFIG
+
+    country: str
+    year: int
+    reason: str
+
+
+def without_broken_years(country: str, years: list[Year]) -> tuple[list[Year], list[Withheld]]:
+    """The years without those whose wind or solar fell steeply from the last year kept.
+
+    For 2027 Italy's list has half of its wind and solar and 10 GW more of "other": the total grew, so
+    ``MIN_KEPT`` could not see it. Other sources are not looked at: coal plants do close, and countries do
+    move capacity between types."""
+    kept: list[Year] = []
+    withheld: list[Withheld] = []
+    for each in years:
+        fallen = [
+            f"{tech.value} {before:g} MW in {kept[-1].year}, {now:g} MW in {each.year}"
+            for tech in _GROWING
+            if kept
+            and (before := kept[-1].mw.get(tech, 0.0)) - (now := each.mw.get(tech, 0.0)) > MIN_FALL_MW
+            and now < MIN_KEPT_GROWING * before
+        ]
+        if fallen:
+            withheld.append(Withheld(country=country, year=each.year, reason="; ".join(fallen)))
+        else:
+            kept.append(each)
+    return kept, withheld
 
 
 class Overlap(BaseModel):
@@ -156,6 +195,8 @@ class Installed(BaseModel):
     behind: list[str] = Field(default_factory=list)
     #: units counted in two countries' figures, for the years both list them
     overlaps: list[Overlap] = Field(default_factory=list)
+    #: years the platform lists that are left out as broken
+    withheld: list[Withheld] = Field(default_factory=list)
     #: of the countries and their years only, so a run that found the same figures changes nothing
     content_hash: str
 
@@ -229,6 +270,7 @@ def collect(client: EntsoeClient, now: datetime, countries: Iterable[str]) -> In
     """Every country's years from FIRST_YEAR to the next one. A failed request raises: nothing is half
     fetched."""
     found: dict[str, list[Year]] = {}
+    withheld: list[Withheld] = []
     for country in countries:
         years = [
             each
@@ -237,6 +279,13 @@ def collect(client: EntsoeClient, now: datetime, countries: Iterable[str]) -> In
         ]
         if not years:
             raise InstalledDataError(f"{country} has no year of installed capacity")
+        years, broken = without_broken_years(country, years)
+        for item in broken:
+            log.warning(
+                "installed capacity year withheld",
+                extra={"country": country, "year": item.year, "reason": item.reason},
+            )
+        withheld += broken
         found[country] = years
         log.info(
             "installed capacity", extra={"country": country, "first": years[0].year, "last": years[-1].year}
@@ -259,6 +308,7 @@ def collect(client: EntsoeClient, now: datetime, countries: Iterable[str]) -> In
             countries=found,
             behind=behind,
             overlaps=overlaps_in(found),
+            withheld=withheld,
             content_hash=content_hash(found),
         )
     except ValueError as exc:
@@ -278,11 +328,16 @@ def dump(document: Installed) -> dict[str, Any]:
 
 
 def losses(published: Installed, document: Installed) -> list[str]:
-    """Every published country and year the new document no longer has."""
+    """Every published country and year the new document neither has nor names as withheld."""
     lost: list[str] = []
+    withheld = {(each.country, each.year) for each in document.withheld}
     for code, years in published.countries.items():
         have = {each.year for each in document.countries.get(code, [])}
-        lost += [f"{code} {each.year}" for each in years if each.year not in have]
+        lost += [
+            f"{code} {each.year}"
+            for each in years
+            if each.year not in have | {y for c, y in withheld if c == code}
+        ]
     return lost
 
 
