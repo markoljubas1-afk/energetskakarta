@@ -4,7 +4,8 @@
  * production type"), joined into the map's technologies.
  *
  * A year's figure is the capacity at the start of that year: the platform publishes it for the year ahead,
- * so in December some countries already have the next year. What it counts is the operator's: some report
+ * so in December some countries already have the next year, which the pages show once it begins
+ * (`startedYears`). What it counts is the operator's: some report
  * small rooftop plants, some do not (Italy's solar is a third of Eurostat's), which is why the static pages
  * set solar and wind against Eurostat (seo/installed.ts). Slovenia's nuclear is the
  * whole of Krško, half of which is Croatia's.
@@ -12,6 +13,7 @@
 import { z } from "zod";
 
 import { TECHNOLOGIES, type Technology } from "../domain";
+import { zagrebDay } from "./occasions";
 import { countryList, countryRecord } from "./scope";
 
 const YearSchema = z.object({
@@ -58,6 +60,21 @@ export const InstalledSchema = z.object({
 export type Installed = z.infer<typeof InstalledSchema>;
 
 export const INSTALLED_KEY = "energy/capacity.json";
+
+/**
+ * The document without the years that have not begun. In December a page would otherwise say what "was"
+ * installed at the start of next year, for some countries only. The pages are rebuilt every day, so the new
+ * year appears on 1 January; a country whose years are all still to come is left out until then.
+ */
+export function startedYears(doc: Installed, now: Date): Installed {
+  const { year: current } = zagrebDay(now);
+  const countries = Object.fromEntries(
+    Object.entries(doc.countries)
+      .map(([code, years]) => [code, years.filter((each) => each.year <= current)] as const)
+      .filter(([, years]) => years.length > 0),
+  );
+  return { ...doc, year: Math.min(doc.year, current), countries };
+}
 
 /** How many years back the growth of a source is measured. */
 export const GROWTH_YEARS = 5;
