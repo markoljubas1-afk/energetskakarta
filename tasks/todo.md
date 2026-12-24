@@ -5778,8 +5778,9 @@ vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka pr
   u opsegu ne nedostaje, oznake PCI/PMI točne. Izvan opsega ostaju vodik, CO2 i plin (npr. 14.2 pametna plinska mreža HR–SI).
 - [x] `--union-projects ../overrides/union_projects.yaml` u `osm-build.yml` i `osm-scheduled.yml`, s testom
 - [ ] probna izgradnja, spajanje i provjera sloja nakon objave
-- [ ] Krajnje točke izvan deset zemalja (Pleinting, Oradea, Nădab, Thesprotia, Rimavská Sobota, Bobov Dol, Annaba,
-  Marsa Dhib) kad Overpass bude dostupan.
+- [x] Krajnje točke izvan deset zemalja (vlasnik 2026-12-24: „da, dodaj tih pet projekata u #267”): ucrtani 2.1.4, 2.5.1,
+  2.5.7, 2.20 i 2.26, sada 14 od 30. Bez crte ostaju 2.17 (nova trafostanica u Tesprotiji) i 1.35 (Annaba, Marsa Dhib):
+  nije nađen izvor s položajem.
 - [ ] U-3 po želji.
 
 ## Ručni osm-build: drugi pokušaj preuzimanja na novom runneru, i D-4 — PLAN 2026-12-09 (vlasnik: „može, kreni s osm-build i D-4”)

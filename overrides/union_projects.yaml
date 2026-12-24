@@ -93,7 +93,7 @@ projects:
     countries: [IT, DZ, TN]
     name: "Interconnection between La Spezia (IT) and Annaba (DZ) and between Suvereto (IT) and Marsa Dhib (TN)"
     knownAs: "Medlink"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    notDrawn: "no public source with the place of the stations at Annaba and Marsa Dhib has been found"
 
   - code: "2.1.1"
     list: PCI
@@ -122,7 +122,15 @@ projects:
     kind: interconnector
     countries: [DE, AT]
     name: "Interconnector between Pleinting (DE) - St.Peter (AT)"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    segments:
+      - - name: "Pleinting"
+          country: DE
+          location: [13.103146, 48.667071]
+          ref: osm:way/24976300  # Umspannwerk Pleinting
+        - name: "St. Peter"
+          country: AT
+          location: [13.081408, 48.256165]
+          ref: osm:way/81540198  # Umspannwerk St. Peter
 
   - code: "2.4"
     list: PCI
@@ -144,14 +152,32 @@ projects:
     kind: interconnector
     countries: [HU, RO]
     name: "Interconnector between Józsa (HU) and Oradea (RO)"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    # Oradea: Oradea Sud, the only 400 kV station there
+    segments:
+      - - name: "Józsa"
+          country: HU
+          location: [21.511574, 47.615806]
+          ref: osm:relation/15865158  # Józsa alállomás
+        - name: "Oradea"
+          country: RO
+          location: [21.947798, 47.02162]
+          ref: osm:way/191363648  # Oradea Sud
 
   - code: "2.5.7"
     list: PCI
     kind: interconnector
     countries: [RO, HU]
     name: "Interconnector between Nadab (RO) and Bekescsaba (HU)"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    # Bekescsaba: MAVIR's 400 kV station, not the distribution ones
+    segments:
+      - - name: "Nadab"
+          country: RO
+          location: [21.526115, 46.465574]
+          ref: osm:way/195155625  # Nădab
+        - name: "Bekescsaba"
+          country: HU
+          location: [21.014266, 46.706875]
+          ref: osm:way/195168461  # Békéscsaba OVIT alállomás
 
   - code: "2.8"
     list: PCI
@@ -207,7 +233,7 @@ projects:
     countries: [IT, GR]
     name: "Interconnection between Galatina (IT) and Thesprotia (EL)"
     knownAs: "GRITA 2"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    notDrawn: "the substation in Thesprotia is new, and no public source with its place has been found"
 
   - code: "2.18"
     list: PCI
@@ -247,7 +273,15 @@ projects:
     kind: interconnector
     countries: [HU, SK]
     name: "Interconnection between Sajóivánka (HU) - Rimavská Sobota (SK)"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    segments:
+      - - name: "Sajóivánka"
+          country: HU
+          location: [20.591036, 48.261742]
+          ref: osm:way/167896114  # Sajóivánka alállomás
+        - name: "Rimavská Sobota"
+          country: SK
+          location: [20.044946, 48.380034]
+          ref: osm:way/111687967  # Rimavská Sobota
 
   - code: "2.22"
     list: PCI
@@ -283,7 +317,16 @@ projects:
     countries: [BG, RS]
     name: "Interconnection between Bobov Dol (BG) and Leskovac 2 (RS)"
     knownAs: "Central Balkan Corridor"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    # Bobov Dol: the 220 kV station at the power plant, to be raised to 400 kV on the spot
+    segments:
+      - - name: "Bobov Dol"
+          country: BG
+          location: [23.029898, 42.285527]
+          ref: osm:way/220458404  # ОРУ ТЕЦ Бобов дол
+        - name: "Leskovac 2"
+          country: RS
+          location: [21.98433, 42.976142]
+          ref: osm:way/232243950  # Leskovac 2
 
   - code: "12.3"
     list: PCI
