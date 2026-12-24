@@ -199,6 +199,10 @@ jobs:
             ${CITIES_DIR:+--cities "$CITIES_DIR"}
       - name: Change report
         run: energymap diff --data-dir data --baseline-url "$DATA_BASE_URL" --summary "$GITHUB_STEP_SUMMARY"
+      # a warning for a person to read: ENTSO-E's document being away must not hold back the map
+      - name: Capacity against ENTSO-E
+        continue-on-error: true
+        run: energymap capacity-check --data-dir data --baseline-url "$DATA_BASE_URL" --summary "$GITHUB_STEP_SUMMARY"
       - name: Tiles
         run: energymap tiles build --data-dir data
       - name: Publish to R2

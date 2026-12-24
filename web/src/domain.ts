@@ -113,7 +113,7 @@ export function voltageClass(maxKv: number | null | undefined): VoltageClass {
 
 /** Map asset ids: OpenStreetMap objects, and GEM plants without an OSM counterpart (pipeline conflate.py). */
 export const ASSET_ID =
-  /^(osm:(node|way|relation)\/\d+|gem:L1\d{11}:(operating|construction|planned)|emodnet:(pipelines|windfarms|windfarmspoly)\/[A-Za-z0-9_.:-]{1,80}|dc:[a-z0-9]+(-[a-z0-9]+)*|com:[A-Za-z0-9_-]{1,40}|gas:[A-Z]{2})$/;
+  /^(osm:(node|way|relation)\/\d+|gem:L1\d{11}(-G\d+)?:(operating|construction|planned)|emodnet:(pipelines|windfarms|windfarmspoly)\/[A-Za-z0-9_.:-]{1,80}|dc:[a-z0-9]+(-[a-z0-9]+)*|com:[A-Za-z0-9_-]{1,40}|gas:[A-Z]{2})$/;
 
 /** Energy consumption sectors of the Covenant of Mayors template (pipeline schema.Sector). */
 export const SECTORS = [

@@ -10787,7 +10787,7 @@ dokumenta jučerašnji dan zvao se „danas”, a današnji „sutra”.
 sada je 6 px; gumbi i veličina imena ostaju isti.
 
 - [x] Mjereno na 320, 340, 360 i 390 px, karta i proizvodnja, oba jezika
-- [ ] CI e2e i preview
+- [x] CI e2e i preview
 
 ## Točnost podataka — PLAN 2026-12-24 (vlasnik: „bilo bi dobro da provjerimo podatke”; „da” na plan i ispravak zareza)
 
@@ -10797,7 +10797,7 @@ karti prema ENTSO-E-u: BiH hidro 3144 / 2148 MW, Kosovo ugljen 2090 / 1288, Srbi
 
 ### T-1 Decimalni zarez (PR 1)
 - [x] „0,777” i „0.777” su decimalni; „1,122 MW” je dvosmislen, bez snage. Napon („110,000”) ostaje u tisućicama. L-159.
-- [ ] CI
+- [x] CI
 
 ### T-2 Dvostruki zapisi, zemlja i status (PR 2)
 - **GEM-ov zapis za dvije elektrane** (Nikola Tesla A+B 3066 MW, Kostolac A+B 1360 MW), a OSM ih crta zasebno. Provjeriti
@@ -10812,7 +10812,30 @@ karti prema ENTSO-E-u: BiH hidro 3144 / 2148 MW, Kosovo ugljen 2090 / 1288, Srbi
 - **Solar4Kosovo 1 „planned”:** status iz imena samo ako OSM nema oznaku statusa; provjeriti koliko ih je takvih.
 - **Provjera ubuduće:** korak u izgradnji uspoređuje zbroj po zemlji i vrsti s `energy/capacity.json` i javlja upozorenje
   (ne ruši build: krovne elektrane i godina podataka daju opravdane razlike). Prag odrediti mjerenjem.
-- [ ] Mjerenje parova i GEM jedinica; kod i testovi; probna izgradnja bez objave i usporedba
+- [x] Mjerenje parova i GEM jedinica; kod i testovi
+
+**Izvedeno 24. 12. (odstupanja od plana i zašto):**
+- **Umjesto ključa `covers`: GEM lokacija se dijeli po mjestu** (`SITE_GAP_KM` = 2,7 km). GEM za svaku jedinicu daje
+  vlastite koordinate, pa Kostolac B dobiva točnih 1050 MW (OSM ima zastarjelih 697), a Nikola Tesla B 1300 MW. Tako se
+  dijele 23 lokacije, uglavnom faze vjetroelektrana i planirani projekti. Usput nestaje još pet dvostrukih zapisa:
+  GEM-ova „Vlasina” (129 MW) bile su Vrla 1–4, a drugo mjesto Obersiebenbrunna (21 MW) već je bilo u OSM-u. Drugo
+  mjesto ima oznaku `gem:L1…-G…:status`; stara adresa ostaje prvom. Mjesta bez OSM para razlikuje naziv faze u
+  zagradi: „Vjetroelektrana Zadar (2)” i „(3)”.
+- **Dvaput u OSM-u:** ista imena (bez vrste objekta, ali s rednim brojem), ista vrsta, do 0,2 km, ista snaga ili jedna
+  nepoznata; ne vrijedi za sunce, vjetar i baterije. Spaja 13 zapisa, a Rama i Roncovalgrande upisane su ručno (`same`).
+  Prag sličnosti imena nije dovoljan: Limberg II i 3 te Ozalj I i II ostaju zasebni. Stare stranice dobivaju 301.
+- **`force`:** Kosova A, Moglicë i Limberg II (njegovih 480 MW bio je uzeo stariji Limberg).
+- **Zemlja na granici:** HE Trebinje I → BiH, HE Zvornik → Srbija, VE Kamensko → Hrvatska, jedna sunčana → Mađarska.
+- **„- planned” na kraju imena:** dvije elektrane na Kosovu; Solar4Kosovo se time spaja s GEM-ovim projektom.
+- **Provjera ubuduće:** `energymap capacity-check` ispisuje gdje karta ima barem 10 % i 100 MW više od ENTSO-E-a, a
+  upozorava samo na ono čega na objavljenoj karti nije bilo (stalnih razlika je petnaestak). Nikad ne ruši izgradnju.
+- **Simulacija na objavljenim podacima (MW, prije → poslije / ENTSO-E; uključuje i zarez iz T-1):** BiH hidro 3144 →
+  2133 / 2148; Kosovo ugljen 2090 → 1290 / 1288; Crna Gora hidro 749 → 649 / 649; Srbija ugljen 6782 → 4785, a s
+  kosovskim blokovima koje Srbija prijavljuje 6073 / 6010; Slovenija hidro 1879 → 1207 / 1293.
+- [ ] CI i probna izgradnja bez objave; nakon odobrenja objava podataka
+
+**Ostaje otvoreno:** Srbija hidro 4007 / 3184 MW (Đerdap I u OSM-u nosi snagu cijele brane, s rumunjskom stranom);
+HE Perućica je u GEM-u reverzibilna, a nije; SE Novalja ima dva obrisa od 21 MW na 0,5 km, nejasno je li to jedna.
 
 ### T-3 Uživo i zrak (PR 3)
 - **Lažne nule:** Crna Gora je 24. 12. od ponoći do 7 h imala hidro i lignit točno 0 MW, sat prije 298 i 202. Prvo

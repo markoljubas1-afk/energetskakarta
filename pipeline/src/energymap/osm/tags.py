@@ -308,6 +308,15 @@ def parse_output_kw(tags: Tags) -> float | None:
     return None if best is None else round(best, 1)
 
 
+#: "Solar4Kosovo 1 PV - planned" is tagged as a plant that runs; the mapper said otherwise in the name
+_NAMED_PLANNED = re.compile(r"[-\u2013\u2014(]\s*(planned|proposed)\)?\s*$", re.IGNORECASE)
+
+
+def named_planned(name: str | None) -> bool:
+    """Whether the name itself ends by saying that the plant is only planned."""
+    return bool(name and _NAMED_PLANNED.search(name))
+
+
 def parse_number(text: str) -> float | None:
     """Parse a decimal number written with either decimal separator. Ambiguous input returns ``None``.
 

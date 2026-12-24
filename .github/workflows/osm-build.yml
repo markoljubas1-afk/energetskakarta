@@ -220,6 +220,13 @@ jobs:
             ${GEM_FILE:+--gem "$GEM_FILE"} ${MARINE_DIR:+--marine "$MARINE_DIR"} \
             ${CITIES_DIR:+--cities "$CITIES_DIR"} \
             $( [ "$ALLOW_DROP" = "true" ] && echo --allow-drop )
+      # a warning for a person to read: ENTSO-E's document being away must not hold back the map
+      - name: Capacity against ENTSO-E
+        if: ${{ vars.DATA_BASE_URL != '' }}
+        env:
+          DATA_BASE_URL: ${{ vars.DATA_BASE_URL }}
+        continue-on-error: true
+        run: energymap capacity-check --data-dir data --baseline-url "$DATA_BASE_URL" --summary "$GITHUB_STEP_SUMMARY"
       - name: Tiles
         run: energymap tiles build --data-dir data
       - name: Publish to R2

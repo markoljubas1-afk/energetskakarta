@@ -38,6 +38,16 @@ describe("movedPages: a GEM record merged into an OSM plant keeps its address (p
     expect(moved).toEqual({ [OLD_HR]: NEW_HR, [OLD_EN]: NEW_EN });
   });
 
+  it("sends the page of a plant OpenStreetMap had twice to the record that stayed", () => {
+    const double = { ...osm, sourceId: "relation/8" };
+    const moved = movedPages(
+      new Map([["osm:way/7", record([osm, gem, double])]]),
+      current,
+      manifest([NEW_HR, "/objekt/osm-relation-8/"]),
+    );
+    expect(moved).toEqual({ "/objekt/osm-relation-8/": NEW_HR });
+  });
+
   it("only for pages that were published: a merge that never had a page needs no redirect", () => {
     expect(movedPages(records, current, manifest([]))).toEqual({});
     expect(movedPages(records, current, null)).toEqual({});

@@ -1143,6 +1143,15 @@
 - Rule going forward: broj u tisućicama ne počinje nulom; dvosmislen zapis ostaje bez vrijednosti. Zbroj po zemlji i vrsti
   uspoređuje se s ENTSO-E-om, jer pojedinačna provjera ne vidi grešku koja izgleda kao stvarna elektrana.
 
+### L-160 — Ista elektrana dvaput na karti (2026-12-24)
+- What happened: Nikola Tesla B, Kostolac B, Kosova A, Moglicë i niz hidroelektrana bili su na karti dvaput. BiH je zato
+  imala 996 MW hidroelektrana previše, a Kosovo 802 MW ugljena (dio BiH-a bio je i krivo pročitan zarez, L-159).
+- Root cause: spajanje je tražilo par jedan na jedan između OSM-a i GEM-a. GEM-ova lokacija s dvije elektrane i
+  elektrana koju OSM crta kao zgradu i kao krug nisu bile predviđene.
+- Rule going forward: prije ručnog popisa iznimaka pogledati ima li izvor finiji podatak (GEM ima koordinate svake
+  jedinice). Kad se mijenja oblik oznake zapisa, provjeriti sva mjesta koja ga čitaju: `ASSET_ID` u `web/src/domain.ts`
+  tiho bi odbio novu oznaku i elektrana se na karti ne bi mogla otvoriti.
+
 ### L-161 — Nula koja znači „još nije stiglo” (2026-12-24)
 - What happened: Crna Gora je uživo imala hidro i lignit 0 MW, a vjetar prijavljen, pa je sat izgledao kao 100 %
   obnovljiv. Istog jutra jedan odbijen upit za vrijeme (429) zaustavio je objavu svih mjerenja zraka.

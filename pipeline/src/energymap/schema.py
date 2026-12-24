@@ -57,8 +57,9 @@ License = Literal["ODbL-1.0", "CC-BY-4.0", "CC-BY-NC-4.0", "EMODnet-open", "manu
 # What a source id looks like, and which licences a source can carry.
 _SOURCE_IDS: dict[str, re.Pattern[str]] = {
     "openstreetmap": re.compile(r"^(node|way|relation)/\d+$"),
-    # GEM location id ("L1" + 11 digits), optionally narrowed to one status group of that location
-    "gem": re.compile(r"^L1\d{11}(:(operating|construction|planned))?$"),
+    # GEM location id ("L1" + 11 digits), optionally narrowed to one site of that location (its first
+    # unit's id) and to one status group
+    "gem": re.compile(r"^L1\d{11}(-G\d+)?(:(operating|construction|planned))?$"),
     # EMODnet layer and feature id
     "emodnet": re.compile(r"^(pipelines|windfarms|windfarmspoly)/[A-Za-z0-9_.:-]{1,80}$"),
     # the slug of an entry in overrides/datacenters.yaml

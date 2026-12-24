@@ -149,6 +149,37 @@ def test_aggregation_picks_dominant_technology_and_keeps_unknown_capacity() -> N
     assert unknown.capacity_mw is None and unknown.operator is None
 
 
+def test_units_on_two_sites_of_one_location_are_two_plants() -> None:
+    # GEM lists Kostolac A and B as one location; each unit has its own point
+    def unit(id_: str, mw: float, lon: float, lat: float) -> gn.GemUnit:
+        return gn.GemUnit(id_, "L100000103404", "RS", "Kostolac", Status.OPERATING, Technology.LIGNITE, mw,
+                          1980, None, lat, lon, False, None, False)  # fmt: skip
+
+    a1, a2 = unit("G1", 100, 21.171605, 44.723674), unit("G2", 210, 21.171605, 44.723674)
+    b1, b3 = unit("G3", 350, 21.211403, 44.730686), unit("G4", 350, 21.212146, 44.72954)
+    a, b = gn.aggregate([a1, a2, b1, b3])
+    assert (a.key, a.capacity_mw, a.units) == ("L100000103404:operating", 310, 2)
+    assert (b.key, b.capacity_mw, b.units) == ("L100000103404-G3:operating", 700, 2)
+    assert b.longitude == 21.211403
+    # a unit between two groups makes them one plant
+    [whole] = gn.aggregate([a1, b1, unit("G5", 50, 21.1915, 44.727)])
+    assert (whole.key, whole.capacity_mw) == ("L100000103404:operating", 500)
+
+
+def test_two_sites_of_one_location_are_told_apart_by_their_units() -> None:
+    def unit(id_: str, name: str | None, lat: float, lon: float) -> gn.GemUnit:
+        return gn.GemUnit(id_, "L100000911293", "HR", "Zadar wind farm", Status.OPERATING, Technology.WIND, 9,
+                          2010, None, lat, lon, False, None, False, name)  # fmt: skip
+
+    two, three = unit("G1", "2", 44.1079, 15.7126), unit("G2", "3", 44.0686, 15.7809)
+    plants = gn.aggregate([two, three])
+    assert [p.display_name for p in plants] == ["Zadar wind farm (2)", "Zadar wind farm (3)"]
+    assert {p.name for p in plants} == {"Zadar wind farm"}  # what matching compares
+    # one site needs no telling apart, and a unit without a name cannot help
+    assert [p.display_name for p in gn.aggregate([two])] == ["Zadar wind farm"]
+    assert gn.aggregate([unit("G1", None, 44.1079, 15.7126), three])[0].display_name == "Zadar wind farm"
+
+
 def test_insecure_wiki_links_are_dropped() -> None:
     row = {
         "country": "Austria", "status": "operating", "location_id": "L100000000010", "latitude": 47.0,
