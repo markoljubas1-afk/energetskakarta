@@ -655,3 +655,66 @@ def test_small_plants_are_not_listed(tech: Technology, mw: float, listed: bool) 
     assert (
         bool(suspects(osm("osm:way/1", 16.0, 45.5, tech=tech), gem_record(1, 16.0, mw, tech=tech))) is listed
     )
+
+
+SPLIT = """
+split:
+  - plant: gem:L100000000001:operating
+    source: https://example.org/dubrovnik
+    osm: osm:way/7
+    parts:
+      - {id: "gem:L100000000001:operating", name: HE Dubrovnik A, country: HR, mw: 126, lon: 16.0, lat: 45.5}
+      - {id: "gem:L100000000001-G100000000009:operating", name: HE Dubrovnik B, country: BA, mw: 126,
+         lon: 16.001, lat: 45.501}
+"""
+
+
+def test_a_plant_of_two_countries_is_a_record_for_each(index: CountryIndex, tmp_path: Path) -> None:
+    path = tmp_path / "overrides.yaml"
+    path.write_text(SPLIT)
+    overrides = Overrides.load(path)
+    whole = gem(1, 16.0, 45.5, name="Dubrovnik hydroelectric plant", mw=252)
+    result = conflate({}, [whole], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    a = result.plants["gem:L100000000001:operating"]
+    b = result.plants["gem:L100000000001-G100000000009:operating"]
+    assert [(p.name, p.country, p.capacity_mw, p.location) for p in (a, b)] == [
+        ("HE Dubrovnik A", "HR", 126, (16.0, 45.5)),
+        ("HE Dubrovnik B", "BA", 126, (16.001, 45.501)),
+    ]
+    assert len(result.plants) == 2
+    assert b.commissioning_year == whole.commissioning_year
+    # the page of each is found by its own source id, and the position names its source
+    assert [(s.source, s.source_id) for s in b.provenance] == [
+        ("gem", "L100000000001-G100000000009:operating"),
+        ("openstreetmap", "way/7"),
+    ]
+    (row,) = result.report({})["split"]
+    assert (row["fromMw"], [part["mw"] for part in row["parts"]]) == (252, [126, 126])
+    assert result.unused_overrides == []
+
+
+def test_a_split_of_a_plant_that_is_gone_is_unused(index: CountryIndex, tmp_path: Path) -> None:
+    path = tmp_path / "overrides.yaml"
+    path.write_text(SPLIT)
+    result = conflate({}, [], index=index, scope=SCOPE, retrieved_at=NOW, overrides=Overrides.load(path))
+    assert result.plants == {}
+    assert result.unused_overrides == [{"kind": "split", "plant": "gem:L100000000001:operating"}]
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("https://", "http://"),
+        ("osm: osm:way/7", "osm: way/7"),
+        ("mw: 126, lon: 16.0,", "mw: 0, lon: 16.0,"),
+        ("-G100000000009", ""),  # two parts with one id
+        ("country: BA, ", ""),
+        ("- plant: gem:L100000000001:operating", "- plant: gem:L100000000002:operating"),
+    ],
+)
+def test_a_split_that_is_not_complete_is_refused(tmp_path: Path, old: str, new: str) -> None:
+    assert old in SPLIT
+    path = tmp_path / "overrides.yaml"
+    path.write_text(SPLIT.replace(old, new))
+    with pytest.raises(OverridesError, match="split"):
+        Overrides.load(path)

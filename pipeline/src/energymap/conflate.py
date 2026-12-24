@@ -277,6 +277,27 @@ class KnownCapacity:
 
 
 @dataclass(frozen=True, slots=True)
+class PlantPart:
+    id: str
+    name: str
+    country: str
+    mw: float
+    location: tuple[float, float]
+
+
+@dataclass(frozen=True, slots=True)
+class SplitPlant:
+    """One plant whose units work for two countries, each connected to its own grid: a record per unit. The
+    first part keeps the plant's id and page."""
+
+    plant: str
+    source: str
+    #: the OpenStreetMap object the parts' positions are read from
+    osm: str
+    parts: tuple[PlantPart, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Overrides:
     force: frozenset[tuple[str, str]] = frozenset()
     never: frozenset[tuple[str, str]] = frozenset()
@@ -287,6 +308,7 @@ class Overrides:
     #: (lat, lon) that GEM gives to plants it knows only the country of: the middle of the country
     nowhere: frozenset[tuple[float, float]] = frozenset()
     capacity: tuple[KnownCapacity, ...] = ()
+    split: tuple[SplitPlant, ...] = ()
 
     @classmethod
     def load(cls, path: Path | None) -> Overrides:
@@ -294,7 +316,8 @@ class Overrides:
         ``same`` list of ``{keep: <record id>, double: <record id>}``, a ``closed`` list of
         ``{osm: <osm id>, source: <https link>}``, a ``nowhere`` list of ``{lat, lon}`` and a ``capacity``
         list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` or ``technology`` if that
-        is wrong too; an entry may also have only the ``technology``."""
+        is wrong too; an entry may also have only the ``technology``. A ``split`` list has ``{plant: <GEM
+        record id>, source: <https link>, osm: <osm id>, parts: [{id, name, country, mw, lon, lat}, …]}``."""
         if path is None or not path.exists():
             return cls()
         try:
@@ -303,8 +326,8 @@ class Overrides:
             raise OverridesError(f"{path}: not valid YAML: {exc}") from exc
         if not isinstance(data, dict):
             raise OverridesError(
-                f"{path}: expected a mapping with 'force', 'never', 'same', 'closed', 'nowhere' "
-                "and/or 'capacity'"
+                f"{path}: expected a mapping with 'force', 'never', 'same', 'closed', 'nowhere', "
+                "'capacity' and/or 'split'"
             )
 
         def pairs(name: str, first: str = "osm", second: str = "gem") -> frozenset[tuple[str, str]]:
@@ -377,7 +400,49 @@ class Overrides:
                 )
             return tuple(result.values())
 
-        unknown = set(data) - {"force", "never", "same", "closed", "nowhere", "capacity"}
+        def splits(name: str) -> tuple[SplitPlant, ...]:
+            items = data.get(name) or []
+            if not isinstance(items, list):
+                raise OverridesError(f"{path}: '{name}' must be a list")
+            result: list[SplitPlant] = []
+            for item in items:
+                try:
+                    split = SplitPlant(
+                        plant=item["plant"],
+                        source=item["source"],
+                        osm=item["osm"],
+                        parts=tuple(
+                            PlantPart(
+                                id=part["id"],
+                                name=part["name"],
+                                country=part["country"],
+                                mw=float(part["mw"]),
+                                location=(float(part["lon"]), float(part["lat"])),
+                            )
+                            for part in item["parts"]
+                        ),
+                    )
+                    ids = [part.id for part in split.parts]
+                    valid = (
+                        split.source.startswith("https://")
+                        and split.osm.startswith("osm:")
+                        and len(ids) > 1
+                        and len(set(ids)) == len(ids)
+                        and ids[0] == split.plant
+                        and all(each.startswith(GEM_ID_PREFIX) for each in ids)
+                        and all(0 < part.mw < float("inf") for part in split.parts)
+                    )
+                except (KeyError, TypeError, ValueError, AttributeError) as exc:
+                    raise OverridesError(f"{path}: '{name}' entry is not complete: {item!r}") from exc
+                if not valid:
+                    raise OverridesError(
+                        f"{path}: every '{name}' entry needs an https 'source', an 'osm' id and two or more "
+                        f"'parts' with ids of their own and 'mw' above 0, the plant's id first: {item!r}"
+                    )
+                result.append(split)
+            return tuple(result)
+
+        unknown = set(data) - {"force", "never", "same", "closed", "nowhere", "capacity", "split"}
         if unknown:
             raise OverridesError(f"{path}: unknown keys {sorted(unknown)}")
         closed = pairs("closed", "osm", "source")
@@ -394,6 +459,7 @@ class Overrides:
             closed=closed,
             nowhere=points("nowhere"),
             capacity=capacities("capacity"),
+            split=splits("split"),
         )
 
 
@@ -410,6 +476,8 @@ class ConflationResult:
     doubles: list[dict[str, Any]] = field(default_factory=list)
     #: plants whose capacity was put right by hand, with the one the sources gave
     corrected: list[dict[str, Any]] = field(default_factory=list)
+    #: plants shown as one record per country their units work for
+    split: list[dict[str, Any]] = field(default_factory=list)
 
     def report(self, names: Mapping[str, str | None]) -> dict[str, Any]:
         def row(c: Candidate) -> dict[str, Any]:
@@ -431,6 +499,7 @@ class ConflationResult:
             "gemMisplaced": self.misplaced,
             "doubles": self.doubles,
             "capacityCorrected": self.corrected,
+            "split": self.split,
         }
 
 
@@ -602,6 +671,37 @@ def _town_provenance(town: Town) -> Provenance:
         retrieved_at=town.retrieved_at,
         url=f"https://www.geonames.org/{town.geonames_id}",
     )
+
+
+def split_plant(whole: PowerPlant, split: SplitPlant) -> list[PowerPlant]:
+    """A record per part. Everything but the name, country, capacity and position is the whole plant's; the
+    positions are OpenStreetMap's, which therefore joins the sources."""
+    kept = [source for source in whole.provenance if source.source != "gem"]
+    gem = next(source for source in whole.provenance if source.source == "gem")
+    building = Provenance(
+        source="openstreetmap",
+        source_id=split.osm.removeprefix("osm:"),
+        license="ODbL-1.0",
+        retrieved_at=gem.retrieved_at,
+    )
+    return [
+        PowerPlant.model_validate(
+            {
+                **dict(whole),
+                "id": part.id,
+                "name": part.name,
+                "country": part.country,
+                "capacity_mw": part.mw,
+                "location": part.location,
+                "provenance": (
+                    gem.model_copy(update={"source_id": part.id.removeprefix(GEM_ID_PREFIX)}),
+                    *kept,
+                    building,
+                ),
+            }
+        )
+        for part in split.parts
+    ]
 
 
 def gem_only_plant(gem: GemPlant, country: str, retrieved_at: datetime) -> PowerPlant:
@@ -828,6 +928,28 @@ def conflate(
             }
         )
     result.stats["capacity_corrected"] = len(result.corrected)
+
+    # 8. after the capacities, which are of whole plants
+    for split in overrides.split:
+        whole = result.plants.get(split.plant)
+        if whole is None or any(part.id in result.plants for part in split.parts[1:]):
+            result.unused_overrides.append({"kind": "split", "plant": split.plant})
+            continue
+        parts = split_plant(whole, split)
+        result.plants.update({part.id: part for part in parts})
+        result.split.append(
+            {
+                "plant": whole.id,
+                "name": whole.name,
+                "fromMw": whole.capacity_mw,
+                "parts": [
+                    {"id": part.id, "name": part.name, "country": part.country, "mw": part.capacity_mw}
+                    for part in parts
+                ],
+                "source": split.source,
+            }
+        )
+    result.stats["split"] = len(result.split)
 
     result.stats["matched"] = len(result.matched)
     result.stats["osm_only"] = len(osm_plants) - len(used_osm)
