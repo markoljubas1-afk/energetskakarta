@@ -437,6 +437,12 @@ export function DetailsPanel({
             {status}
             {note && <span className={styles.aside}>{t("expansionAbout")}</span>}
           </Row>
+          {selection.plannedPhase && (
+            <Row label={t("detailsPhase")}>
+              {t(`phase_${selection.plannedPhase}`)}
+              <span className={styles.aside}>{t("phasesNote")}</span>
+            </Row>
+          )}
           <Row label={t("detailsTechnology")}>{i18n.technology(selection.technology)}</Row>
           <Row label={t("detailsCapacity")}>
             {selection.capacityMw !== null ? i18n.power(selection.capacityMw) : t("unknown")}

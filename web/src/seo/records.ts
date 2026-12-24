@@ -5,7 +5,7 @@
  * Wikipedia. The assets that get a page are kept, and every plant of the search index, whose status tells
  * the static pages what runs and what is only planned (Faza V-2).
  */
-import { isOneOf, STATUSES, type Status } from "../domain";
+import { isOneOf, PLANNED_PHASES, STATUSES, type PlannedPhase, type Status } from "../domain";
 
 export interface AssetSource {
   source: string;
@@ -29,6 +29,8 @@ export interface AssetRecord {
   approximate: boolean;
   /** the municipality an approximate plant is shown in the centre of (pipeline gem/towns.py) */
   municipality: string | null;
+  /** how far a planned plant has come; null where no source tells */
+  plannedPhase: PlannedPhase | null;
 }
 
 /** More broken lines than this share means the file is not what the pipeline writes: the build stops. */
@@ -78,6 +80,7 @@ export function parseRecords(ndjson: string, wanted: ReadonlySet<string>): Map<s
     if (!id || !wanted.has(id)) continue;
     const status = text(record.status);
     const year = record.commissioningYear;
+    const phase = text(record.plannedPhase);
     const voltages = Array.isArray(record.voltagesKv)
       ? record.voltagesKv.filter((v): v is number => typeof v === "number" && Number.isFinite(v))
       : [];
@@ -93,6 +96,7 @@ export function parseRecords(ndjson: string, wanted: ReadonlySet<string>): Map<s
       // absent from builds made before the field existed
       approximate: record.locationAccuracy === "approximate",
       municipality: text(record.municipality),
+      plannedPhase: phase && isOneOf(PLANNED_PHASES, phase) ? phase : null,
     });
   }
   if (lines > 0 && broken > MAX_BROKEN_SHARE * lines) {

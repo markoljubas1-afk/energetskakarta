@@ -11697,4 +11697,8 @@ na webu ostaviti samo GEM-ove nazive bez tumačenja. Na 320 px dva broja umjesto
 - [x] PR A: dva broja i napomena
   - odstupanje: naziv je „Planirano”, ne „U planu”, jer ga karta i filtri već tako zovu
   - na stranici zemlje brojevi i napomena stoje i u rečenici, jer je tablica skrivena iza klika
-- [ ] PR B: faza u podacima i na webu
+- [x] PR B: faza u podacima i na webu
+  - GEM-ove definicije nisu nađene (stranice metodologije vraćaju 403 i 404), pa web navodi samo oznake i njihov izvor, bez tumačenja
+  - kad obje faze imaju jednaku snagu, zapis dobiva raniju, „najavljeno”
+  - „Ono što je na karti” u pregledu nema podjelu po fazi: mreža polja je nema, a za jedan redak ne treba je širiti
+- [ ] CI i probna izgradnja za PR B; spajanje

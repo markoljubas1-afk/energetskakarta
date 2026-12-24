@@ -2,7 +2,7 @@
  * Country pages, their topic hubs and the largest plants (Faza 26 split from pages.ts).
  */
 import { type SearchHit, toHit } from "../data/search";
-import { emptyTotal, summarize, type CountrySummary, type TechnologyTotal } from "../data/stats";
+import { emptyTotal, phasesText, summarize, type CountrySummary, type TechnologyTotal } from "../data/stats";
 import {
   type CountryCode,
   isOneOf,
@@ -477,7 +477,10 @@ function technologyTotal(site: SiteData, code: CountryCode, technology: Technolo
 function pipelineSentence(summary: CountrySummary, i18n: I18n): string {
   if (summary.pipelineMw === 0) return "";
   const sums = `${i18n.t("status_construction")}: ${i18n.power(summary.constructionMw)} · ${i18n.t("status_planned").toLowerCase()}: ${i18n.power(summary.plannedMw)}.`;
-  return `<p>${e(summary.plannedMw > 0 ? `${sums} ${i18n.t("plannedNote")}` : sums)}</p>`;
+  const phases = summary.plannedPhases
+    ? ` ${i18n.t("status_planned")}: ${phasesText(summary.plannedPhases, i18n)}. ${i18n.t("phasesNote")}`
+    : "";
+  return `<p>${e(summary.plannedMw > 0 ? `${sums}${phases} ${i18n.t("plannedNote")}` : sums)}</p>`;
 }
 
 function plantFigures(total: TechnologyTotal, i18n: I18n): PlantFigures {

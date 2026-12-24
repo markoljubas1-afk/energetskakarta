@@ -130,7 +130,13 @@ def test_build_writes_search_and_stats(make_build: BuildFactory) -> None:
     stats = json.loads((build / "stats.json").read_text())
     hr = stats["plants"]["HR"]
     assert hr["pumped_storage"]["operating"] == {"count": 1, "capacityMw": 276.0, "withCapacity": 1}
-    assert hr["solar"]["planned"] == {"count": 1, "capacityMw": 9.9, "withCapacity": 1}
+    # planned in OpenStreetMap, which tells no phase
+    assert hr["solar"]["planned"] == {
+        "count": 1,
+        "capacityMw": 9.9,
+        "withCapacity": 1,
+        "phaseMw": {"announced": 0.0, "pre_construction": 0.0},
+    }
     assert hr["coal"]["operating"] == {"count": 1, "capacityMw": 0.0, "withCapacity": 0}
     assert stats["substations"]["HR"] == {"380+": 1, "110-219": 1}
     # the HR-SI interconnector contributes only its Croatian half (~39 km) to HR; SI is out of scope

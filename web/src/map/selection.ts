@@ -6,6 +6,7 @@ import {
   EXTRACTION_KINDS,
   isOneOf,
   MEDIA,
+  PLANNED_PHASES,
   SCOPE_COUNTRIES,
   SECTORS,
   STATUSES,
@@ -15,6 +16,7 @@ import {
   type DataSource,
   type ExtractionKind,
   type Medium,
+  type PlannedPhase,
   type Sector,
   type Status,
   type Substance,
@@ -140,6 +142,8 @@ export type Selection =
       approximate: boolean;
       /** the municipality an approximate plant is shown in the centre of (pipeline gem/towns.py) */
       municipality: string | null;
+      /** how far a planned plant has come; null where no source tells */
+      plannedPhase: PlannedPhase | null;
     });
 
 /** What to add to the name of a plant record that is an expansion of a running plant, or null. */
@@ -341,6 +345,7 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
   }
   if (sourceLayer === "plants") {
     const technology = props.technology;
+    const phase = str(props, "plannedPhase");
     return {
       ...common,
       kind: "plant",
@@ -353,6 +358,7 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
       expansion: str(props, "expansionOf") !== null,
       approximate: str(props, "locationAccuracy") === "approximate",
       municipality: str(props, "municipality"),
+      plannedPhase: phase && isOneOf(PLANNED_PHASES, phase) ? phase : null,
     };
   }
   return null;

@@ -203,6 +203,13 @@ class Substation(_Asset):
         }
 
 
+class PlannedPhase(StrEnum):
+    """How far a planned plant has come, in Global Energy Monitor's words. No other source tells it."""
+
+    PRE_CONSTRUCTION = "pre_construction"
+    ANNOUNCED = "announced"
+
+
 class LocationAccuracy(StrEnum):
     EXACT = "exact"
     #: the source knows only the area; its point may be tens of kilometres away (the middle of a province)
@@ -227,6 +234,14 @@ class PowerPlant(_Asset):
     location_accuracy: LocationAccuracy = LocationAccuracy.EXACT
     #: the point is the seat of this municipality, taken from the plant's name (gem/towns.py)
     municipality: str | None = None
+    #: for a planned plant GEM knows; None where the phase is unknown (gem/normalize.py)
+    planned_phase: PlannedPhase | None = None
+
+    @model_validator(mode="after")
+    def _check_phase(self) -> PowerPlant:
+        if self.planned_phase is not None and self.status is not Status.PLANNED:
+            raise ValueError("only a planned plant has a planning phase")
+        return self
 
     @model_validator(mode="after")
     def _check_municipality(self) -> PowerPlant:

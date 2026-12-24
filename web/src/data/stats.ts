@@ -3,19 +3,24 @@ import { z } from "zod";
 
 import {
   isOneOf,
+  PLANNED_PHASES,
   STATUSES,
   TECHNOLOGIES,
   VOLTAGE_CLASSES,
   type CountryCode,
+  type PlannedPhase,
   type Status,
   type Technology,
   type VoltageClass,
 } from "../domain";
+import type { I18n } from "../i18n";
 
 const PlantBucket = z.object({
   count: z.number().int(),
   capacityMw: z.number(),
   withCapacity: z.number().int(),
+  /** of planned plants: MW by phase; absent in builds made before the phases */
+  phaseMw: z.record(z.string(), z.number()).optional(),
 });
 
 export const StatsSchema = z.object({
@@ -61,6 +66,8 @@ export interface CountrySummary {
   pipelineMw: number;
   constructionMw: number;
   plannedMw: number;
+  /** `plannedMw` by phase; null when nothing is planned or the build does not tell the phases */
+  plannedPhases: Record<PlannedPhase | "unknown", number> | null;
   lineKm: { voltage: VoltageClass; km: number }[];
   substations: number;
   /** Data centres: how many, and the published power of those that state one. */
@@ -107,6 +114,20 @@ export function addBucket(
   total.plantsWithoutCapacity += count - withCapacity;
 }
 
+/** Below this a sum of decimals is only what rounding leaves, not a plant. */
+const NO_MW = 0.05;
+
+/** "u pripremi 2,2 GW · najavljeno 1,8 GW": the phases that have any capacity. */
+export function phasesText(
+  phases: NonNullable<CountrySummary["plannedPhases"]>,
+  i18n: Pick<I18n, "t" | "power">,
+): string {
+  return ([...PLANNED_PHASES, "unknown"] as const)
+    .filter((phase) => phases[phase] >= NO_MW)
+    .map((phase) => `${i18n.t(`phase_${phase}`)} ${i18n.power(phases[phase])}`)
+    .join(" · ");
+}
+
 /** The capacity of all technologies together, by standing. */
 export function capacitySums(
   technologies: readonly TechnologyTotal[],
@@ -131,6 +152,8 @@ export function summarize(
   const tech = new Map<Technology, TechnologyTotal>();
   const km = new Map<VoltageClass, number>();
   let substations = 0;
+  const phases = { pre_construction: 0, announced: 0 };
+  let phasesKnown = true;
   const centres = { count: 0, powerMw: 0, withPower: 0 };
 
   for (const code of codes) {
@@ -140,6 +163,9 @@ export function summarize(
       for (const [status, bucket] of Object.entries(byStatus)) {
         if (!isOneOf(STATUSES, status)) continue;
         addBucket(total, status, bucket.count, bucket.withCapacity, bucket.capacityMw);
+        if (status !== "planned") continue;
+        if (!bucket.phaseMw) phasesKnown = false;
+        for (const phase of PLANNED_PHASES) phases[phase] += bucket.phaseMw?.[phase] ?? 0;
       }
       tech.set(technology, total);
     }
@@ -158,9 +184,12 @@ export function summarize(
   const technologies = [...tech.values()].sort(
     (a, b) => b.operatingMw - a.operatingMw || b.pipelineMw - a.pipelineMw || b.plants - a.plants,
   );
+  const sums = capacitySums(technologies);
+  const unknown = Math.max(0, sums.plannedMw - phases.pre_construction - phases.announced);
   return {
     technologies,
-    ...capacitySums(technologies),
+    ...sums,
+    plannedPhases: phasesKnown && sums.plannedMw > 0 ? { ...phases, unknown } : null,
     lineKm: VOLTAGE_CLASSES.filter((v) => (km.get(v) ?? 0) > 0).map((voltage) => ({
       voltage,
       km: km.get(voltage) ?? 0,
