@@ -166,6 +166,20 @@ def test_units_on_two_sites_of_one_location_are_two_plants() -> None:
     assert (whole.key, whole.capacity_mw) == ("L100000103404:operating", 500)
 
 
+def test_two_sites_of_one_location_are_told_apart_by_their_units() -> None:
+    def unit(id_: str, name: str | None, lat: float, lon: float) -> gn.GemUnit:
+        return gn.GemUnit(id_, "L100000911293", "HR", "Zadar wind farm", Status.OPERATING, Technology.WIND, 9,
+                          2010, None, lat, lon, False, None, False, name)  # fmt: skip
+
+    two, three = unit("G1", "2", 44.1079, 15.7126), unit("G2", "3", 44.0686, 15.7809)
+    plants = gn.aggregate([two, three])
+    assert [p.display_name for p in plants] == ["Zadar wind farm (2)", "Zadar wind farm (3)"]
+    assert {p.name for p in plants} == {"Zadar wind farm"}  # what matching compares
+    # one site needs no telling apart, and a unit without a name cannot help
+    assert [p.display_name for p in gn.aggregate([two])] == ["Zadar wind farm"]
+    assert gn.aggregate([unit("G1", None, 44.1079, 15.7126), three])[0].display_name == "Zadar wind farm"
+
+
 def test_insecure_wiki_links_are_dropped() -> None:
     row = {
         "country": "Austria", "status": "operating", "location_id": "L100000000010", "latitude": 47.0,

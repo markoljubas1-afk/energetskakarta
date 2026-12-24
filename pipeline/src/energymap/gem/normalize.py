@@ -141,6 +141,8 @@ class GemUnit:
     approximate: bool
     wiki_url: str | None
     non_commercial: bool
+    #: "Phase B Unit 1", "2"; None when GEM names no unit
+    unit_name: str | None = None
 
 
 def parse_unit(row: Mapping[str, Any]) -> GemUnit | Skip:
@@ -164,6 +166,7 @@ def parse_unit(row: Mapping[str, Any]) -> GemUnit | Skip:
     if capacity is not None and capacity < 0:
         return Skip("invalid_capacity")
     wiki = _text(row.get("wiki_url"))
+    unit_name = _text(row.get("unit_name"))
     return GemUnit(
         unit_id=str(row.get("unit_id") or "").strip(),
         location_id=location_id,
@@ -179,6 +182,7 @@ def parse_unit(row: Mapping[str, Any]) -> GemUnit | Skip:
         approximate=str(row.get("location_accuracy") or "").strip().casefold().startswith("approx"),
         wiki_url=wiki if wiki and wiki.startswith("https://") else None,
         non_commercial=bool(_TRANSITIONZERO.search(str(row.get("other_ids") or ""))),
+        unit_name=None if unit_name == "--" else unit_name,
     )
 
 
@@ -253,6 +257,14 @@ class GemPlant:
     units: int
     #: the first unit's id when this is a further site of the location, else empty
     site: str = ""
+    #: the units' names when the location has several sites and GEM names every unit of this one, else empty
+    site_units: str = ""
+
+    @property
+    def display_name(self) -> str:
+        """The name on the map: two sites of one location are told apart, "Zadar wind farm (2)" and "(3)".
+        Matching compares ``name``."""
+        return f"{self.name} ({self.site_units})" if self.site_units else self.name
 
     @property
     def key(self) -> str:
@@ -295,12 +307,13 @@ def aggregate(units: Iterable[GemUnit]) -> list[GemPlant]:
     for unit in units:
         groups.setdefault((unit.location_id, unit.status), []).append(unit)
     plants = []
-    for location_id, status, members, further in (
-        (location_id, status, site, number > 0)
+    for location_id, status, members, number, of_sites in (
+        (location_id, status, site, number, len(sites))
         for (location_id, status), together in sorted(
             groups.items(), key=lambda item: (item[0][0], item[0][1].value)
         )
-        for number, site in enumerate(_sites(together))
+        for sites in (_sites(together),)
+        for number, site in enumerate(sites)
     ):
         known = [u.capacity_mw for u in members if u.capacity_mw is not None]
         # the technology carrying the most capacity describes the plant
@@ -311,6 +324,8 @@ def aggregate(units: Iterable[GemUnit]) -> list[GemPlant]:
         years = [u.start_year for u in members if u.start_year is not None]
         operators = Counter(u.operator for u in members if u.operator)
         first = members[0]
+        unit_names = [u.unit_name for u in members if u.unit_name]
+        named = of_sites > 1 and len(unit_names) == len(members)
         plants.append(
             GemPlant(
                 location_id=location_id,
@@ -327,7 +342,8 @@ def aggregate(units: Iterable[GemUnit]) -> list[GemPlant]:
                 wiki_url=next((u.wiki_url for u in members if u.wiki_url), None),
                 non_commercial=any(u.non_commercial for u in members),
                 units=len(members),
-                site=first.unit_id if further else "",
+                site=first.unit_id if number > 0 else "",
+                site_units=", ".join(unit_names) if named else "",
             )
         )
     return plants

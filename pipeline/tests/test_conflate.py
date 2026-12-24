@@ -404,6 +404,9 @@ def test_a_double_without_a_capacity_gives_way_to_the_one_with_it() -> None:
         # two plants on one river, told apart by a numeral alone
         (("Ozalj I", None, 0.0), ("Ozalj II", None, 0.1)),
         (("Limberg II", 480.0, 0.0), ("Limberg 3", 480.0, 0.15)),
+        (("Vrla 1", None, 0.0), ("Vrla 2", None, 0.1)),
+        (("Kosova A", None, 0.0), ("Kosova B", None, 0.1)),
+        (("Primjer VI", None, 0.0), ("Primjer VII", None, 0.1)),
         # one name, two sizes: two plants of one site
         (("Meduno", 9.0, 0.0), ("Meduno", 30.0, 0.05)),
         (("Meduno", 9.0, 0.0), ("Meduno", 9.0, 0.5)),
@@ -456,3 +459,11 @@ def test_an_expansion_belongs_to_the_nearest_site_of_its_location(index: Country
     new = gem(1, 16.19, 45.5, name="Kostolac", status=Status.PLANNED)
     result = conflate({}, [a, b, new], index=index, scope=SCOPE, retrieved_at=NOW)
     assert result.plants[f"gem:{new.key}"].expansion_of == f"gem:{b.key}" == "gem:L100000000001-G3:operating"
+
+
+def test_a_site_of_a_location_is_named_by_its_units(index: CountryIndex) -> None:
+    site = replace(
+        gem(1, 16.0, 45.5, name="Zadar wind farm", tech=Technology.WIND), site="G2", site_units="3"
+    )
+    [plant] = conflate({}, [site], index=index, scope=SCOPE, retrieved_at=NOW).plants.values()
+    assert plant.name == "Zadar wind farm (3)" and plant.name_hr == "Vjetroelektrana Zadar (3)"

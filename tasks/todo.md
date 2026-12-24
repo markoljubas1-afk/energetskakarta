@@ -10817,8 +10817,10 @@ karti prema ENTSO-E-u: BiH hidro 3144 / 2148 MW, Kosovo ugljen 2090 / 1288, Srbi
 **Izvedeno 24. 12. (odstupanja od plana i zašto):**
 - **Umjesto ključa `covers`: GEM lokacija se dijeli po mjestu** (`SITE_GAP_KM` = 2,7 km). GEM za svaku jedinicu daje
   vlastite koordinate, pa Kostolac B dobiva točnih 1050 MW (OSM ima zastarjelih 697), a Nikola Tesla B 1300 MW. Tako se
-  dijele 23 lokacije, uglavnom faze vjetroelektrana i planirani projekti; zbrojevi ostaju isti. Drugo mjesto ima
-  oznaku `gem:L1…-G…:status`; stara adresa ostaje prvom mjestu.
+  dijele 23 lokacije, uglavnom faze vjetroelektrana i planirani projekti. Usput nestaje još pet dvostrukih zapisa:
+  GEM-ova „Vlasina” (129 MW) bile su Vrla 1–4, a drugo mjesto Obersiebenbrunna (21 MW) već je bilo u OSM-u. Drugo
+  mjesto ima oznaku `gem:L1…-G…:status`; stara adresa ostaje prvom. Mjesta bez OSM para razlikuje naziv faze u
+  zagradi: „Vjetroelektrana Zadar (2)” i „(3)”.
 - **Dvaput u OSM-u:** ista imena (bez vrste objekta, ali s rednim brojem), ista vrsta, do 0,2 km, ista snaga ili jedna
   nepoznata; ne vrijedi za sunce, vjetar i baterije. Spaja 13 zapisa, a Rama i Roncovalgrande upisane su ručno (`same`).
   Prag sličnosti imena nije dovoljan: Limberg II i 3 te Ozalj I i II ostaju zasebni. Stare stranice dobivaju 301.
