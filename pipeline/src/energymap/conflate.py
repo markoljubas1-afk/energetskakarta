@@ -319,7 +319,8 @@ class Overrides:
         ``{osm: <osm id>, source: <https link>}``, a ``nowhere`` list of ``{lat, lon}`` and a ``capacity``
         list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` or ``technology`` if that
         is wrong too; an entry may also have only the ``technology`` or ``status: operating``. A ``split``
-        list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>, parts: [{id, name, country, mw, lon, lat}, …]}``."""
+        list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>,
+        parts: [{id, name, country, mw, lon, lat}, …]}``."""
         if path is None or not path.exists():
             return cls()
         try:
