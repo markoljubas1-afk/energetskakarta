@@ -1,7 +1,8 @@
 # Projects on the Union list (PCIs and PMIs) that touch the ten countries, for the map's schematic layer (Faza U).
 #
-# Taken from the list's annex as the Commission sent it to the Council (document ST 16256/25 ADD 1); the act's
-# number and text in the Official Journal are still to be confirmed (Faza U, step U-0). Nothing here is filled
+# The second Union list, in force since 29 April 2026: OJ L, 2026/764, 9.4.2026. Checked against the annex there on
+# 2026-12-24: every electricity, storage and smart grid project that touches the ten countries is here (hydrogen,
+# CO2 and gas projects are not). Nothing here is filled
 # in from memory: `name` is the act's definition, and a project is drawn only where the act names both end
 # points and each was found as a record of its own.
 #
@@ -13,9 +14,9 @@
 #
 # Review when the Commission adopts a new list (every two years) and update `reviewed`.
 version: 1
-act: "Union list of projects of common and mutual interest, Commission Delegated Regulation C(2025) 8144, annex (Council document ST 16256/25 ADD 1)"
-actUrl: "https://data.consilium.europa.eu/doc/document/ST-16256-2025-ADD-1/en/pdf"
-reviewed: "2026-12-09"
+act: "Union list of projects of common and mutual interest, Commission Delegated Regulation (EU) 2026/764, annex (OJ L, 2026/764, 9.4.2026)"
+actUrl: "https://eur-lex.europa.eu/eli/reg_del/2026/764/oj"
+reviewed: "2026-12-24"
 projects:
 
   - code: "1.10"
@@ -149,7 +150,7 @@ projects:
     list: PCI
     kind: interconnector
     countries: [RO, HU]
-    name: "Interconnector between Nadab (RO) and Bekecsaba (HU)"
+    name: "Interconnector between Nadab (RO) and Bekescsaba (HU)"
     notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
 
   - code: "2.8"
@@ -197,8 +198,8 @@ projects:
     list: PCI
     kind: internal_line
     countries: [AT]
-    name: "Internal line between Lienz Malta and Obersielach (AT)"
-    notDrawn: "the act's 'Lienz Malta' does not name one substation"
+    name: "Internal line between Lienz, Malta and Obersielach (AT)"
+    notDrawn: "the act names three places, and the substation at Malta is not located yet"
 
   - code: "2.17"
     list: PCI

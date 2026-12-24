@@ -5772,8 +5772,12 @@ vitest/tsc/ESLint/Prettier, e2e (sloj, detalji, legenda); L-100: svaka točka pr
   naslovljen nazivom „poznat kao” kad postoji, pa službeni naziv tada ne piše; poveznica na akt je u legendi, ne uz
   svaki projekt. Projekt je zadnji u redu na prelasku i dodiru: krajnje točke su trafostanice i elektrane karte, koje
   zadržavaju svoj tooltip i klik. Detalji po projektu idu uz U-3 ako se radi.
-- [ ] U-0: potvrda akta u Službenom listu; tek tada `--union-projects ../overrides/union_projects.yaml` u
-  `osm-build.yml` i `osm-scheduled.yml` (zaseban mali PR) i ispravak `act`/`actUrl`. Do tada se popis ne objavljuje.
+- [x] U-0 (vlasnik 2026-12-24: „da, potvrdi popis EU projekata i pripremi PR”): akt je Delegirana uredba (EU) 2026/764 od
+  1. 12. 2025., SL L, 2026/764, 9. 4. 2026. EUR-Lex je sada čitljiv. Svih 30 stavki uspoređeno s prilogom: 28 istih, dvije
+  tiskarske razlike ispravljene (2.5.7 Bekescsaba, 2.15 „Lienz, Malta and Obersielach”); nijedan elektroenergetski projekt
+  u opsegu ne nedostaje, oznake PCI/PMI točne. Izvan opsega ostaju vodik, CO2 i plin (npr. 14.2 pametna plinska mreža HR–SI).
+- [x] `--union-projects ../overrides/union_projects.yaml` u `osm-build.yml` i `osm-scheduled.yml`, s testom
+- [ ] probna izgradnja, spajanje i provjera sloja nakon objave
 - [ ] Krajnje točke izvan deset zemalja (Pleinting, Oradea, Nădab, Thesprotia, Rimavská Sobota, Bobov Dol, Annaba,
   Marsa Dhib) kad Overpass bude dostupan.
 - [ ] U-3 po želji.

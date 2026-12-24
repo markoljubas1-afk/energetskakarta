@@ -296,7 +296,8 @@ jobs:
           CITIES_DIR: ${{ steps.cities.outputs.dir }}
         run: |
           energymap osm build --data-dir data --baseline-url "$DATA_BASE_URL" \
-            --overrides ../overrides/conflation.yaml ${GEM_FILE:+--gem "$GEM_FILE"} ${MARINE_DIR:+--marine "$MARINE_DIR"} \
+            --overrides ../overrides/conflation.yaml --union-projects ../overrides/union_projects.yaml \
+            ${GEM_FILE:+--gem "$GEM_FILE"} ${MARINE_DIR:+--marine "$MARINE_DIR"} \
             ${CITIES_DIR:+--cities "$CITIES_DIR"}
       - name: Change report
         run: energymap diff --data-dir data --baseline-url "$DATA_BASE_URL" --summary "$GITHUB_STEP_SUMMARY"
