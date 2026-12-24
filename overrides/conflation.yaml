@@ -38,6 +38,22 @@ force:
   - osm: osm:relation/14006374 # Voestalpine Kraftwerk Linz, 267 MW, 0.14 km
     gem: L100000400015:operating # Werk Linz power station, 153 MW
 
+  # large solar farms shown twice (2026-12-24): the point of a wide outline lies farther than the rule allows
+  # 103 MW, sold to Iren: https://europeanenergy.com/2022/01/14/european-energy-sells-largest-solar-park-in-italy/
+  - osm: osm:relation/20741576 # Troia Solar Park, 103 MW, 4 km; GEM's point lies on a farm of 1.8 ha
+    gem: L100000805820:operating # Troia solar farm, 63 + 40 MW
+  # https://bbj.hu/economy/energy/green-energy/mvm-buys-100-mw-solar-park-from-genertec
+  - osm: osm:relation/16003075 # no name, China National Machinery Import & Export (Genertec), 100 MW, 0.5 km
+    gem: L100000806363:operating # Kaposvár solar farm, Genertec, 100 MW
+  # https://www.pv-magazine.com/2024/08/21/israeli-developer-switches-on-60-mw-of-solar-in-hungary
+  - osm: osm:way/1303438824 # no name, Enlight Renewable Energy, 60 MW, 0.8 km
+    gem: L100001000320:operating # Tapolca solar farm, Enlight, 60 MW
+  # the park of November 2009, whose first phase had 24 MW, had taken Iberdrola's plant of 2022 (23 MW):
+  # https://www.pv-tech.org/sunpower_completes_first_phase_of_a_revised_85mw_development_in_italy
+  # OpenStreetMap's 84 MW are all its phases; GEM and the map have the others as Andromeda, 51 MW
+  - osm: osm:relation/19083074 # Impianto fotovoltaico di Montalto di Castro
+    gem: L100000805762:operating # Cassiopea solar farm, 24 MW
+
 # plants OpenStreetMap still tags as running that are shut for good; delete an entry once it is retagged there
 closed:
   # 455 MW: one unit demolished in the 1990s, the other's deactivation confirmed by the authority in 2021
@@ -77,6 +93,10 @@ same:
   # https://w3.windfair.net/wind-energy/news/5848-italy-vestas-receives-wind-turbine-order-from-inergia-subsidiary
   - keep: gem:L100000912814:operating # Ordona (Inergia), 26 MW
     double: gem:L100000912820:operating # Ponte Rotto, 26 MW
+
+  # one solar farm near Gjakova, listed under Kosovo and again under Serbia: same point, capacity and year
+  - keep: gem:L100001005409:operating # Kosovo solar project II, 10.6 MW, 2018
+    double: gem:L100001073903:operating # Serbia solar project I, 10.6 MW, 2018
 
 # where GEM puts plants it knows only the country of; they stay off the map until it has their place
 nowhere:

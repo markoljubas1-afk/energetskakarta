@@ -10978,3 +10978,34 @@ središtu pokrajine. Kod tek nakon odobrenja.
 
 **Izvan opsega:** spajanje s oko 6.000 OSM obrisa sunčanih elektrana bez snage (638 od 953 imaju barem jedan do 4 km od
 općine, pa je dio vjerojatno prikazan dvaput); talijanski vjetroparkovi i ostale zemlje, čija imena ne sadrže općinu.
+
+## Dvostruke sunčane elektrane — PLAN 2026-12-24 (vlasnik: „da, napiši plan i kreni s kodom za dvostruke elektrane”)
+
+**Cilj:** velika sunčana elektrana stoji na karti jednom, s točnim mjestom iz OSM-a i podacima iz GEM-a.
+
+### Nalaz
+- **Talijanske male:** 5.932 OSM obrisa bez snage. U 117 općina s jednom GEM elektranom i jednom skupinom obrisa snaga se slaže
+  s površinom (0,4 do 0,7 MW/ha) u 62; slučajno bi oko 16, pa je pouzdanost oko 75 %. Na elektranama s poznatim mjestom: 25
+  pogodaka, 8 promašaja. **Ne spajamo ih po površini:** svaki četvrti par bio bi kriv.
+- **Velike:** četiri elektrane na karti su dvaput, ukupno oko 274 MW.
+
+| Elektrana | Dokaz | Odluka |
+|---|---|---|
+| Troia (IT), 103 MW | OSM i GEM: Iren, 103 MW; GEM-ova točka pala je na tuđi obris od 1,8 ha | `force` |
+| Kaposvár (HU), 100 MW | isti vlasnik (Genertec), snaga i godina 2021.; 0,5 km | `force` |
+| Tapolca (HU), 60 MW | isti vlasnik (Enlight) i snaga; 0,8 km | `force` |
+| Kosovo II / Serbia I (XK), 10,6 MW | ista točka, snaga i godina; GEM je vodi pod dvije države | `same` |
+
+- **Montalto di Castro nije dvojnik nego krivo spajanje:** park iz 2009. nosio je podatke Iberdroline elektrane iz 2022.
+  Dobiva svoju prvu fazu (Cassiopea, 24 MW), a Iberdrolina ostaje zaseban zapis. Zbroj se ne mijenja.
+- **Porto Torres (Eni, 31 MW) i Fiume Santo (E.ON, 28 MW)** ostaju: različiti vlasnici i odvojeni obrisi.
+
+### Razmotreno i odbačeno
+- Širi polumjer za istu snagu: na 1 do 4 km u Italiji i Mađarskoj ima susjednih elektrana slične snage.
+
+### Provjera
+- Simulacija: zbroj pada samo za ove parove, nijedna odluka nije neiskorištena, stare adrese imaju preusmjeravanje.
+- Probna izgradnja bez objave.
+
+- [x] odluke u `overrides/conflation.yaml`
+- [ ] CI, probna izgradnja
