@@ -11493,3 +11493,38 @@ izgradi nad tim izdanjem.
 - [x] 2.15 ostaje bez crte: APG navodi trafostanice Lienz i Obersielach, a dodatnu samo „ako bude tehnički potrebna”.
 - [x] oblačić na karti na hrvatskom prikazuje hrvatski naziv iz akta, na engleskom engleski
 - [ ] CI, probna izgradnja, spajanje nakon #268
+
+## Dvojnici na udaljenim mjestima i nepotvrđene snage (vlasnik 2026-12-24: „da, napiši plan i pripremi PR za dvojnike i snage”)
+
+**Cilj:** šest elektrana koje karta broji dvaput postaje šest zapisa, a tri snage dobivaju podatak vlasnika.
+
+**Uzrok:** GEM-ova je točka 3 do 124 km od elektrane (kod triju GEM i sam kaže da je približna), a spajanje i popis mogućih
+dvojnika gledaju samo blizinu.
+
+**Pristup:** postojeće odluke `force` i `capacity` u `overrides/conflation.yaml`; ostaje OSM-ov položaj. Jedino novo u kodu:
+zapis u `capacity` smije imati `status: operating`, za elektranu koja radi, a GEM je još vodi u izgradnji (Boraja II).
+
+| Spaja se | MW | | Ispravlja se | Sada | Bit će |
+|---|---|---|---|---|---|
+| Livorno Ferraris (IT) | 805 | | Lanzada (IT) | 350 | 201 |
+| Torrite (IT) | 67 | | Mese (IT) | 280 | 173 |
+| St. Pantaleon (AT) | 52 | | Oroszlány, sunce (HU) | 10 | 7,5 |
+| Rosenau (AT) | 34 | | Opor (HR), nakon spajanja | 30 | 27 |
+| Opor (HR) | 30 | | Boraja II (HR), 45 MW | u izgradnji | u pogonu |
+| Ivan Sedlo (BA) | 25 | | | | |
+
+**Razmotreno i odbačeno:** šire automatsko spajanje po imenu i snazi (u Mađarskoj spaja različite „solar project” zapise iste
+županije); nova OSM elektrana za Boraju II (promjena tuđe baze umjesto naše odluke).
+
+**Rizici:** St. Pantaleon je potvrđen samo istim imenom, operatorom i gotovo istom snagom. Enelov dokument za Lanzadu piše
+„70 x 3 = 201.000 kW”; uzet je zbroj, koji ima i OSM. Kad GEM prebaci Boraju II u pogon, odluka se prijavi kao neiskorištena.
+
+**Provjera:** pytest, ruff, mypy; probna izgradnja: nestaje točno šest GEM-ovih zapisa, novih nema, nijedna nova odluka nije
+neiskorištena, a zbrojevi se mijenjaju samo za gornje iznose.
+
+**Izvan opsega, bez pouzdanog podatka:** Szügy (izvor iz 2019. kaže 16,5 MW, a mi 65), Reißeck-Kreuzeck, Innerfragant, Rosen,
+TE-TOL Ljubljana, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro. Avise ostaje 127 (CVA: 126).
+Automatski popis udaljenih dvojnika može biti zaseban korak.
+
+- [x] odluke, `status` u kodu, testovi
+- [ ] CI, probna izgradnja, spajanje nakon #269

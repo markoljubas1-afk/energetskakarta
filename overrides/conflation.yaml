@@ -129,6 +129,20 @@ force:
   - osm: osm:relation/16216855 # Parco Eolico Fiume Santo, 30 MW, 2022
     gem: L100000920404:operating # Fiurme Santo wind farm, 30 MW, 2023
 
+  # one plant twice, because GEM's point is far from it (nepotvrđene snage, 2026-12-24)
+  - osm: osm:way/324331121 # Livorno Ferraris CCGT Power Plant, 805 MW, 10 km; GEM's place is approximate
+    gem: L100000407550:operating # Livorno Ferraris power station, 805 MW, 2008
+  - osm: osm:way/186029690 # Centrale idroelettrica di Torrite, 70 MW installed, 67 net, 1950, 3 km
+    gem: L100001023104:operating # Torrite hydroelectric plant, 67 MW, 1950
+  - osm: osm:way/95828353 # Wasserkraftwerk St. Pantaleon-Erla, Ennskraftwerke, 51 MW, 124 km
+    gem: L100001022871:operating # St. Pantaleon hydroelectric plant, Ennskraftwerke, 52 MW
+  - osm: osm:way/152183126 # Kraftwerk Rosenau, Ennskraftwerke, 34 MW, 58 km
+    gem: L100001054544:operating # Rosenau hydroelectric plant, Ennskraftwerke, 34 MW
+  - osm: osm:way/1597042803 # Vjetroelektrana Opor I, 6 x 4.5 MW, 46 km; GEM's place is approximate
+    gem: L100000913337:operating # Opor Wind Park, 30 MW
+  - osm: osm:way/1525915566 # VE Ivan Sedlo, Interenergo, 25 MW, 2025, 26 km; GEM's place is approximate
+    gem: L100000912628:operating # Ivan Sedlo wind farm, 25 MW, 2025
+
 # plants OpenStreetMap still tags as running that are shut for good; delete an entry once it is retagged there
 closed:
   # 455 MW: one unit demolished in the 1990s, the other's deactivation confirmed by the authority in 2021
@@ -206,8 +220,26 @@ never:
     gem: L100001056279:operating # Quart hydroelectric plant, 39 MW
 
 # the capacity of a plant as its owner gives it, where GEM's (which otherwise stands) is another plant's or
-# covers phases that OpenStreetMap maps apart; applied last. An entry reported as unused can be deleted
+# covers phases that OpenStreetMap maps apart; applied last. An entry reported as unused can be deleted.
+# `status: operating` is for a plant that runs while GEM still has it under construction
 capacity:
+  - plant: osm:relation/13912655 # Lanzada, three equal units; GEM 350
+    mw: 201
+    source: https://progettodighe.it/biblioteca/enel-sistema-idroelettrico-della-valmalenco-la-diga-di-alpe-gera/enel-sistema-idroelettrico-della-valmalenco-la-diga-di-alpe-gera.pdf
+  - plant: osm:way/670203265 # Mese, A2A; GEM 280
+    mw: 173
+    source: https://www.gruppoa2a.it/it/chi-siamo/nostri-impianti/idroelettrici/nucleo-valchiavenna
+  - plant: osm:way/815695562 # Oroszlány, MVM, 15 units of 0.5 MW; GEM 10
+    mw: 7.5
+    source: https://oroszlanymost.hu/2023/10/11/az-mvm-csoport-atadta-oroszlanyi-naperomuvet/
+  - plant: osm:way/1597042803 # Opor, 6 turbines; GEM 30 MW and 2025
+    mw: 27
+    year: 2026
+    source: https://www.ecoportal.me/dvije-nove-vjetroelektrane-donijele-hrvatskoj-jos-72-mw-snage-iz-oie/
+  - plant: gem:L100000915138:construction # Boraja II, 10 turbines, 45 MW, reported running in October 2026
+    status: operating
+    year: 2026
+    source: https://www.ecoportal.me/dvije-nove-vjetroelektrane-donijele-hrvatskoj-jos-72-mw-snage-iz-oie/
   # GEM has it as pumped storage; Montenegro reports none to ENTSO-E, and nothing there pumps water back
   - plant: osm:way/211199776 # HE Perućica
     technology: hydro

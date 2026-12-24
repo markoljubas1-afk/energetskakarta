@@ -255,6 +255,7 @@ def test_overrides_file(tmp_path: Path) -> None:
         ("capacity:\n  - {plant: osm:way/1, mw: true, source: https://a.example}\n", "above 0"),
         ("capacity:\n  - {plant: osm:way/1, mw: .nan, source: https://a.example}\n", "above 0"),
         ("capacity:\n  - {plant: osm:way/1, mw: 5, source: https://a.example, yaer: 2001}\n", "at most a"),
+        ("capacity:\n  - {plant: osm:way/1, status: planned, source: https://a.example}\n", "operating"),
         ("capacity:\n  - {plant: osm:way/1, source: https://a.example}\n", "or a known"),
         ("capacity:\n  - {plant: osm:way/1, technology: tidal, source: https://a.example}\n", "or a known"),
         ("capacity:" + 2 * "\n  - {plant: osm:way/1, mw: 5, source: https://a.example}", "twice"),
@@ -547,6 +548,27 @@ def test_a_technology_known_from_elsewhere_replaces_the_one_of_gem(
     row = result.report({})["capacityCorrected"][0]
     assert (row["fromTechnology"], row["toTechnology"], row["toMw"]) == ("pumped_storage", "hydro", 307)
     assert result.unused_overrides == [{"kind": "capacity", "plant": "osm:way/2"}]
+
+
+def test_a_plant_that_runs_while_gem_still_has_it_under_construction(
+    index: CountryIndex, tmp_path: Path
+) -> None:
+    boraja = gem(1, 16.0, 45.5, name="Boraja", tech=Technology.WIND, mw=45.0, status=Status.CONSTRUCTION)
+    path = tmp_path / "overrides.yaml"
+    path.write_text(
+        "capacity:\n"
+        f"  - {{plant: 'gem:{boraja.key}', status: operating, year: 2026, source: https://example.org/b}}\n"
+    )
+    overrides = Overrides.load(path)
+    result = conflate({}, [boraja], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    plant = result.plants[f"gem:{boraja.key}"]
+    assert (plant.status, plant.commissioning_year, plant.capacity_mw) == (Status.OPERATING, 2026, 45)
+    row = result.report({})["capacityCorrected"][0]
+    assert (row["fromStatus"], row["toStatus"]) == ("construction", "operating")
+    # once GEM has it running, its record has another id: the entry can be deleted
+    running = gem(1, 16.0, 45.5, name="Boraja", tech=Technology.WIND, mw=45.0)
+    later = conflate({}, [running], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    assert later.unused_overrides == [{"kind": "capacity", "plant": f"gem:{boraja.key}"}]
 
 
 def test_a_plant_says_when_its_place_is_approximate(index: CountryIndex) -> None:
