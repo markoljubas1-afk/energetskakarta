@@ -527,7 +527,7 @@ def test_a_tile_that_cannot_be_made_small_enough_fails_the_build(tmp_path: Path)
 
 def test_a_plant_tile_says_only_that_the_place_is_approximate() -> None:
     props = {
-        "id": "gem:L1:operating", "name": "A", "status": "operating", "technology": "solar", "capacityMw": 4.0,
+        "id": "gem:L1", "name": "A", "status": "operating", "technology": "solar", "capacityMw": 4.0,
         "commissioningYear": None, "country": "IT", "operator": None, "provenance": [],
     }  # fmt: skip
     values = [None, "exact", "approximate"]
