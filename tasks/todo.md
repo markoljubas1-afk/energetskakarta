@@ -11276,3 +11276,27 @@ adresu stranice; drugi dobiva GEM-ov oblik `L…-G…:operating`, koji web već 
 
 - [x] kod i testovi
 - [ ] CI, probna izgradnja: mijenjaju se samo HE Dubrovnik, RHE Velebit i HE Peruća
+
+## Hrvatske hidroelektrane prema HEP-u — PLAN 2026-12-24 (vlasnik: „da, napiši plan i upiši ispravke za hrvatske hidroelektrane”)
+
+**Cilj:** zatvoriti 76 MW koliko hrvatskim hidroelektranama nedostaje prema ENTSO-E-u nakon podjele HE Dubrovnik (#262).
+
+| Elektrana | karta | nakon | izvor |
+|---|---|---|---|
+| HE Zakučac | 538 | 576 | HEP: instalirano 4 × 144 (538 je komercijalno raspoloživo) |
+| HE Dubrava | 76 | 79,78 | HEP |
+| HE Golubić | bez snage | 6,54 | HEP, tehnički list |
+| HE Ozalj I / II | bez snage | 3,54 / 2,2 | HEP |
+| HE Vinodol | crpna, 90 | obična, 90 | HEP: akumulacijska; ENTSO-E-ovih 281 MW crpnih su Velebit 276 i Fužine 4,6 |
+
+| Hrvatska, MW | nakon #262 | nakon | ENTSO-E 2026. |
+|---|---|---|---|
+| obične | 1.708 | 1.852 | 1.874 |
+| crpne | 372 | 282 | 281 |
+
+**Pristup:** postojeći `capacity`, bez novog koda. **Provjera:** simulacija i probna izgradnja: mijenja se samo ovih šest zapisa.
+
+**Izvan opsega:** CS Buško Blato (10,5 MW raspoloživo u HOPS-ovu izvješću za 2025.) nema zapis na karti; treba provjeriti položaj i državu.
+
+- [x] odluke i simulacija
+- [ ] probna izgradnja
