@@ -248,6 +248,9 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
             broken.append(relation_id)
             continue
         cycle, tag_map = point_relations[relation_id]
+        local = t.name_in(tag_map, index.country_of_point(part.lon, part.lat))
+        if local is not None:
+            tag_map = {**tag_map, "name": local}
         try:
             _add_point(result, ctx, cycle, tag_map, "relation", relation_id, part.lon, part.lat)
         except ValidationError as exc:

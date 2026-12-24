@@ -103,11 +103,13 @@ class SiteMembers:
 
     def place_cut(self, relation_id: int) -> Placed | None:
         """A place for a multipolygon that lost some of its parts to another country's file. None when all
-        parts are here (it is drawn wrong), and when those that are here are not whole outlines: a tunnel
-        or a piece of a ring says little about where the plant is."""
+        parts are here (it is drawn wrong); when no more than half are, for then it is the neighbour's (a
+        Czech solar farm with a corner in Austria's file); and when those that are here are not whole
+        outlines: a tunnel or a piece of a ring says little about where the plant is."""
         members = self.outlines.get(relation_id, ())
         here = [key for key in members if key in self.places]
-        if not here or len(here) == len(members) or not self.closed.issuperset(here):
+        most = len(members) / 2 < len(here) < len(members)
+        if not most or not self.closed.issuperset(here):
             return None
         return self._nearest_the_middle([key for key in here if key in self.generators] or here)
 

@@ -11097,7 +11097,8 @@ Hidro u pogonu, karta (probna izgradnja #254) prema službenoj snazi za 2026.:
    U izdanju iz rujna 2026. to su samo Đerdap I i II (Wyhlen DE/AT ima udio 0 i ostaje izvan). Stupci nisu obvezni: starije datoteke rade kao dosad.
 2. **OSM: obris presječen na granici izvatka.** Multipoligon elektrane ili trafostanice kojem dio članova nije u datoteci dobiva mjesto
    od članova koji jesu, istim načinom kao `site` relacije. Ako ga drugi izvadak sastavi cijelog, vrijedi taj (HE Dubrovnik).
-   Obris kojem su svi članovi u datoteci, a ne zatvara se, i dalje ispada uz upozorenje.
+   Obris kojem su svi članovi u datoteci, a ne zatvara se, i dalje ispada uz upozorenje. Više od pola dijelova mora biti ovdje: prva
+   probna izgradnja (51592909059) dodala je češke Velenice kao austrijske. Ime je na jeziku države (Đerdap II, ne „Porțile de Fier II”).
 3. **`force`** za oba para ako se ne spoje sami: `relation/10245510`↔`L100000604099`, `relation/6271685`↔`L100000604100`.
 4. **Vrsta u odluci `capacity`:** neobvezno polje `technology`, provjereno prema popisu vrsta; tada `mw` nije obvezan. Perućica: `hydro`,
    izvor Power Technology („reservoir based project”). Ta stranica navodi 372,5 MW (s planiranim agregatom), pa 307 MW ostaje iz OSM-a i GEM-a.

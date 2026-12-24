@@ -68,22 +68,35 @@
     <tag k="type" v="site"/><tag k="power" v="plant"/><tag k="plant:source" v="biomass"/>
   </relation>
 
-  <!-- 560: a multipolygon with one building here and one (way 999) in the neighbour's file -->
+  <!-- 560: a multipolygon with two buildings here and one (way 999) in the neighbour's file -->
   <node id="562" lat="45.70" lon="15.70" version="1"/>
   <node id="563" lat="45.70" lon="15.71" version="1"/>
   <node id="564" lat="45.71" lon="15.71" version="1"/>
   <way id="561" version="1"><nd ref="562"/><nd ref="563"/><nd ref="564"/><nd ref="562"/></way>
+  <node id="566" lat="45.70" lon="15.72" version="1"/>
+  <node id="567" lat="45.71" lon="15.72" version="1"/>
+  <way id="565" version="1"><nd ref="563"/><nd ref="566"/><nd ref="567"/><nd ref="563"/></way>
   <relation id="560" version="1">
     <member type="way" ref="561" role="outer"/>
+    <member type="way" ref="565" role="outer"/>
     <member type="way" ref="999" role="outer"/>
     <tag k="type" v="multipolygon"/><tag k="power" v="plant"/><tag k="plant:source" v="hydro"/>
-    <tag k="name" v="HE Granica"/>
+    <tag k="name" v="Centrala Granita"/><tag k="name:hr" v="HE Granica"/>
   </relation>
 
-  <!-- 570: cut as well, but what is here is an open tunnel, not an outline -->
+  <!-- 580: only one of its two parts is here: the neighbour's plant -->
+  <relation id="580" version="1">
+    <member type="way" ref="561" role="outer"/>
+    <member type="way" ref="999" role="outer"/>
+    <tag k="type" v="multipolygon"/><tag k="power" v="plant"/><tag k="plant:source" v="solar"/>
+  </relation>
+
+  <!-- 570: most of it is here, but as open tunnels, not outlines -->
   <way id="571" version="1"><nd ref="562"/><nd ref="563"/></way>
+  <way id="572" version="1"><nd ref="563"/><nd ref="564"/></way>
   <relation id="570" version="1">
     <member type="way" ref="571" role="outer"/>
+    <member type="way" ref="572" role="outer"/>
     <member type="way" ref="998" role="outer"/>
     <tag k="type" v="multipolygon"/><tag k="power" v="plant"/><tag k="plant:source" v="hydro"/>
   </relation>
