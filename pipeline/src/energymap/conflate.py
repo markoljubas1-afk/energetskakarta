@@ -264,6 +264,17 @@ class OverridesError(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
+class KnownCapacity:
+    """The capacity of a plant on the map as its owner gives it, where the sources have it wrong."""
+
+    plant: str
+    mw: float
+    source: str
+    #: the year it started, when the one of the sources is another phase's
+    year: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Overrides:
     force: frozenset[tuple[str, str]] = frozenset()
     never: frozenset[tuple[str, str]] = frozenset()
@@ -273,12 +284,14 @@ class Overrides:
     closed: frozenset[tuple[str, str]] = frozenset()
     #: (lat, lon) that GEM gives to plants it knows only the country of: the middle of the country
     nowhere: frozenset[tuple[float, float]] = frozenset()
+    capacity: tuple[KnownCapacity, ...] = ()
 
     @classmethod
     def load(cls, path: Path | None) -> Overrides:
         """YAML with ``force`` and ``never`` lists of ``{osm: <osm id>, gem: <GEM location>:<status>}`` and a
         ``same`` list of ``{keep: <record id>, double: <record id>}``, a ``closed`` list of
-        ``{osm: <osm id>, source: <https link>}`` and a ``nowhere`` list of ``{lat, lon}``."""
+        ``{osm: <osm id>, source: <https link>}``, a ``nowhere`` list of ``{lat, lon}`` and a ``capacity``
+        list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` if that is wrong too."""
         if path is None or not path.exists():
             return cls()
         try:
@@ -287,7 +300,8 @@ class Overrides:
             raise OverridesError(f"{path}: not valid YAML: {exc}") from exc
         if not isinstance(data, dict):
             raise OverridesError(
-                f"{path}: expected a mapping with 'force', 'never', 'same', 'closed' and/or 'nowhere'"
+                f"{path}: expected a mapping with 'force', 'never', 'same', 'closed', 'nowhere' "
+                "and/or 'capacity'"
             )
 
         def pairs(name: str, first: str = "osm", second: str = "gem") -> frozenset[tuple[str, str]]:
@@ -324,7 +338,34 @@ class Overrides:
                 result.add((item["lat"], item["lon"]))
             return frozenset(result)
 
-        unknown = set(data) - {"force", "never", "same", "closed", "nowhere"}
+        def capacities(name: str) -> tuple[KnownCapacity, ...]:
+            items = data.get(name) or []
+            if not isinstance(items, list):
+                raise OverridesError(f"{path}: '{name}' must be a list")
+            result: dict[str, KnownCapacity] = {}
+            for item in items:
+                entry = item if isinstance(item, dict) else {}
+                plant, mw, source, year = (entry.get(key) for key in ("plant", "mw", "source", "year"))
+                if (
+                    not isinstance(plant, str)
+                    or isinstance(mw, bool)
+                    or not isinstance(mw, (int, float))
+                    or not 0 < mw < float("inf")
+                    or not isinstance(source, str)
+                    or not source.startswith("https://")
+                    or not (year is None or type(year) is int)
+                    or not entry.keys() <= {"plant", "mw", "source", "year"}
+                ):
+                    raise OverridesError(
+                        f"{path}: every '{name}' entry needs a 'plant', its 'mw' above 0, an https link as "
+                        f"its 'source' and at most a 'year': {item!r}"
+                    )
+                if plant in result:
+                    raise OverridesError(f"{path}: '{name}' has {plant} twice")
+                result[plant] = KnownCapacity(plant, float(mw), source, year)
+            return tuple(result.values())
+
+        unknown = set(data) - {"force", "never", "same", "closed", "nowhere", "capacity"}
         if unknown:
             raise OverridesError(f"{path}: unknown keys {sorted(unknown)}")
         closed = pairs("closed", "osm", "source")
@@ -340,6 +381,7 @@ class Overrides:
             same=pairs("same", "keep", "double"),
             closed=closed,
             nowhere=points("nowhere"),
+            capacity=capacities("capacity"),
         )
 
 
@@ -354,6 +396,8 @@ class ConflationResult:
     misplaced: list[dict[str, Any]] = field(default_factory=list)
     #: records of plants OpenStreetMap has twice, merged into the other record
     doubles: list[dict[str, Any]] = field(default_factory=list)
+    #: plants whose capacity was put right by hand, with the one the sources gave
+    corrected: list[dict[str, Any]] = field(default_factory=list)
 
     def report(self, names: Mapping[str, str | None]) -> dict[str, Any]:
         def row(c: Candidate) -> dict[str, Any]:
@@ -374,6 +418,7 @@ class ConflationResult:
             "unusedOverrides": self.unused_overrides,
             "gemMisplaced": self.misplaced,
             "doubles": self.doubles,
+            "capacityCorrected": self.corrected,
         }
 
 
@@ -685,6 +730,26 @@ def conflate(
     result.doubles, unused = merge_doubles(result.plants, overrides.same)
     result.unused_overrides += [{"kind": "same", "keep": keep, "double": double} for keep, double in unused]
     result.stats["doubles"] = len(result.doubles)
+
+    # 7. last, so that a corrected capacity never decides which records are one plant
+    for known in overrides.capacity:
+        wrong = result.plants.get(known.plant)
+        year = known.year or (wrong.commissioning_year if wrong else None)
+        if wrong is None or (wrong.capacity_mw == known.mw and wrong.commissioning_year == year):
+            result.unused_overrides.append({"kind": "capacity", "plant": known.plant})
+            continue
+        right = {"capacity_mw": known.mw, "commissioning_year": year}
+        result.plants[wrong.id] = PowerPlant.model_validate({**dict(wrong), **right})
+        result.corrected.append(
+            {
+                "plant": wrong.id,
+                "name": wrong.name,
+                "fromMw": wrong.capacity_mw,
+                "toMw": known.mw,
+                "source": known.source,
+            }
+        )
+    result.stats["capacity_corrected"] = len(result.corrected)
 
     result.stats["matched"] = len(result.matched)
     result.stats["osm_only"] = len(osm_plants) - len(used_osm)
