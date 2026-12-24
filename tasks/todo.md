@@ -11296,7 +11296,12 @@ adresu stranice; drugi dobiva GEM-ov oblik `L…-G…:operating`, koji web već 
 
 **Pristup:** postojeći `capacity`, bez novog koda. **Provjera:** simulacija i probna izgradnja: mijenja se samo ovih šest zapisa.
 
-**Izvan opsega:** CS Buško Blato (10,5 MW raspoloživo u HOPS-ovu izvješću za 2025.) nema zapis na karti; treba provjeriti položaj i državu.
+**Izvan opsega: CS Buško Blato** (vlasnik 2026-12-24: „da, samo zabilježi Buško Blato u plan”). Ne dodaje se na kartu.
+- Reverzibilna, 3 crpke-turbine, najviše 3 × 3,5 = 10,5 MW, 1974., u sastavu HE Orlovac (HEP; isto HOPS, izvješće za 2025.).
+- Stoji u Podgradini kod Livna (BiH), a vodi je HEP i priključena je na HOPS-ovih 110 kV: obrnuto od agregata B u HE Dubrovnik.
+- GEM je nema. U OSM-u je to gotovo sigurno `way/208755426`: samo `power=generator`, bez imena i snage, pa je `extract` ne čita kao elektranu.
+- Ručno dodavanje traži novu vrstu odluke zbog 0,5 % hrvatskih hidroelektrana. Ako se dopuni u OSM-u, pojavit će se sama, ali pod BiH.
+- „Crpna stanica Lipa” (`osm:way/208285303`, BiH, bez snage) druga je stanica; na karti je jer je u OSM-u označena kao elektrana.
 
 - [x] odluke i simulacija
 - [ ] probna izgradnja
