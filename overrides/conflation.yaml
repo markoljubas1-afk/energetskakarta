@@ -38,6 +38,47 @@ force:
   - osm: osm:relation/14006374 # Voestalpine Kraftwerk Linz, 267 MW, 0.14 km
     gem: L100000400015:operating # Werk Linz power station, 153 MW
 
+  # the list of possible doubles (2026-12-24), on the same spot. GEM names small solar farms after their district
+  - osm: osm:way/1037944936 # Photovoltaikanlage Schönkirchen, 15.3 MW, 0.06 km
+    gem: L100001007199:operating # Schönkirchen-Reyersdorf Bezirk Gänserndorf solar project, 12 MW
+  - osm: osm:way/1355027633 # Photovoltaikpark Dobl-Zwaring, 20.9 MW, 0.07 km
+    gem: L100001073982:operating # Dobl-Zwaring Bezirk Graz-Umgebung solar project, 9.6 MW
+  - osm: osm:way/1376476800 # ÖBB Agri-Photovoltaikanlage Thalsdorf, 13.2 MW, 0.02 km
+    gem: L100001074042:operating # Bezirk St. Veit An Der Glan solar project IV, 8.2 MW
+  - osm: osm:relation/20360254 # Sonnenkraftwerk Peisching, 10 MW, 0.04 km
+    gem: L100001073999:operating # Bezirk Neunkirchen solar project I, 3.9 MW
+  - osm: osm:way/1097443135 # Photovoltaik Trumau, EVN, 10 MW, 0.02 km
+    gem: L100001007178:operating # Bezirk Baden solar project I, 7.2 MW
+  - osm: osm:way/1125629067 # Photovoltaikanlage Trumau, Wien Energie, 9.7 MW, 0.01 km
+    gem: L100001007179:operating # Bezirk Baden solar project II, 6.3 MW
+  - osm: osm:way/1415739137 # Sunčana elektrana Dugopolje, 10 MW to the grid, 13.54 MW of panels, 0.02 km
+    gem: L100001052741:operating # Split-Dalmatia County solar project I, 12.9 MW
+  - osm: osm:relation/9637509 # Nádasdi naperőmű, 14.5 MW, 0.03 km
+    gem: L100001006119:operating # Vas solar project VII, 9.6 MW
+  - osm: osm:way/815695562 # Oroszlányi Naperőmű, 7.5 MW, 0.07 km
+    gem: L100001006011:operating # Komárom-Esztergom solar project VI, 10 MW
+  # the 13.6 MW are several of MVM's farms together; the outline has 3 ha:
+  # https://www.vg.hu/cegvilag/2020/02/naperomuveket-epittet-az-mvm-kozep-es-eszak-magyarorszagon
+  - osm: osm:way/776590992 # Rózsaszentmártoni naperőmű, 13.6 MW, 0.03 km
+    gem: L100001005772:operating # Heves solar project I, 2.6 MW
+  - osm: osm:way/1327821573 # LogStar Park Naperőmű, no capacity, 0.06 km
+    gem: L100001051990:operating # Fejér solar project XXXV, 14.5 MW
+  - osm: osm:way/638010886 # Eco Park near Gjakova, 6 MW, 0.03 km
+    gem: L100001005409:operating # Kosovo solar project II, 10.6 MW
+  - osm: osm:way/1523050380 # International Airport Zayed, 12.5 MW, 0.02 km
+    gem: L100001005391:operating # Kukës County solar project, 4.7 MW
+  # Italy: another name, and no capacity in OpenStreetMap
+  - osm: osm:way/941164388 # Rosen, beside Roselectra, 0.10 km
+    gem: L100000400428:operating # Rosignano power station, 536 MW
+  - osm: osm:way/165042921 # Centrale IREN, name:en Torino Nord Power Plant, 0.13 km
+    gem: L100000400468:operating # Torino Nord power station, 395 MW
+  - osm: osm:relation/6301100 # St. Walburg - Santa Valburga, 0.01 km
+    gem: L100001046229:operating # S Valburga hydroelectric plant, 47 MW
+  - osm: osm:way/71378284 # Centrale Idroelettrica di Missanello, GEM's other name of Agri, 0.04 km
+    gem: L100001056137:operating # Agri hydroelectric plant, 41 MW
+  - osm: osm:way/36426538 # Centrale ENEL, 0.03 km
+    gem: L100001056210:operating # Caneva hydroelectric plant, 36 MW
+
   # large solar farms shown twice (2026-12-24): the point of a wide outline lies farther than the rule allows
   # 103 MW, sold to Iren: https://europeanenergy.com/2022/01/14/european-energy-sells-largest-solar-park-in-italy/
   - osm: osm:relation/20741576 # Troia Solar Park, 103 MW, 4 km; GEM's point lies on a farm of 1.8 ha
@@ -128,8 +169,9 @@ same:
   - keep: gem:L100000912814:operating # Ordona (Inergia), 26 MW
     double: gem:L100000912820:operating # Ponte Rotto, 26 MW
 
-  # one solar farm near Gjakova, listed under Kosovo and again under Serbia: same point, capacity and year
-  - keep: gem:L100001005409:operating # Kosovo solar project II, 10.6 MW, 2018
+  # one solar farm near Gjakova, which GEM lists under Kosovo (joined above) and again under Serbia: same
+  # point, capacity and year
+  - keep: osm:way/638010886 # Eco Park
     double: gem:L100001073903:operating # Serbia solar project I, 10.6 MW, 2018
 
   - keep: osm:way/180233569 # HE Trebinje I
@@ -146,6 +188,9 @@ same:
   # Nove has two plants, of 1925 and 1971: https://progettodighe.it/centrali/nove-1971-nove-tv/
   - keep: osm:way/893794278 # Centrale di Nove 1971
     double: gem:L100001025687:operating # Nove 71 hydroelectric plant, 1971, 53 MW
+  # GEM's Travale is units 3 and 4, 20 + 40 MW; OpenStreetMap has each apart
+  - keep: osm:way/602187167 # Travale 4, 40 MW
+    double: gem:L100000700180:operating # Travale geothermal power plant, 60 MW
 
 # where GEM puts plants it knows only the country of; they stay off the map until it has their place
 nowhere:
@@ -156,6 +201,9 @@ never:
   # three turbines of 2023: https://www.rudis.si/en/news/rudis-built-its-first-wind-power-plant-with-rated-power-9-mw-in-serbia-1/
   - osm: osm:relation/18516388 # Alibunar I, RUDIS, 9 MW
     gem: L100000914324:operating # Alibunar wind farm, Elicio, 42 MW, 2018
+  # two plants opposite each other, 38.5 and 7.5 MW: https://www.cvaspa.it/en/nus-power-plant
+  - osm: osm:way/103007090 # Centrale Idroelettrica Nus
+    gem: L100001056279:operating # Quart hydroelectric plant, 39 MW
 
 # the capacity of a plant as its owner gives it, where GEM's (which otherwise stands) is another plant's or
 # covers phases that OpenStreetMap maps apart; applied last. An entry reported as unused can be deleted
@@ -235,6 +283,35 @@ capacity:
   - plant: osm:relation/14769988 # Kreuzstetten I; GEM 42 MW with IV
     mw: 20
     source: https://www.wksimonsfeld.at/kraftwerke/windparks/
+  # GEM adds the unit of 2018 (176 MW) to the whole old plant (356 MW), though it replaced a gas turbine and the
+  # 82 MW steam turbine was shut: https://www.gazzettaufficiale.it/eli/id/2017/12/23/TX17ADA12895/p2
+  - plant: osm:way/941164388 # Rosen, as ENTSO-E has it according to Wikidata; GEM 536
+    mw: 325
+    source: https://www.wikidata.org/wiki/Q106777461
+  # solar farms merged from the list of possible doubles: the panels (MWp), where GEM has much less
+  - plant: osm:way/1037944936 # Schönkirchen, 11.4 MW of 2020 and 3.9 of 2022; GEM 12 and 2018
+    mw: 15.32
+    year: 2020
+    source: https://www.ots.at/presseaussendung/OTS_20220726_OTS0050/omv-und-verbund-inbetriebnahme-pv-anlage-schoenkirchen
+  - plant: osm:way/1355027633 # Dobl-Zwaring; GEM 9.6
+    mw: 20.94
+    source: https://energymagz.com/?p=26609
+  - plant: osm:way/1376476800 # Thalsdorf; GEM 8.2
+    mw: 13.2
+    source: https://www.pv-magazine.de/2024/08/13/oebb-errichten-agri-photovoltaik-anlage-fuer-bahnstrom/
+  - plant: osm:relation/20360254 # Peisching; GEM 3.9 and 2024
+    mw: 9.96
+    year: 2025
+    source: https://www.evn.at/home/presse/sonnige-zukunft-errichtung-der-pv-anlage-in-peisching-schreitet-voran
+  - plant: osm:way/1097443135 # Trumau, EVN; GEM 7.2
+    mw: 10
+    source: https://www.power-technology.com/marketdata/power-plant-profile-evn-trumau-solar-pv-park-austria/
+  - plant: osm:way/1125629067 # Trumau, Wien Energie; GEM 6.3
+    mw: 9.7
+    source: https://industriemagazin.at/news/groesstes-gruenes-hybridkraftwerk-geht-in-betrieb/
+  - plant: osm:way/1523050380 # International Airport Zayed, Kukës, all six outlines; GEM 4.7
+    mw: 12.5
+    source: https://vegagroup.al/portfolio-item/international-airport-zayed/
 
 # a plant whose units work for two countries, each on its own grid: a record per unit, so that each country's
 # sum has its own; the first keeps the plant's id. The positions are the two ends of the building

@@ -11304,4 +11304,38 @@ adresu stranice; drugi dobiva GEM-ov oblik `L…-G…:operating`, koji web već 
 - „Crpna stanica Lipa” (`osm:way/208285303`, BiH, bez snage) druga je stanica; na karti je jer je u OSM-u označena kao elektrana.
 
 - [x] odluke i simulacija
+- [x] probna izgradnja (run 51627545900: samo ovih šest zapisa); #263 spojen 2026-12-24
+
+## Mogući dvojnici: 22 para — PLAN 2026-12-24 (vlasnik: „da, napiši plan i upiši spajanja s ispravkom Rosena”)
+
+**Cilj:** elektrane s popisa mogućih dvojnika koje su dokazano iste prikazati i brojiti jednom.
+
+**Pristup:** samo `overrides/conflation.yaml` (`force`, `same`, `never`, `capacity`), bez novog koda. Alternativa, automatsko spajanje po položaju, odbijena je: Quart i Nus stoje na 70 m, a dvije su elektrane.
+
+| Odluka | Elektrane |
+|---|---|
+| spojiti, broje se dvaput | Schönkirchen, Dobl-Zwaring, Thalsdorf, Peisching, Trumau (EVN), Trumau (Wien Energie; ispod praga popisa), Dugopolje, Nádasd, Oroszlány, Rózsaszentmárton, Eco Park, Zayed (Kukës) |
+| spojiti, OSM nema snagu | Rosen, Torino Nord, Santa Valburga, Agri/Missanello, Caneva, LogStar Park |
+| GEM-ov zapis otpada | Travale (60 MW = Travale 3 i 4 u OSM-u) |
+| dvije elektrane (`never`) | Quart i Nus |
+| ostaje na popisu | Acquoria i Arci (Tivoli): nema dokaza |
+
+- Snaga prema izvoru gdje GEM ima bitno manje: Schönkirchen 15,32 (2020.), Dobl-Zwaring 20,94, Thalsdorf 13,2, Peisching 9,96 (2025.), Trumau 10 i 9,7, Zayed 12,5.
+- **Rosen 536 → 325 MW:** GEM zbraja novu jedinicu iz 2018. i cijelu staru elektranu, a stara plinska turbina je zamijenjena i parna od 82 MW isključena (Gazzetta Ufficiale 2017.). 325 je iz Wikidate, koja upućuje na ENTSO-E; izravno kod ENTSO-E-a nije provjereno.
+- Nepotvrđeno, ostaje GEM-ova snaga: Nádasd 9,6 (OSM 14,5), Oroszlány 10 (OSM 7,5).
+- Eco Park GEM ima i pod Srbijom: postojeća odluka `same` sada čuva OSM-ov zapis.
+
+| Simulacija, MW | prije | poslije |
+|---|---|---|
+| AT sunce | 1.304,1 | 1.256,9 |
+| HU sunce | 5.009,6 | 4.974,0 |
+| HR sunce | 484,9 | 474,9 |
+| XK sunce | 34,6 | 28,6 |
+| AL sunce | 491,1 | 486,4 |
+| IT geotermalna | 914,0 | 854,0 |
+| IT plin | 48.722 | 48.511 |
+
+**Rizik:** izravne poveznice na 19 GEM-ovih zapisa; ID ostaje u podacima izvora spojene elektrane, kao kod prijašnjih spajanja. **Provjera:** probna izgradnja: nestaje samo tih 19 zapisa, mijenjaju se samo gornje elektrane, nema neiskorištenih odluka, na popisu ostaje Acquoria/Arci.
+
+- [x] odluke i simulacija
 - [ ] probna izgradnja
