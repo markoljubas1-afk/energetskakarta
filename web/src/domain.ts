@@ -138,6 +138,7 @@ export const DATA_SOURCES = [
   "naturalearth",
   "manual",
   "com",
+  "geonames",
   "entsog",
   "gie",
   "eu",

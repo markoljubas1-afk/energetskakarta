@@ -348,6 +348,7 @@ def apply_gem(
         "bytes": path.stat().st_size,
         "plants": len(loaded.plants),
         "nonCommercialPlants": sum(1 for plant in loaded.plants if plant.non_commercial),
+        "inTheirMunicipality": result.stats["gem_in_its_municipality"],
     }
     if loaded.unrecognised_types:
         info["unrecognisedTypes"] = dict(sorted(loaded.unrecognised_types.items()))
@@ -365,6 +366,7 @@ ATTRIBUTIONS: dict[str, str] = {
     "emodnet": "EMODnet Human Activities",
     "manual": "Data centres: hand-kept list (each record names its source)",
     "com": "Cities: Covenant of Mayors / JRC (CC BY 4.0)",
+    "geonames": "Municipalities: GeoNames (CC BY 4.0)",
     "eu": "Projects of common and mutual interest: European Commission, Union list (CC BY 4.0)",
     "naturalearth": "Borders: Natural Earth",
 }
@@ -384,6 +386,8 @@ def attribution_sources(
         sources.append("gem")
         if gem.get("nonCommercialPlants"):
             sources.append("transitionzero")
+        if gem.get("inTheirMunicipality"):
+            sources.append("geonames")
     if marine is not None:
         sources.append("emodnet")
     # only when the build actually used the hand-kept list: an empty list is not a source

@@ -85,7 +85,10 @@ function assetJson(site: SiteData, hit: SearchHit, city: CityRow | undefined): J
     country: hit.country,
     location: { lon: hit.lon, lat: hit.lat },
     ...(hit.kind === "plant" && site.records?.get(hit.id)?.approximate
-      ? { locationAccuracy: "approximate" }
+      ? {
+          locationAccuracy: "approximate",
+          municipality: site.records.get(hit.id)?.municipality ?? null,
+        }
       : {}),
     ...facts,
     summary: true,

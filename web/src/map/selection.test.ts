@@ -51,6 +51,7 @@ describe("fromProperties", () => {
       country: "HR",
       expansion: false,
       approximate: false,
+      municipality: null,
     });
   });
 
@@ -69,6 +70,10 @@ describe("fromProperties", () => {
     const plant = { id: "gem:L1:operating", status: "operating", technology: "solar", country: "IT" };
     expect(fromProperties("plants", { ...plant, locationAccuracy: "approximate" })).toMatchObject({
       approximate: true,
+      municipality: null,
+    });
+    expect(fromProperties("plants", { ...plant, municipality: "Canino" })).toMatchObject({
+      municipality: "Canino",
     });
     expect(fromProperties("plants", plant)).toMatchObject({ approximate: false });
   });

@@ -49,7 +49,7 @@ class _Model(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", alias_generator=to_camel, populate_by_name=True)
 
 
-Source = Literal["openstreetmap", "gem", "emodnet", "manual", "com"]
+Source = Literal["openstreetmap", "gem", "emodnet", "manual", "com", "geonames"]
 # EMODnet: free re-use, commercial or not, provided EMODnet and the primary sources are acknowledged.
 # manual-sourced: a fact we entered by hand from a named public source, which the record must link to.
 License = Literal["ODbL-1.0", "CC-BY-4.0", "CC-BY-NC-4.0", "EMODnet-open", "manual-sourced"]
@@ -66,6 +66,7 @@ _SOURCE_IDS: dict[str, re.Pattern[str]] = {
     "manual": re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$"),
     # Covenant of Mayors organisation id (JRC GCoM release)
     "com": re.compile(r"^[A-Za-z0-9_-]{1,40}$"),
+    "geonames": re.compile(r"^\d+$"),
 }
 _SOURCE_LICENSES: dict[str, frozenset[str]] = {
     "openstreetmap": frozenset({"ODbL-1.0"}),
@@ -74,6 +75,8 @@ _SOURCE_LICENSES: dict[str, frozenset[str]] = {
     "manual": frozenset({"manual-sourced"}),
     # JRC GCoM datasets: European Commission reuse notice, CC BY 4.0 (copyright.txt in the release)
     "com": frozenset({"CC-BY-4.0"}),
+    # only the place of a plant shown in its municipality (gem/towns.py)
+    "geonames": frozenset({"CC-BY-4.0"}),
 }
 
 
@@ -222,6 +225,14 @@ class PowerPlant(_Asset):
     #: like a duplicate of the plant it extends.
     expansion_of: str | None = None
     location_accuracy: LocationAccuracy = LocationAccuracy.EXACT
+    #: the point is the seat of this municipality, taken from the plant's name (gem/towns.py)
+    municipality: str | None = None
+
+    @model_validator(mode="after")
+    def _check_municipality(self) -> PowerPlant:
+        if self.municipality is not None and self.location_accuracy is LocationAccuracy.EXACT:
+            raise ValueError("a plant shown at the seat of its municipality is not exactly placed")
+        return self
 
     @property
     def name_hr(self) -> str | None:

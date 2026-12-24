@@ -138,6 +138,8 @@ export type Selection =
       expansion: boolean;
       /** the source knows only the area, not the place (pipeline schema.py, LocationAccuracy) */
       approximate: boolean;
+      /** the municipality an approximate plant is shown in the centre of (pipeline gem/towns.py) */
+      municipality: string | null;
     });
 
 /** What to add to the name of a plant record that is an expansion of a running plant, or null. */
@@ -350,6 +352,7 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
       country: str(props, "country") ?? "",
       expansion: str(props, "expansionOf") !== null,
       approximate: str(props, "locationAccuracy") === "approximate",
+      municipality: str(props, "municipality"),
     };
   }
   return null;

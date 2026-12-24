@@ -27,6 +27,8 @@ export interface AssetRecord {
   expansionOf: string | null;
   /** the source knows only the area of the plant, not its place (pipeline schema.py, LocationAccuracy) */
   approximate: boolean;
+  /** the municipality an approximate plant is shown in the centre of (pipeline gem/towns.py) */
+  municipality: string | null;
 }
 
 /** More broken lines than this share means the file is not what the pipeline writes: the build stops. */
@@ -90,6 +92,7 @@ export function parseRecords(ndjson: string, wanted: ReadonlySet<string>): Map<s
       expansionOf: text(record.expansionOf),
       // absent from builds made before the field existed
       approximate: record.locationAccuracy === "approximate",
+      municipality: text(record.municipality),
     });
   }
   if (lines > 0 && broken > MAX_BROKEN_SHARE * lines) {

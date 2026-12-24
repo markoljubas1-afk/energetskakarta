@@ -448,8 +448,12 @@ export function DetailsPanel({
           <Row label={t("detailsCountry")}>{i18n.country(selection.country)}</Row>
           {selection.approximate && (
             <Row label={t("detailsPlace")}>
-              {t("detailsPlaceApproximate")}
-              <span className={styles.aside}>{t("detailsPlaceNote")}</span>
+              {selection.municipality
+                ? t("detailsPlaceTown", { town: selection.municipality })
+                : t("detailsPlaceApproximate")}
+              <span className={styles.aside}>
+                {t(selection.municipality ? "detailsPlaceTownNote" : "detailsPlaceNote")}
+              </span>
             </Row>
           )}
           {around && (

@@ -70,6 +70,7 @@ describe("parseRecords", () => {
       ],
       expansionOf: null,
       approximate: false,
+      municipality: null,
     } satisfies AssetRecord);
   });
 
@@ -121,6 +122,7 @@ const bare: AssetRecord = {
   sources: [],
   expansionOf: null,
   approximate: false,
+  municipality: null,
 };
 
 const index: SearchIndex = {
@@ -171,6 +173,7 @@ const site: SiteData = {
         ],
         expansionOf: null,
         approximate: false,
+        municipality: null,
       },
     ],
     [
@@ -185,6 +188,7 @@ const site: SiteData = {
         sources: [],
         expansionOf: null,
         approximate: false,
+        municipality: null,
       },
     ],
     // HE Najveća (400 MW) is only planned; HE Mala and the battery run (Faza 31: rankings count those only)
@@ -391,6 +395,13 @@ describe("a plant whose place is approximate", () => {
     expect(html).not.toContain("45.20000");
     expect(at("/en/asset/osm-way-2/").sections[0]?.html).toContain("approximately 45.2, 16.2");
     expect(facts("/objekt/osm-way-2/")).toContain("45.20000, 16.20000");
+  });
+
+  it("names the municipality it is shown in", () => {
+    const town = new Map(records);
+    town.set("osm:way/2", { ...bare, status: "operating", approximate: true, municipality: "Canino" });
+    const found = buildPages({ ...site, records: town }).find((p) => p.path === "/objekt/osm-way-2/");
+    expect(found?.sections[0]?.html).toContain("u općini Canino (približno 45.2, 16.2)");
   });
 
   it("gives search engines no coordinates", () => {

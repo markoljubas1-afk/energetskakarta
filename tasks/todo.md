@@ -10948,7 +10948,9 @@ središtu pokrajine. Kod tek nakon odobrenja.
 - [x] P-1 kod i testovi. Polje ima `exact` i `approximate`; `municipality` dolazi tek s P-2. Popis „U blizini” na
   stranicama izostavlja približne elektrane u oba smjera, jer i on navodi udaljenost.
 - [ ] P-1 CI, web na produkciji
-- [ ] P-2 datoteka općina, kod, testovi, probna izgradnja
+- [x] P-2 datoteka općina, kod i testovi. Odstupanje od plana: nema treće vrijednosti `municipality`; zapis ostaje
+  `approximate` i nosi ime općine, pa ni web iz P-1 premještenu elektranu ne bi prikazao kao točnu.
+- [ ] P-2 probna izgradnja bez objave, CI
 - [ ] Objava podataka uz odobrenje vlasnika
 
 **Izvan opsega:** spajanje s oko 6.000 OSM obrisa sunčanih elektrana bez snage (638 od 953 imaju barem jedan do 4 km od

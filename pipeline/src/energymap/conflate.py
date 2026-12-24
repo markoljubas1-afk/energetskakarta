@@ -34,6 +34,7 @@ from typing import Any
 import yaml
 
 from energymap.gem.normalize import GemPlant
+from energymap.gem.towns import Town, town_of
 from energymap.geo.countries import CountryIndex, haversine_m
 from energymap.schema import LocationAccuracy, PowerPlant, Provenance, Status, Technology
 
@@ -446,18 +447,35 @@ def gem_country(gem: GemPlant, index: CountryIndex) -> GemCountry:
     return GemCountry(position, "position", away)
 
 
+def _town_provenance(town: Town) -> Provenance:
+    return Provenance(
+        source="geonames",
+        source_id=town.geonames_id,
+        license="CC-BY-4.0",
+        retrieved_at=town.retrieved_at,
+        url=f"https://www.geonames.org/{town.geonames_id}",
+    )
+
+
 def gem_only_plant(gem: GemPlant, country: str, retrieved_at: datetime) -> PowerPlant:
+    # after the matching: at the seat of a town the plant must not meet the solar roofs of that town
+    town = town_of(gem)
+    lon, lat = (gem.longitude, gem.latitude) if town is None else (town.lon, town.lat)
     return PowerPlant(
         id=f"{GEM_ID_PREFIX}{gem.key}",
         status=gem.status,
         operator=gem.operator,
-        provenance=(_gem_provenance(gem, retrieved_at),),
+        provenance=(
+            _gem_provenance(gem, retrieved_at),
+            *(() if town is None else (_town_provenance(town),)),
+        ),
         name=gem.display_name,
         technology=gem.technology,
         capacity_mw=gem.capacity_mw,
         commissioning_year=gem.commissioning_year,
         country=country,
-        location=(round(gem.longitude, 6), round(gem.latitude, 6)),
+        location=(round(lon, 6), round(lat, 6)),
+        municipality=None if town is None else town.name,
         location_accuracy=LocationAccuracy.APPROXIMATE if gem.approximate else LocationAccuracy.EXACT,
     )
 
@@ -586,7 +604,10 @@ def conflate(
             result.stats["gem_country_from_source_at_border"] += 1
         elif country != gem.country:
             result.stats["gem_country_differs_from_position"] += 1
-        result.plants[f"{GEM_ID_PREFIX}{gem.key}"] = gem_only_plant(gem, country, retrieved_at)
+        plant = gem_only_plant(gem, country, retrieved_at)
+        result.plants[plant.id] = plant
+        if plant.municipality is not None:
+            result.stats["gem_in_its_municipality"] += 1
         record_of[gem.key] = f"{GEM_ID_PREFIX}{gem.key}"
         result.stats["gem_only"] += 1
 

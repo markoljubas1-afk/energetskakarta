@@ -16,6 +16,7 @@ const record = (status: AssetRecord["status"], commissioningYear: number | null 
   sources: [],
   expansionOf: null,
   approximate: false,
+  municipality: null,
 });
 
 const index: SearchIndex = {

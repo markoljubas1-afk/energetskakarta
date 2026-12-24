@@ -84,6 +84,7 @@ const withStatus = (status: Status): AssetRecord => ({
   sources: [],
   expansionOf: null,
   approximate: false,
+  municipality: null,
 });
 
 // MHE Potok is only planned: it is no plant that runs, so the pages keep it apart
