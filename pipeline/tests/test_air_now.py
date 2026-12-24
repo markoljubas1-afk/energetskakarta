@@ -8,6 +8,7 @@ test needs the two to meet.
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -24,8 +25,10 @@ from energymap.air.now import (
     HOUR,
     INDEX_KEY,
     NOW_KEY,
+    WEATHER_RETRY_SECONDS,
     WINDOW_HOURS,
     CityRead,
+    RecentWeather,
     city_key,
     extra_sources,
     fetch_recent_measurements,
@@ -430,3 +433,72 @@ def test_a_town_with_hourly_data_only_is_not_asked_for_at_eea(fixtures: Path) ->
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         measurements, published = fetch_recent_measurements(client, HOURLY_CITIES[0])
     assert measurements == [] and published == [] and asked == []
+
+
+# --------------------------------------------------------------- Open-Meteo refuses (24 December 2026)
+
+WEATHER_NOW = datetime(2026, 12, 17, 22, 49, tzinfo=UTC)
+
+
+def _service(answers: list[httpx.Response], kept: dict[str, Any] | None, asked: list[str]) -> httpx.Client:
+    """Open-Meteo giving ``answers`` in turn, and the data bucket with one city's published file."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.host)
+        if request.url.host == "data.test":
+            return httpx.Response(404) if kept is None else httpx.Response(200, json=kept)
+        return answers.pop(0)
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_open_meteo_is_asked_once_more_after_a_refusal(air: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr(time, "sleep", slept.append)
+    asked: list[str] = []
+    answers = [httpx.Response(429), *(httpx.Response(200, json=_forecast(air)) for _ in range(2))]
+    with _service(answers, None, asked) as client:
+        recent = RecentWeather(client, WEATHER_NOW, "https://data.test")
+        for city in (ZAGREB, BROD):
+            hours, why = recent.of(city)
+            assert why is None and hours[-1].time == datetime(2026, 12, 17, 22, tzinfo=UTC)
+    assert slept == [WEATHER_RETRY_SECONDS] and asked == ["api.open-meteo.com"] * 3
+
+
+def test_refused_twice_the_cities_keep_the_weather_last_published(
+    air: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr(time, "sleep", slept.append)
+    # what the run an hour earlier published
+    earlier = WEATHER_NOW - HOUR
+    weather = [h for h in read_weather(_forecast(air)) if h.time <= earlier]
+    before = now_document(_reads(CityRead(ZAGREB, [], weather, [])), earlier)
+    kept = split_documents(before)[city_key("zagreb")]
+    asked: list[str] = []
+    refusals = [httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(429)]
+    with _service(refusals, kept, asked) as client:
+        recent = RecentWeather(client, WEATHER_NOW, "https://data.test/")
+        hours, why = recent.of(ZAGREB)
+        _, second = recent.of(BROD)
+    assert why is not None and "429" in why and second == why
+    # the second city is not asked of the service again
+    assert slept == [7.0] and asked == ["api.open-meteo.com"] * 2 + ["data.test"] * 2
+    now = now_document(_reads(CityRead(ZAGREB, [], hours, [])), WEATHER_NOW)
+    validate_now(now)
+    was, now_is = (doc["cities"][0]["weather"] for doc in (before, now))
+    # the window moved by an hour: the same hours one place earlier, and the newest hour is a gap
+    for column, values in now_is.items():
+        assert values == [*was[column][1:], None]
+    assert was["temperature"][-1] is not None
+
+
+@pytest.mark.parametrize("kept", [None, {"firstHour": "x"}, {"unexpected": 1}])
+def test_without_a_readable_published_file_the_weather_is_a_gap(kept: dict[str, Any] | None) -> None:
+    asked: list[str] = []
+    with _service([httpx.Response(503)], kept, asked) as client:
+        hours, why = RecentWeather(client, WEATHER_NOW, "https://data.test").of(ZAGREB)
+    assert hours == [] and why is not None and "503" in why
+    with _service([httpx.Response(503)], kept, asked) as client:
+        assert RecentWeather(client, WEATHER_NOW, None).of(ZAGREB)[0] == []
+    assert asked == ["api.open-meteo.com", "data.test", "api.open-meteo.com"]

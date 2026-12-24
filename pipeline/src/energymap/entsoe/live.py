@@ -27,6 +27,7 @@ from energymap.entsoe.energy import PSR_TECHNOLOGY
 from energymap.entsoe.energy import TIMEZONE as TIMEZONE
 from energymap.entsoe.parse import EntsoeParseError, Interval, Series
 from energymap.publish import ObjectMeta, ObjectStore
+from energymap.schema import Technology
 
 log = logging.getLogger(__name__)
 
@@ -120,6 +121,46 @@ def hourly_generation(series: Iterable[Series], hours: Sequence[datetime]) -> di
             current = row[i]
             row[i] = None if not complete[i] or value is None or current is None else current + value
     return {tech: [None if v is None else round(v, 1) for v in row] for tech, row in sorted(totals.items())}
+
+
+#: Sources that are switched on and off by people. A country with two of them does not stop them all at once.
+_DISPATCHABLE = frozenset(
+    tech.value
+    for tech in (
+        Technology.HYDRO,
+        Technology.PUMPED_STORAGE,
+        Technology.NUCLEAR,
+        Technology.LIGNITE,
+        Technology.COAL,
+        Technology.GAS,
+        Technology.OIL,
+        Technology.BIOMASS,
+        Technology.GEOTHERMAL,
+    )
+)
+
+
+def without_placeholder_zeros(
+    mix: dict[str, list[float | None]],
+) -> tuple[dict[str, list[float | None]], int]:
+    """The mix with unreported hours as None, and how many there were.
+
+    Montenegro's series can hold zeros until the real values arrive: on 2026-12-24 at 07:28 its hydro and
+    lignite were 0 MW for all of 23 December, and by 09:13 they were some 400 and 200 MW. Beside its wind,
+    which was reported, such hours read as 100 % renewable. So an hour in which every dispatchable source of a
+    country that has at least two stands at exactly zero counts as not reported. One source at zero is an
+    ordinary outage and stays. The cost: a real nationwide standstill shows as a gap, not as zero.
+    """
+    dispatchable = [values for tech, values in mix.items() if tech in _DISPATCHABLE]
+    if len(dispatchable) < 2:
+        return mix, 0
+    empty = {i for i, values in enumerate(zip(*dispatchable, strict=True)) if all(v == 0 for v in values)}
+    if not empty:
+        return mix, 0
+    return {
+        tech: [None if i in empty else value for i, value in enumerate(values)]
+        for tech, values in mix.items()
+    }, len(empty)
 
 
 def window(now: datetime) -> tuple[datetime, datetime]:
@@ -233,12 +274,18 @@ def _mix(
     """Generation is extra: if one country's query fails after the client's retries, flows and prices are
     still published this hour and the country is listed as missing (logged, never silent)."""
     try:
-        return hourly_generation(source.generation(AREAS[country], start, end), hours)
+        mix, placeholders = without_placeholder_zeros(
+            hourly_generation(source.generation(AREAS[country], start, end), hours)
+        )
     except NoData:
         return {}
     except (EntsoeError, EntsoeParseError) as exc:
         log.warning("generation unavailable", extra={"country": country, "error": str(exc)})
         return {}
+    if placeholders:
+        log.warning("zeros taken as not reported", extra={"country": country, "hours": placeholders})
+    # a country without one reported hour is missing, not present with nothing
+    return mix if any(value is not None for values in mix.values() for value in values) else {}
 
 
 def collect(source: LiveSource, now: datetime, workers: int = WORKERS) -> dict[str, Any]:

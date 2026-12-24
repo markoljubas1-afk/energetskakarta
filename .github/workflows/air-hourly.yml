@@ -58,7 +58,8 @@ jobs:
           AIR_EXTRA_SOURCES: ${{ vars.AIR_EXTRA_SOURCES }}
           # OpenAQ answers only with a key; without the secret Sarajevo is skipped and the run's report says so
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
-        run: energymap air now-fetch --data-dir data >> "$GITHUB_STEP_SUMMARY"
+          DATA_BASE_URL: ${{ vars.DATA_BASE_URL }}
+        run: energymap air now-fetch --data-dir data --kept-weather-url "$DATA_BASE_URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish to the data bucket
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}

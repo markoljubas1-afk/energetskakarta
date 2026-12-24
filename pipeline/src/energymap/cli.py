@@ -513,6 +513,12 @@ def parser() -> argparse.ArgumentParser:
         _data_dir(step)
         if name.endswith("publish-dir"):
             step.add_argument("--out", type=Path, required=True, help="target directory, e.g. ../web/.data")
+        if name == "now-fetch":
+            step.add_argument(
+                "--kept-weather-url",
+                default=None,
+                help="public base URL of the data bucket: its weather stays when Open-Meteo gives none",
+            )
         if name == "fetch":
             step.add_argument(
                 "--kept-weather-url",
@@ -960,6 +966,7 @@ def run(args: argparse.Namespace) -> None:
                     client,
                     extra=air_now.extra_sources(os.environ.get("AIR_EXTRA_SOURCES")),
                     openaq_key=os.environ.get("OPENAQ_API_KEY") or None,
+                    kept_base=args.kept_weather_url or None,
                 )
             write_json_atomic(now_file, now_doc, compact=True)
             print(json.dumps({"cities": now_report}))

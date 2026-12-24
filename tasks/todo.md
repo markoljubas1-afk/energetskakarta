@@ -10821,7 +10821,19 @@ karti prema ENTSO-E-u: BiH hidro 3144 / 2148 MW, Kosovo ugljen 2090 / 1288, Srbi
   podataka nema. Paziti na stvarne ispade: jedna vrsta na nuli nije dovoljna.
 - **Zrak i 429:** Open-Meteo je u 07:12 odbio upit i srušio cijeli posao. Jedan ponovni pokušaj uz `Retry-After`, kao u
   `iszz.py`; ako i on padne, mjerenja se objavljuju, a vrijeme ostaje zadnje objavljeno i to piše u zapisu.
-- [ ] Kod i testovi; provjera na produkciji uz odobrenje
+- [x] Kod i testovi
+
+**Izvedeno 24. 12.:**
+- **Nule su privremene.** Dnevna datoteka iz 07:28 imala je za cijeli 23. 12. hidro i lignit 0, a podaci uživo iz 09:13
+  za isti dan oko 400 i 200 MW. Zato uvjet „radile su sat prije” nije dovoljan: jutros su oba dana u prozoru bila na
+  nuli. Pravilo: ako zemlja ima barem dvije upravljive vrste i sve su u nekom satu točno 0, sat nije prijavljen
+  (`without_placeholder_zeros`). Jedna vrsta na nuli ostaje ispad. Cijena: stvarni zastoj cijele zemlje bio bi praznina.
+- **Povijest se ne dira.** U dnevnim podacima od 2015. takvih je dana 19 (svi Crna Gora, 2015. do 2020., bez dva
+  sadašnja) i mogu biti stvarni: Pljevlja u remontu, hidroelektrane miruju, struja se uvozi. Grafovi proizvodnje zato
+  mogu za Crnu Goru dan-dva pokazivati nulu, dok sljedeće dnevno osvježavanje ne donese prave brojke.
+- **Zrak:** nakon 429 jedno čekanje po runu (`Retry-After` ili 61 s). Odbije li opet, ostali gradovi ne pitaju servis,
+  a svaki zadržava zadnje objavljeno vrijeme; karta uz njega već piše sat. Mjerenja se objavljuju u svakom slučaju.
+- [ ] CI; nakon spajanja provjera prvih runova `live-hourly` i `air-hourly`
 
 **Izvan opsega:** 99 elektrana kojima se GEM i OSM razlikuju više od 30 % (npr. TE Šoštanj 684 / 1029 MW): izvori se
 razlikuju i traže odluku od slučaja do slučaja. Na kartu ide sve tek nakon objave podataka, uz odobrenje vlasnika.

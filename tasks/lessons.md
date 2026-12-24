@@ -1142,3 +1142,11 @@
   snage hvata samo tisuće megavata, a zbrojeve po zemlji nitko nije uspoređivao sa službenima.
 - Rule going forward: broj u tisućicama ne počinje nulom; dvosmislen zapis ostaje bez vrijednosti. Zbroj po zemlji i vrsti
   uspoređuje se s ENTSO-E-om, jer pojedinačna provjera ne vidi grešku koja izgleda kao stvarna elektrana.
+
+### L-161 — Nula koja znači „još nije stiglo” (2026-12-24)
+- What happened: Crna Gora je uživo imala hidro i lignit 0 MW, a vjetar prijavljen, pa je sat izgledao kao 100 %
+  obnovljiv. Istog jutra jedan odbijen upit za vrijeme (429) zaustavio je objavu svih mjerenja zraka.
+- Root cause: ENTSO-E zna u niz upisati nule prije pravih vrijednosti, a kod je nulu uvijek čitao kao izmjerenu. U
+  poslu za zrak sporedni izvor (vrijeme) mogao je srušiti glavni (mjerenja).
+- Rule going forward: kad se sumnja na krivi podatak u izvoru, usporediti dvije objave istog sata iz različitog
+  vremena; to pokazuje je li vrijednost privremena. Sporedni izvor ne smije zaustaviti glavni.
