@@ -11276,3 +11276,32 @@ adresu stranice; drugi dobiva GEM-ov oblik `L…-G…:operating`, koji web već 
 
 - [x] kod i testovi
 - [ ] CI, probna izgradnja: mijenjaju se samo HE Dubrovnik, RHE Velebit i HE Peruća
+
+## Hrvatske hidroelektrane prema HEP-u — PLAN 2026-12-24 (vlasnik: „da, napiši plan i upiši ispravke za hrvatske hidroelektrane”)
+
+**Cilj:** zatvoriti 76 MW koliko hrvatskim hidroelektranama nedostaje prema ENTSO-E-u nakon podjele HE Dubrovnik (#262).
+
+| Elektrana | karta | nakon | izvor |
+|---|---|---|---|
+| HE Zakučac | 538 | 576 | HEP: instalirano 4 × 144 (538 je komercijalno raspoloživo) |
+| HE Dubrava | 76 | 79,78 | HEP |
+| HE Golubić | bez snage | 6,54 | HEP, tehnički list |
+| HE Ozalj I / II | bez snage | 3,54 / 2,2 | HEP |
+| HE Vinodol | crpna, 90 | obična, 90 | HEP: akumulacijska; ENTSO-E-ovih 281 MW crpnih su Velebit 276 i Fužine 4,6 |
+
+| Hrvatska, MW | nakon #262 | nakon | ENTSO-E 2026. |
+|---|---|---|---|
+| obične | 1.708 | 1.852 | 1.874 |
+| crpne | 372 | 282 | 281 |
+
+**Pristup:** postojeći `capacity`, bez novog koda. **Provjera:** simulacija i probna izgradnja: mijenja se samo ovih šest zapisa.
+
+**Izvan opsega: CS Buško Blato** (vlasnik 2026-12-24: „da, samo zabilježi Buško Blato u plan”). Ne dodaje se na kartu.
+- Reverzibilna, 3 crpke-turbine, najviše 3 × 3,5 = 10,5 MW, 1974., u sastavu HE Orlovac (HEP; isto HOPS, izvješće za 2025.).
+- Stoji u Podgradini kod Livna (BiH), a vodi je HEP i priključena je na HOPS-ovih 110 kV: obrnuto od agregata B u HE Dubrovnik.
+- GEM je nema. U OSM-u je to gotovo sigurno `way/208755426`: samo `power=generator`, bez imena i snage, pa je `extract` ne čita kao elektranu.
+- Ručno dodavanje traži novu vrstu odluke zbog 0,5 % hrvatskih hidroelektrana. Ako se dopuni u OSM-u, pojavit će se sama, ali pod BiH.
+- „Crpna stanica Lipa” (`osm:way/208285303`, BiH, bez snage) druga je stanica; na karti je jer je u OSM-u označena kao elektrana.
+
+- [x] odluke i simulacija
+- [ ] probna izgradnja
