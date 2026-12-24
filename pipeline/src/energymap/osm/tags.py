@@ -467,6 +467,20 @@ def name(tags: Tags) -> str | None:
     return written if written is not None and not has_cyrillic(written) else latin(value)
 
 
+#: the languages of a country's own names, the first one found wins
+_LANGUAGES: dict[str, tuple[str, ...]] = {
+    "HR": ("hr",), "SI": ("sl",), "HU": ("hu",), "RS": ("sr-Latn", "sr"), "BA": ("bs", "hr", "sr-Latn", "sr"),
+    "ME": ("cnr", "sr-Latn", "sr"), "IT": ("it",), "AT": ("de",), "AL": ("sq",), "XK": ("sq", "sr-Latn"),
+}  # fmt: skip
+
+
+def name_in(tags: Tags, country: str | None) -> str | None:
+    """The name in the country's own language, for an object that stands in two countries and has ``name``
+    in the other one's: Iron Gate II is "Porțile de Fier II" there and "Đerdap II" in Serbia."""
+    own = text(tags, *(f"name:{language}" for language in _LANGUAGES.get(country or "", ())))
+    return name(tags) if own is None else latin(own)
+
+
 def operator(tags: Tags, *others: str) -> str | None:
     """Who runs the object, in Latin letters: the first non-empty of ``operator`` and ``others``."""
     value = text(tags, "operator", *others)

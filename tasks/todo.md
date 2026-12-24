@@ -11069,6 +11069,67 @@ podatak vlasnika. Razlike malih sunčanih elektrana (gotovo sve ispod 10 MW) ne 
 - [x] kod i odluke
 - [ ] CI, probna izgradnja
 
+## Đerdap I i II, Perućica — PLAN 2026-12-24 (vlasnik: „da, istraži Đerdap I i Perućicu i napiši plan”; kod tek nakon odobrenja)
+
+**Cilj:** Srbija ima svoju polovicu Đerdapa I i Đerdap II, koji danas nedostaje; Perućica je obična akumulacijska elektrana.
+
+### Nalaz
+Hidro u pogonu, karta (probna izgradnja #254) prema službenoj snazi za 2026.:
+
+| | karta | službeno | nakon plana |
+|---|---|---|---|
+| RS hidro | 3.364 | 2.542 | 2.402 |
+| RS crpne | 643 | 642 | 643 |
+| ME hidro | 342 | 649 | 649 |
+| ME crpne | 307 | nema | 0 |
+
+- **Đerdap I** (`osm:relation/10245510`): OSM ima 2.371,8 MW, zbroj obiju strana. Srpska: 1.140 MW (6×190 nakon obnove, stranica EPS-a).
+  Wikipedija navodi 6×201 = 1.206; vrijedi podatak vlasnika.
+- **Đerdap II ne postoji na karti**, 270 MW (10×27, stranica EPS-a). `osm:relation/6271685` ima tri dijela, a jedan je u Rumunjskoj:
+  nema ga u srpskom izvatku, pa se obris ne sastavi i elektrana ispadne (bilješka uz #32: „nije bučno”).
+- **GEM ima oba**, ali pod Rumunjskom, pa ih `parse_unit` preskoči kao `out_of_scope`. Isti red ima stupce „Country/area 1/2” i
+  snagu po državi: Đerdap I 1.166 + 1.140, Đerdap II 321 + 270. Te stupce danas ne čitamo.
+- **Perućica** (`osm:way/211199776`): GEM piše „pumped storage”, OSM `water-storage`. Službeni popis ENTSO-E za Crnu Goru nema
+  nijednu crpnu elektranu, a hidro 649 MW točno je Piva 342 + Perućica 307. Stranice EPCG-a i GEM-a nisu se dale otvoriti.
+
+### Pristup
+1. **GEM: udio države.** Kad glavna država nije na karti, a druga jest i ima udio veći od 0, zapis pripada njoj sa snagom tog udjela.
+   U izdanju iz rujna 2026. to su samo Đerdap I i II (Wyhlen DE/AT ima udio 0 i ostaje izvan). Stupci nisu obvezni: starije datoteke rade kao dosad.
+2. **OSM: obris presječen na granici izvatka.** Multipoligon elektrane ili trafostanice kojem dio članova nije u datoteci dobiva mjesto
+   od članova koji jesu, istim načinom kao `site` relacije. Ako ga drugi izvadak sastavi cijelog, vrijedi taj (HE Dubrovnik).
+   Obris kojem su svi članovi u datoteci, a ne zatvara se, i dalje ispada uz upozorenje. Više od pola dijelova mora biti ovdje: prva
+   probna izgradnja (51592909059) dodala je češke Velenice kao austrijske. Ime je na jeziku države (Đerdap II, ne „Porțile de Fier II”).
+3. **`force`** za oba para ako se ne spoje sami: `relation/10245510`↔`L100000604099`, `relation/6271685`↔`L100000604100`.
+4. **Vrsta u odluci `capacity`:** neobvezno polje `technology`, provjereno prema popisu vrsta; tada `mw` nije obvezan. Perućica: `hydro`,
+   izvor Power Technology („reservoir based project”). Ta stranica navodi 372,5 MW (s planiranim agregatom), pa 307 MW ostaje iz OSM-a i GEM-a.
+
+**Razmotreno i odbačeno:** samo ručna snaga za Đerdap I (ne vraća Đerdap II); rumunjski izvadak (velik, radi jedne elektrane);
+opće pravilo „OSM-ova vrsta vrijedi pred GEM-ovom” (razlikuju se i Mayrhofen, Kopswerk I, Santa Massenza, Venina, Capriati i Vinodol, a dio njih stvarno ima crpke).
+
+### Datoteke
+`gem/read.py`, `gem/normalize.py`, `osm/extract.py`, `osm/sites.py`, `conflate.py`, `overrides/conflation.yaml`, testovi.
+
+### Rizici
+- Presječeni obrisi: danas su tri. Velenice su u Češkoj i ne smiju se pojaviti; HE Dubrovnik ne smije promijeniti mjesto ni broj zapisa.
+- Đerdap I je u GEM-u spojen pod Rumunjskom; država zapisa na karti mora ostati RS.
+- Stranica Đerdapa II nova je adresa; Đerdap I zadržava svoju.
+
+### Izvan opsega
+- **Granične elektrane AT/DE** (Jochenstein, Braunau-Simbach i još pet, 644 MW; GEM polovicu pripisuje Njemačkoj): AT hidro je
+  8.471 prema službenih 8.484 s njima u cijelosti, pa nema razloga za oduzimanje.
+- **HE Dubrovnik** 252 MW pod HR: agregat A radi za HR, B za BiH (HEP). Obje su na karti; podjela traži zasebnu odluku.
+- **Lisina** (RS, 29 MW): crpna stanica bez proizvodnje (EPS), ali je u službenih 642 MW. Ostaje.
+- **Đerdap III** (planiran, 2.400 MW, pola rumunjski); **AT crpne** 6.061 prema 4.022, za zasebno istraživanje.
+
+### Provjera
+- Testovi: udio druge države, udio 0, obje države na karti (bez promjene), datoteka bez stupaca; presječeni obris, sastavljen u drugom
+  izvatku, nezatvoren; `technology` primijenjen, nepoznat i nepotreban.
+- Probna izgradnja bez objave: mijenjaju se samo Đerdap I, Đerdap II i Perućica; RS hidro ≈ 2.402, ME hidro 649.
+
+- [x] odobrenje vlasnika (2026-12-24)
+- [x] kod, testovi i odluke
+- [ ] CI, probna izgradnja
+
 ## Instalirana snaga: godina koja još nije počela (2026-12-24, vlasnik: „ispravi prikaz godine”)
 
 ENTSO-E u prosincu objavi stanje na početku iduće godine, ali ne za sve zemlje. Stranice su zato pisale „na početku 2027. je bilo

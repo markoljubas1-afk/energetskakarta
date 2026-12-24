@@ -38,6 +38,9 @@ COLUMNS: dict[str, tuple[str, ...]] = {
     "longitude": ("Longitude",),
     "location_accuracy": ("Location accuracy",),
     "wiki_url": ("Wiki URL", "GEM wiki URL", "GEM Wiki URL"),
+    # a hydro plant on a border river: the country GEM lists it under and the other one, each with its part
+    "country_2": ("Country/area 2 (hydropower only)",),
+    "country_2_mw": ("Country/area 2 Capacity (MW) (hydropower only)",),
     "other_ids": ("Other IDs (unit/phase)", "Other IDs (location)", "Other IDs"),
 }
 REQUIRED: frozenset[str] = frozenset(

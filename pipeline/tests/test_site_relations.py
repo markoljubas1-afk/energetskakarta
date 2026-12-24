@@ -10,6 +10,7 @@ import pytest
 from energymap import config
 from energymap.conflate import leave_out_crowded_sites
 from energymap.geo.countries import CountryIndex
+from energymap.osm import tags as t
 from energymap.osm.extract import ExtractResult, extract
 from energymap.osm.prefilter import prefilter
 from energymap.schema import PowerPlant, Technology
@@ -59,6 +60,44 @@ def test_substation_site(result: ExtractResult) -> None:
 
 def test_site_plants_are_marked_for_the_crowding_check(result: ExtractResult) -> None:
     assert result.site_plants == {"osm:relation/500", "osm:relation/510"}
+
+
+def test_an_outline_cut_at_the_border_is_placed_by_the_part_that_is_here(result: ExtractResult) -> None:
+    plant = result.plants["osm:relation/560"]
+    # `name` is in the neighbour's language
+    assert plant.name == "HE Granica"
+    assert plant.location in {(15.7, 45.7), (15.71, 45.7), (15.71, 45.71), (15.72, 45.7), (15.72, 45.71)}
+    assert result.cut_outlines == {"osm:relation/560"} and result.stats["multipolygon_cut_at_border"] == 1
+    # a piece of tunnel is not a place; it stays among those left out
+    assert "osm:relation/570" not in result.plants
+    # nor is a plant with most of it across the border ours
+    assert "osm:relation/580" not in result.plants
+    assert result.stats["multipolygon_not_assembled"] == 2
+
+
+@pytest.mark.parametrize(
+    ("country", "expected"),
+    [
+        ("RS", "Đerdap II"),
+        ("AT", "Eisernes Tor 2"),
+        ("HU", "Porțile de Fier II"),
+        (None, "Porțile de Fier II"),
+    ],
+)
+def test_the_name_in_the_country_of_the_plant(country: str | None, expected: str) -> None:
+    tags = {"name": "Porțile de Fier II", "name:sr": "Ђердап II", "name:de": "Eisernes Tor 2"}
+    assert t.name_in(tags, country) == expected
+
+
+@pytest.mark.parametrize("whole_first", [True, False])
+def test_the_file_with_the_whole_outline_knows_better(result: ExtractResult, whole_first: bool) -> None:
+    key = "osm:relation/560"
+    cut = ExtractResult(plants={key: result.plants[key]}, cut_outlines={key})
+    whole = ExtractResult(plants={key: _like(result.plants[key], location=(15.8, 45.8))})
+    merged = ExtractResult()
+    for part in (whole, cut) if whole_first else (cut, whole):
+        merged.merge(part)
+    assert merged.plants[key].location == (15.8, 45.8) and not merged.cut_outlines
 
 
 def _like(plant: PowerPlant, **update: object) -> PowerPlant:

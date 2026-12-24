@@ -265,13 +265,15 @@ class OverridesError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class KnownCapacity:
-    """The capacity of a plant on the map as its owner gives it, where the sources have it wrong."""
+    """The capacity of a plant on the map as its owner gives it, where the sources have it wrong; or its
+    technology, when that is what is wrong."""
 
     plant: str
-    mw: float
     source: str
+    mw: float | None = None
     #: the year it started, when the one of the sources is another phase's
     year: int | None = None
+    technology: Technology | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -291,7 +293,8 @@ class Overrides:
         """YAML with ``force`` and ``never`` lists of ``{osm: <osm id>, gem: <GEM location>:<status>}`` and a
         ``same`` list of ``{keep: <record id>, double: <record id>}``, a ``closed`` list of
         ``{osm: <osm id>, source: <https link>}``, a ``nowhere`` list of ``{lat, lon}`` and a ``capacity``
-        list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` if that is wrong too."""
+        list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` or ``technology`` if that
+        is wrong too; an entry may also have only the ``technology``."""
         if path is None or not path.exists():
             return cls()
         try:
@@ -346,23 +349,32 @@ class Overrides:
             for item in items:
                 entry = item if isinstance(item, dict) else {}
                 plant, mw, source, year = (entry.get(key) for key in ("plant", "mw", "source", "year"))
+                kind = entry.get("technology")
                 if (
                     not isinstance(plant, str)
+                    or (mw is None and kind is None)
                     or isinstance(mw, bool)
-                    or not isinstance(mw, (int, float))
-                    or not 0 < mw < float("inf")
+                    or not isinstance(mw, (int, float, type(None)))
+                    or not (mw is None or 0 < mw < float("inf"))
+                    or not (kind is None or kind in list(Technology))
                     or not isinstance(source, str)
                     or not source.startswith("https://")
                     or not (year is None or type(year) is int)
-                    or not entry.keys() <= {"plant", "mw", "source", "year"}
+                    or not entry.keys() <= {"plant", "mw", "source", "year", "technology"}
                 ):
                     raise OverridesError(
-                        f"{path}: every '{name}' entry needs a 'plant', its 'mw' above 0, an https link as "
-                        f"its 'source' and at most a 'year': {item!r}"
+                        f"{path}: every '{name}' entry needs a 'plant', its 'mw' above 0 or a known "
+                        f"'technology', an https link as its 'source' and at most a 'year': {item!r}"
                     )
                 if plant in result:
                     raise OverridesError(f"{path}: '{name}' has {plant} twice")
-                result[plant] = KnownCapacity(plant, float(mw), source, year)
+                result[plant] = KnownCapacity(
+                    plant,
+                    source,
+                    None if mw is None else float(mw),
+                    year,
+                    None if kind is None else Technology(kind),
+                )
             return tuple(result.values())
 
         unknown = set(data) - {"force", "never", "same", "closed", "nowhere", "capacity"}
@@ -734,18 +746,25 @@ def conflate(
     # 7. last, so that a corrected capacity never decides which records are one plant
     for known in overrides.capacity:
         wrong = result.plants.get(known.plant)
-        year = known.year or (wrong.commissioning_year if wrong else None)
-        if wrong is None or (wrong.capacity_mw == known.mw and wrong.commissioning_year == year):
+        given = {
+            "capacity_mw": known.mw,
+            "commissioning_year": known.year,
+            "technology": known.technology,
+        }
+        right = {name: value for name, value in given.items() if value is not None}
+        if wrong is None or all(getattr(wrong, name) == value for name, value in right.items()):
             result.unused_overrides.append({"kind": "capacity", "plant": known.plant})
             continue
-        right = {"capacity_mw": known.mw, "commissioning_year": year}
-        result.plants[wrong.id] = PowerPlant.model_validate({**dict(wrong), **right})
+        fixed = PowerPlant.model_validate({**dict(wrong), **right})
+        result.plants[wrong.id] = fixed
         result.corrected.append(
             {
                 "plant": wrong.id,
                 "name": wrong.name,
                 "fromMw": wrong.capacity_mw,
-                "toMw": known.mw,
+                "toMw": fixed.capacity_mw,
+                "fromTechnology": wrong.technology,
+                "toTechnology": fixed.technology,
                 "source": known.source,
             }
         )

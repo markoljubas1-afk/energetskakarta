@@ -158,7 +158,7 @@ def test_build_out_of_bounds_is_not_published(
 
 def test_placements_cover_every_layer() -> None:
     # a layer added to ExtractResult without a place in the bounds check would go unchecked
-    layers = {f.name for f in fields(ExtractResult)} - {"site_plants", "stats"}
+    layers = {f.name for f in fields(ExtractResult)} - {"site_plants", "cut_outlines", "stats"}
     assert set(pipeline.placements(ExtractResult())) == layers
 
 
