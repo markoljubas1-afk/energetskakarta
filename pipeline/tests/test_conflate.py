@@ -15,6 +15,7 @@ from energymap.conflate import (
     conflate,
     evaluate,
     merge_doubles,
+    merge_same,
     name_similarity,
     normalize_name,
     suspected_doubles,
@@ -437,7 +438,7 @@ def test_neighbours_stay_two_plants(
         f"osm:way/{i}": osm(f"osm:way/{i}", 16.0 + km * KM, 45.5, name=name, mw=mw)
         for i, (name, mw, km) in enumerate((first, second))
     }
-    assert merge_doubles(plants) == ([], []) and len(plants) == 2
+    assert merge_doubles(plants) == [] and len(plants) == 2
 
 
 def test_parts_of_a_solar_farm_are_not_doubles() -> None:
@@ -448,15 +449,15 @@ def test_parts_of_a_solar_farm_are_not_doubles() -> None:
             osm("osm:way/2", 16.0, 45.5, name="Zlatoličje", tech=Technology.SOLAR, mw=2.5),
         )
     }
-    assert merge_doubles(plants) == ([], [])
+    assert merge_doubles(plants) == []
 
 
 def test_doubles_named_by_hand_and_a_pair_that_no_longer_applies() -> None:
     plants = {p.id: p for p in (osm("osm:relation/1", 16.0, 45.5, name="Rama podzemna centrala"),
                                 osm("osm:way/2", 16.0, 45.5, name="Rama hala", mw=160.0))}  # fmt: skip
-    rows, unused = merge_doubles(plants, [("osm:relation/1", "osm:way/2"), ("osm:way/8", "osm:way/9")])
+    rows, unused = merge_same(plants, [("osm:relation/1", "osm:way/2"), ("osm:way/8", "osm:way/9")])
     assert plants.keys() == {"osm:relation/1"} and plants["osm:relation/1"].capacity_mw == 160.0
-    assert len(rows) == 1 and unused == [("osm:way/8", "osm:way/9")]
+    assert len(rows) == 1 and unused == [{"kind": "same", "keep": "osm:way/8", "double": "osm:way/9"}]
 
 
 def test_a_matched_plant_at_the_border_keeps_the_country_gem_names(index: CountryIndex) -> None:
@@ -601,7 +602,40 @@ def test_an_openstreetmap_plant_with_its_gem_record_is_never_the_double() -> Non
     plants = {p.id: p for p in (osm("osm:way/1", 16.0, 45.5), osm("osm:way/2", 16.0, 45.5))}
     gem_source = plants["osm:way/2"].provenance[0].model_copy(update={"source": "gem"})
     plants["osm:way/2"] = plants["osm:way/2"].model_copy(update={"provenance": (gem_source,)})
-    assert merge_doubles(plants, [("osm:way/1", "osm:way/2")]) == ([], [("osm:way/1", "osm:way/2")])
+    assert merge_same(plants, [("osm:way/1", "osm:way/2")]) == (
+        [],
+        [{"kind": "same", "keep": "osm:way/1", "double": "osm:way/2"}],
+    )
+
+
+def test_a_wind_farm_at_sea_that_gem_has_too(index: CountryIndex, tmp_path: Path) -> None:
+    def farm(mw: float) -> PowerPlant:
+        at_sea = osm(
+            "osm:way/9", 16.2, 45.5, name="Rimini", tech=Technology.WIND, mw=mw, status=Status.PLANNED
+        )
+        return at_sea.model_copy(update={"id": "emodnet:windfarms/232"})
+
+    rimini = gem(1, 16.0, 45.5, name="Rimini Offshore", tech=Technology.WIND, mw=330, status=Status.PLANNED)
+    key, pair = f"gem:{rimini.key}", ("emodnet:windfarms/232", rimini.key)
+    path = tmp_path / "overrides.yaml"
+    path.write_text(
+        f"same:\n  - {{keep: 'emodnet:windfarms/232', double: '{key}'}}\n"
+        "  - {keep: 'osm:way/1', double: 'osm:way/2'}\n"
+        f"never:\n  - {{osm: 'emodnet:windfarms/500', gem: '{rimini.key}'}}\n"
+    )
+    overrides = Overrides.load(path)
+    # EMODnet comes after the matching, which must not call the decisions about it unused
+    result = conflate({}, [rimini], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    assert result.unused_overrides == [{"kind": "same", "keep": "osm:way/1", "double": "osm:way/2"}]
+    plants = {**result.plants, "emodnet:windfarms/232": farm(320)}
+    # listed until someone decides
+    assert [(r["osm"], r["gem"]) for r in suspected_doubles(plants)] == [pair]
+    rows, unused = merge_same(plants, overrides.same_at_sea)
+    assert [(row["kept"], row["double"]) for row in rows] == [("emodnet:windfarms/232", key)] and not unused
+    [kept] = plants.values()
+    assert (kept.name, kept.capacity_mw, kept.location) == ("Rimini", 320, (16.2, 45.5))
+    assert [p.source_id for p in kept.provenance][1] == rimini.key
+    assert suspected_doubles(plants) == []
 
 
 def test_plants_in_the_middle_of_the_country_stay_off_the_map(index: CountryIndex) -> None:

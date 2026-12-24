@@ -11636,7 +11636,7 @@ popis. Izgradnja bez EMODneta te odluke prijavi kao neiskorištene, ali se ne za
 popisu dok nije upisan); pytest, ruff, mypy; probna izgradnja u odnosu na #271: nestaje točno 15 GEM-ovih zapisa (uz moguće potvrđene
 nejasne), u planu za Italiju 13.059 MW manje, u pogonu bez promjene.
 
-- [ ] odobrenje plana
-- [ ] kod i testovi, petnaest odluka
+- [x] odobrenje plana (vlasnik 2026-12-24: „da, odobren plan, kreni s kodom za vjetroelektrane na moru”)
+- [x] kod i testovi, petnaest odluka
 - [ ] provjera šest nejasnih slučajeva
 - [ ] CI, probna izgradnja, spajanje nakon #271

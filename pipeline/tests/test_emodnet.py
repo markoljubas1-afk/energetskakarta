@@ -242,6 +242,36 @@ def test_build_with_marine_data(make_build: BuildFactory, marine_dir: Path) -> N
     }
 
 
+def test_a_wind_farm_of_both_gem_and_emodnet_is_one_after_the_build(
+    make_build: BuildFactory, marine_dir: Path, fixtures: Path, tmp_path: Path
+) -> None:
+    paths = config.Paths(make_build(datetime(2026, 9, 1, tzinfo=UTC)).parents[2])
+    decisions = tmp_path / "conflation.yaml"
+    decisions.write_text(
+        "same:\n"
+        "  - {keep: 'emodnet:windfarms/2', double: 'gem:L100000000004:operating'}\n"
+        "  - {keep: 'emodnet:windfarms/999', double: 'gem:L100000000004:operating'}\n"
+    )
+    build = pipeline.build(
+        paths,
+        [config.COUNTRY_BY_CODE["HR"]],
+        now=NOW,
+        allow_drop=True,
+        gem=fixtures / "gem_sample.csv",
+        overrides=decisions,
+        marine=marine_dir,
+    )
+    rows = [json.loads(line)["properties"] for line in (build / "plants.ndjson").read_text().splitlines()]
+    plants = {row["id"]: row for row in rows}
+    assert "gem:L100000000004:operating" not in plants
+    assert [p["source"] for p in plants["emodnet:windfarms/2"]["provenance"]] == ["emodnet", "gem"]
+    report = json.loads((build / "conflation.json").read_text())
+    assert [row["kept"] for row in report["doubles"]] == ["emodnet:windfarms/2"]
+    assert report["unusedOverrides"] == [
+        {"kind": "same", "keep": "emodnet:windfarms/999", "double": "gem:L100000000004:operating"}
+    ]
+
+
 def test_build_without_marine_has_the_pipelines_on_land_only(make_build: BuildFactory) -> None:
     build = make_build(NOW)
     rows = [json.loads(line) for line in (build / "pipelines.ndjson").read_text().splitlines()]
