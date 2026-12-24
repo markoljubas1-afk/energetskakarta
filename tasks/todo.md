@@ -10788,3 +10788,40 @@ sada je 6 px; gumbi i veličina imena ostaju isti.
 
 - [x] Mjereno na 320, 340, 360 i 390 px, karta i proizvodnja, oba jezika
 - [ ] CI e2e i preview
+
+## Točnost podataka — PLAN 2026-12-24 (vlasnik: „bilo bi dobro da provjerimo podatke”; „da” na plan i ispravak zareza)
+
+**Polazište:** provjera objave 20261223T193440Z (oznake iz OSM-a za 1918 elektrana, zbrojevi prema ENTSO-E A68). Zbroj na
+karti prema ENTSO-E-u: BiH hidro 3144 / 2148 MW, Kosovo ugljen 2090 / 1288, Srbija ugljen 6782 / 6010, Crna Gora hidro
+749 / 649. Hrvatska nema grešaka ove vrste.
+
+### T-1 Decimalni zarez (PR 1)
+- [x] „0,777” i „0.777” su decimalni; „1,122 MW” je dvosmislen, bez snage. Napon („110,000”) ostaje u tisućicama. L-159.
+- [ ] CI
+
+### T-2 Dvostruki zapisi, zemlja i status (PR 2)
+- **GEM-ov zapis za dvije elektrane** (Nikola Tesla A+B 3066 MW, Kostolac A+B 1360 MW), a OSM ih crta zasebno. Provjeriti
+  jedinice u GEM-ovoj tablici. Novi ključ `covers` u `overrides/conflation.yaml`: GEM zapis pripada navedenim OSM
+  elektranama; svaka zadržava svoju snagu iz OSM-a, a GEM zapis ne postaje treća elektrana.
+- **Isti objekt iz oba izvora:** Kosova A i Moglicë kroz postojeći `force`.
+- **Isti objekt dvaput u OSM-u** (Rama, Grabovica, Bočac, Mostar, Peć Mlini; Kosova A i kao relacija bez snage): pravilo
+  spaja samo relaciju i njezin član ili dva obrisa iste vrste do 0,3 km s istom snagom i sličnim imenom; ostaje zapis s
+  GEM-om. Prije pravila izmjeriti sve parove (189 kandidata, 149 u Italiji): susjedni Limberg II i III moraju ostati dva.
+- **HE Trebinje I:** ENTSO-E i GEM kažu BiH, pojednostavljena granica Crna Gora. Za spojene elektrane vrijedi isto pravilo
+  granice kao za one samo iz GEM-a (`gem_country`).
+- **Solar4Kosovo 1 „planned”:** status iz imena samo ako OSM nema oznaku statusa; provjeriti koliko ih je takvih.
+- **Provjera ubuduće:** korak u izgradnji uspoređuje zbroj po zemlji i vrsti s `energy/capacity.json` i javlja upozorenje
+  (ne ruši build: krovne elektrane i godina podataka daju opravdane razlike). Prag odrediti mjerenjem.
+- [ ] Mjerenje parova i GEM jedinica; kod i testovi; probna izgradnja bez objave i usporedba
+
+### T-3 Uživo i zrak (PR 3)
+- **Lažne nule:** Crna Gora je 24. 12. od ponoći do 7 h imala hidro i lignit točno 0 MW, sat prije 298 i 202. Prvo
+  pročitati ENTSO-E zapis za taj raspon i vidjeti ispravljaju li se nule kasnije. Prijedlog: sat u kojem sve upravljive
+  vrste koje su radile sat prije istodobno padnu na točnu nulu smatra se neprijavljenim; semafor i karta tada pišu da
+  podataka nema. Paziti na stvarne ispade: jedna vrsta na nuli nije dovoljna.
+- **Zrak i 429:** Open-Meteo je u 07:12 odbio upit i srušio cijeli posao. Jedan ponovni pokušaj uz `Retry-After`, kao u
+  `iszz.py`; ako i on padne, mjerenja se objavljuju, a vrijeme ostaje zadnje objavljeno i to piše u zapisu.
+- [ ] Kod i testovi; provjera na produkciji uz odobrenje
+
+**Izvan opsega:** 99 elektrana kojima se GEM i OSM razlikuju više od 30 % (npr. TE Šoštanj 684 / 1029 MW): izvori se
+razlikuju i traže odluku od slučaja do slučaja. Na kartu ide sve tek nakon objave podataka, uz odobrenje vlasnika.

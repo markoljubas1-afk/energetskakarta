@@ -1134,3 +1134,11 @@
   još jedan. Stvaranje je sporo, pa je izgradnja 50 izvještaja trajala oko 10 s. Nije bilo izmjereno.
 - Rule going forward: kad test prelazi vrijeme, prvo profilirati što troši vrijeme, pa tek onda dirati test. Formateri
   (`Intl.*`) stvaraju se jednom po jeziku.
+
+### L-159 — „0,777 MW” na karti kao 777 MW (2026-12-24)
+- What happened: pet elektrana bilo je 1000 puta prejako (Zlatoličje 777 MW, Ceršak 650 MW, Ivančica 497 MW), a četiri
+  sa zapisom „0.375 MW” bile su bez snage.
+- Root cause: tri znamenke iza zareza uvijek su se čitale kao tisućice, i kad broj počinje nulom. Granica najveće moguće
+  snage hvata samo tisuće megavata, a zbrojeve po zemlji nitko nije uspoređivao sa službenima.
+- Rule going forward: broj u tisućicama ne počinje nulom; dvosmislen zapis ostaje bez vrijednosti. Zbroj po zemlji i vrsti
+  uspoređuje se s ENTSO-E-om, jer pojedinačna provjera ne vidi grešku koja izgleda kao stvarna elektrana.
