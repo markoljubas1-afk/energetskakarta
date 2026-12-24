@@ -6,7 +6,8 @@ The seat of the municipality is not the plant's place either, but it is much nea
 (``PowerPlant.municipality``).
 
 Only a name that is exactly a municipality and its province, or a municipality whose name is the only one in
-Italy, is trusted. A looser rule ("Lopez", "Cimo Nord") was wrong by up to 950 km.
+Italy and not a province's as well ("Padova solar farm VI"), is trusted. A looser rule ("Lopez", "Cimo Nord")
+was wrong by up to 950 km.
 """
 
 from __future__ import annotations
@@ -78,6 +79,11 @@ def _towns() -> dict[str, list[Town]]:
     return dict(found)
 
 
+@cache
+def _province_names() -> frozenset[str]:
+    return frozenset(_PROVINCES) | {_words(town.province) for same in _towns().values() for town in same}
+
+
 def town_named(name: str, lon: float, lat: float) -> Town | None:
     """The municipality in the name of a solar farm that GEM puts at this point, when there is no doubt."""
     words = _KIND.sub("", _words(name)).split()
@@ -89,6 +95,8 @@ def town_named(name: str, lon: float, lat: float) -> Town | None:
         if len(same) == 1:
             return same[0]
     alone = towns.get(" ".join(words), [])
+    if " ".join(words) in _province_names():
+        return None
     if len(alone) != 1 or haversine_m(lon, lat, alone[0].lon, alone[0].lat) > MAX_MOVE_KM * 1000:
         return None
     return alone[0]

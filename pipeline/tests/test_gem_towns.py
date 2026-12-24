@@ -7,11 +7,11 @@ from dataclasses import replace
 import pytest
 
 from energymap.build import attribution_sources
-from energymap.conflate import gem_only_plant
+from energymap.conflate import gem_only_plant, leave_out_crowded_sites
 from energymap.gem.normalize import GemPlant
 from energymap.gem.towns import town_named, town_of
 from energymap.schema import LocationAccuracy, Status, Technology
-from test_conflate import NOW
+from test_conflate import NOW, osm
 
 #: GEM's point for 29 plants of the province of Viterbo
 CANINO = GemPlant("L100000000001", Status.OPERATING, "Canino Viterbo solar farm I", Technology.SOLAR, 5.0,
@@ -45,6 +45,7 @@ def test_the_municipality_in_the_name(name: str, town: str, province: str, lon: 
         "Canino Catania solar farm",  # not in that province
         "Viterbo 2 (Enfinity) solar farm",
         "Lazio Phenix solar farm",
+        "Viterbo solar farm VI",  # the town or the province
         "solar farm",
         "",
     ],
@@ -70,6 +71,13 @@ def test_the_record_says_where_it_stands_and_whose_the_place_is() -> None:
     left = gem_only_plant(replace(CANINO, name="Cimo solar farm"), "IT", NOW)
     assert left.municipality is None and left.location == (11.9451, 42.4937)
     assert [p.source for p in left.provenance] == ["gem"]
+
+
+def test_a_plant_in_its_municipality_pushes_no_mapped_plant_off_the_map() -> None:
+    moved = gem_only_plant(CANINO, "IT", NOW)
+    mapped = osm("osm:relation/1", *moved.location, tech=Technology.SOLAR)
+    plants = {plant.id: plant for plant in (moved, mapped)}
+    assert leave_out_crowded_sites(plants, frozenset({mapped.id})) == [] and mapped.id in plants
 
 
 def test_geonames_is_credited_only_when_a_plant_was_moved() -> None:

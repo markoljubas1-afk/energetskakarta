@@ -382,7 +382,8 @@ def leave_out_crowded_sites(plants: dict[str, PowerPlant], site_ids: frozenset[s
     another plant of its family, not itself from a site relation, within the matching radius of its
     technology. Returns one report row per plant left out. Neighbouring site relations do not count: in a
     dense wind field each relation is its own farm."""
-    others = [plant for plant in plants.values() if plant.id not in site_ids]
+    # a plant shown at the seat of its municipality is not really there, so it stands next to nothing
+    others = [p for p in plants.values() if p.id not in site_ids and p.municipality is None]
     left_out: list[dict[str, Any]] = []
     for plant_id in sorted(site_ids & plants.keys()):
         plant = plants[plant_id]
