@@ -249,8 +249,8 @@ def test_a_wind_farm_of_both_gem_and_emodnet_is_one_after_the_build(
     decisions = tmp_path / "conflation.yaml"
     decisions.write_text(
         "same:\n"
-        "  - {keep: 'emodnet:windfarms/2', double: 'gem:L100000000004:operating'}\n"
-        "  - {keep: 'emodnet:windfarms/999', double: 'gem:L100000000004:operating'}\n"
+        "  - {keep: 'emodnet:VE More', double: 'gem:L100000000004:operating'}\n"
+        "  - {keep: 'emodnet:Nema', double: 'gem:L100000000004:operating'}\n"
     )
     build = pipeline.build(
         paths,
@@ -268,7 +268,7 @@ def test_a_wind_farm_of_both_gem_and_emodnet_is_one_after_the_build(
     report = json.loads((build / "conflation.json").read_text())
     assert [row["kept"] for row in report["doubles"]] == ["emodnet:windfarms/2"]
     assert report["unusedOverrides"] == [
-        {"kind": "same", "keep": "emodnet:windfarms/999", "double": "gem:L100000000004:operating"}
+        {"kind": "same", "keep": "emodnet:Nema", "double": "gem:L100000000004:operating"}
     ]
 
 

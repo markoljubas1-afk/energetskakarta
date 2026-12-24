@@ -224,6 +224,14 @@ def _merge(plants: dict[str, PowerPlant], kept: PowerPlant, double: PowerPlant) 
     return {"kept": kept.id, "keptName": kept.name, "double": double.id, "doubleName": double.name}
 
 
+def decision_key(plant: PowerPlant) -> str:
+    """How the decisions by hand name a record: by its id, but an EMODnet one by its name, "emodnet:Rimini".
+    EMODnet numbers its records anew: in December 2026 a quarter of them had another number than in our copy,
+    and a decision by number would have joined another wind farm."""
+    at_sea = plant.id.startswith(EMODNET_ID_PREFIX) and plant.name
+    return f"{EMODNET_ID_PREFIX}{plant.name}" if at_sea else plant.id
+
+
 def merge_same(
     plants: dict[str, PowerPlant], same: Iterable[tuple[str, str]]
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
@@ -231,7 +239,9 @@ def merge_same(
     one per pair that no longer applies."""
     rows: list[dict[str, Any]] = []
     unused: list[dict[str, str]] = []
-    for kept_id, double_id in sorted(same):
+    ids = {decision_key(plant): plant.id for plant in plants.values()}
+    for pair in sorted(same):
+        kept_id, double_id = (ids.get(key, key) for key in pair)
         # an OpenStreetMap record that found its GEM plant is no double; one that is only GEM's can be
         if (
             kept_id in plants
@@ -240,7 +250,7 @@ def merge_same(
         ):
             rows.append(_merge(plants, plants[kept_id], plants[double_id]))
         else:
-            unused.append({"kind": "same", "keep": kept_id, "double": double_id})
+            unused.append({"kind": "same", "keep": pair[0], "double": pair[1]})
     return rows, unused
 
 
@@ -618,7 +628,7 @@ def suspected_doubles(
                 _family(gem.technology) != _family(osm.technology)
                 or gem.status != osm.status
                 or max(gem.capacity_mw or 0.0, osm.capacity_mw or 0.0) < least
-                or (osm.id, key) in never
+                or (decision_key(osm), key) in never
             ):
                 continue
             distance = haversine_m(*gem.location, *osm.location) / 1000
@@ -629,7 +639,7 @@ def suspected_doubles(
         nearest = sorted(namesakes, key=lambda pair: (pair[0], pair[1].id))[:1]
         rows += [
             {
-                "osm": osm.id,
+                "osm": decision_key(osm),
                 "osmName": osm.name,
                 "osmMw": osm.capacity_mw,
                 "gem": key,

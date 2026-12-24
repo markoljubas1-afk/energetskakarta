@@ -1173,3 +1173,11 @@
 - Root cause: dijagnostički korak (L-082) od studenoga ispisuje adresu, a nitko nije usporedio adrese kroz više izgradnji.
 - Rule going forward: kad nešto pada povremeno, prije prijedloga usporediti zapise uspjelih i palih pokušaja po svemu što
   bilježe. Vrijeme publikacije ne navoditi po rasporedu, nego po stvarnim pokretanjima: GitHub kasni satima.
+
+### L-164 — Odluka vezana uz broj zapisa koji izvor mijenja (2026-12-24)
+- What happened: petnaest odluka o vjetroelektranama na moru upisano je EMODnetovim brojem (`emodnet:windfarms/584`). Usporedba
+  naše kopije s današnjom objavom pokazala je da samo 76 od 103 zapisa ima isti broj i ime; nakon osvježavanja bi odluka
+  spojila drugu vjetroelektranu, i to bez upozorenja. Uočeno prije PR-a.
+- Root cause: funkcija se zove „A stable id”, a stalnost broja nitko nije izmjerio na dva izdanja.
+- Rule going forward: prije nego što se ručna odluka veže uz id izvora, usporediti id-jeve dvaju izdanja; kad se mijenjaju,
+  vezati je uz ono što ostaje (ime), a kad se to više ne nađe, odluka se prijavi kao neiskorištena.

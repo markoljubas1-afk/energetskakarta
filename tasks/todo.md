@@ -11638,5 +11638,11 @@ nejasne), u planu za Italiju 13.059 MW manje, u pogonu bez promjene.
 
 - [x] odobrenje plana (vlasnik 2026-12-24: „da, odobren plan, kreni s kodom za vjetroelektrane na moru”)
 - [x] kod i testovi, petnaest odluka
-- [ ] provjera šest nejasnih slučajeva
+- [x] provjera šest nejasnih slučajeva (registar va.mite.gov.it i objave nositelja projekata)
+  - isto, spojeno: Romagna 2 / Agnes 2 Romagna 2 (400 MW), Crotone / Repower FOWT Scandale (495), Calabria / Enotria (555)
+  - dva projekta: Lupiae Maris (Galileo, Hope) i Seawind Brindisi (Fred. Olsen); Corigliano (ND-Sea One) i Ionio (Ionio Prime)
+  - ostaje dvaput: Sicily / MDV - Mazara del Vallo (504 MW, ista točka). MDV je Regolo Rinnovabili, a nijedan izvor ne spominje „Sicily”
+  - odstupanje od plana: odluka navodi EMODnetov zapis imenom (`emodnet:Rimini`), ne brojem. EMODnet pri novom izdanju mijenja brojeve:
+    24. 12. samo 76 od 103 zapisa ima isti broj i ime kao naša kopija, pa bi broj spojio krivu vjetroelektranu
+  - pogrešan položaj, ne mijenja se: Repower FOWT Sicilia (495 MW) u EMODnetu je kod Crotonea, a projekt je pred Catanijom
 - [ ] CI, probna izgradnja, spajanje nakon #271

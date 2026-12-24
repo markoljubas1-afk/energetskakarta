@@ -616,12 +616,12 @@ def test_a_wind_farm_at_sea_that_gem_has_too(index: CountryIndex, tmp_path: Path
         return at_sea.model_copy(update={"id": "emodnet:windfarms/232"})
 
     rimini = gem(1, 16.0, 45.5, name="Rimini Offshore", tech=Technology.WIND, mw=330, status=Status.PLANNED)
-    key, pair = f"gem:{rimini.key}", ("emodnet:windfarms/232", rimini.key)
+    key, pair = f"gem:{rimini.key}", ("emodnet:Rimini", rimini.key)
     path = tmp_path / "overrides.yaml"
     path.write_text(
-        f"same:\n  - {{keep: 'emodnet:windfarms/232', double: '{key}'}}\n"
+        f"same:\n  - {{keep: 'emodnet:Rimini', double: '{key}'}}\n"
         "  - {keep: 'osm:way/1', double: 'osm:way/2'}\n"
-        f"never:\n  - {{osm: 'emodnet:windfarms/500', gem: '{rimini.key}'}}\n"
+        f"never:\n  - {{osm: 'emodnet:Bari', gem: '{rimini.key}'}}\n"
     )
     overrides = Overrides.load(path)
     # EMODnet comes after the matching, which must not call the decisions about it unused
@@ -630,6 +630,15 @@ def test_a_wind_farm_at_sea_that_gem_has_too(index: CountryIndex, tmp_path: Path
     plants = {**result.plants, "emodnet:windfarms/232": farm(320)}
     # listed until someone decides
     assert [(r["osm"], r["gem"]) for r in suspected_doubles(plants)] == [pair]
+    assert suspected_doubles(plants, frozenset({pair})) == []
+    # the number belongs to another wind farm after the next release: the decision goes by the name
+    renumbered = farm(320).model_copy(update={"name": "Bari"})
+    other = {key: plants[key], renumbered.id: renumbered}
+    assert merge_same(other, overrides.same_at_sea) == (
+        [],
+        [{"kind": "same", "keep": "emodnet:Rimini", "double": key}],
+    )
+    assert len(other) == 2
     rows, unused = merge_same(plants, overrides.same_at_sea)
     assert [(row["kept"], row["double"]) for row in rows] == [("emodnet:windfarms/232", key)] and not unused
     [kept] = plants.values()

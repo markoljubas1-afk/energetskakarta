@@ -163,7 +163,7 @@ closed:
     source: https://de.wikipedia.org/wiki/Kraftwerk_D%C3%BCrnrohr
 
 # two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell; or one in
-# EMODnet, which comes after the matching with GEM
+# EMODnet, by its name there: EMODnet numbers its records anew from one release to the next
 same:
   - keep: osm:relation/17688669 # HE Rama podzemna centrala, 160 MW
     double: osm:way/753002400 # HE Rama mašinska hala, 160 MW
@@ -200,36 +200,48 @@ same:
     double: gem:L100001073903:operating # Serbia solar project I, 10.6 MW, 2018
 
   # planned Italian wind farms at sea (2026-12-24): the same name in both, and all of GEM's places are approximate
-  - keep: emodnet:windfarms/242 # Sardinia South 1, 1600 MW, 29 km
+  - keep: "emodnet:Sardinia South 1" # 1600 MW, 29 km
     double: gem:L100000920411:planned
-  - keep: emodnet:windfarms/223 # Odra Energia, 1350 MW; GEM 1300, 69 km
+  - keep: "emodnet:Odra Energia" # 1350 MW; GEM 1300, 69 km
     double: gem:L100000920438:planned
-  - keep: emodnet:windfarms/251 # Sicily South - AvenHexicon, 1200 MW, 14 km
+  - keep: "emodnet:Sicily South - AvenHexicon" # 1200 MW, 14 km
     double: gem:L100000920412:planned
-  - keep: emodnet:windfarms/204 # Kailia Energia, 1176 MW; GEM 1170, 20 km
+  - keep: "emodnet:Kailia Energia" # 1176 MW; GEM 1170, 20 km
     double: gem:L100000916320:planned
-  - keep: emodnet:windfarms/584 # Puglia 2, GEM: Hexicon Puglia 2, 1150 MW, 30 km
+  - keep: "emodnet:Puglia 2" # GEM: Hexicon Puglia 2, 1150 MW, 30 km
     double: gem:L100000920409:planned
-  - keep: emodnet:windfarms/227 # Puglia A, 1005 MW, 30 km
+  - keep: "emodnet:Puglia A" # 1005 MW, 30 km
     double: gem:L100000920441:planned
-  - keep: emodnet:windfarms/180 # Bluwind Pozzallo, 975 MW, 9 km
+  - keep: "emodnet:Bluwind Pozzallo" # 975 MW, 9 km
     double: gem:L100001045490:planned
-  - keep: emodnet:windfarms/228 # Puglia B, 930 MW, 13 km
+  - keep: "emodnet:Puglia B" # 930 MW, 13 km
     double: gem:L100000920442:planned
-  - keep: emodnet:windfarms/219 # Nora Energia 1, 795 MW, 48 km
+  - keep: "emodnet:Nora Energia 1" # 795 MW, 48 km
     double: gem:L100000920435:planned
-  - keep: emodnet:windfarms/193 # Eureka Wind, 570 MW, 5 km
+  - keep: "emodnet:Eureka Wind" # 570 MW, 5 km
     double: gem:L100001045489:planned
-  - keep: emodnet:windfarms/588 # Tyrrhenian Wind, 540 MW, 19 km
+  - keep: "emodnet:Tyrrhenian Wind" # 540 MW, 19 km
     double: gem:L100000920456:planned
-  - keep: emodnet:windfarms/234 # San Pietro Nord, 510 MW, 9 km
+  - keep: "emodnet:San Pietro Nord" # 510 MW, 9 km
     double: gem:L100001049387:planned
-  - keep: emodnet:windfarms/235 # San Pietro Sud, 504 MW, 16 km
+  - keep: "emodnet:San Pietro Sud" # 504 MW, 16 km
     double: gem:L100001049387-G100001056990:planned
-  - keep: emodnet:windfarms/237 # Sardegna, GEM: Acciona's, 480 MW, 40 km
+  - keep: "emodnet:Sardegna" # GEM: Acciona's, 480 MW, 40 km
     double: gem:L100000920455:planned
-  - keep: emodnet:windfarms/232 # Rimini, 330 MW, 17 km
+  - keep: "emodnet:Rimini" # 330 MW, 17 km
     double: gem:L100000916127:planned
+  # twice in EMODnet itself. One park of 400 MW; its centre in the final design is at the first of the two:
+  # https://va.mite.gov.it/File/Documento/798743
+  - keep: "emodnet:Agnes 2 Romagna 2" # 400 MW
+    double: "emodnet:Romagna 2 offshore wind farm" # 400 MW, 17 km
+  # one project of Repower, off Capo Rizzuto: https://va.mite.gov.it/File/Documento/695410 and
+  # https://www.shippingitaly.it/2022/01/21/eolico-offshore-presentati-due-progetti-per-parchi-galleggianti-al-largo-della-calabria/
+  - keep: "emodnet:Crotone wind farm" # 495 MW
+    double: "emodnet:Repower FOWT Scandale" # 495 MW, 5 km
+  # Enotria took the project over from Acciona:
+  # https://www.malanova.info/2024/09/02/enotria-confronti-documentali-sul-parco-eolico-flottante-calabrese-i/
+  - keep: "emodnet:Enotria" # 555 MW
+    double: "emodnet:Calabria offshore wind farm" # 555 MW, 14 km
 
   - keep: osm:way/180233569 # HE Trebinje I
     double: osm:relation/17686264 # Trebinje 1 Hydroelectric Power Station, the same three units
