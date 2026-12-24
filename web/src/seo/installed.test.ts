@@ -101,3 +101,26 @@ describe("Serbia and Kosovo", () => {
     expect(croatia).not.toContain("Novijih podataka");
   });
 });
+
+describe("Austria's pumped storage", () => {
+  const withPumped = (mw: Partial<Record<"pumped_storage" | "hydro", number>>): Installed => ({
+    ...DOC,
+    countries: { ...DOC.countries, AT: [{ year: 2026, total: 31_000, mw }] },
+  });
+
+  it("is set against the regulator's figure on both pages", () => {
+    const doc = withPumped({ pumped_storage: 4_022, hydro: 8_484 });
+    expect(plain(installedComparison(doc, "hr", "AT"))).toContain(
+      "Crpnih elektrana ENTSO-E na početku 2026. navodi 4,02 GW, a austrijski regulator E-Control na dan 1. siječnja 2026. 6,17 GW u 34 elektrane",
+    );
+    expect(plain(installedSection(doc, "en", "AT")?.section.html ?? "")).toContain(
+      "ENTSO-E gives 4.02 GW of pumped storage at the start of 2026, while the Austrian regulator E-Control counted 6.17 GW",
+    );
+  });
+
+  it("is not mentioned once ENTSO-E has nearly all of it, has none, or for another country", () => {
+    expect(installedComparison(withPumped({ pumped_storage: 6_000 }), "en", "AT")).not.toContain("E-Control");
+    expect(installedComparison(withPumped({ hydro: 8_484 }), "en", "AT")).not.toContain("E-Control");
+    expect(installedComparison(DOC, "en", "HR")).not.toContain("E-Control");
+  });
+});

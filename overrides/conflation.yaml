@@ -60,6 +60,12 @@ force:
   - osm: osm:relation/6271685 # Đerdap II; OpenStreetMap gives both sides, 550 MW
     gem: L100000604100:operating # Iron Gate II hydroelectric plant, 270 MW
 
+  # one plant under two names (dvostruke hidroelektrane, 2026-12-24)
+  - osm: osm:way/162585233 # Flusskraftwerk Schwarzach, 138 MW with the two small Wallnerau plants beside it
+    gem: L100000600114:operating # Kaprun Schwarzach, 120 MW: https://power.verbund.com/de/Schwarzach
+  - osm: osm:way/1393355144 # Centrale del Ponale, "Centrale Idroelettrica di Riva del Garda", 168 MW
+    gem: L100000602222:operating # Riva Del Garda hydroelectric plant, 117 MW
+
   # taken by a namesake or a neighbour (snaga elektrana, 2026-12-24)
   - osm: osm:way/32027443 # San Floriano near Egna, 180 MW; GEM's point is at the 4 MW San Floriano near Nove
     gem: L100000602226:operating # San Floriano hydroelectric plant, SF Energy, 180 MW
@@ -114,6 +120,15 @@ same:
 
   - keep: osm:way/180233569 # HE Trebinje I
     double: osm:relation/17686264 # Trebinje 1 Hydroelectric Power Station, the same three units
+  # Entracque: GEM has its two water systems apart, 1064 + 125 MW; Enel gives the plant 1200 MW, as
+  # OpenStreetMap does: https://www.enelgreenpower.com/our-projects/operating/entracque-hydroelectric-plant
+  - keep: osm:way/75638511 # Centrale idroelettrica Luigi Einaudi
+    double: gem:L100000602203:operating # Entracque Chro (Chiotas) hydroelectric plant
+  - keep: osm:way/75638511
+    double: gem:L100000602204:operating # Entracque Rovina hydroelectric plant
+  # Vannino is one of the three intakes of Ponte: https://it.wikipedia.org/wiki/Centrale_idroelettrica_di_Ponte
+  - keep: osm:way/103747324 # Centrale idroelettrica di Ponte, 91 MW
+    double: gem:L100001056227:operating # Vannino hydroelectric plant, 31 MW
   # Nove has two plants, of 1925 and 1971: https://progettodighe.it/centrali/nove-1971-nove-tv/
   - keep: osm:way/893794278 # Centrale di Nove 1971
     double: gem:L100001025687:operating # Nove 71 hydroelectric plant, 1971, 53 MW

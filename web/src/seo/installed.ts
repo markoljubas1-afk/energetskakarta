@@ -62,6 +62,8 @@ interface InstalledCopy {
     other: string;
     years: string;
   }) => string;
+  /** Austria's pumped storage, of which ENTSO-E has about two thirds */
+  pumpedAt: (year: number, entsoe: string, regulator: string) => string;
   /** "a i b" */
   and: string;
 }
@@ -104,6 +106,8 @@ const COPY: Record<Lang, InstalledCopy> = {
     behind: (year) => `Novijih podataka ENTSO-E nema; većina zemalja karte ima početak ${String(year)}.`,
     overlap: (v) =>
       `Među elektranama ${v.where} ENTSO-E vodi i ${v.units}, ukupno ${v.mw} (${v.tech}). Iste jedinice u svoju snagu ubraja i ${v.other} (obje zemlje ih navode za ${v.years}), pa ih zbroj tih dviju zemalja broji dvaput.`,
+    pumpedAt: (year, entsoe, regulator) =>
+      `Crpnih elektrana ENTSO-E na početku ${String(year)}. navodi ${entsoe}, a austrijski regulator E-Control na dan 1. siječnja 2026. ${regulator} u 34 elektrane (odgovor austrijskom parlamentu 4862/AB). Vjerojatan razlog: dio elektrana u Vorarlbergu radi za njemački regulacijski blok.`,
     and: "i",
   },
   en: {
@@ -142,9 +146,17 @@ const COPY: Record<Lang, InstalledCopy> = {
       `ENTSO-E has nothing newer; most of the map's countries have the start of ${String(year)}.`,
     overlap: (v) =>
       `Among the plants in ${v.where}, ENTSO-E also lists ${v.units}, ${v.mw} in all (${v.tech}). ${v.other} counts the same units in its own capacity (both list them for ${v.years}), so a sum of the two countries counts them twice.`,
+    pumpedAt: (year, entsoe, regulator) =>
+      `ENTSO-E gives ${entsoe} of pumped storage at the start of ${String(year)}, while the Austrian regulator E-Control counted ${regulator} in 34 plants on 1 January 2026 (answer 4862/AB to the Austrian parliament). The likely reason: some plants in Vorarlberg work for the German control block.`,
     and: "and",
   },
 };
+
+/**
+ * MW of turbines in Austria's 34 pumped-storage plants on 1 January 2026, by E-Control:
+ * https://www.parlament.gv.at/dokument/XXVIII/AB/4862/imfname_1759628.pdf
+ */
+const AUSTRIA_PUMPED_MW = 6_172;
 
 /** The sources set against Eurostat: the two whose small plants an operator may leave out. */
 type Compared = "solar" | "wind";
@@ -262,6 +274,14 @@ function overlapSentence(overlap: Overlap, lang: Lang, code: CountryCode, i18n: 
   });
 }
 
+/** Why ENTSO-E has less of Austria's pumped storage than the map; null once it has nearly all of it. */
+function pumpedSentence(doc: Installed, lang: Lang, code: CountryCode, i18n: I18n): string | null {
+  const latest = code === "AT" ? installedCountry(doc, code)?.latest : undefined;
+  const entsoe = latest?.mw.pumped_storage;
+  if (!latest || entsoe === undefined || entsoe > AUSTRIA_PUMPED_MW * (1 - GAP_SHARE)) return null;
+  return COPY[lang].pumpedAt(latest.year, i18n.power(entsoe), i18n.power(AUSTRIA_PUMPED_MW));
+}
+
 /**
  * What a country's figure shares with another's or lacks against the others (Faza AX): the units two
  * countries both count, and an older latest year. Empty for most countries.
@@ -269,7 +289,8 @@ function overlapSentence(overlap: Overlap, lang: Lang, code: CountryCode, i18n: 
 function scopeSentences(doc: Installed, lang: Lang, code: CountryCode, i18n: I18n): string[] {
   const behind = doc.behind.includes(code) ? [COPY[lang].behind(doc.year)] : [];
   const shared = doc.overlaps.flatMap((overlap) => overlapSentence(overlap, lang, code, i18n) ?? []);
-  return [...behind, ...shared];
+  const pumped = pumpedSentence(doc, lang, code, i18n);
+  return [...behind, ...shared, ...(pumped ? [pumped] : [])];
 }
 
 /** The opening sentence of the section, the answer of its question in the structured data too. */
