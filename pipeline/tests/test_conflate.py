@@ -243,6 +243,8 @@ def test_overrides_file(tmp_path: Path) -> None:
         ("force: 3\n", "must be a list"),
         ("force:\n  - osm: 1\n", "string"),
         ("maybe: []\n", "unknown keys"),
+        ("closed:\n  - osm: osm:way/1\n", "string"),
+        ("closed:\n  - osm: osm:way/1\n    source: somebody said so\n", "https link"),
         ("force: [\n", "not valid YAML"),
     ]
     for bad, message in cases:
@@ -467,3 +469,15 @@ def test_a_site_of_a_location_is_named_by_its_units(index: CountryIndex) -> None
     )
     [plant] = conflate({}, [site], index=index, scope=SCOPE, retrieved_at=NOW).plants.values()
     assert plant.name == "Zadar wind farm (3)" and plant.name_hr == "Vjetroelektrana Zadar (3)"
+
+
+def test_a_plant_shut_for_good_leaves_the_map(index: CountryIndex) -> None:
+    # Korneuburg: tagged as running, mothballed in GEM, which the map does not show either
+    plants = {p.id: p for p in (osm("osm:way/1", 16.0, 45.5, name="Korneuburg", tech=Technology.GAS, mw=455),
+                                osm("osm:way/2", 16.1, 45.5, name="Theiß", tech=Technology.GAS))}  # fmt: skip
+    source = "https://example.org/closed"
+    overrides = Overrides(closed=frozenset({("osm:way/1", source), ("osm:way/9", source)}))
+    result = conflate(plants, [], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    assert list(result.plants) == ["osm:way/2"] and result.stats["closed"] == 1
+    # gone from OpenStreetMap: the entry can be deleted
+    assert result.unused_overrides == [{"kind": "closed", "osm": "osm:way/9"}]
