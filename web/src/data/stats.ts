@@ -57,7 +57,10 @@ export interface TechnologyTotal {
 export interface CountrySummary {
   technologies: TechnologyTotal[];
   operatingMw: number;
+  /** under construction and planned together, and each on its own */
   pipelineMw: number;
+  constructionMw: number;
+  plannedMw: number;
   lineKm: { voltage: VoltageClass; km: number }[];
   substations: number;
   /** Data centres: how many, and the published power of those that state one. */
@@ -104,6 +107,20 @@ export function addBucket(
   total.plantsWithoutCapacity += count - withCapacity;
 }
 
+/** The capacity of all technologies together, by standing. */
+export function capacitySums(
+  technologies: readonly TechnologyTotal[],
+): Pick<CountrySummary, "operatingMw" | "pipelineMw" | "constructionMw" | "plannedMw"> {
+  const sum = (key: "operatingMw" | "pipelineMw" | "constructionMw" | "plannedMw"): number =>
+    technologies.reduce((total, row) => total + row[key], 0);
+  return {
+    operatingMw: sum("operatingMw"),
+    pipelineMw: sum("pipelineMw"),
+    constructionMw: sum("constructionMw"),
+    plannedMw: sum("plannedMw"),
+  };
+}
+
 /** Aggregate one country, or all given countries when `country` is "ALL". */
 export function summarize(
   stats: Stats,
@@ -143,8 +160,7 @@ export function summarize(
   );
   return {
     technologies,
-    operatingMw: technologies.reduce((sum, t) => sum + t.operatingMw, 0),
-    pipelineMw: technologies.reduce((sum, t) => sum + t.pipelineMw, 0),
+    ...capacitySums(technologies),
     lineKm: VOLTAGE_CLASSES.filter((v) => (km.get(v) ?? 0) > 0).map((voltage) => ({
       voltage,
       km: km.get(voltage) ?? 0,

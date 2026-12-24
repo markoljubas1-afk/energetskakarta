@@ -96,7 +96,7 @@ export const en: Dictionary = {
   overviewViewNote:
     "Approximate: cells of about 25 km that the view touches are added up, so the edge of the view may include a plant just outside it. Move or zoom the map and the figures follow.",
   overviewOperating: "Operating",
-  overviewPipeline: "Under construction and planned",
+  plannedNote: "Some planned projects are never built.",
   overviewLines: "Lines in operation",
   overviewSubstations: "Substations",
   overviewDatacenters: "Data centres",

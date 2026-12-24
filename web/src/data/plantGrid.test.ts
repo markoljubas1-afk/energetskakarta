@@ -44,6 +44,8 @@ describe("plant grid", () => {
       technologies: [],
       operatingMw: 0,
       pipelineMw: 0,
+      constructionMw: 0,
+      plannedMw: 0,
     });
   });
 });

@@ -11693,6 +11693,8 @@ na webu ostaviti samo GEM-ove nazive bez tumačenja. Na 320 px dva broja umjesto
 
 **Redoslijed:** A nakon #272; B zatim, a na webu se vidi nakon objave podataka.
 
-- [ ] odobrenje plana
-- [ ] PR A: dva broja i napomena
+- [x] odobrenje plana (vlasnik 2026-12-24: „da, radi, ne pitaj sad, sve ovo napravi i to je to za danas”)
+- [x] PR A: dva broja i napomena
+  - odstupanje: naziv je „Planirano”, ne „U planu”, jer ga karta i filtri već tako zovu
+  - na stranici zemlje brojevi i napomena stoje i u rečenici, jer je tablica skrivena iza klika
 - [ ] PR B: faza u podacima i na webu

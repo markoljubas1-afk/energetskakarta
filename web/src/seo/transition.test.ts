@@ -148,7 +148,9 @@ describe("energy transition page", () => {
 
   it("shows what is built, what closed, the grid and the target with its caveat", () => {
     const hr = text(page("hr"));
-    expect(hr).toContain("U izgradnji i planirano u Hrvatskoj: 800 MW, od toga 75 % iz obnovljivih izvora.");
+    expect(hr).toContain(
+      "U Hrvatskoj je u izgradnji 200 MW, a planirano je 600 MW. Od toga je zajedno 75 % iz obnovljivih izvora. Dio planiranih projekata nikad se ne izgradi.",
+    );
     expect(hr).toContain("TE Plomin 1: 1962.–1964., 125 MW");
     expect(hr).toMatch(/slobodnog kapaciteta za priključenje ima \d+ od \d+ trafostanica/);
     expect(hr).toContain("42,5 %");

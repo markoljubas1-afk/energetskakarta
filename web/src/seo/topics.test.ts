@@ -165,9 +165,7 @@ describe("topic pages", () => {
     expect(figures).toContain(
       '<p class="label">Najveća u pogonu</p><p class="big">276<small>MW</small></p><p>HE Velika</p>',
     );
-    expect(figures).toContain(
-      '<p class="label">U izgradnji i planirano</p><p class="big">2,5<small>MW</small></p>',
-    );
+    expect(figures).toContain('<p class="label">Planirano</p><p class="big">2,5<small>MW</small></p>');
     const html = hydro.sections[0]?.html ?? "";
     expect(html).toContain('<div class="ranking">');
     expect(html.indexOf('<div class="ranking">')).toBeLessThan(html.indexOf("<table"));
@@ -283,7 +281,7 @@ describe("topic pages", () => {
     const capacity = country.sections[0]?.html ?? "";
     // the country table: hydro runs with 316 MW in 2 plants; the planned one is not counted as a plant
     expect(capacity).toMatch(
-      /Hidro<\/th><td class="num">316\s?MW<\/td><td class="num">2,5\s?MW<\/td><td class="num">2<\/td>/u,
+      /Hidro<\/th><td class="num">316\s?MW<\/td><td class="num">0\s?MW<\/td><td class="num">2,5\s?MW<\/td><td class="num">2<\/td>/u,
     );
     expect(page("/zemlja/hr/hidroelektrane/").lead).toMatch(/U pogonu: 2, 316\s?MW/u);
   });

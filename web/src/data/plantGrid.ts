@@ -8,7 +8,7 @@
 import { z } from "zod";
 
 import { isOneOf, STATUSES, TECHNOLOGIES, type Technology } from "../domain";
-import { addBucket, emptyTotal, type TechnologyTotal } from "./stats";
+import { addBucket, capacitySums, emptyTotal, type TechnologyTotal } from "./stats";
 
 export const PlantGridSchema = z.object({
   version: z.literal(1),
@@ -42,6 +42,8 @@ export interface ViewSummary {
   technologies: TechnologyTotal[];
   operatingMw: number;
   pipelineMw: number;
+  constructionMw: number;
+  plannedMw: number;
 }
 
 /** Totals of the cells that the view touches, in the shape the overview draws for a country. */
@@ -57,9 +59,5 @@ export function summarizeView(grid: PlantGrid, [west, south, east, north]: Bound
   const technologies = [...totals.values()].sort(
     (a, b) => b.operatingMw - a.operatingMw || b.pipelineMw - a.pipelineMw || b.plants - a.plants,
   );
-  return {
-    technologies,
-    operatingMw: technologies.reduce((sum, row) => sum + row.operatingMw, 0),
-    pipelineMw: technologies.reduce((sum, row) => sum + row.pipelineMw, 0),
-  };
+  return { technologies, ...capacitySums(technologies) };
 }

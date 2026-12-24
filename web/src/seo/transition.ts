@@ -578,16 +578,17 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
     sections.push({
       heading: copy.pipeline.heading,
       html:
-        `<p>${e(copy.pipeline.sentence(i18n.power(summary.pipelineMw), i18n.percent(renewable / summary.pipelineMw)))}</p>` +
+        `<p>${e(copy.pipeline.sentence(i18n.power(summary.constructionMw), i18n.power(summary.plannedMw), i18n.percent(renewable / summary.pipelineMw)))}${summary.plannedMw > 0 ? ` ${e(i18n.t("plannedNote"))}` : ""}</p>` +
         linkedTable(
-          [c[0], c[1], c[2]],
+          [c[0], c[1], c[2], c[3]],
           summary.technologies
             .filter((t) => t.pipelineMw > 0)
             .sort((a, b) => b.pipelineMw - a.pipelineMw)
             .map((t): Row => [
               e(i18n.technology(t.technology)),
               i18n.power(t.operatingMw),
-              i18n.power(t.pipelineMw),
+              i18n.power(t.constructionMw),
+              i18n.power(t.plannedMw),
             ]),
         ),
     });

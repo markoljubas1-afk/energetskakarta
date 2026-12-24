@@ -267,9 +267,9 @@ export interface Copy {
       unnamed: (listed: string, operating: string) => string;
       operatingHeading: string;
       pipelineHeading: string;
-      /** the projects' list: not running, some never built */
+      /** the projects' list: not running; the page adds that some are never built (i18n plannedNote) */
       pipelineNote: string;
-      figures: { operating: string; operatingMw: string; largest: string; pipelineMw: string };
+      figures: { operating: string; operatingMw: string; largest: string };
     };
   };
   largest: {
@@ -310,7 +310,6 @@ export interface Copy {
     operating: string;
     /** in place of a power figure when the sources state none for any plant of that kind */
     notStated: string;
-    pipeline: string;
     plants: string;
     voltage: string;
     km: string;
@@ -629,13 +628,11 @@ const hr: Copy = {
         `Popis ima elektrane s imenom u izvorima: ${listed} od ${operating} u pogonu. Sve su na karti.`,
       operatingHeading: "U pogonu",
       pipelineHeading: "U izgradnji i planirano",
-      pipelineNote:
-        "Ovi objekti još ne rade i nisu zbrojeni u snagu u pogonu. Neki planirani projekti nikad se ne izgrade.",
+      pipelineNote: "Ovi objekti još ne rade i nisu zbrojeni u snagu u pogonu.",
       figures: {
         operating: "U pogonu",
         operatingMw: "Snaga u pogonu",
         largest: "Najveća u pogonu",
-        pipelineMw: "U izgradnji i planirano",
       },
     },
   },
@@ -684,7 +681,6 @@ const hr: Copy = {
     technology: "Tehnologija",
     operating: "U pogonu",
     notStated: "nije upisano",
-    pipeline: "U izgradnji i planirano",
     plants: "Elektrane",
     voltage: "Napon",
     km: "km",
@@ -1007,13 +1003,11 @@ const en: Copy = {
         `The list has the plants the sources name: ${listed} of ${operating} in operation. All of them are on the map.`,
       operatingHeading: "In operation",
       pipelineHeading: "Under construction and planned",
-      pipelineNote:
-        "These do not run yet and are not counted in the operating capacity. Some planned projects are never built.",
+      pipelineNote: "These do not run yet and are not counted in the operating capacity.",
       figures: {
         operating: "In operation",
         operatingMw: "Operating capacity",
         largest: "Largest in operation",
-        pipelineMw: "Under construction and planned",
       },
     },
   },
@@ -1062,7 +1056,6 @@ const en: Copy = {
     technology: "Technology",
     operating: "Operating",
     notStated: "not stated",
-    pipeline: "Under construction and planned",
     plants: "Power plants",
     voltage: "Voltage",
     km: "km",

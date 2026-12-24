@@ -13,6 +13,7 @@ const stats = {
     HR: {
       hydro: { operating: { count: 1, capacityMw: 276, withCapacity: 1 } },
       solar: { planned: { count: 2, capacityMw: 9.9, withCapacity: 1 } },
+      wind: { construction: { count: 1, capacityMw: 42, withCapacity: 1 } },
     },
     SI: { nuclear: { operating: { count: 1, capacityMw: 696, withCapacity: 1 } } },
   },
@@ -33,13 +34,18 @@ describe("OverviewPanel", () => {
     );
 
     expect(await screen.findByText("972 MW")).toBeInTheDocument();
-    expect(screen.getByText("4 elektrane")).toBeInTheDocument();
+    expect(screen.getByText("5 elektrana")).toBeInTheDocument();
     expect(screen.getByText("78 km")).toBeInTheDocument();
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Područje" }), "HR");
     const totals = screen.getAllByRole("definition").map((cell) => cell.textContent);
     expect(totals).toContain("276 MW");
+    // what is being built and what is only planned are two figures, never one sum
+    expect(totals).toContain("42 MW");
     expect(totals).toContain("9,9 MW");
+    expect(totals).not.toContain("51,9 MW");
+    expect(screen.getByText("Dio planiranih projekata nikad se ne izgradi.")).toBeInTheDocument();
+    expect(screen.getByText("+42 MW u izgradnji")).toBeInTheDocument();
     const solar = screen.getByText("Sunčana").closest("li");
     expect(solar).not.toBeNull();
     expect(within(solar as HTMLElement).getByText(/1 bez upisane snage/)).toBeInTheDocument();
@@ -52,6 +58,8 @@ describe("OverviewPanel", () => {
     );
     expect(await screen.findByRole("combobox", { name: "Područje" })).toHaveValue("SI");
     expect(screen.getByText("Nuklearna")).toBeInTheDocument();
+    // nothing planned: no note about planned projects
+    expect(screen.queryByText("Dio planiranih projekata nikad se ne izgradi.")).not.toBeInTheDocument();
   });
 
   it("shows an empty state for a country without plants", async () => {

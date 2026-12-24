@@ -2,7 +2,7 @@
  * Country pages, their topic hubs and the largest plants (Faza 26 split from pages.ts).
  */
 import { type SearchHit, toHit } from "../data/search";
-import { emptyTotal, summarize, type TechnologyTotal } from "../data/stats";
+import { emptyTotal, summarize, type CountrySummary, type TechnologyTotal } from "../data/stats";
 import {
   type CountryCode,
   isOneOf,
@@ -179,19 +179,27 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
             : behind(
                 capacityChart,
                 table(
-                  [labels.technology, labels.operating, labels.pipeline, words.plants],
+                  [
+                    labels.technology,
+                    labels.operating,
+                    i18n.t("status_construction"),
+                    i18n.t("status_planned"),
+                    words.plants,
+                  ],
                   summary.technologies.map((row) => [
                     i18n.technology(row.technology),
                     // plants are there but none has a figure in the sources: "0 MW" would read as "no wind power"
                     row.operatingMw === 0 && row.operatingPlants > 0
                       ? labels.notStated
                       : i18n.power(row.operatingMw),
-                    i18n.power(row.pipelineMw),
+                    i18n.power(row.constructionMw),
+                    i18n.power(row.plannedMw),
                     // operating plants, next to the operating capacity (Faza V-2: all statuses read as running)
                     i18n.number(row.operatingPlants),
                   ]),
                 ),
               )) +
+          pipelineSentence(summary, i18n) +
           (site.installed ? installedComparison(site.installed, lang, code, site.projections ?? null) : ""),
       },
       {
@@ -465,6 +473,13 @@ function technologyTotal(site: SiteData, code: CountryCode, technology: Technolo
   );
 }
 
+/** What is being built and what is only planned, each with its sum; "" where there is neither. */
+function pipelineSentence(summary: CountrySummary, i18n: I18n): string {
+  if (summary.pipelineMw === 0) return "";
+  const sums = `${i18n.t("status_construction")}: ${i18n.power(summary.constructionMw)} · ${i18n.t("status_planned").toLowerCase()}: ${i18n.power(summary.plannedMw)}.`;
+  return `<p>${e(summary.plannedMw > 0 ? `${sums} ${i18n.t("plannedNote")}` : sums)}</p>`;
+}
+
 function plantFigures(total: TechnologyTotal, i18n: I18n): PlantFigures {
   const mw = (value: number): string | null => (value > 0 ? i18n.power(value) : null);
   return {
@@ -489,9 +504,13 @@ function plantTiles(total: TechnologyTotal, operating: readonly PlantHit[], lang
     tiles.push({ label: words.operatingMw, value, unit });
   }
   tiles.push(...largestTile(operating, words.largest, i18n));
-  if (total.pipelineMw > 0) {
-    const [value, unit] = splitUnit(i18n.power(total.pipelineMw));
-    tiles.push({ label: words.pipelineMw, value, unit });
+  for (const [status, mw] of [
+    ["construction", total.constructionMw],
+    ["planned", total.plannedMw],
+  ] as const) {
+    if (mw === 0) continue;
+    const [value, unit] = splitUnit(i18n.power(mw));
+    tiles.push({ label: i18n.t(`status_${status}`), value, unit });
   }
   return keyFigures(tiles, CHART_COPY[lang].figures);
 }
@@ -570,7 +589,7 @@ function plantSections(
     sections.push({
       heading: words.pipelineHeading,
       html:
-        `<p>${e(words.pipelineNote)}</p>` +
+        `<p>${e(`${words.pipelineNote} ${i18n.t("plannedNote")}`)}</p>` +
         capped(
           lists.pipeline,
           (shown) =>
