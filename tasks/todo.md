@@ -11646,3 +11646,53 @@ nejasne), u planu za Italiju 13.059 MW manje, u pogonu bez promjene.
     24. 12. samo 76 od 103 zapisa ima isti broj i ime kao naša kopija, pa bi broj spojio krivu vjetroelektranu
   - pogrešan položaj, ne mijenja se: Repower FOWT Sicilia (495 MW) u EMODnetu je kod Crotonea, a projekt je pred Catanijom
 - [ ] CI, probna izgradnja, spajanje nakon #271
+
+## Snaga „u planu” po fazama — PLAN 2026-12-24 (vlasnik: „da, napiši plan i spoji #272 nakon #271 ako sve prođe”; kod tek nakon odobrenja)
+
+**Cilj:** tko pročita zbroj vidi koliko se stvarno gradi, koliko je u pripremi, a koliko samo najavljeno ili bez poznate faze.
+
+### Nalaz
+- Pregled na karti, stranice zemalja i „Hrvatska energetska tranzicija” zbrajaju „U izgradnji i planirano” u jedan broj, bez upozorenja. Stranice po
+  vrsti elektrane već odvajaju izgradnju od plana i kažu da se neki projekti nikad ne izgrade.
+- `stats.json` već ima izgradnju i plan odvojeno (`constructionMw`, `plannedMw` u `data/stats.ts`): za prvi korak ne treba novi podatak.
+- GEM ima dvije faze, `pre-construction` i `announced`; `gem/normalize.py` obje pretvara u `planned`. MW po zemlji (pripremljeno / najavljeno):
+  HR 2.246 / 1.768, SI 894 / 1.394, HU 189 / 326, RS 6.721 / 8.044, BA 5.315 / 1.180, ME 2.817 / 1.762, AT 2.617 / 152,
+  AL 1.130 / 2.734, XK 404 / 737, IT 44.666 / 17.296 (zapisi iz GEM-ove datoteke, prije spajanja s drugim izvorima).
+- Od 413 GEM-ovih lokacija u planu samo četiri imaju jedinice u obje faze (938 MW).
+- EMODnet zna samo „Planned”: za Italiju oko 86 od 101,5 GW nakon #272. OSM-ovi planirani zapisi također nemaju fazu.
+
+### Pristup
+**PR A, samo web (bez čekanja nove izgradnje podataka)**
+1. Dva broja umjesto jednoga, „U izgradnji” i „U planu”: ukupni pregled na karti, redak po izvoru, pločice i tablice zemalja, tranzicija.
+   U tablicama po izvoru dva stupca; na stupčastom prikazu ostaje jedan svijetli dio, a opis ispod njega daje oba broja.
+2. Uz svaki zbroj plana ista kratka napomena: „Dio planiranih projekata nikad se ne izgradi.” / “Some planned projects are never built.”
+   Tekst na jednom mjestu, stranice po vrsti elektrane koriste isti.
+3. `pipelineMw` u javnim podacima (`seo/api.ts`) ostaje radi postojećih korisnika, a dodaju se `constructionMw` i `plannedMw`.
+
+**PR B, faza u podacima i na webu**
+1. Elektrana u planu dobiva `plannedPhase`: `pre_construction`, `announced` ili `null` (faza nepoznata). Status ostaje `planned`, pa filtri,
+   id-jevi, poveznice, projekcije i pločice rade kao dosad. Zapis s jedinicama u obje faze dobiva fazu većeg dijela snage.
+2. Spojena elektrana (OSM ili EMODnet s GEM-om) preuzima GEM-ovu fazu, pa i 15 vjetroelektrana iz #272.
+3. `stats.json` uz `planned` dobiva razdiobu po fazama; stari klijent je ne čita, a novi bez nje prikaže samo „U planu”.
+4. Web: na stranici zemlje ispod broja „U planu” redak „u pripremi X · najavljeno Y · faza nepoznata Z”; faza i u kartici elektrane i na njezinoj
+   stranici. Uz to jedna rečenica čije su to oznake (Global Energy Monitor) i da EMODnet fazu ne objavljuje.
+
+**Razmotreno i odbačeno:** nova vrijednost statusa umjesto polja (lomi id-jeve `gem:…:planned`, filtre i poveznice); izbacivanje projekata bez faze (nije
+naše da odlučimo da ne postoje); procjena vjerojatnosti gradnje (nema izvora); ručni popis projekata s talijanskom ocjenom utjecaja na okoliš (nema
+potpunog službenog popisa, brzo zastari); drugi izgled točke na karti po fazi (četvrta oznaka uz pogon, izgradnju i plan zbunjuje).
+
+**Datoteke:** A: `web/src/panels/OverviewPanel.tsx`, `web/src/seo/{countryPages,transition,transitionCopy,copy,api}.ts`, `web/src/i18n/{hr,en}.ts`, testovi.
+B: `pipeline/src/energymap/{schema,conflate,products,tiles}.py`, `gem/normalize.py`, `web/src/{domain,data/stats,map/selection,seo/records}.ts`,
+kartica i stranica elektrane, testovi.
+
+**Rizici:** GEM-ove definicije dviju faza nisu pročitane (stranica metodologije odbija automatsko čitanje); prije PR-a B treba ih naći ili
+na webu ostaviti samo GEM-ove nazive bez tumačenja. Na 320 px dva broja umjesto jednog traže provjeru širine. Od A do B vidi se samo „U planu”.
+
+**Provjera:** A: vitest (zbroj dvaju brojeva jednak starom, zemlja bez izgradnje, bez plana, napomena samo uz plan), tsc, eslint, prettier, e2e, pregled HR i EN na
+320 i 1280 px. B: pytest, ruff, mypy; zbroj faza jednak `planned` u svakoj zemlji; probna izgradnja: broj, id-jevi i snage elektrana isti, novo je samo polje.
+
+**Redoslijed:** A nakon #272; B zatim, a na webu se vidi nakon objave podataka.
+
+- [ ] odobrenje plana
+- [ ] PR A: dva broja i napomena
+- [ ] PR B: faza u podacima i na webu
