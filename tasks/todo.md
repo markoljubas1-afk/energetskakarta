@@ -10884,6 +10884,25 @@ razlikuju i traže odluku od slučaja do slučaja. Na kartu ide sve tek nakon ob
 - Korneuburg (455 MW: jedan blok srušen, drugi trajno ugašen) i Dürnrohr (352 MW: ugljen ugašen 2019.) u OSM-u nose
   oznaku elektrane u pogonu. Novi ključ `closed` u `overrides/conflation.yaml`, s obaveznom poveznicom na izvor.
 - **Rizik:** u Dürnrohru i dalje radi spalionica otpada; nestaje s karte dok je OSM ne upiše zasebno.
-- [ ] Kod i testovi; CI
+- [x] Kod i testovi; CI (#250)
 
 **Izvan opsega:** dvostruke talijanske vjetroelektrane u GEM-u; oznaka približnog položaja (oko 1.050 elektrana na 90 točaka).
+
+## Talijanske vjetroelektrane — PLAN 2026-12-24 (vlasnik: „da, napiši plan i kreni s kodom za talijanske vjetroelektrane”)
+
+**Cilj:** isti vjetropark nije dvaput na karti i nijedan ne stoji u točki koja nije mjesto.
+
+- **Nalaz:** GEM isti park vodi pod imenom mjesta i ponovno pod tvrtkom ili suvlasnikom. Osam parova (oko 292 MW)
+  potvrđeno je javnim izvorima; šest od njih, uključujući Agrigento / Wind Power Sud, u Alerionovu prospektu iz 2022.
+- **Rješenje:** `same` prihvaća i GEM zapise; izvor stoji uz par. Izvor nestalog zapisa ostaje na preostalome, pa stara
+  stranica dobiva 301, a planirani dio nestalog zapisa prelazi na preostali.
+- **`nowhere`:** deset elektrana (336 MW: devet vjetroparkova i sunčana Montalto Cassiopea) GEM drži u točki 42.6384,
+  12.6743, sredini Italije. Ostaju izvan karte dok ne dobiju mjesto; popisane su u `conflation.json` pod `gemMisplaced`.
+- **Odbačeno:** pravilo „ista točka i snaga” spojilo bi različite parkove (Troia, Carluva i Faeto Ampliamento, po 12 MW).
+- **Posljedica:** vjetra u Italiji bit će još manje nego kod ENTSO-E-a; zbroj time nije točniji, ali zapisi jesu.
+- [x] Kod i testovi; simulacija
+- [ ] CI; objava s redovnom izgradnjom nakon odobrenja
+
+**Nedokazani parovi (ne diraju se):** Maida Cortale / Maida & Maida Ampliamento 56 MW, Marsica 2 / Marsica II 28 MW,
+Altopiano Petrasi / Agrigento 34 MW. **Izvan opsega:** oko 1.050 elektrana u središtima pokrajina; dvije točke u
+sredini BiH, na kojima stoje samo projekti.
