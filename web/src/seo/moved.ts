@@ -7,13 +7,18 @@
  */
 import type { SeoManifest } from "./prerender";
 import type { AssetRecord } from "./records";
+import { EMODNET_NUMBERS } from "./emodnetNumbers";
 import { assetSlug, PATHS } from "./site";
 
 /**
  * A record's own id is one of these prefixes and its source id (pipeline conflate.py, GEM_ID_PREFIX). A plant
  * OpenStreetMap had twice keeps the id of the record it took in among its sources (merge_doubles).
  */
-const ID_PREFIX: Readonly<Record<string, string>> = { gem: "gem:", openstreetmap: "osm:" };
+const ID_PREFIX: Readonly<Record<string, string>> = {
+  gem: "gem:",
+  openstreetmap: "osm:",
+  emodnet: "emodnet:",
+};
 
 /** Cloudflare Pages reads this many static redirects and ignores the rest. */
 export const MAX_REDIRECTS = 2000;
@@ -36,17 +41,29 @@ export function movedPages(
     if (from !== to && !published.has(from) && published.has(to)) moved[from] = to;
   };
   for (const [from, to] of Object.entries(previous?.moved ?? {})) add(from, to);
+  /** a record that is now part of another one → that one */
+  const heldBy = new Map<string, string>();
   for (const [id, record] of records) {
     for (const source of record.sources) {
       const prefix = ID_PREFIX[source.source];
       if (prefix === undefined || source.sourceId === undefined) continue;
       const oldId = `${prefix}${source.sourceId}`;
       if (oldId === id) continue;
+      heldBy.set(oldId, id);
       for (const lang of ["hr", "en"] as const) {
         const from = PATHS[lang].asset(assetSlug(oldId));
         if (previous?.pages[from] !== undefined) add(from, PATHS[lang].asset(assetSlug(id)));
       }
     }
+  }
+  // without asking what was published last: a release in between may already have dropped the old page
+  for (const [number, name] of Object.entries(EMODNET_NUMBERS)) {
+    const id = `emodnet:windfarms/${name}`;
+    for (const lang of ["hr", "en"] as const)
+      add(
+        PATHS[lang].asset(assetSlug(`emodnet:windfarms/${number}`)),
+        PATHS[lang].asset(assetSlug(heldBy.get(id) ?? id)),
+      );
   }
   return moved;
 }

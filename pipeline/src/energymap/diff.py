@@ -9,15 +9,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from energymap.marine.emodnet import windfarm_key
+
 VOLATILE_PROPERTIES = frozenset({"provenance"})
 MAX_EXAMPLES = 10
 DIFF_FILE = "diff.json"
 DIFF_VERSION = 1
+_NUMBERED_FARM = re.compile(r"emodnet:windfarms(?:poly)?/\d+")
 
 LAYER_NAMES_HR = {
     "lines": "Dalekovodi i kabeli",
@@ -70,7 +74,8 @@ def representative_point(geometry: Mapping[str, Any] | None) -> Point | None:
 
 def entry(feature: Mapping[str, Any]) -> Entry:
     props = feature.get("properties") or {}
-    stable = {k: v for k, v in props.items() if k not in VOLATILE_PROPERTIES}
+    # an empty property says nothing: one that a release adds must not mark every feature as changed
+    stable = {k: v for k, v in props.items() if k not in VOLATILE_PROPERTIES and v is not None}
     geometry = feature.get("geometry")
     payload = json.dumps([stable, geometry], sort_keys=True, separators=(",", ":"))
     countries = props.get("countries")
@@ -84,9 +89,19 @@ def entry(feature: Mapping[str, Any]) -> Entry:
     )
 
 
+def _renamed(feature: Mapping[str, Any]) -> Mapping[str, Any]:
+    """EMODnet's wind farms had numbers for ids until December 2026 (marine/emodnet.py, windfarm_key). An
+    older build's farm is compared under the id it has now, or each would be one removed and one added."""
+    props = feature.get("properties") or {}
+    if not _NUMBERED_FARM.fullmatch(str(feature.get("id"))) or not props.get("name"):
+        return feature
+    now = f"emodnet:{windfarm_key(props['name'], 0.0, 0.0)}"
+    return {**feature, "id": now, "properties": {**props, "id": now}}
+
+
 def index(features: Iterable[Mapping[str, Any]]) -> dict[str, Entry]:
     result: dict[str, Entry] = {}
-    for feature in features:
+    for feature in map(_renamed, features):
         key = feature.get("id")
         if not isinstance(key, str):
             raise ValueError("feature without a string id")

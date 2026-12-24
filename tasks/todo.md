@@ -11746,7 +11746,8 @@ nakon objave nekoliko starih adresa na gridatlas.eu vodi na istu vjetroelektranu
 
 **Redoslijed:** nakon #274; poželjno prije tjedne objave 28. 12., da se adrese mijenjaju samo jednom.
 
-- [ ] odobrenje plana
-- [ ] kod i testovi
+- [x] odobrenje plana (vlasnik 2026-12-24: „da, odobren plan, kreni s kodom za stalne adrese”)
+- [x] kod i testovi
+  - dodatno: prazno novo polje više ne označava elektranu promijenjenom; `plannedPhase` iz #274 inače bi u popisu promjena javio svih 13.782
 - [ ] CI, probna izgradnja, spajanje
 - [ ] provjera starih adresa na gridatlas.eu nakon objave

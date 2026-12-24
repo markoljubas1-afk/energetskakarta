@@ -73,7 +73,7 @@ def test_wind_farms_are_normalised_once(marine_dir: Path, index: CountryIndex) -
     result = emodnet.load(marine_dir, index, frozenset({"HR", "IT"}), NOW)
     farms = {farm.name: farm for farm in result.windfarms}
     assert set(farms) == {"Beleolico", "VE More"}  # the polygon and point of Beleolico count once
-    assert farms["Beleolico"].id.startswith("emodnet:windfarmspoly/")
+    assert farms["Beleolico"].id == "emodnet:windfarms/beleolico"  # whichever layer it is taken from
     assert (farms["Beleolico"].status, farms["Beleolico"].capacity_mw, farms["Beleolico"].country) == (
         Status.OPERATING, 30.0, "IT",
     )  # fmt: skip
@@ -218,7 +218,9 @@ def test_build_with_marine_data(make_build: BuildFactory, marine_dir: Path) -> N
     ]
     assert rows[0]["geometry"]["type"] == "MultiLineString"
     plants = {json.loads(line)["id"] for line in (build / "plants.ndjson").read_text().splitlines()}
-    assert "emodnet:windfarms/2" in plants  # VE More (HR); Beleolico is Italian and out of this build's scope
+    assert (
+        "emodnet:windfarms/ve-more" in plants
+    )  # VE More (HR); Beleolico is Italian and out of this build's scope
     manifest = json.loads((build / "manifest.json").read_text())
     assert manifest["counts"]["pipelines"] == 4
     assert manifest["marine"] == {"fetchedAt": "2026-09-15T03:00:00+00:00", "pipelines": 2, "windfarms": 1}
@@ -249,8 +251,8 @@ def test_a_wind_farm_of_both_gem_and_emodnet_is_one_after_the_build(
     decisions = tmp_path / "conflation.yaml"
     decisions.write_text(
         "same:\n"
-        "  - {keep: 'emodnet:VE More', double: 'gem:L100000000004:operating'}\n"
-        "  - {keep: 'emodnet:Nema', double: 'gem:L100000000004:operating'}\n"
+        "  - {keep: 'emodnet:windfarms/ve-more', double: 'gem:L100000000004:operating'}\n"
+        "  - {keep: 'emodnet:windfarms/nema', double: 'gem:L100000000004:operating'}\n"
     )
     build = pipeline.build(
         paths,
@@ -264,11 +266,11 @@ def test_a_wind_farm_of_both_gem_and_emodnet_is_one_after_the_build(
     rows = [json.loads(line)["properties"] for line in (build / "plants.ndjson").read_text().splitlines()]
     plants = {row["id"]: row for row in rows}
     assert "gem:L100000000004:operating" not in plants
-    assert [p["source"] for p in plants["emodnet:windfarms/2"]["provenance"]] == ["emodnet", "gem"]
+    assert [p["source"] for p in plants["emodnet:windfarms/ve-more"]["provenance"]] == ["emodnet", "gem"]
     report = json.loads((build / "conflation.json").read_text())
-    assert [row["kept"] for row in report["doubles"]] == ["emodnet:windfarms/2"]
+    assert [row["kept"] for row in report["doubles"]] == ["emodnet:windfarms/ve-more"]
     assert report["unusedOverrides"] == [
-        {"kind": "same", "keep": "emodnet:Nema", "double": "gem:L100000000004:operating"}
+        {"kind": "same", "keep": "emodnet:windfarms/nema", "double": "gem:L100000000004:operating"}
     ]
 
 
@@ -340,6 +342,31 @@ def test_cli_marine_commands(fixtures: Path, tmp_path: Path, monkeypatch: pytest
         cli, "make_client", lambda: wfs({name: httpx.Response(503) for name in emodnet.LAYERS.values()})
     )
     assert cli.main(["marine", "fetch", "--data-dir", str(tmp_path / "z")]) == cli.EXIT_FAILED
+
+
+def test_a_wind_farm_keeps_its_id_when_emodnet_numbers_it_anew(index: CountryIndex) -> None:
+    def farm(number: int, name: str | None, lon: float) -> dict[str, object]:
+        return {
+            "id": f"windfarms.{number}",
+            "geometry": {"type": "Point", "coordinates": [lon, 45.0]},
+            "properties": {"name": name, "status": "Planned", "country": "Croatia", "power_mw": 100},
+        }
+
+    def ids(*farms: tuple[str, dict[str, object]]) -> list[str]:
+        result = emodnet.MarineResult()
+        emodnet.normalize_windfarms(farms, index, frozenset({"HR"}), NOW, result)
+        assert all(f.id == f"emodnet:{f.provenance[0].source_id}" for f in result.windfarms)
+        return [f.id for f in result.windfarms]
+
+    points = "windfarms"
+    december = ids((points, farm(519, "Bosa-San Vero", 15.5)), (points, farm(520, "Brindisi 2.0", 15.6)))
+    january = ids((points, farm(518, "Bosa-San Vero", 15.5)), (points, farm(519, "Brindisi 2.0", 15.6)))
+    assert december == january == ["emodnet:windfarms/bosa-san-vero", "emodnet:windfarms/brindisi-2-0"]
+    # one farm as an area and as a point; and a farm nobody named goes by its place
+    assert ids(("windfarmspoly", farm(7, "Più Vento", 15.5)), (points, farm(8, "PIÙ VENTO", 15.6))) == [
+        "emodnet:windfarms/piu-vento"
+    ]
+    assert ids((points, farm(9, None, 15.5))) == ["emodnet:windfarms/at-15.500-45.000"]
 
 
 def test_a_project_listed_twice_is_added_once() -> None:

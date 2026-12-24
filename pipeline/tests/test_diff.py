@@ -111,3 +111,26 @@ def test_examples_carry_a_point_to_fly_to() -> None:
     result = diff.BuildDiff("b", "a", {"plants": diff.compare(before, {})})
     removed = diff.to_json(result)["layers"]["plants"]["examples"]["removed"]
     assert removed == [{"id": "osm:node/1", "name": None, "lon": 16.0, "lat": 44.0}]
+
+
+def test_an_emodnet_farm_is_the_same_farm_under_its_new_id() -> None:
+    before = diff.index([feature("emodnet:windfarms/519", name="Bosa-San Vero Milis offshore wind farm")])
+    after = diff.index(
+        [
+            feature(
+                "emodnet:windfarms/bosa-san-vero-milis-offshore-wind-farm",
+                name="Bosa-San Vero Milis offshore wind farm",
+            )
+        ]
+    )
+    result = diff.compare(before, after)
+    assert (result.added, result.removed, result.changed, result.unchanged) == ([], [], [], 1)
+
+
+def test_a_new_property_without_a_value_is_not_a_change() -> None:
+    old, new, told = feature("osm:way/1"), feature("osm:way/1"), feature("osm:way/1")
+    new["properties"]["plannedPhase"] = None
+    told["properties"]["plannedPhase"] = "announced"
+    before = diff.index([old])
+    assert diff.compare(before, diff.index([new])).unchanged == 1
+    assert diff.compare(before, diff.index([told])).changed == ["osm:way/1"]
