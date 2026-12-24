@@ -48,10 +48,10 @@ KEEPALIVE = "keepalive.yml"
 # the trigger worker (infra/trigger-worker) starts these with `trigger: worker`; their switch gates that run
 # too, so switching a variable off stops the job however it is started (tasks/todo.md, Z5 step 3b)
 WORKER_GATE = re.compile(
-    r"^\(github\.event_name != 'schedule' && inputs\.trigger != 'worker'\) \|\| "
-    r"vars\.(?P<switch>SCHEDULE_[A-Z]+(?:_[A-Z]+)*) == 'true'$"
+    r"^(\()?\(github\.event_name != 'schedule' && inputs\.trigger != 'worker'\) \|\| "
+    r"vars\.(?P<switch>SCHEDULE_[A-Z]+(?:_[A-Z]+)*) == 'true'(?(1)\) && .+)$"
 )
-WORKER_GATED = {"air-hourly.yml", "air-update.yml"}
+WORKER_GATED = {"air-hourly.yml", "air-update.yml", "osm-scheduled.yml"}
 
 
 def load(path: Path) -> dict[Any, Any]:
@@ -110,6 +110,10 @@ def test_the_worker_gate_lets_a_person_through_and_stops_the_worker_without_its_
         "(github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_AIR == 'true'"
     )
     assert not WORKER_GATE.match("github.event_name != 'schedule' || vars.SCHEDULE_AIR == 'true'")
+    # in a longer condition the whole of it goes in brackets, as for GATE
+    gate = "(github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true'"
+    assert WORKER_GATE.match(f"({gate}) && always()")
+    assert not WORKER_GATE.match(f"{gate} && always()")
 
 
 def test_the_switch_cannot_be_hidden_in_a_longer_condition() -> None:
@@ -149,7 +153,8 @@ def test_a_download_geofabrik_refuses_is_tried_again_on_other_machines(name: str
         assert {**job, "if": None, "needs": None} == {**first, "if": None, "needs": None}
         condition = " ".join(str(job.get("if", "")).split())
         if index == 0:
-            assert "needs" not in job
+            # the weekly build first asks whether there is anything to do
+            assert job.get("needs") == ("due" if name == "osm-scheduled.yml" else None)
         elif index == 1:
             # after a refusal and after a download that ran out of time (D-5)
             assert job["needs"] == "download"
@@ -224,11 +229,27 @@ def test_a_failed_weekly_update_is_reported_whichever_job_failed() -> None:
     report = jobs["report"]
     assert set(report["needs"]) == {"download", "downloaded", "update"}
     condition = " ".join(str(report["if"]).split())
-    assert "always()" in condition and "github.event_name == 'schedule'" in condition
+    assert "always()" in condition
+    assert "(github.event_name == 'schedule' || inputs.trigger == 'worker')" in condition
     assert "needs.update.result != 'success'" in condition
     assert "needs.download.result != 'skipped'" in condition  # a switched-off schedule is not a failure
     assert steps_running(report, "gh issue create")
     assert report["permissions"] == {"issues": "write"}
+
+
+def test_the_late_schedule_does_not_repeat_a_build_of_the_same_day() -> None:
+    """Two builds on one day would leave the list of the week's changes almost empty: the second is compared
+    with the first. GitHub's schedule, hours after the trigger worker, builds only when the map is old."""
+    jobs = load(WORKFLOWS / "osm-scheduled.yml")["jobs"]
+    (step,) = jobs["due"]["steps"]
+    assert jobs["due"]["outputs"] == {"build": f"${{{{ steps.{step['id']}.outputs.build }}}}"}
+    lines = [line.strip() for line in step["run"].splitlines()]
+    assert lines[0] == "build=true"  # a person and the worker always build, and so does an unreadable pointer
+    assert lines[1] == 'if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then'
+    assert 'if [ "$hours" -lt 24 ]; then build=false; fi' in lines
+    assert "needs.due.outputs.build == 'true'" in jobs["download"]["if"]
+    # nothing to do is not a failed download
+    assert "needs.download.result != 'skipped'" in jobs["downloaded"]["if"]
 
 
 def test_the_list_of_possible_doubles_never_fails_a_run() -> None:
@@ -384,6 +405,7 @@ def test_the_trigger_worker_only_starts_workflows_a_person_could_start() -> None
         "prices-daily.yml",
         "air-hourly.yml",
         "air-update.yml",
+        "osm-scheduled.yml",
     }
     # the ones it tells that it starts them are exactly the ones whose switch gates it
     gated = re.search(r"const GATED = new Set\(\[([^\]]*)\]\)", worker.read_text(encoding="utf-8"))

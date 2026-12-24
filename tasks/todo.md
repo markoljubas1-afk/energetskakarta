@@ -11419,6 +11419,6 @@ poslu, `due`, `report`); logika starosti karte na stvarnom `current.json`. Cijel
 Workera mijenja produkciju i traži posebno odobrenje. Za prvu primjenu oboje mora biti gotovo prije ponedjeljka 28. 12., 03:12 UTC.
 
 - [ ] odobrenje plana
-- [ ] tijek, Worker i testovi
+- [x] tijek, Worker i testovi; `due` isprobana na karti staroj 5 h, 23 h (stvarna) i 7 dana te bez čitljivog pokazivača
 - [ ] spajanje, zatim objava Workera uz odobrenje
 - [ ] provjera pokretanja u 03:12 UTC i da rezerva istog dana ne ponovi izgradnju
