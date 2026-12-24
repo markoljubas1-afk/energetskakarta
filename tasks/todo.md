@@ -11009,3 +11009,63 @@ općine, pa je dio vjerojatno prikazan dvaput); talijanski vjetroparkovi i ostal
 
 - [x] odluke u `overrides/conflation.yaml`
 - [ ] CI, probna izgradnja
+
+## Snaga elektrana: ispravci — PLAN 2026-12-24 (vlasnik: „da” na plan za ispravak snaga; kod tek nakon odobrenja)
+
+**Cilj:** elektrana na karti ima snagu koju potvrđuje vlasnik ili regulator, a dijelovi iste elektrane ne broje se dvaput.
+
+### Nalaz
+Snagu i u OSM-u i u GEM-u ima 523 spojenih elektrana; kod 83 se razlikuje više od 30 %. Kad GEM ima snagu, vrijedi njegova.
+To je najčešće dobro (GEM je noviji), a griješi u tri slučaja: GEM-ov zapis obuhvaća više faza koje OSM crta zasebno, GEM ima
+krivu brojku, ili je spojen s krivom elektranom.
+
+### Nova vrsta odluke: `capacity`
+Popis u `overrides/conflation.yaml`: `plant` (id na karti), `mw`, po potrebi `year`, i obvezna poveznica `source` (https).
+- Primjenjuje se u `conflate` na samom kraju, nakon spajanja, pa ne mijenja koji se zapisi spajaju.
+- Podrijetlo zapisa ostaje OSM + GEM; izvješće izgradnje ispisuje staru i novu snagu uz poveznicu.
+- Odluka čija elektrana više ne postoji, ili je podatak već jednak, prijavljuje se kao neiskorištena, kao i kod ostalih.
+- Neispravan zapis (snaga ≤ 0, bez poveznice, ista elektrana dvaput) zaustavlja izgradnju.
+
+| Elektrana | Sada | Bit će | Izvor |
+|---|---|---|---|
+| Marghera Levante (IT) | 1.546 | 780, 2023. | Edison: novi blok 780 MW, stari se gase |
+| Limberg I, Kaprun (AT) | 260 | 160 | Verbund, 13. 11. 2025. |
+| Trebinje I (BA) | 100 + 168 | 171 | DERK: 2×54 + 63 (uz `same`, vidi dolje) |
+| Doblar 1 (SI) | 70 | 30 | SENG; Doblar 2 (40) je zaseban zapis |
+| Ashta 2 (AL) | 45 | 26,5 | Verbund: obje zajedno 53 MW |
+| Söjtör 2 (HU) | 45 | 25 | MET: cijeli park 45 MWp; ostalih 20 je zaseban zapis |
+| Poysdorf-Wilfersdorf III (AT) | 70 | 25,6, 2013. | faze I, II i V su zasebni zapisi |
+| Steinberg-Prinzendorf II (AT) | 52 | 12 | faza III je zaseban zapis |
+| Dürnkrut I (AT) | 40 | 10,25 | faze 2 i 3 su u zapisu Dürnkrut II |
+| Kreuzstetten I (AT) | 42 | 20 | faza IV je zaseban zapis |
+| Lumen Park Szolnok (HU) | 19 | 138 | meteocontrol: 138 MWp (vršna snaga panela) |
+
+### Postojećim odlukama
+- `same`: Trebinje I (`way/180233569` i `relation/17686264`); Nove 71 (GEM `L100001046222` i `L100001025687`, oba 1971.).
+- `force`: San Floriano kod Egne (`way/32027443`) dobiva GEM-ov zapis od 180 MW, pa Vecchia ostaje na svojih 4 MW;
+  Mazara del Vallo (45 MW, Edison, 2022.) i Fiume Santo, vjetar (30 MW), svaka uz svoj GEM-ov zapis.
+- `never`: Alibunar I (RUDIS, 9 MW, 2023.) i GEM-ov Alibunar (Elicio, 42 MW, 2018.) dvije su elektrane.
+
+Očekivano: oko 1.407 MW manje i oko 128 MW više, ukupno **oko 1.280 MW manje** (najviše Italija, oko 995).
+
+### Izvan opsega: nije dokazano
+Lanzada, Mese, Avise, Innerfragant, Reißeck, Szügy i Peruća (GEM 42, OSM 61,4; proizvođački podatak 2×30,7) ostaju dok se ne nađe
+podatak vlasnika. Razlike malih sunčanih elektrana (gotovo sve ispod 10 MW) ne diraju se.
+
+### Razmotreno i odbačeno
+- Uvijek uzeti OSM-ovu snagu: kod Kostolca B, Šoštanja, Theißa i EL-TO-a zastarjela je.
+- Automatski oduzimati faze: imena i brojevi faza ne podudaraju se dovoljno; svaki se slučaj potvrđuje rukom.
+- Posebna vrsta odluke za faze: `capacity` daje isti rezultat s manje koda.
+- Zbrajati samo odabrane GEM-ove jedinice: kod Doblara jedinice nemaju imena.
+
+### Rizici
+- Ručna snaga može zastarjeti: zato poveznica i prijava kad se izvori slože.
+- Szolnok je u MWp, a većina ostalih u AC; uz odluku stoji napomena.
+
+### Provjera
+- Testovi: primjena, godina, neiskorištena odluka, neispravan zapis, elektrana koje nema, uz `same` istog zapisa.
+- Prije unosa svaka se poveznica otvori i brojka potvrdi; bez potvrde elektrana prelazi u „nije dokazano”.
+- Simulacija: mijenjaju se samo navedeni zapisi; zbrojevi prema `capacity_check`; probna izgradnja bez objave.
+
+- [ ] kod i odluke
+- [ ] CI, probna izgradnja
