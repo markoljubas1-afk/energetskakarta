@@ -276,6 +276,8 @@ def _plant(props: Mapping[str, Any]) -> dict[str, Any]:
         "operator": props["operator"],
         # absent from builds made before the field existed
         "expansionOf": props.get("expansionOf"),
+        # only where it says something: the tiles carry thousands of plants whose place is known
+        "locationAccuracy": "approximate" if props.get("locationAccuracy") == "approximate" else None,
         MINZOOM_ATTRIBUTE: plant_minzoom(props["capacityMw"], props["status"] == "planned"),
     }
 

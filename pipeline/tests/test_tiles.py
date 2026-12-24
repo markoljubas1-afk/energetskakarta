@@ -523,3 +523,14 @@ def test_a_tile_that_cannot_be_made_small_enough_fails_the_build(tmp_path: Path)
     assert "could not make tile" in completed.stderr
     # tippecanoe leaves its half-written output behind; the pipeline writes to a .part file and removes
     # it on any failure, which test_failing_binary_leaves_no_output covers.
+
+
+def test_a_plant_tile_says_only_that_the_place_is_approximate() -> None:
+    props = {
+        "id": "gem:L1", "name": "A", "status": "operating", "technology": "solar", "capacityMw": 4.0,
+        "commissioningYear": None, "country": "IT", "operator": None, "provenance": [],
+    }  # fmt: skip
+    values = [None, "exact", "approximate"]
+    told = [tiles._plant({**props, "locationAccuracy": value})["locationAccuracy"] for value in values]
+    # a build made before the field has none at all
+    assert told == [None, None, "approximate"] and tiles._plant(props)["locationAccuracy"] is None

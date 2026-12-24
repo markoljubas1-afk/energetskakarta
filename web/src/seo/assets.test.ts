@@ -69,6 +69,7 @@ describe("parseRecords", () => {
         },
       ],
       expansionOf: null,
+      approximate: false,
     } satisfies AssetRecord);
   });
 
@@ -119,6 +120,7 @@ const bare: AssetRecord = {
   wikipedia: null,
   sources: [],
   expansionOf: null,
+  approximate: false,
 };
 
 const index: SearchIndex = {
@@ -168,6 +170,7 @@ const site: SiteData = {
           },
         ],
         expansionOf: null,
+        approximate: false,
       },
     ],
     [
@@ -181,6 +184,7 @@ const site: SiteData = {
         wikipedia: null,
         sources: [],
         expansionOf: null,
+        approximate: false,
       },
     ],
     // HE Najveća (400 MW) is only planned; HE Mala and the battery run (Faza 31: rankings count those only)
@@ -368,5 +372,36 @@ describe("a GEM record merged into an OSM plant (provjera spajanja)", () => {
 
   it("writes no _redirects when nothing moved", () => {
     expect(staticFiles(site).has("_redirects")).toBe(false);
+  });
+});
+
+describe("a plant whose place is approximate", () => {
+  const records = new Map(site.records);
+  records.set("osm:way/2", { ...bare, status: "operating", approximate: true });
+  const vague = buildPages({ ...site, records });
+  const at = (path: string): StaticPage => {
+    const found = vague.find((p) => p.path === path);
+    if (!found) throw new Error(`no page ${path}`);
+    return found;
+  };
+
+  it("says so instead of giving exact coordinates, in both languages", () => {
+    const html = at("/objekt/osm-way-2/").sections[0]?.html ?? "";
+    expect(html).toContain("<dt>Položaj</dt><dd>približno 45.2, 16.2; izvor ne navodi točno mjesto");
+    expect(html).not.toContain("45.20000");
+    expect(at("/en/asset/osm-way-2/").sections[0]?.html).toContain("approximately 45.2, 16.2");
+    expect(facts("/objekt/osm-way-2/")).toContain("45.20000, 16.20000");
+  });
+
+  it("gives search engines no coordinates", () => {
+    expect(JSON.stringify(at("/objekt/osm-way-2/").jsonLd)).not.toContain("GeoCoordinates");
+    expect(JSON.stringify(page("/objekt/osm-way-2/").jsonLd)).toContain("GeoCoordinates");
+  });
+
+  it("is told no distance, on its own page or on a neighbour's", () => {
+    const all = (p: StaticPage): string => p.sections.map((section) => section.html).join("");
+    expect(all(page("/objekt/osm-way-3/"))).toContain("/objekt/osm-way-2/");
+    expect(all(at("/objekt/osm-way-3/"))).not.toContain("/objekt/osm-way-2/");
+    expect(all(at("/objekt/osm-way-2/"))).not.toContain("/objekt/osm-way-3/");
   });
 });

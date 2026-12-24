@@ -485,6 +485,16 @@ def test_a_plant_shut_for_good_leaves_the_map(index: CountryIndex) -> None:
     assert result.unused_overrides == [{"kind": "closed", "osm": "osm:way/9"}]
 
 
+def test_a_plant_says_when_its_place_is_approximate(index: CountryIndex) -> None:
+    vague, known = gem(1, 16.0, 45.5, name="A", approximate=True), gem(2, 16.3, 45.5, name="B")
+    # matched: the place is OpenStreetMap's, so it is known
+    matched = gem(3, 16.6, 45.5, name="Sred", approximate=True)
+    plants = {"osm:way/1": osm("osm:way/1", 16.6, 45.5, name="HE Sred", mw=100.0)}
+    result = conflate(plants, [vague, known, matched], index=index, scope=SCOPE, retrieved_at=NOW)
+    told = {id_: p.to_feature()["properties"]["locationAccuracy"] for id_, p in result.plants.items()}
+    assert told == {f"gem:{vague.key}": "approximate", f"gem:{known.key}": "exact", "osm:way/1": "exact"}
+
+
 def test_two_gem_records_of_one_plant_named_by_hand(index: CountryIndex) -> None:
     # Ururi, listed again as "Andromeda Wind", the company that runs it
     ururi = gem(1, 16.0, 45.5, name="Ururi", tech=Technology.WIND, mw=26.0)

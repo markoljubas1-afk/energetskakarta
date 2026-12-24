@@ -18,6 +18,7 @@ describe("DetailsPanel", () => {
           gemUrl: null,
           kind: "plant",
           expansion: true,
+          approximate: false,
           status: "planned",
           operator: null,
           name: "NE Primjer",
@@ -33,6 +34,33 @@ describe("DetailsPanel", () => {
     expect(screen.getByText(/Novi dio elektrane koja na istoj lokaciji već radi/)).toBeInTheDocument();
   });
 
+  it("says when the place of a plant is approximate", () => {
+    renderWithI18n(
+      <DetailsPanel
+        id="gem:L1:operating"
+        onClose={vi.fn()}
+        selection={{
+          id: "gem:L1:operating",
+          sources: ["gem"],
+          gemUrl: null,
+          kind: "plant",
+          expansion: false,
+          approximate: true,
+          status: "operating",
+          operator: null,
+          name: "SE Primjer",
+          nameHr: null,
+          technology: "solar",
+          capacityMw: 4,
+          commissioningYear: null,
+          country: "IT",
+        }}
+      />,
+    );
+    expect(screen.getByText("Približan")).toBeInTheDocument();
+    expect(screen.getByText(/može biti i desetke kilometara dalje/)).toBeInTheDocument();
+  });
+
   it("shows a plant with source link", () => {
     renderWithI18n(
       <DetailsPanel
@@ -44,6 +72,7 @@ describe("DetailsPanel", () => {
           gemUrl: null,
           kind: "plant",
           expansion: false,
+          approximate: false,
           status: "operating",
           operator: null,
           name: "RHE Primjer",
@@ -70,6 +99,7 @@ describe("DetailsPanel", () => {
       gemUrl: null,
       kind: "plant" as const,
       expansion: false,
+      approximate: false,
       status: "operating" as const,
       operator: null,
       name: "RHE Primjer",
@@ -184,6 +214,7 @@ describe("DetailsPanel", () => {
               gemUrl: null,
               kind: "plant",
               expansion: false,
+              approximate: false,
               status: "planned",
               operator: "Primjer d.o.o.",
               name: apelovac.name,
@@ -335,6 +366,7 @@ describe("DetailsPanel", () => {
           gemUrl: "https://www.gem.wiki/Vjetroelektrana_Daleko",
           kind: "plant",
           expansion: false,
+          approximate: false,
           status: "operating",
           operator: "Vjetar d.d.",
           name: "Vjetroelektrana Daleko",
@@ -362,6 +394,7 @@ describe("DetailsPanel", () => {
       gemUrl: null,
       kind: "plant" as const,
       expansion: false,
+      approximate: false,
       status: "operating" as const,
       operator: null,
       name: "Apelovac solar farm",

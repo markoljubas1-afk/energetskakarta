@@ -83,6 +83,7 @@ const withStatus = (status: Status): AssetRecord => ({
   wikipedia: null,
   sources: [],
   expansionOf: null,
+  approximate: false,
 });
 
 // MHE Potok is only planned: it is no plant that runs, so the pages keep it apart

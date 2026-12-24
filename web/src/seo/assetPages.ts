@@ -9,7 +9,7 @@ import type { SearchHit } from "../data/search";
 import { type ExtractionKind, SCOPE_COUNTRIES, SECTORS } from "../domain";
 import { createI18n, type I18n } from "../i18n";
 import type { Lang } from "../state/url";
-import { type AssetContext, assetExtras } from "./assetFacts";
+import { isApproximate, type AssetContext, assetExtras } from "./assetFacts";
 import { assetCapacitySection, type CapacityIndex } from "./capacity";
 import { COPY, type HubKey } from "./copy";
 import { definitions, e, list, scrollable, table } from "./markup";
@@ -217,6 +217,7 @@ export function assetPage(
   const path = PATHS[lang].asset(slug);
   const osm = hit.id.startsWith("osm:") ? `https://www.openstreetmap.org/${hit.id.slice(4)}` : null;
   const view = `${hit.lat.toFixed(4)},${hit.lon.toFixed(4)},${ASSET_ZOOM}`;
+  const approximate = isApproximate(context, hit);
   const facts: [string, string | null][] = [
     [copy.labels.kind, kind],
     [copy.labels.technology, hit.kind === "plant" ? i18n.technology(hit.technology) : null],
@@ -232,7 +233,12 @@ export function assetPage(
     [copy.labels.technology, hit.kind === "extraction" ? i18n.t(`extraction_${hit.extractionKind}`) : null],
     [copy.labels.substance, hit.kind === "extraction" ? i18n.t(`substance_${hit.substance}`) : null],
     [copy.labels.country, country || null],
-    [copy.asset.coordinates, `${hit.lat.toFixed(5)}, ${hit.lon.toFixed(5)}`],
+    [
+      copy.asset.coordinates,
+      approximate
+        ? copy.asset.approximately(hit.lat.toFixed(1), hit.lon.toFixed(1))
+        : `${hit.lat.toFixed(5)}, ${hit.lon.toFixed(5)}`,
+    ],
   ];
   const extras = assetExtras(
     context,
@@ -317,7 +323,8 @@ export function assetPage(
         // the name the source gives, when the page says it in its own language
         ...(own !== hit.name ? { alternateName: hit.name } : {}),
         description,
-        geo: { "@type": "GeoCoordinates", latitude: hit.lat, longitude: hit.lon },
+        // structured data has no way to say "about here", so an approximate place is left out
+        ...(approximate ? {} : { geo: { "@type": "GeoCoordinates", latitude: hit.lat, longitude: hit.lon } }),
         ...(country ? { address: { "@type": "PostalAddress", addressCountry: hit.country } } : {}),
         additionalProperty: [
           { "@type": "PropertyValue", name: "kind", value: hit.kind },

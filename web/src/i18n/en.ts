@@ -48,6 +48,9 @@ export const en: Dictionary = {
   expansion_construction: "expansion under construction",
   expansionAbout:
     "A new part of a plant that already runs at the same place; the existing one is a separate record on the map.",
+  detailsPlace: "Location",
+  detailsPlaceApproximate: "Approximate",
+  detailsPlaceNote: "The source does not give the exact place; the plant may be tens of kilometres away.",
   statusHowMany: "{status}: {plants} and {km} of lines.",
   voltage: "Voltage",
   voltage_380: "380 kV and above",

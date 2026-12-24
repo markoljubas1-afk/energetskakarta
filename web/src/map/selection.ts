@@ -136,6 +136,8 @@ export type Selection =
        * conflate.py). The source names both alike, so the name is shown with a note (expansionNote).
        */
       expansion: boolean;
+      /** the source knows only the area, not the place (pipeline schema.py, LocationAccuracy) */
+      approximate: boolean;
     });
 
 /** What to add to the name of a plant record that is an expansion of a running plant, or null. */
@@ -347,6 +349,7 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
       commissioningYear: num(props, "commissioningYear"),
       country: str(props, "country") ?? "",
       expansion: str(props, "expansionOf") !== null,
+      approximate: str(props, "locationAccuracy") === "approximate",
     };
   }
   return null;

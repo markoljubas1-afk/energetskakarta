@@ -86,10 +86,15 @@ export function rankOf(context: AssetContext, hit: SearchHit): { rank: number; o
   return { rank: list.filter((value) => value > capacity).length + 1, of: list.length };
 }
 
+/** The source knows only the area of this plant: no distance from its point means anything. */
+export const isApproximate = (context: AssetContext, hit: SearchHit): boolean =>
+  context.records.get(hit.id)?.approximate === true;
+
 /** The nearest assets with a page of their own, nearest first, within NEARBY_MAX_M. */
 export function nearby(context: AssetContext, hit: SearchHit): { hit: SearchHit; metres: number }[] {
+  if (isApproximate(context, hit)) return [];
   return context.paged
-    .filter((other) => other.id !== hit.id)
+    .filter((other) => other.id !== hit.id && !isApproximate(context, other))
     .map((other) => ({ hit: other, metres: distanceM(hit.lat, hit.lon, other.lat, other.lon) }))
     .filter((item) => item.metres <= NEARBY_MAX_M)
     .sort((a, b) => a.metres - b.metres || a.hit.name.localeCompare(b.hit.name, "hr"))

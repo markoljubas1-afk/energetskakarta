@@ -194,6 +194,8 @@ export interface Copy {
     homeHere: string;
     onOsm: string;
     coordinates: string;
+    /** in place of the coordinates when the source knows only the area */
+    approximately: (lat: string, lon: string) => string;
     sources: string;
   };
   cities: {
@@ -507,6 +509,8 @@ const hr: Copy = {
     homeHere: "Kuća s panelima na ovom mjestu: kamo ide struja",
     onOsm: "Pogledaj ili ispravi u OpenStreetMapu",
     coordinates: "Položaj",
+    approximately: (lat, lon) =>
+      `približno ${lat}, ${lon}; izvor ne navodi točno mjesto, elektrana može biti i desetke kilometara dalje`,
     sources: "Izvori",
   },
   cities: {
@@ -881,6 +885,8 @@ const en: Copy = {
     homeHere: "A house with panels at this place: where the electricity goes",
     onOsm: "View or fix in OpenStreetMap",
     coordinates: "Location",
+    approximately: (lat, lon) =>
+      `approximately ${lat}, ${lon}; the source does not give the exact place, the plant may be tens of kilometres away`,
     sources: "Sources",
   },
   cities: {
