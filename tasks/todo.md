@@ -11068,3 +11068,13 @@ podatak vlasnika. Razlike malih sunčanih elektrana (gotovo sve ispod 10 MW) ne 
 
 - [x] kod i odluke
 - [ ] CI, probna izgradnja
+
+## Instalirana snaga: godina koja još nije počela (2026-12-24, vlasnik: „ispravi prikaz godine”)
+
+ENTSO-E u prosincu objavi stanje na početku iduće godine, ali ne za sve zemlje. Stranice su zato pisale „na početku 2027. je bilo
+instalirano” za HR, HU i AT, a za ostale 2026. Podaci ostaju kakvi jesu; pri izgradnji stranica izostavljaju se godine koje po
+zagrebačkom vremenu nisu počele (`startedYears`, `data/installed.ts`). Stranice se obnavljaju svaki dan pa 2027. dolazi 1. siječnja.
+Odbačeno: zadržati godinu u pipelineu (osvježavanje je 3. u mjesecu, pa bi kasnila) i samo promijeniti tekst (zemlje bi i dalje imale različite godine).
+
+- [x] kod i testovi
+- [ ] CI; nakon objave `/zemlja/hr/` piše 5,61 GW za 2026., a 1. siječnja 6,24 GW za 2027.
