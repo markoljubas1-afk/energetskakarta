@@ -200,6 +200,12 @@ class Substation(_Asset):
         }
 
 
+class LocationAccuracy(StrEnum):
+    EXACT = "exact"
+    #: the source knows only the area; its point may be tens of kilometres away (the middle of a province)
+    APPROXIMATE = "approximate"
+
+
 class PowerPlant(_Asset):
     LAYER: ClassVar[str] = "plants"
 
@@ -215,6 +221,7 @@ class PowerPlant(_Asset):
     #: location (conflate.py). The source gives both the same name, so without this the new unit looks
     #: like a duplicate of the plant it extends.
     expansion_of: str | None = None
+    location_accuracy: LocationAccuracy = LocationAccuracy.EXACT
 
     @property
     def name_hr(self) -> str | None:

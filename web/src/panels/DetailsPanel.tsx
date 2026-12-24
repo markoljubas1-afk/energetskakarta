@@ -446,6 +446,12 @@ export function DetailsPanel({
           )}
           <Row label={t("detailsOperator")}>{selection.operator ?? t("unknown")}</Row>
           <Row label={t("detailsCountry")}>{i18n.country(selection.country)}</Row>
+          {selection.approximate && (
+            <Row label={t("detailsPlace")}>
+              {t("detailsPlaceApproximate")}
+              <span className={styles.aside}>{t("detailsPlaceNote")}</span>
+            </Row>
+          )}
           {around && (
             <Row label={t("detailsAround")}>
               {t("detailsAroundValue", {

@@ -35,7 +35,7 @@ import yaml
 
 from energymap.gem.normalize import GemPlant
 from energymap.geo.countries import CountryIndex, haversine_m
-from energymap.schema import PowerPlant, Provenance, Status, Technology
+from energymap.schema import LocationAccuracy, PowerPlant, Provenance, Status, Technology
 
 GEM_ID_PREFIX = "gem:"
 
@@ -458,6 +458,7 @@ def gem_only_plant(gem: GemPlant, country: str, retrieved_at: datetime) -> Power
         commissioning_year=gem.commissioning_year,
         country=country,
         location=(round(gem.longitude, 6), round(gem.latitude, 6)),
+        location_accuracy=LocationAccuracy.APPROXIMATE if gem.approximate else LocationAccuracy.EXACT,
     )
 
 

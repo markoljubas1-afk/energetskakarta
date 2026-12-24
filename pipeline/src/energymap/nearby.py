@@ -7,6 +7,7 @@ plant feeds which substation, and the map does not guess it.
 
 A plant gets an entry only when the answer is plain:
 
+* the plant's place is known, not approximate, and
 * a substation in operation lies within ``PLANT_REACH_KM`` of the plant, and
 * no second one is nearly as close (it must be at least ``CLEAR_FACTOR`` times as far), and
 * at least one line in operation ends within ``LINE_REACH_KM`` of that substation.
@@ -25,7 +26,7 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from energymap.routes import distance_km
-from energymap.schema import PowerPlant, Status, Substation, TransmissionLine
+from energymap.schema import LocationAccuracy, PowerPlant, Status, Substation, TransmissionLine
 
 NEARBY_VERSION = 1
 NEARBY_FILE = "nearby.json"
@@ -88,6 +89,8 @@ def nearby(
 
     found: dict[str, list[Any]] = {}
     for plant in plants:
+        if plant.location_accuracy is not LocationAccuracy.EXACT:
+            continue
         hit = index.within(plant.location, PLANT_REACH_KM)
         if not hit:
             continue

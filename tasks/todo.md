@@ -10945,7 +10945,9 @@ središtu pokrajine. Kod tek nakon odobrenja.
 - Simulacija na objavljenim podacima: broj premještenih, zbroj MW po zemlji nepromijenjen, nijedna izvan Italije.
 - Ručno pet elektrana iz različitih pokrajina; probna izgradnja bez objave.
 
-- [ ] P-1 kod, testovi, CI, web na produkciji
+- [x] P-1 kod i testovi. Polje ima `exact` i `approximate`; `municipality` dolazi tek s P-2. Popis „U blizini” na
+  stranicama izostavlja približne elektrane u oba smjera, jer i on navodi udaljenost.
+- [ ] P-1 CI, web na produkciji
 - [ ] P-2 datoteka općina, kod, testovi, probna izgradnja
 - [ ] Objava podataka uz odobrenje vlasnika
 

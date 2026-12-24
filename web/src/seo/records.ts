@@ -25,6 +25,8 @@ export interface AssetRecord {
   sources: AssetSource[];
   /** a planned or under-construction part of a plant that already runs: that plant's id (pipeline conflate.py) */
   expansionOf: string | null;
+  /** the source knows only the area of the plant, not its place (pipeline schema.py, LocationAccuracy) */
+  approximate: boolean;
 }
 
 /** More broken lines than this share means the file is not what the pipeline writes: the build stops. */
@@ -86,6 +88,8 @@ export function parseRecords(ndjson: string, wanted: ReadonlySet<string>): Map<s
       wikipedia: text(record.wikipedia),
       sources: sourcesOf(record.provenance),
       expansionOf: text(record.expansionOf),
+      // absent from builds made before the field existed
+      approximate: record.locationAccuracy === "approximate",
     });
   }
   if (lines > 0 && broken > MAX_BROKEN_SHARE * lines) {

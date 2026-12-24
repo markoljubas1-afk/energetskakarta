@@ -50,6 +50,7 @@ describe("fromProperties", () => {
       commissioningYear: null,
       country: "HR",
       expansion: false,
+      approximate: false,
     });
   });
 
@@ -62,6 +63,14 @@ describe("fromProperties", () => {
       expansionOf: "osm:way/89819245",
     });
     expect(part).toMatchObject({ kind: "plant", expansion: true });
+  });
+
+  it("knows a plant whose place is approximate, and a build made before the field", () => {
+    const plant = { id: "gem:L1:operating", status: "operating", technology: "solar", country: "IT" };
+    expect(fromProperties("plants", { ...plant, locationAccuracy: "approximate" })).toMatchObject({
+      approximate: true,
+    });
+    expect(fromProperties("plants", plant)).toMatchObject({ approximate: false });
   });
 
   it("reads a substation", () => {

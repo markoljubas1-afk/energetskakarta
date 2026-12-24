@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from energymap.nearby import nearby
-from energymap.schema import PowerPlant, Substation, TransmissionLine
+from energymap.schema import LocationAccuracy, PowerPlant, Substation, TransmissionLine
 
 PROVENANCE = [
     {
@@ -103,3 +103,9 @@ def test_each_plant_is_judged_on_its_own() -> None:
         "osm:way/1": "osm:way/10",
         "osm:way/2": "osm:way/11",
     }
+
+
+def test_says_nothing_about_a_plant_whose_place_is_approximate() -> None:
+    stations, lines = [substation(1, AT_THE_FENCE)], [line(1, [AT_THE_FENCE, FAR_END])]
+    vague = plant(1).model_copy(update={"location_accuracy": LocationAccuracy.APPROXIMATE})
+    assert list(nearby([vague, plant(2)], stations, lines)["plants"]) == ["osm:way/2"]
