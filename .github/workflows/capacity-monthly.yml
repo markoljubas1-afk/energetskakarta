@@ -27,8 +27,9 @@ jobs:
     # The schedule is opt-in (SCHEDULE_ENTSOE=true), like the other ENTSO-E jobs; manual runs always run.
     if: github.event_name != 'schedule' || vars.SCHEDULE_ENTSOE == 'true'
     runs-on: ubuntu-24.04
-    # about 105 requests at 5 to 15 seconds each (survey of 2026-11-27): 10 to 25 minutes
-    timeout-minutes: 60
+    # about 130 requests at 5 to 15 seconds each: 10 to 40 minutes. On 2026-12-24 an answer took 22 seconds and
+    # 60 minutes ended the run with two countries of ten to go
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: pipeline
