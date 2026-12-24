@@ -11167,3 +11167,61 @@ Simulacija i probna izgradnja bez objave: mijenjaju se samo četiri navedene ele
 
 - [x] kod, odluke i testovi
 - [ ] CI, probna izgradnja
+
+## Automatska provjera dvojnika — PLAN 2026-12-24 (vlasnik: „da, napiši plan za automatsku provjeru dvojnika”; kod tek nakon odobrenja)
+
+**Cilj:** izgradnja sama kaže koje bi elektrane mogle biti na karti dvaput, umjesto da ih tražimo ručno. Ništa ne spaja sama.
+
+### Nalaz (probna izgradnja 51600997592, bez četiri para iz #259)
+Zapis samo iz GEM-a i zapis samo iz OSM-a, iste vrste i stanja, GEM-ova točka nije približna:
+
+| udaljenost | svi | ≥ 5 MW | ≥ 10 MW |
+|---|---|---|---|
+| ≤ 0,5 km | 150 | 44 | 28 |
+| ≤ 1 km | 201 | 66 | 48 |
+| ≤ 2 km | 306 | 109 | 82 |
+
+Do 0,5 km su gotovo svi parovi vjerojatno ista elektrana; dalje se miješaju susjedi. **Najveći nisu mali:** Termini Imerese 1.080 / 1.340 MW,
+Montalto di Castro 610 / 934, Sulcis 590 / 432, TE-TO Ljubljana 238 / 124, Verzuolo 140 / 120, Lucca / Porcari 150 / 100. Ne spajaju se jer se ni ime
+ni snaga ne slažu (`CAPACITY_MATCH` 10 %). Manji zapis u tih šest parova zbrojeno je 2.466 MW; jesu li svi dvojnici, tek treba provjeriti.
+
+### Pristup
+1. **`conflate`: popis `suspectedDoubles`** u `conflation.json`, nakon svih spajanja. Uvjeti: jedan zapis samo GEM, drugi samo OSM; ista porodica
+   (`_family`) i stanje; točka točna; ≤ 0,5 km (`SAME_SPOT_KM`); veća snaga ≥ 5 MW, a za sunce i vjetar ≥ 10 MW. Danas 28 parova.
+   Redak: oba id-ja, imena, snage, udaljenost, država; najveći prvi (po manjoj snazi, jer se toliko broji dvaput).
+2. **Pregledano se ne ponavlja:** par upisan u postojeći `never` („ovo su dvije elektrane”) ne prijavljuje se. Nema nove vrste odluke.
+   `never` čiji se zapis više ne nalazi već se javlja kao neiskorišten.
+3. **Ispušteni zapisi s imenom i snagom:** upozorenje o obrisima koji se ne sastave dobiva ime i snagu iz OSM-a, pa se vidi da je nešto od 270 MW
+   (Đerdap II, L-162) ispalo.
+4. **Gdje se vidi:** tablica u sažetku izgradnje (`osm-build`, `osm-scheduled`), a u redovnoj ponedjeljkom i jedan GitHub issue „Mogući dvojnici na karti”
+   koji se osvježava, ne umnožava; kad je popis prazan, zatvara se. Izgradnja i objava se zbog toga nikad ne zaustavljaju.
+5. **Prvi pregled popisa** u zasebnom PR-u: prvo šest termoelektrana, svaka s izvorom, pa ostalo.
+
+**Razmotreno i odbačeno:** automatsko spajanje do 0,5 km (Quart i Nus, Travale 3 i 4, dvije elektrane u istoj tvornici); širi `CAPACITY_MATCH` (isti
+rizik, a pogreška se ne vidi); zaustavljanje izgradnje (susjedi su česti); popis razlika u snazi spojenih elektrana (83 para, većinom opravdano: šum).
+
+### Datoteke
+`conflate.py`, `osm/extract.py`, `cli.py` (naredba za sažetak), `osm-build.yml`, `osm-scheduled.yml`, testovi; `overrides/conflation.yaml` tek u drugom PR-u.
+
+### Rizici
+- Previše redaka pa ga nitko ne čita: zato pragovi i `never`; cilj je prazan popis.
+- Issue traži dozvolu `issues: write`; `osm-scheduled` ga već otvara kad objava ne uspije, pa se koristi isti način.
+
+### Provjera
+- Testovi: prijavljen par; druga vrsta, drugo stanje, približna točka, predaleko, ispod praga, u `never`, već spojeno: nije prijavljen; redoslijed.
+- Probna izgradnja: popis ima 28 redaka, a podaci karte isti su kao prije.
+
+- [x] odobrenje vlasnika (2026-12-24: „da, odobren plan, kreni s kodom i provjeri termoelektrane”)
+- [x] kod i testovi; na podacima izgradnje 51600997592 i odlukama iz #259 točno 28 parova
+- [ ] CI, probna izgradnja
+- [ ] prvi pregled popisa (zaseban PR)
+
+### Šest termoelektrana u izvorima (2026-12-24; odluke idu u zaseban PR)
+| Elektrana | GEM / OSM | izvor kaže |
+|---|---|---|
+| Termini Imerese | 1.080 / 1.340 | ukupno 1.340 MW: kombi 780, plinske 2 × 120, parna 320 u hladnoj pričuvi (Enel, nota PBTIG20005) |
+| Montalto di Castro | 610 / 934 | plinske turbine 960 MWe, plan zamjene na 600 MWe (Enel, odgovor ministarstvu 2020.); sadašnje stanje nepotvrđeno |
+| Sulcis | 590 / 432 | 350 + 240 = 590 MW (Enel, Dichiarazione ambientale 2025) |
+| TE-TO Ljubljana | 238 / 124 | novi plinski blok 2 × 57 + 42 MW (Balkan Green Energy News, 2025.); stanje blokova na ugljen 1 i 2 nepotvrđeno |
+| Verzuolo | 140 / 120 | oko 120 MW bruto (GEVER, Dichiarazione ambientale 2020) |
+| Porcari / Lucca | 150 / 100 | 98 MWe; prije Sondel, pa Edison, od 2014. DS Smith (Dichiarazione ambientale 2021) |

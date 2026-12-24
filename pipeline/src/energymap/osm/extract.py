@@ -263,7 +263,18 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
         result.stats["multipolygon_not_assembled"] += len(broken)
         log.warning(
             "multipolygons that do not close into an area were left out",
-            extra={"file": path.name, "relations": [f"relation/{osm_id}" for osm_id in broken]},
+            # with the name and capacity: a missing plant of 270 MW was only a number here (L-162)
+            extra={
+                "file": path.name,
+                "relations": [
+                    {
+                        "id": f"relation/{osm_id}",
+                        "name": t.name(point_relations[osm_id][1]),
+                        "mw": t.parse_capacity_mw(point_relations[osm_id][1].get("plant:output:electricity")),
+                    }
+                    for osm_id in broken
+                ],
+            },
         )
     log.info("extracted", extra={"file": path.name, "counts": result.counts(), "stats": dict(result.stats)})
     return result

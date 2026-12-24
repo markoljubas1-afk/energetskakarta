@@ -227,6 +227,10 @@ jobs:
           DATA_BASE_URL: ${{ vars.DATA_BASE_URL }}
         continue-on-error: true
         run: energymap capacity-check --data-dir data --baseline-url "$DATA_BASE_URL" --summary "$GITHUB_STEP_SUMMARY"
+      # for a person to read too; the pairs are decided in overrides/conflation.yaml
+      - name: Possible doubles
+        continue-on-error: true
+        run: energymap doubles-check --data-dir data --summary "$GITHUB_STEP_SUMMARY"
       - name: Tiles
         run: energymap tiles build --data-dir data
       - name: Publish to R2

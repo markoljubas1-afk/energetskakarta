@@ -20,7 +20,7 @@ from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.cities import load as cities_load
 from energymap.cities.carry import CarriedCities, carry
-from energymap.conflate import Overrides, conflate, leave_out_crowded_sites
+from energymap.conflate import Overrides, conflate, leave_out_crowded_sites, suspected_doubles
 from energymap.files import read_json, sha256_file, write_json_atomic, write_text_atomic
 from energymap.gem import normalize as gem_normalize
 from energymap.gem import read as gem_read
@@ -178,6 +178,10 @@ def build(
     merged.stats["site_relation_near_other_plant"] += len(left_out)
     if "conflation.json" in extra:
         extra["conflation.json"]["siteRelationsLeftOut"] = left_out
+        # last, on the plants that go on the map
+        extra["conflation.json"]["suspectedDoubles"] = suspected_doubles(
+            merged.plants, Overrides.load(overrides).never
+        )
     if left_out:
         log.warning("site relations left out next to a plant already on the map", extra={"plants": left_out})
     # The hand-kept list is read even when the file is absent, so an empty list is a normal build.

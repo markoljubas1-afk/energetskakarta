@@ -203,6 +203,10 @@ jobs:
       - name: Capacity against ENTSO-E
         continue-on-error: true
         run: energymap capacity-check --data-dir data --baseline-url "$DATA_BASE_URL" --summary "$GITHUB_STEP_SUMMARY"
+      # for a person to read too; the pairs are decided in overrides/conflation.yaml
+      - name: Possible doubles
+        continue-on-error: true
+        run: energymap doubles-check --data-dir data --summary "$GITHUB_STEP_SUMMARY" --issue data/doubles.md
       - name: Tiles
         run: energymap tiles build --data-dir data
       - name: Publish to R2
@@ -221,8 +225,44 @@ jobs:
             pipeline/data/out/builds/*/manifest.json
             pipeline/data/out/builds/*/diff.json
             pipeline/data/out/builds/*/conflation.json
+            pipeline/data/doubles.md
           if-no-files-found: ignore
           retention-days: 90
+
+  # One issue holds the list of possible doubles: rewritten every week, closed when the list is empty. A
+  # failure here must not fail the run, for the pages are rebuilt only after a successful one.
+  doubles:
+    needs: update
+    # `download-again` is skipped on a good day, and without this so would be everything after it
+    if: >-
+      (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && !cancelled() &&
+      needs.update.result == 'success'
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: osm-report
+      - name: Keep the list in one issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Mogući dvojnici na karti"
+          list=$(find . -name doubles.md)
+          test -n "$list"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
+            --json number --jq '.[0].number // empty')
+          if [ ! -s "$list" ]; then
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "Popis je prazan."
+            fi
+          elif [ -n "$existing" ]; then
+            gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$list"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$list"
+          fi
 
   report:
     needs: [download, download-again, update]
