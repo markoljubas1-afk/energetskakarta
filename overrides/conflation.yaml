@@ -65,6 +65,20 @@ force:
     gem: L100000600114:operating # Kaprun Schwarzach, 120 MW: https://power.verbund.com/de/Schwarzach
   - osm: osm:way/1393355144 # Centrale del Ponale, "Centrale Idroelettrica di Riva del Garda", 168 MW
     gem: L100000602222:operating # Riva Del Garda hydroelectric plant, 117 MW
+  # the same of thermal plants, found by the build's own list (automatska provjera dvojnika, 2026-12-24)
+  - osm: osm:way/53456167 # Centrale termoelettrica Ettore Maiorana, 1340 MW as before the two new turbines
+    gem: L100000400461:operating # Termini Imerese, 780 + 2 x 150 MW: https://va.mite.gov.it/File/Documento/515300
+  - osm: osm:way/96951146 # Centrale termoelettrica "Alessandro Volta", 934 MW
+    gem: L100000400403:operating # Montalto di Castro, 610 MW: https://va.mite.gov.it/File/Documento/416707
+  - osm: osm:way/244933798 # Centrale termoelettrica "Grazia Deledda", 432 MW; Enel gives 350 + 240 MW:
+    # https://corporate.enel.it/content/dam/enel-corporate/progetti/documenti/impianti-emas---termoelettrici/sulcis/dichiarazione-ambientale-2025.pdf
+    gem: L100000102844:operating # Sulcis, 590 MW
+  - osm: osm:relation/16805307 # Termoelektrarna Toplarna Ljubljana, 124 MW without the new gas turbines
+    gem: L100000400643:operating # Te-Tol, 238 MW
+  - osm: osm:way/103146660 # Centrale cogenerazione Smurfit Kappa, 120 MW
+    gem: L100000400477:operating # Verzuolo, 140 MW
+  - osm: osm:way/919380322 # Porcari Sondel Power Plant, 100 MW; Sondel's, then Edison's, now DS Smith's
+    gem: L100000406398:operating # Lucca Paper Mill, DS Smith, 150 MW
 
   # taken by a namesake or a neighbour (snaga elektrana, 2026-12-24)
   - osm: osm:way/32027443 # San Floriano near Egna, 180 MW; GEM's point is at the 4 MW San Floriano near Nove
@@ -155,6 +169,12 @@ capacity:
     mw: 780
     year: 2023
     source: https://quifinanza.it/green/dove-come-funziona-centrale-termoelettrica-piu-efficiente-italia/723176/
+  - plant: osm:way/103146660 # Verzuolo, about 120 MW gross; GEM 140
+    mw: 120
+    source: https://www.burgo.com/sites/default/files/certificazioni/da_emas_gever_2020_dati_anno_2019_convalidata.pdf
+  - plant: osm:way/919380322 # Porcari, two gas turbines and a steam one, 98 MW; GEM 150
+    mw: 98
+    source: https://www.dssmith.com/globalassets/paper/pdfs/mill-sheets-pdf/centrale-dichiarazione-ambientale-2021.pdf
   - plant: osm:way/113292920 # Kaprun Oberstufe, Limberg I; GEM has the 260 MW of the Hauptstufe
     mw: 160
     source: https://www.verbund.com/en/group/news-press/press-releases/2025/11/13/preparing-for-repairs-in-kaprun

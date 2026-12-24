@@ -11219,9 +11219,31 @@ rizik, a pogreška se ne vidi); zaustavljanje izgradnje (susjedi su česti); pop
 ### Šest termoelektrana u izvorima (2026-12-24; odluke idu u zaseban PR)
 | Elektrana | GEM / OSM | izvor kaže |
 |---|---|---|
-| Termini Imerese | 1.080 / 1.340 | ukupno 1.340 MW: kombi 780, plinske 2 × 120, parna 320 u hladnoj pričuvi (Enel, nota PBTIG20005) |
+| Termini Imerese | 1.080 / 1.340 | 1.340 MW je stanje 2020. (Enel, nota PBTIG20005): kombi 780, plinske 2 × 120, parna 320 u hladnoj pričuvi; plinske su zamijenjene s 2 × 150, stari blokovi konzervirani (GEM, 2023.) |
 | Montalto di Castro | 610 / 934 | plinske turbine 960 MWe, plan zamjene na 600 MWe (Enel, odgovor ministarstvu 2020.); sadašnje stanje nepotvrđeno |
 | Sulcis | 590 / 432 | 350 + 240 = 590 MW (Enel, Dichiarazione ambientale 2025) |
 | TE-TO Ljubljana | 238 / 124 | novi plinski blok 2 × 57 + 42 MW (Balkan Green Energy News, 2025.); stanje blokova na ugljen 1 i 2 nepotvrđeno |
 | Verzuolo | 140 / 120 | oko 120 MW bruto (GEVER, Dichiarazione ambientale 2020) |
 | Porcari / Lucca | 150 / 100 | 98 MWe; prije Sondel, pa Edison, od 2014. DS Smith (Dichiarazione ambientale 2021) |
+
+## Šest dvostrukih termoelektrana — PLAN 2026-12-24 (vlasnik: „da, spoji #260 ako sve prođe i kreni s termoelektranama”)
+
+**Cilj:** svaka od šest termoelektrana iz prve provjere dvojnika na karti je jednom. Izvori su u tablici gore.
+
+| Elektrana | sada | nakon |
+|---|---|---|
+| Termini Imerese (IT) | 1.080 + 1.340 | 1.080 (GEM: 780 + 2 × 150) |
+| Montalto di Castro (IT) | 610 + 934 | 610 (GEM) |
+| Sulcis (IT) | 590 + 432 | 590 (Enel) |
+| TE-TO Ljubljana (SI) | 238 + 124 | 238 (GEM; bez parne turbine od 42 MW) |
+| Verzuolo (IT) | 140 + 120 | 120 (GEVER), `capacity` |
+| Porcari (IT) | 150 + 100 | 98 (DS Smith), `capacity` |
+
+**Odstupanje od prijedloga vlasniku:** za Termini Imerese bio je predložen 1.340 MW, ali taj je dokument iz 2020., prije zamjene turbina; pričuva se ne
+broji ni kod Marghere Levante.
+
+**Pristup:** `force` za svih šest i `capacity` za dvije u `overrides/conflation.yaml`, bez novog koda. **Provjera:** simulacija i probna izgradnja: mijenjaju se
+samo te elektrane, popis mogućih dvojnika pada s 28 na 22, nijedna odluka nije neiskorištena.
+
+- [x] odluke i simulacija
+- [ ] CI, probna izgradnja
