@@ -26,9 +26,10 @@ def to_markdown(rows: Sequence[Mapping[str, Any]]) -> str:
     if not rows:
         return "\n".join([*lines, "None.", ""])
     lines += [
-        f"{len(rows)} pairs, one record from Global Energy Monitor and one from OpenStreetMap on the same "
-        "spot. A pair that is one plant goes under `force` in `overrides/conflation.yaml`, a pair that is "
-        "two plants under `never`; either way it leaves this list.",
+        f"{len(rows)} pairs, one record from Global Energy Monitor and one from OpenStreetMap, on the "
+        "same spot or of the same name. A pair that is one plant goes under `force` in "
+        "`overrides/conflation.yaml`, a pair that is two plants under `never`; either way it leaves this "
+        "list.",
         "",
         "| Country | Source | GEM | MW | OpenStreetMap | MW | km | `osm` | `gem` |",
         "|---|---|---|--:|---|--:|--:|---|---|",

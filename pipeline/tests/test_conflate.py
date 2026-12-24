@@ -662,6 +662,44 @@ def test_what_is_not_a_suspected_double() -> None:
     assert suspects(record, gem_record(2, 16.0, 150)) == []
 
 
+def test_a_plant_that_gem_has_far_away_is_suspected_by_its_name() -> None:
+    def far(n: int, name: str, mw: float | None, lon: float = 17.0, **kwargs: Any) -> PowerPlant:
+        return gem_record(n, lon, mw, **kwargs).model_copy(update={"name": name})
+
+    # St. Pantaleon, 124 km from the plant
+    plant = osm("osm:way/1", 16.0, 45.5, name="Wasserkraftwerk St. Pantaleon-Erla", mw=51)
+    record = far(1, "St. Pantaleon hydroelectric plant", 52)
+    pair = [("osm:way/1", "L1:operating")]
+    assert suspects(plant, record) == pair
+    # the place GEM calls approximate says nothing against it
+    vague = {"location_accuracy": LocationAccuracy.APPROXIMATE}
+    assert suspects(plant, record.model_copy(update=vague)) == pair
+    assert suspects(plant, record.model_copy(update={**vague, "location": plant.location})) == pair
+    assert suspects(plant, record, never=frozenset(pair)) == []
+    assert suspects(plant, record.model_copy(update={"country": "SI"})) == []
+    assert suspects(plant, far(1, "St. Pantaleon", 52, status=Status.PLANNED)) == []
+    assert suspects(plant, far(1, "St. Pantaleon", 52, tech=Technology.GAS)) == []
+    assert suspects(plant, far(1, "St. Pantaleon II", 52)) == []
+    assert suspects(plant, far(1, "St.", 52)) == []
+    # a fifth of the larger at most
+    assert suspects(plant, far(1, "St. Pantaleon", 63.75)) == pair
+    assert suspects(plant, far(1, "St. Pantaleon", 64)) == []
+    # no capacity to compare: only within 25 km
+    unknown = plant.model_copy(update={"capacity_mw": None})
+    assert suspects(unknown, far(1, "St. Pantaleon", 52, lon=16.0 + 24 * KM)) == pair
+    assert suspects(unknown, far(1, "St. Pantaleon", 52, lon=16.0 + 26 * KM)) == []
+
+
+def test_only_the_nearest_namesake_is_suspected_and_none_beside_one_on_the_spot() -> None:
+    near = osm("osm:way/1", 16.2, 45.5, name="Lucca", mw=100)
+    farther = osm("osm:way/2", 15.0, 45.5, name="Lucca", mw=100)
+    record = gem_record(1, 16.0, 100)
+    record = record.model_copy(update={"name": "Lucca"})
+    assert suspects(farther, near, record) == [("osm:way/1", "L1:operating")]
+    on_the_spot = osm("osm:way/3", 16.0, 45.5, name="Porcari", mw=100)
+    assert suspects(farther, near, on_the_spot, record) == [("osm:way/3", "L1:operating")]
+
+
 @pytest.mark.parametrize(
     ("tech", "mw", "listed"),
     [
