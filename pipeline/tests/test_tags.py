@@ -57,6 +57,13 @@ def test_parse_capacity(raw: str | None, expected: float | None) -> None:
     assert t.parse_capacity_mw(raw) == expected
 
 
+def test_a_name_that_says_planned() -> None:
+    assert t.named_planned("Solar4Kosovo 1 PV - planned")
+    assert t.named_planned("Parku Solar 100MW (Planned)")
+    assert not t.named_planned("Kraftwerk Plansee") and not t.named_planned(None)
+    assert not t.named_planned("Planned Parenthood solar roof")
+
+
 @pytest.mark.parametrize(
     ("tags", "expected"),
     [

@@ -22,8 +22,22 @@ force:
     gem: L100001073915:operating # Podunavlje Administrative District solar project, 8.9 MW
   - osm: osm:way/846943836 # Solarni park Kladovo, 0.07 km
     gem: L100001005449:operating # Kladovo Municipality Bor Administrative District solar project, 4.6 MW
+  # one plant twice on the map (provjera podataka, 2026-12-24)
+  - osm: osm:way/317500085 # Termocentrali Kosova A, tagged 800 MW with the units retired since
+    gem: L100000102999:operating # Kosovo A power station, 610 MW
+  - osm: osm:way/1382488895 # Hidrocentrali i Moglices, 197 MW, 10 km: GEM's point is at the reservoir
+    gem: L100000600007:operating # Moglice hydroelectric plant, 197 MW
+  - osm: osm:way/741343914 # Kavernenkrafthaus Limberg II, 480 MW
+    gem: L100000600111:operating # Kaprun Limberg II, taken by the older Limberg next to it (160 MW)
 #  - osm: osm:way/123456
 #    gem: L100000123456:operating
+
+# two OpenStreetMap records of one plant whose names differ too much for the automatic rule
+same:
+  - keep: osm:relation/17688669 # HE Rama podzemna centrala, 160 MW
+    double: osm:way/753002400 # HE Rama mašinska hala, 160 MW
+  - keep: osm:way/1507432128 # Centrale Idroelettrica di Roncovalgrande, 1000 MW
+    double: osm:way/384166024 # Centrale Roncovalgrande, 1040 MW
 
 never: []
 #  - osm: osm:node/654321

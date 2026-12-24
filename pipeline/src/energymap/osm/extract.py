@@ -504,9 +504,13 @@ def _add_point(
         log.warning("implausible capacity left out", extra={"id": key, "tagged": raw_capacity})
         result.stats["implausible_capacity"] += 1
         capacity = None
+    status = cycle.status
+    if status is Status.OPERATING and t.named_planned(name):
+        status = Status.PLANNED
+        result.stats["planned_by_name"] += 1
     result.plants[key] = PowerPlant(
         id=key,
-        status=cycle.status,
+        status=status,
         operator=operator,
         provenance=provenance,
         name=name,

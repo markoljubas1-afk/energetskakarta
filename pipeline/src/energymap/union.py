@@ -35,7 +35,7 @@ UNION_FILE = "union.json"
 Ref = Annotated[
     str,
     StringConstraints(
-        pattern=r"^(osm:(node|way|relation)/\d+|gem:L1\d{11}(:(operating|construction|planned))?)$"
+        pattern=r"^(osm:(node|way|relation)/\d+|gem:L1\d{11}(-G\d+)?(:(operating|construction|planned))?)$"
     ),
 ]
 Kind = Literal["interconnector", "internal_line", "storage", "smart_grid"]

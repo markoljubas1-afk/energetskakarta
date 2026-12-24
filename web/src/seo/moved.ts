@@ -9,8 +9,11 @@ import type { SeoManifest } from "./prerender";
 import type { AssetRecord } from "./records";
 import { assetSlug, PATHS } from "./site";
 
-/** A GEM-only record's id is this prefix and its GEM source id (pipeline conflate.py, GEM_ID_PREFIX). */
-const GEM_PREFIX = "gem:";
+/**
+ * A record's own id is one of these prefixes and its source id (pipeline conflate.py, GEM_ID_PREFIX). A plant
+ * OpenStreetMap had twice keeps the id of the record it took in among its sources (merge_doubles).
+ */
+const ID_PREFIX: Readonly<Record<string, string>> = { gem: "gem:", openstreetmap: "osm:" };
 
 /** Cloudflare Pages reads this many static redirects and ignores the rest. */
 export const MAX_REDIRECTS = 2000;
@@ -20,7 +23,7 @@ export type Moved = Record<string, string>;
 
 /**
  * The redirects of this release: those carried from earlier releases whose target is still published, and
- * one for every published page of a GEM record that this release merged into another record. A page that
+ * one for every published page of a record that this release merged into another record. A page that
  * this release publishes itself is never redirected.
  */
 export function movedPages(
@@ -35,11 +38,12 @@ export function movedPages(
   for (const [from, to] of Object.entries(previous?.moved ?? {})) add(from, to);
   for (const [id, record] of records) {
     for (const source of record.sources) {
-      if (source.source !== "gem" || source.sourceId === undefined) continue;
-      const gemId = `${GEM_PREFIX}${source.sourceId}`;
-      if (gemId === id) continue;
+      const prefix = ID_PREFIX[source.source];
+      if (prefix === undefined || source.sourceId === undefined) continue;
+      const oldId = `${prefix}${source.sourceId}`;
+      if (oldId === id) continue;
       for (const lang of ["hr", "en"] as const) {
-        const from = PATHS[lang].asset(assetSlug(gemId));
+        const from = PATHS[lang].asset(assetSlug(oldId));
         if (previous?.pages[from] !== undefined) add(from, PATHS[lang].asset(assetSlug(id)));
       }
     }
