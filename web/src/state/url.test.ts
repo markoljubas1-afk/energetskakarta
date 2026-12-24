@@ -114,6 +114,9 @@ describe("asset ids in links", () => {
     ["osm:node/50", true],
     ["gem:L100000000004:operating", true],
     ["gem:L100000000004:planned", true],
+    // a further site of one GEM location (Kostolac B): the site is named by its first unit
+    ["gem:L100000000004-G100000105889:operating", true],
+    ["gem:L100000000004-105889:operating", false],
     ["gem:L100000000004", false],
     ["gem:L12345:operating", false],
     ["gem:L100000000004:retired", false],

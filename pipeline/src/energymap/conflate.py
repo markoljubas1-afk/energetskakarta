@@ -24,7 +24,7 @@ from __future__ import annotations
 import difflib
 import re
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -168,6 +168,88 @@ def evaluate(osm: PowerPlant, gem: GemPlant) -> Candidate | None:
     return Candidate(osm.id, gem.key, round(distance, 3), similarity, accepted, round(score, 3))
 
 
+#: Plants that may be mapped in pieces under one name: their pieces are not doubles of one another.
+_IN_PIECES = frozenset({Technology.SOLAR, Technology.WIND, Technology.BATTERY})
+#: two records of one plant in OpenStreetMap measured at most 0.15 km apart (December 2026)
+DOUBLE_KM = 0.2
+_ROMAN = frozenset({"i", "ii", "iii", "iv", "v"})
+
+
+def _full_name(name: str | None) -> frozenset[str]:
+    """The distinctive words with the numerals ``normalize_name`` drops: Ozalj I and II are two plants."""
+    words = normalize_name(name)
+    if not words:
+        return frozenset()
+    return frozenset(words) | (_ROMAN & set(re.findall(r"[a-z]+", (name or "").casefold())))
+
+
+def _is_double(a: PowerPlant, b: PowerPlant) -> bool:
+    if a.technology in _IN_PIECES or _family(a.technology) != _family(b.technology) or a.status != b.status:
+        return False
+    both_known = a.capacity_mw is not None and b.capacity_mw is not None
+    if both_known and not same_capacity(a.capacity_mw, b.capacity_mw):
+        return False
+    name = _full_name(a.name)
+    return (
+        bool(name)
+        and name == _full_name(b.name)
+        and haversine_m(*a.location, *b.location) <= DOUBLE_KM * 1000
+    )
+
+
+def _has_gem(plant: PowerPlant) -> bool:
+    return any(source.source == "gem" for source in plant.provenance)
+
+
+def _absorb(kept: PowerPlant, double: PowerPlant) -> PowerPlant:
+    """``kept`` with what only ``double`` knew, and with its source: its old page is sent on by it."""
+    missing = {
+        field_name: getattr(double, field_name)
+        for field_name in ("capacity_mw", "commissioning_year", "operator", "wikidata", "wikipedia")
+        if getattr(kept, field_name) is None
+    }
+    return PowerPlant.model_validate(
+        {**dict(kept), **missing, "provenance": (*kept.provenance, *double.provenance)}
+    )
+
+
+def merge_doubles(
+    plants: dict[str, PowerPlant], same: Iterable[tuple[str, str]] = ()
+) -> tuple[list[dict[str, Any]], list[tuple[str, str]]]:
+    """Merge (in place) plants OpenStreetMap has twice, typically the building and the whole site. ``same``
+    are pairs decided by hand, (kept, double). Returns a report row per merged record, and the pairs of
+    ``same`` that no longer apply. The record with a GEM source stays, then one with a capacity."""
+    rows: list[dict[str, Any]] = []
+    unused: list[tuple[str, str]] = []
+
+    def merge(kept: PowerPlant, double: PowerPlant) -> None:
+        plants[kept.id] = _absorb(plants[kept.id], double)
+        del plants[double.id]
+        rows.append({"kept": kept.id, "keptName": kept.name, "double": double.id, "doubleName": double.name})
+
+    for kept_id, double_id in sorted(same):
+        if kept_id in plants and double_id in plants and not _has_gem(plants[double_id]):
+            merge(plants[kept_id], plants[double_id])
+        else:
+            unused.append((kept_id, double_id))
+
+    candidates = sorted(
+        (p for p in plants.values() if p.id.startswith("osm:") and p.name and p.technology not in _IN_PIECES),
+        key=lambda p: (not _has_gem(p), p.capacity_mw is None, p.id),
+    )
+    # a cell of 0.01 degrees is several times DOUBLE_KM wide in this region
+    grid: defaultdict[tuple[int, int], list[PowerPlant]] = defaultdict(list)
+    for plant in candidates:
+        x, y = int(plant.location[0] // 0.01), int(plant.location[1] // 0.01)
+        near = (p for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in grid.get((x + dx, y + dy), ()))
+        kept = next((p for p in near if _is_double(p, plant)), None)
+        if kept is None or _has_gem(plant):
+            grid[x, y].append(plant)
+        else:
+            merge(kept, plant)
+    return rows, unused
+
+
 class OverridesError(ValueError):
     """The overrides file is not valid."""
 
@@ -176,10 +258,13 @@ class OverridesError(ValueError):
 class Overrides:
     force: frozenset[tuple[str, str]] = frozenset()
     never: frozenset[tuple[str, str]] = frozenset()
+    #: (kept, double): two OpenStreetMap records of one plant
+    same: frozenset[tuple[str, str]] = frozenset()
 
     @classmethod
     def load(cls, path: Path | None) -> Overrides:
-        """YAML with ``force`` and ``never`` lists of ``{osm: <osm id>, gem: <GEM location>:<status>}``."""
+        """YAML with ``force`` and ``never`` lists of ``{osm: <osm id>, gem: <GEM location>:<status>}`` and a
+        ``same`` list of ``{keep: <osm id>, double: <osm id>}``."""
         if path is None or not path.exists():
             return cls()
         try:
@@ -187,9 +272,9 @@ class Overrides:
         except yaml.YAMLError as exc:
             raise OverridesError(f"{path}: not valid YAML: {exc}") from exc
         if not isinstance(data, dict):
-            raise OverridesError(f"{path}: expected a mapping with 'force' and/or 'never'")
+            raise OverridesError(f"{path}: expected a mapping with 'force', 'never' and/or 'same'")
 
-        def pairs(name: str) -> frozenset[tuple[str, str]]:
+        def pairs(name: str, first: str = "osm", second: str = "gem") -> frozenset[tuple[str, str]]:
             items = data.get(name) or []
             if not isinstance(items, list):
                 raise OverridesError(f"{path}: '{name}' must be a list")
@@ -197,19 +282,19 @@ class Overrides:
             for item in items:
                 if not (
                     isinstance(item, dict)
-                    and isinstance(item.get("osm"), str)
-                    and isinstance(item.get("gem"), str)
+                    and isinstance(item.get(first), str)
+                    and isinstance(item.get(second), str)
                 ):
                     raise OverridesError(
-                        f"{path}: every '{name}' entry needs string 'osm' and 'gem' keys: {item!r}"
+                        f"{path}: every '{name}' entry needs string '{first}' and '{second}' keys: {item!r}"
                     )
-                result.add((item["osm"], item["gem"]))
+                result.add((item[first], item[second]))
             return frozenset(result)
 
-        unknown = set(data) - {"force", "never"}
+        unknown = set(data) - {"force", "never", "same"}
         if unknown:
             raise OverridesError(f"{path}: unknown keys {sorted(unknown)}")
-        return cls(force=pairs("force"), never=pairs("never"))
+        return cls(force=pairs("force"), never=pairs("never"), same=pairs("same", "keep", "double"))
 
 
 @dataclass(slots=True)
@@ -221,6 +306,8 @@ class ConflationResult:
     unused_overrides: list[dict[str, str]] = field(default_factory=list)
     #: GEM plants left off the map because their point lies far from the country GEM names
     misplaced: list[dict[str, Any]] = field(default_factory=list)
+    #: records of plants OpenStreetMap has twice, merged into the other record
+    doubles: list[dict[str, Any]] = field(default_factory=list)
 
     def report(self, names: Mapping[str, str | None]) -> dict[str, Any]:
         def row(c: Candidate) -> dict[str, Any]:
@@ -240,6 +327,7 @@ class ConflationResult:
             "matched": [row(c) for c in self.matched],
             "unusedOverrides": self.unused_overrides,
             "gemMisplaced": self.misplaced,
+            "doubles": self.doubles,
         }
 
 
@@ -252,7 +340,7 @@ def leave_out_crowded_sites(plants: dict[str, PowerPlant], site_ids: frozenset[s
     left_out: list[dict[str, Any]] = []
     for plant_id in sorted(site_ids & plants.keys()):
         plant = plants[plant_id]
-        if any(source.source == "gem" for source in plant.provenance):
+        if _has_gem(plant):
             continue
         limit = RADIUS_KM.get(plant.technology, DEFAULT_RADIUS_KM)
         nearest: tuple[float, PowerPlant] | None = None
@@ -287,12 +375,26 @@ def _gem_provenance(gem: GemPlant, retrieved_at: datetime) -> Provenance:
     )
 
 
-def merged_plant(osm: PowerPlant, gem: GemPlant, retrieved_at: datetime) -> PowerPlant:
+def merged_country(osm: PowerPlant, gem: GemPlant, index: CountryIndex, scope: frozenset[str]) -> str:
+    """The same rule as for a plant only GEM has (``gem_country``): across a generalised border GEM's country
+    stands. HE Trebinje I, Bosnia and Herzegovina, lies just inside Montenegro on it."""
+    if (
+        gem.country == osm.country
+        or gem.country not in scope
+        or (gem.country, osm.country) in POSITION_STANDS
+    ):
+        return osm.country
+    away = index.distance_km(gem.country, *osm.location)
+    return gem.country if away is not None and away <= BORDER_TOLERANCE_KM else osm.country
+
+
+def merged_plant(osm: PowerPlant, gem: GemPlant, retrieved_at: datetime, country: str) -> PowerPlant:
     # rebuilt through the constructor so the merged record is validated like any other
     return PowerPlant.model_validate(
         {
             **dict(osm),
             "status": gem.status,
+            "country": country,
             "name": osm.name or gem.name,
             "technology": osm.technology if gem.technology is Technology.OTHER else gem.technology,
             "capacity_mw": gem.capacity_mw if gem.capacity_mw is not None else osm.capacity_mw,
@@ -363,7 +465,10 @@ def conflate(
 
     def accept(candidate: Candidate) -> None:
         osm, gem = osm_plants[candidate.osm_id], gems[candidate.gem_key]
-        result.plants[osm.id] = merged_plant(osm, gem, retrieved_at)
+        country = merged_country(osm, gem, index, scope)
+        if country != osm.country:
+            result.stats["osm_country_from_gem_at_border"] += 1
+        result.plants[osm.id] = merged_plant(osm, gem, retrieved_at, country)
         used_osm.add(osm.id)
         used_gem.add(gem.key)
         record_of[gem.key] = osm.id
@@ -466,18 +571,28 @@ def conflate(
 
     # 5. GEM splits a location by status, under one name: the planned or under-construction part of a
     # plant that already runs is marked as its expansion, so the two do not read as duplicates
-    operating = {
-        gem.location_id: record_of[gem.key]
-        for gem in gems.values()
-        if gem.status is Status.OPERATING and gem.key in record_of
-    }
+    operating: defaultdict[str, list[GemPlant]] = defaultdict(list)
     for gem in gems.values():
-        existing = operating.get(gem.location_id)
+        if gem.status is Status.OPERATING and gem.key in record_of:
+            operating[gem.location_id].append(gem)
+    for gem in gems.values():
+        # of a location with several sites, the nearest one is extended
+        running = min(
+            operating.get(gem.location_id, ()),
+            key=lambda other, at=gem: haversine_m(at.longitude, at.latitude, other.longitude, other.latitude),
+            default=None,
+        )
+        existing = None if running is None else record_of[running.key]
         record = record_of.get(gem.key)
         if gem.status is Status.OPERATING or existing is None or record is None or record == existing:
             continue
         result.plants[record] = result.plants[record].model_copy(update={"expansion_of": existing})
         result.stats["expansions"] += 1
+
+    # 6. plants OpenStreetMap has twice, after the matching: the record that found its GEM plant stays
+    result.doubles, unused = merge_doubles(result.plants, overrides.same)
+    result.unused_overrides += [{"kind": "same", "keep": keep, "double": double} for keep, double in unused]
+    result.stats["doubles"] = len(result.doubles)
 
     result.stats["matched"] = len(result.matched)
     result.stats["osm_only"] = len(osm_plants) - len(used_osm)

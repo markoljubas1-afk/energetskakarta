@@ -29,11 +29,11 @@ from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import ValidationError
 
 from energymap import build as pipeline
-from energymap import config, diff, log, projections, publish, sources, tiles
+from energymap import capacity_check, config, diff, log, projections, publish, sources, tiles
 from energymap.air import now as air_now
 from energymap.air import publish as air_publish
 from energymap.air.eea import AirDataError
-from energymap.baseline import BaselineError, fetch_published, iter_layer
+from energymap.baseline import BaselineError, fetch_published, iter_layer, iter_local_layer
 from energymap.cities import read as cities_read
 from energymap.conflate import OverridesError
 from energymap.entsoe import capacity as energy_capacity
@@ -216,6 +216,15 @@ def parser() -> argparse.ArgumentParser:
     report.add_argument(
         "--summary", type=Path, help="append the Markdown report to this file (e.g. $GITHUB_STEP_SUMMARY)"
     )
+
+    capacity = groups.add_parser(
+        "capacity-check",
+        help="list where a build has more capacity than ENTSO-E reports (never fails a build)",
+    )
+    _data_dir(capacity)
+    _build_arg(capacity)
+    capacity.add_argument("--baseline-url", required=True, help="public data URL of the published build")
+    capacity.add_argument("--summary", type=Path, help="append the Markdown table to this file")
 
     energy = groups.add_parser("energy", help="generation and load over time (ENTSO-E)").add_subparsers(
         dest="step", required=True
@@ -1389,6 +1398,29 @@ def run(args: argparse.Namespace) -> None:
                 handle.write(text)
         else:
             print(text, end="")
+    elif args.group == "capacity-check":
+        build_dir = pipeline.resolve_build(paths.out, args.build)
+        with make_client() as client:
+            published = fetch_published(client, args.baseline_url)
+            if published is None:
+                raise BaselineError(f"nothing is published at {args.baseline_url}")
+            response = client.get(published.url(energy_installed.KEY))
+            if response.status_code != 200:
+                raise BaselineError(f"{energy_installed.KEY} returned HTTP {response.status_code}")
+            before = capacity_check.map_sums(iter_layer(client, published, "plants"))
+        rows = capacity_check.excesses(
+            capacity_check.map_sums(iter_local_layer(build_dir, "plants")),
+            before,
+            energy_installed.parse(response.json()),
+        )
+        text = capacity_check.to_markdown(rows)
+        if args.summary:
+            with args.summary.open("a", encoding="utf-8") as handle:
+                handle.write(text)
+        else:
+            print(text, end="")
+        for line in capacity_check.github_warnings(rows):
+            print(line)
     elif args.group == "tiles":
         build_dir = pipeline.resolve_build(paths.out, args.build)
         for info in tiles.build_tiles(build_dir, args.tippecanoe).values():

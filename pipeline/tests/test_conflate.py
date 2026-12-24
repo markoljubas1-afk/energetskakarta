@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from energymap.conflate import (
     OverridesError,
     conflate,
     evaluate,
+    merge_doubles,
     name_similarity,
     normalize_name,
 )
@@ -371,3 +373,86 @@ def test_records_left_in_cyrillic_are_counted_by_id() -> None:
         "osm:way/3": osm("osm:way/3", 16.0, 45.5),
     }
     assert cyrillic_left(merged) == ["osm:way/2"]
+
+
+def test_a_plant_mapped_twice_is_shown_once(index: CountryIndex) -> None:
+    # HE Bočac: the building, which found its GEM plant, and the site as a relation 0.1 km away
+    building = osm("osm:way/1", 16.0, 45.5, name="HE Bočac", mw=110.0)
+    site = osm("osm:relation/2", 16.0 + 0.1 * KM, 45.5, name="Hidroelektrana Bočac", mw=110.0)
+    site = site.model_copy(update={"wikidata": "Q1"})
+    result = conflate({p.id: p for p in (building, site)}, [gem(1, 16.0, 45.5, name="Bocac", mw=110.0)],
+                      index=index, scope=SCOPE, retrieved_at=NOW)  # fmt: skip
+    [plant] = result.plants.values()
+    assert plant.id == "osm:way/1" and plant.wikidata == "Q1"
+    # the record it took in stays among its sources: the old page is sent on by it
+    assert [s.source_id for s in plant.provenance] == ["way/1", "L100000000001:operating", "relation/2"]
+    assert result.stats["doubles"] == 1
+    [row] = result.report({})["doubles"]
+    assert (row["kept"], row["double"]) == ("osm:way/1", "osm:relation/2")
+
+
+def test_a_double_without_a_capacity_gives_way_to_the_one_with_it() -> None:
+    plants = {p.id: p for p in (osm("osm:relation/1", 16.0, 45.5, name="Kosova A"),
+                                osm("osm:way/2", 16.0, 45.5, name="Kosova A", mw=800.0))}  # fmt: skip
+    merge_doubles(plants)
+    assert list(plants) == ["osm:way/2"]
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        # two plants on one river, told apart by a numeral alone
+        (("Ozalj I", None, 0.0), ("Ozalj II", None, 0.1)),
+        (("Limberg II", 480.0, 0.0), ("Limberg 3", 480.0, 0.15)),
+        # one name, two sizes: two plants of one site
+        (("Meduno", 9.0, 0.0), ("Meduno", 30.0, 0.05)),
+        (("Meduno", 9.0, 0.0), ("Meduno", 9.0, 0.5)),
+        # nothing distinctive in the name says nothing
+        (("HE", 9.0, 0.0), ("HE", 9.0, 0.01)),
+    ],
+)
+def test_neighbours_stay_two_plants(
+    first: tuple[str, float | None, float], second: tuple[str, float | None, float]
+) -> None:
+    plants = {
+        f"osm:way/{i}": osm(f"osm:way/{i}", 16.0 + km * KM, 45.5, name=name, mw=mw)
+        for i, (name, mw, km) in enumerate((first, second))
+    }
+    assert merge_doubles(plants) == ([], []) and len(plants) == 2
+
+
+def test_parts_of_a_solar_farm_are_not_doubles() -> None:
+    plants = {
+        p.id: p
+        for p in (
+            osm("osm:way/1", 16.0, 45.5, name="Zlatoličje", tech=Technology.SOLAR),
+            osm("osm:way/2", 16.0, 45.5, name="Zlatoličje", tech=Technology.SOLAR, mw=2.5),
+        )
+    }
+    assert merge_doubles(plants) == ([], [])
+
+
+def test_doubles_named_by_hand_and_a_pair_that_no_longer_applies() -> None:
+    plants = {p.id: p for p in (osm("osm:relation/1", 16.0, 45.5, name="Rama podzemna centrala"),
+                                osm("osm:way/2", 16.0, 45.5, name="Rama hala", mw=160.0))}  # fmt: skip
+    rows, unused = merge_doubles(plants, [("osm:relation/1", "osm:way/2"), ("osm:way/8", "osm:way/9")])
+    assert plants.keys() == {"osm:relation/1"} and plants["osm:relation/1"].capacity_mw == 160.0
+    assert len(rows) == 1 and unused == [("osm:way/8", "osm:way/9")]
+
+
+def test_a_matched_plant_at_the_border_keeps_the_country_gem_names(index: CountryIndex) -> None:
+    # HE Trebinje I: Bosnian, just inside Montenegro on the generalised border
+    near = osm("osm:way/1", 15.005, 45.5, name="Mokrice")
+    far = osm("osm:way/2", 15.03, 45.6, name="Dubrovnik")
+    gems = [gem(1, 15.005, 45.5, name="Mokrice", country="SI"),
+            gem(2, 15.03, 45.6, name="Dubrovnik", country="SI")]  # fmt: skip
+    plants = conflate({p.id: p for p in (near, far)}, gems, index=index, scope=SCOPE, retrieved_at=NOW).plants
+    assert plants["osm:way/1"].country == "SI" and plants["osm:way/2"].country == "HR"
+
+
+def test_an_expansion_belongs_to_the_nearest_site_of_its_location(index: CountryIndex) -> None:
+    a = gem(1, 16.0, 45.5, name="Kostolac")
+    b = replace(gem(1, 16.2, 45.5, name="Kostolac"), site="G3")
+    new = gem(1, 16.19, 45.5, name="Kostolac", status=Status.PLANNED)
+    result = conflate({}, [a, b, new], index=index, scope=SCOPE, retrieved_at=NOW)
+    assert result.plants[f"gem:{new.key}"].expansion_of == f"gem:{b.key}" == "gem:L100000000001-G3:operating"
