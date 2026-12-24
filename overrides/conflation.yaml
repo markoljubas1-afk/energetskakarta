@@ -54,6 +54,14 @@ force:
   - osm: osm:relation/19083074 # Impianto fotovoltaico di Montalto di Castro
     gem: L100000805762:operating # Cassiopea solar farm, 24 MW
 
+  # taken by a namesake or a neighbour (snaga elektrana, 2026-12-24)
+  - osm: osm:way/32027443 # San Floriano near Egna, 180 MW; GEM's point is at the 4 MW San Floriano near Nove
+    gem: L100000602226:operating # San Floriano hydroelectric plant, SF Energy, 180 MW
+  - osm: osm:relation/14257688 # Parco eolico di Mazara del Vallo, Edison, 45 MW, 2022
+    gem: L100000920424:operating # Mazara del Vallo 2, Edison, 45 MW, 2022
+  - osm: osm:relation/16216855 # Parco Eolico Fiume Santo, 30 MW, 2022
+    gem: L100000920404:operating # Fiurme Santo wind farm, 30 MW, 2023
+
 # plants OpenStreetMap still tags as running that are shut for good; delete an entry once it is retagged there
 closed:
   # 455 MW: one unit demolished in the 1990s, the other's deactivation confirmed by the authority in 2021
@@ -98,11 +106,59 @@ same:
   - keep: gem:L100001005409:operating # Kosovo solar project II, 10.6 MW, 2018
     double: gem:L100001073903:operating # Serbia solar project I, 10.6 MW, 2018
 
+  - keep: osm:way/180233569 # HE Trebinje I
+    double: osm:relation/17686264 # Trebinje 1 Hydroelectric Power Station, the same three units
+  # Nove has two plants, of 1925 and 1971: https://progettodighe.it/centrali/nove-1971-nove-tv/
+  - keep: osm:way/893794278 # Centrale di Nove 1971
+    double: gem:L100001025687:operating # Nove 71 hydroelectric plant, 1971, 53 MW
+
 # where GEM puts plants it knows only the country of; they stay off the map until it has their place
 nowhere:
   - lat: 42.6384 # the middle of Italy: ten plants, several of them Sicilian (Alcantara, Messina Randazzo)
     lon: 12.6743
 
-never: []
-#  - osm: osm:node/654321
-#    gem: L100000654321:planned
+never:
+  # three turbines of 2023: https://www.rudis.si/en/news/rudis-built-its-first-wind-power-plant-with-rated-power-9-mw-in-serbia-1/
+  - osm: osm:relation/18516388 # Alibunar I, RUDIS, 9 MW
+    gem: L100000914324:operating # Alibunar wind farm, Elicio, 42 MW, 2018
+
+# the capacity of a plant as its owner gives it, where GEM's (which otherwise stands) is another plant's or
+# covers phases that OpenStreetMap maps apart; applied last. An entry reported as unused can be deleted
+capacity:
+  # the new unit; TG3 and TG4 are gone, TG5 and TV2 are only a reserve and not counted
+  - plant: osm:way/725941841 # Marghera Levante, GEM 1546 MW with the old units
+    mw: 780
+    year: 2023
+    source: https://quifinanza.it/green/dove-come-funziona-centrale-termoelettrica-piu-efficiente-italia/723176/
+  - plant: osm:way/113292920 # Kaprun Oberstufe, Limberg I; GEM has the 260 MW of the Hauptstufe
+    mw: 160
+    source: https://www.verbund.com/en/group/news-press/press-releases/2025/11/13/preparing-for-repairs-in-kaprun
+  - plant: osm:way/180233569 # HE Trebinje I, 2 x 54 + 60 MW; GEM 100
+    mw: 168
+    source: https://henatrebisnjici.com/sistem/he-trebinje-1/
+  - plant: osm:way/1171270599 # HE Doblar 1; GEM 70 MW with Doblar 2
+    mw: 30
+    source: https://www.seng.si/hidroelektrarne/velike-hidroelektrarne/
+  # both plants have 53 MW together and 45 equal turbines each; GEM 45 MW
+  - plant: osm:way/247154123 # Ashta 2
+    mw: 26.5
+    source: https://www.verbund.com/en/group/news-press/press-releases/2012/9/18/hydropower-plant-ashta-albania
+  # the park has 45 MW in all, built in phases; OpenStreetMap has the other 20 MW apart
+  - plant: osm:way/1135737477 # Söjtör 2 naperőmű
+    mw: 25
+    source: https://met.com/en/media/press-releases/96-mwp-more-green-energy-in-the-grid-two-new-met-solar-parks-have-started-production-in-hungary/
+  # the capacity of the panels (MWp); that of the connection is not published. GEM has 19 MW, a part of it
+  - plant: osm:way/1315295517 # Lumen Park Szolnok
+    mw: 138
+    source: https://meteocontrol.com/en/company/references/lumen-park-szolnok
+  # Windkraft Simonsfeld: GEM has all phases of a farm in one record, OpenStreetMap each apart
+  - plant: osm:relation/16810889 # Poysdorf-Wilfersdorf III; GEM 70 MW with I, II and V
+    mw: 25.6
+    year: 2013
+    source: https://www.wksimonsfeld.at/kraftwerke/windparks/
+  - plant: osm:relation/15980497 # Steinberg-Prinzendorf II; GEM 52 MW with III
+    mw: 12
+    source: https://www.wksimonsfeld.at/kraftwerke/windparks/
+  - plant: osm:relation/14769988 # Kreuzstetten I; GEM 42 MW with IV
+    mw: 20
+    source: https://www.wksimonsfeld.at/kraftwerke/windparks/

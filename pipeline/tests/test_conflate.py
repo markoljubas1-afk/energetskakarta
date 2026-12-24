@@ -247,6 +247,13 @@ def test_overrides_file(tmp_path: Path) -> None:
         ("nowhere: 3\n", "must be a list"),
         ("nowhere:\n  - lat: 42.6384\n", "'lat' and 'lon'"),
         ("closed:\n  - osm: osm:way/1\n    source: somebody said so\n", "https link"),
+        ("capacity: 3\n", "must be a list"),
+        ("capacity:\n  - {plant: osm:way/1, mw: 5}\n", "https link"),
+        ("capacity:\n  - {plant: osm:way/1, mw: 0, source: https://a.example}\n", "above 0"),
+        ("capacity:\n  - {plant: osm:way/1, mw: true, source: https://a.example}\n", "above 0"),
+        ("capacity:\n  - {plant: osm:way/1, mw: .nan, source: https://a.example}\n", "above 0"),
+        ("capacity:\n  - {plant: osm:way/1, mw: 5, source: https://a.example, yaer: 2001}\n", "at most a"),
+        ("capacity:" + 2 * "\n  - {plant: osm:way/1, mw: 5, source: https://a.example}", "twice"),
         ("force: [\n", "not valid YAML"),
     ]
     for bad, message in cases:
@@ -483,6 +490,38 @@ def test_a_plant_shut_for_good_leaves_the_map(index: CountryIndex) -> None:
     assert list(result.plants) == ["osm:way/2"] and result.stats["closed"] == 1
     # gone from OpenStreetMap: the entry can be deleted
     assert result.unused_overrides == [{"kind": "closed", "osm": "osm:way/9"}]
+
+
+def test_a_capacity_known_from_the_owner_replaces_the_one_of_the_sources(
+    index: CountryIndex, tmp_path: Path
+) -> None:
+    # Doblar: GEM's record is both plants, 70 MW, and OpenStreetMap has the second one apart
+    plants = {p.id: p for p in (osm("osm:way/1", 16.0, 45.5, name="HE Doblar 1", mw=30),
+                                osm("osm:way/2", 16.002, 45.5, name="HE Doblar 2", mw=40))}  # fmt: skip
+    both = gem(1, 16.0, 45.5, name="Doblar", mw=70)
+    path = tmp_path / "overrides.yaml"
+    path.write_text(
+        f"force:\n  - {{osm: osm:way/1, gem: '{both.key}'}}\n"
+        "capacity:\n"
+        "  - {plant: osm:way/1, mw: 30, year: 1939, source: https://example.org/doblar}\n"
+        "  - {plant: osm:way/2, mw: 40, source: https://example.org/doblar}\n"
+        "  - {plant: osm:way/9, mw: 5, source: https://example.org/gone}\n"
+    )
+    overrides = Overrides.load(path)
+    result = conflate(plants, [both], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    first = result.plants["osm:way/1"]
+    assert (first.capacity_mw, first.commissioning_year) == (30, 1939)
+    # still the same matched plant, and the report keeps what was there before
+    assert [p.source for p in first.provenance] == ["openstreetmap", "gem"]
+    row = result.report({})["capacityCorrected"]
+    assert [(r["plant"], r["fromMw"], r["toMw"], r["source"]) for r in row] == [
+        ("osm:way/1", 70, 30, "https://example.org/doblar")
+    ]
+    # already right, and gone from the map: both entries can be deleted
+    assert result.unused_overrides == [
+        {"kind": "capacity", "plant": "osm:way/2"},
+        {"kind": "capacity", "plant": "osm:way/9"},
+    ]
 
 
 def test_a_plant_says_when_its_place_is_approximate(index: CountryIndex) -> None:

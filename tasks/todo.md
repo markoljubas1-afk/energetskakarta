@@ -11030,13 +11030,12 @@ Popis u `overrides/conflation.yaml`: `plant` (id na karti), `mw`, po potrebi `ye
 |---|---|---|---|
 | Marghera Levante (IT) | 1.546 | 780, 2023. | Edison: novi blok 780 MW, stari se gase |
 | Limberg I, Kaprun (AT) | 260 | 160 | Verbund, 13. 11. 2025. |
-| Trebinje I (BA) | 100 + 168 | 171 | DERK: 2×54 + 63 (uz `same`, vidi dolje) |
+| Trebinje I (BA) | 100 + 168 | 168 | elektrana: 2×54 + 60 (DERK navodi 171), uz `same`, vidi dolje |
 | Doblar 1 (SI) | 70 | 30 | SENG; Doblar 2 (40) je zaseban zapis |
 | Ashta 2 (AL) | 45 | 26,5 | Verbund: obje zajedno 53 MW |
 | Söjtör 2 (HU) | 45 | 25 | MET: cijeli park 45 MWp; ostalih 20 je zaseban zapis |
 | Poysdorf-Wilfersdorf III (AT) | 70 | 25,6, 2013. | faze I, II i V su zasebni zapisi |
 | Steinberg-Prinzendorf II (AT) | 52 | 12 | faza III je zaseban zapis |
-| Dürnkrut I (AT) | 40 | 10,25 | faze 2 i 3 su u zapisu Dürnkrut II |
 | Kreuzstetten I (AT) | 42 | 20 | faza IV je zaseban zapis |
 | Lumen Park Szolnok (HU) | 19 | 138 | meteocontrol: 138 MWp (vršna snaga panela) |
 
@@ -11046,7 +11045,7 @@ Popis u `overrides/conflation.yaml`: `plant` (id na karti), `mw`, po potrebi `ye
   Mazara del Vallo (45 MW, Edison, 2022.) i Fiume Santo, vjetar (30 MW), svaka uz svoj GEM-ov zapis.
 - `never`: Alibunar I (RUDIS, 9 MW, 2023.) i GEM-ov Alibunar (Elicio, 42 MW, 2018.) dvije su elektrane.
 
-Očekivano: oko 1.407 MW manje i oko 128 MW više, ukupno **oko 1.280 MW manje** (najviše Italija, oko 995).
+Dürnkrut je izbačen pri provjeri izvora: Simonsfeld ondje ima tri faze (40,1 MW), a drugi je GEM-ov zapis (31 MW) od tvrtke W.E.B.
 
 ### Izvan opsega: nije dokazano
 Lanzada, Mese, Avise, Innerfragant, Reißeck, Szügy i Peruća (GEM 42, OSM 61,4; proizvođački podatak 2×30,7) ostaju dok se ne nađe
@@ -11065,7 +11064,7 @@ podatak vlasnika. Razlike malih sunčanih elektrana (gotovo sve ispod 10 MW) ne 
 ### Provjera
 - Testovi: primjena, godina, neiskorištena odluka, neispravan zapis, elektrana koje nema, uz `same` istog zapisa.
 - Prije unosa svaka se poveznica otvori i brojka potvrdi; bez potvrde elektrana prelazi u „nije dokazano”.
-- Simulacija: mijenjaju se samo navedeni zapisi; zbrojevi prema `capacity_check`; probna izgradnja bez objave.
+- Simulacija: mijenjaju se samo navedeni zapisi, ukupno 1.252 MW manje; zbrojevi prema `capacity_check`; probna izgradnja bez objave.
 
-- [ ] kod i odluke
+- [x] kod i odluke
 - [ ] CI, probna izgradnja
