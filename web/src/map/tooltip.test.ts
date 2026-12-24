@@ -178,7 +178,22 @@ describe("unionTooltip (Faza U)", () => {
     // no name it is known by: the list's own name
     const plain: Record<string, unknown> = { ...corridor };
     delete plain.knownAs;
+    expect(unionTooltip(plain, i18n)?.title).toBe(corridor.name);
     expect(unionTooltip(plain, en)?.title).toBe("Interconnector between Subotica (RS) and Sándorfalva (HU)");
+  });
+
+  it("speaks Croatian with the act's Croatian names, and keeps a name the act leaves in English", () => {
+    const named = {
+      ...corridor,
+      nameHr: "Interkonekcijski vod između Subotice (RS) i Sándorfalve (HU)",
+      knownAsHr: "Panonski koridor",
+    };
+    expect(unionTooltip(named, i18n)?.title).toBe("Panonski koridor");
+    expect(unionTooltip(named, en)?.title).toBe("Pannonian Corridor");
+    expect(unionTooltip({ ...named, knownAs: "Medlink", knownAsHr: undefined }, i18n)?.title).toBe("Medlink");
+    const plain = { ...named, knownAs: undefined, knownAsHr: undefined };
+    expect(unionTooltip(plain, i18n)?.title).toBe(named.nameHr);
+    expect(unionTooltip(plain, en)?.title).toBe(named.name);
   });
 
   it("calls a storage project's point its site, and reads nothing that is not a project", () => {

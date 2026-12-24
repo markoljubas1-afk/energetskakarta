@@ -35,8 +35,12 @@ projects:
     countries: [AT]
     name: "Kaunertal Storage Extension Project (AT)"
     nameHr: "Projekt proširenja skladišta u Kaunertalu (AT)"
-    notDrawn: "no public source for the site's location has been checked yet"
-    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
+    # the extension's pumped storage plant, Versetz, between the Gepatsch reservoir and the new Platzertal one
+    site:
+      name: "Kaunertal"
+      country: AT
+      location: [10.7364, 46.9595]
+      ref: gem:L100000600141:planned  # Versetz hydroelectric plant
 
   - code: "1.19"
     list: PMI
@@ -72,8 +76,12 @@ projects:
     countries: [IT]
     name: "Pumped Hydroelectric Energy Storage Villarosa (IT)"
     nameHr: "Crpna hidroelektrana Villarosa (IT)"
-    notDrawn: "no public source for the site's location has been checked yet"
-    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
+    # the existing lake, its lower reservoir (Edison's public notice for the environmental assessment)
+    site:
+      name: "Villarosa"
+      country: IT
+      location: [14.207435, 37.584979]
+      ref: osm:way/60611366  # Lago di Villarosa
 
   - code: "1.29"
     list: PCI
@@ -81,8 +89,12 @@ projects:
     countries: [IT]
     name: "Pumped Hydroelectric Energy Storage Taccu Sa Pruna (IT)"
     nameHr: "Crpna hidroelektrana Taccu Sa Pruna (IT)"
-    notDrawn: "no public source for the site's location has been checked yet"
-    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
+    # the existing lake behind the Nuraghe Arrubiu dam, its lower reservoir (Edison's environmental study)
+    site:
+      name: "Taccu Sa Pruna"
+      country: IT
+      location: [9.273038, 39.724561]
+      ref: osm:relation/7396857  # Lago Basso del Flumendosa
 
   - code: "1.30"
     list: PCI
@@ -90,8 +102,12 @@ projects:
     countries: [IT]
     name: "Pumped Hydroelectric Energy Storage Favazzina (IT)"
     nameHr: "Crpna hidroelektrana Favazzina (IT)"
-    notDrawn: "no public source for the site's location has been checked yet"
-    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
+    # the place on the coast the plant is named after; it is to pump seawater up to Melia
+    site:
+      name: "Favazzina"
+      country: IT
+      location: [15.757307, 38.260022]
+      ref: osm:node/1209072605  # Favazzina
 
   - code: "1.31"
     list: PCI
@@ -99,8 +115,12 @@ projects:
     countries: [IT]
     name: "Pumped Hydroelectric Energy Storage Serra Del Corvo (IT)"
     nameHr: "Crpna hidroelektrana Serra Del Corvo (IT)"
-    notDrawn: "no public source for the site's location has been checked yet"
-    notDrawnHr: "javni izvor za lokaciju još nije provjeren"
+    # the existing Basentello lake, below its new reservoir (Edison's project documents)
+    site:
+      name: "Serra Del Corvo"
+      country: IT
+      location: [16.227032, 40.858781]
+      ref: osm:way/28062233  # lago di Serra di Corvo
 
   - code: "1.35"
     list: PMI
@@ -255,8 +275,8 @@ projects:
     countries: [AT]
     name: "Internal line between Lienz, Malta and Obersielach (AT)"
     nameHr: "Unutarnji dalekovod između Lienza, Malte i Obersielacha (AT)"
-    notDrawn: "the act names three places, and the substation at Malta is not located yet"
-    notDrawnHr: "akt navodi tri mjesta, a položaj trafostanice Malta još nije utvrđen"
+    notDrawn: "the act names three places, and the operator names no substation at Malta yet"
+    notDrawnHr: "akt navodi tri mjesta, a operator još ne navodi trafostanicu Malta"
 
   - code: "2.17"
     list: PCI

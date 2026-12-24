@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The Union list layer (Faza U, U-2), from pipeline/tests/fixtures/union_sample.yaml: project 2.12 "Test
- * Corridor", a line from (14.6, 45.6) in SI to (16.2, 45.7) in HR, whose middle is (15.4, 45.65); a storage
+ * The Union list layer (Faza U, U-2), from pipeline/tests/fixtures/union_sample.yaml: project 2.12 "Probni
+ * koridor", a line from (14.6, 45.6) in SI to (16.2, 45.7) in HR, whose middle is (15.4, 45.65); a storage
  * site in HR; and a smart grid that is not drawn. All of it is invented test data.
  */
 async function open(page: Page, query: string): Promise<void> {
@@ -26,7 +26,7 @@ test("a Union list project says what it is and that the line is not its route", 
 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect(tooltip).toBeVisible();
-  await expect(tooltip).toContainText("Test Corridor");
+  await expect(tooltip).toContainText("Probni koridor");
   await expect(tooltip).toContainText("PMI 2.12");
   await expect(tooltip).toContainText("ne trasa");
 
