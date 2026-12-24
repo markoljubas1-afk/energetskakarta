@@ -128,81 +128,101 @@ def steps_running(job: dict[Any, Any], command: str) -> list[int]:
 DOWNLOAD = "energymap osm download --data-dir"
 
 
+TRIES = ["download", *(f"download-{n}" for n in range(2, 7))]
+
+
+def cache_steps(job: dict[Any, Any], action: str) -> list[dict[Any, Any]]:
+    return [s for s in job["steps"] if str(s.get("uses", "")).startswith(f"actions/cache/{action}@")]
+
+
 @pytest.mark.parametrize(("name", "build_job"), [("osm-scheduled.yml", "update"), ("osm-build.yml", "build")])
-def test_a_download_that_cannot_reach_geofabrik_is_tried_again_on_another_runner(
-    name: str, build_job: str
-) -> None:
-    """Geofabrik refuses some GitHub runners and not others (L-082; 2026-11-19, 2026-11-27, 2026-12-09): a
-    second try on the same runner meets the same refusal, so it runs as a job of its own, on a new machine.
-    The build takes the extracts from this run's cache and never reaches Geofabrik itself. The manual build
-    works the same way: on 2026-12-09 it failed three times in a row without it."""
+def test_a_download_geofabrik_refuses_is_tried_again_on_other_machines(name: str, build_job: str) -> None:
+    """Geofabrik refuses some GitHub runners and not others, by their address (L-082): a second try on the
+    same runner meets the same refusal, so each runs as a job of its own, on a new machine. The build takes
+    the extracts from this run's cache and never reaches Geofabrik itself."""
     jobs = load(WORKFLOWS / name)["jobs"]
-    first, again, update = jobs["download"], jobs["download-again"], jobs[build_job]
-    for job in (first, again):
-        # 4.4 GB took an hour at 1.3 MB/s (D-4) and over three hours at the 0.33-0.5 MB/s of 2026-12-14, when
-        # 120 minutes stopped both tries in Italy (D-7); a hosted job may run 6 hours, and no longer
-        assert 330 <= job["timeout-minutes"] <= 360
-        download = steps_running(job, DOWNLOAD)
-        diagnostic = steps_running(job, "getent ahosts download.geofabrik.de")
-        assert len(download) == 1 and len(diagnostic) == 1
-        assert diagnostic[0] < download[0]
-        assert "|| echo" in job["steps"][diagnostic[0]]["run"]  # the diagnostic never fails the job
-        saves = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/cache/save@")]
-        assert saves[0]["with"]["key"] == "osm-raw-${{ github.run_id }}"
-        assert saves[0]["if"] == "steps.fetch.outcome == 'success'"
-    # the first try may fail without failing the run; the second may not
-    fetch = first["steps"][steps_running(first, DOWNLOAD)[0]]
-    assert fetch["continue-on-error"] is True
-    assert first["outputs"]["ok"] == f"${{{{ steps.{fetch['id']}.outcome == 'success' }}}}"
-    assert "continue-on-error" not in again["steps"][steps_running(again, DOWNLOAD)[0]]
-    # D-5 (2026-12-13): a slow download must end as a failed step, not a cancelled job. A cancelled job skips
-    # `download-again`; so the step has its own limit, with room left in the job to keep what it fetched.
-    assert fetch["timeout-minutes"] <= first["timeout-minutes"] - 10
-    # ...and the step alone fits the 4.4 GB at ~0.25 MB/s (D-7)
-    assert fetch["timeout-minutes"] >= 300
-    first_saves = [s for s in first["steps"] if str(s.get("uses", "")).startswith("actions/cache/save@")]
-    assert [(s["with"]["key"], s["if"]) for s in first_saves] == [
+    assert [job for job in jobs if re.fullmatch(r"download(-.+)?", job)] == TRIES
+    first = jobs["download"]
+    for index, job_id in enumerate(TRIES):
+        job = jobs[job_id]
+        # every try does the same; only when it runs differs
+        assert {**job, "if": None, "needs": None} == {**first, "if": None, "needs": None}
+        condition = " ".join(str(job.get("if", "")).split())
+        if index == 0:
+            assert "needs" not in job
+        elif index == 1:
+            # after a refusal and after a download that ran out of time (D-5)
+            assert job["needs"] == "download"
+            assert condition.endswith("needs.download.outputs.ok != 'true'")
+        else:
+            assert job["needs"] == TRIES[index - 1]
+            assert condition.endswith(f"needs.{TRIES[index - 1]}.outputs.reachable == 'false'")
+
+    # one failed job fails the run, and then the pages are not rebuilt: a try tells its outcome instead
+    assert first["outputs"] == {
+        "reachable": "${{ steps.reach.outputs.ok }}",
+        "ok": "${{ steps.fetch.outcome == 'success' }}",
+    }
+    downloaded = jobs["downloaded"]
+    assert downloaded["needs"] == TRIES
+    assert "!cancelled()" in downloaded["if"]  # the tries that were not needed are skipped
+    (decision,) = downloaded["steps"]
+    assert decision["env"] == {"OK": "${{ contains(needs.*.outputs.ok, 'true') }}"}
+    assert "exit 1" in decision["run"]
+
+    build = jobs[build_job]
+    assert build["needs"] == "downloaded"
+    condition = " ".join(str(build["if"]).split())
+    assert "!cancelled()" in condition and "needs.downloaded.result == 'success'" in condition
+    assert steps_running(build, DOWNLOAD) == []
+    (restore,) = cache_steps(build, "restore")
+    assert restore["with"]["key"] == "osm-raw-${{ github.run_id }}"
+    assert restore["with"]["fail-on-cache-miss"] is True
+
+
+@pytest.mark.parametrize("name", ["osm-scheduled.yml", "osm-build.yml"])
+def test_a_try_gives_up_early_when_refused_and_keeps_what_it_downloaded(name: str) -> None:
+    job = load(WORKFLOWS / name)["jobs"]["download"]
+    steps = job["steps"]
+    (reach,) = [i for i, step in enumerate(steps) if step.get("id") == "reach"]
+    (fetch,) = steps_running(job, DOWNLOAD)
+    assert reach < fetch
+    assert "curl -4 -fsS" in steps[reach]["run"]
+    assert "continue-on-error" not in steps[reach]
+    assert steps[fetch]["id"] == "fetch"
+    assert steps[fetch]["if"] == "steps.reach.outputs.ok == 'true'"
+    assert steps[fetch]["continue-on-error"] is True
+    # 4.4 GB took an hour at 1.3 MB/s (D-4) and over three hours at the 0.33-0.5 MB/s of 2026-12-14, when
+    # 120 minutes stopped both tries in Italy (D-7); a hosted job may run 6 hours, and no longer
+    assert 330 <= job["timeout-minutes"] <= 360
+    # D-5 (2026-12-13): a slow download must end as a failed step, not a cancelled job, which skips the next
+    # try; so the step has its own limit, with room left in the job to keep what it fetched...
+    assert 300 <= steps[fetch]["timeout-minutes"] <= job["timeout-minutes"] - 10
+    # ...and the next try starts from what this one finished (the MD5 check skips those countries). A refused
+    # try fetched nothing, and must not save that: a cache key is written only once
+    (restore,) = cache_steps(job, "restore")
+    assert restore["with"]["key"] == "osm-raw-partial-${{ github.run_id }}"
+    assert restore["with"]["restore-keys"] == "osm-raw-"
+    assert [(s["with"]["key"], s["if"]) for s in cache_steps(job, "save")] == [
         ("osm-raw-${{ github.run_id }}", "steps.fetch.outcome == 'success'"),
-        ("osm-raw-partial-${{ github.run_id }}", "steps.fetch.outcome != 'success'"),
+        ("osm-raw-partial-${{ github.run_id }}", "steps.fetch.outcome == 'failure'"),
     ]
     # D-6 (2026-12-14): the time limit fails the step but leaves its program running; it was still writing
     # Italy when the partial save read the folder, tar gave up, and nothing was kept. So the download is
     # stopped, and its half file removed, after the download and before that save; the stop never fails.
-    steps = first["steps"]
-    stops = steps_running(first, "pkill")
-    keys = [str(s.get("with", {}).get("key", "")) for s in steps]
-    partial = next(i for i, key in enumerate(keys) if key.startswith("osm-raw-partial-"))
-    assert len(stops) == 1
-    assert steps_running(first, DOWNLOAD)[0] < stops[0] < partial
-    stop = steps[stops[0]]
-    assert stop["if"] == "steps.fetch.outcome != 'success'"
-    assert "continue-on-error" not in stop
-    lines = [line.strip() for line in stop["run"].splitlines() if line.strip()]
+    (stop,) = steps_running(job, "pkill")
+    assert fetch < stop < steps.index(cache_steps(job, "save")[1])
+    assert steps[stop]["if"] == "steps.fetch.outcome == 'failure'"
+    lines = [line.strip() for line in steps[stop]["run"].splitlines() if line.strip()]
     assert lines[0] == "pkill -TERM -f 'energymap osm download' || true"
     assert "pkill -KILL -f 'energymap osm download' || true" in lines
     assert lines[-1] == "rm -f data/raw/*.part"
-    # ...and the second try starts from what the first one finished (the MD5 check skips those countries)
-    again_restore = [s for s in again["steps"] if str(s.get("uses", "")).startswith("actions/cache/restore@")]
-    assert len(again_restore) == 1
-    assert again_restore[0]["with"]["key"] == "osm-raw-partial-${{ github.run_id }}"
-    assert again_restore[0]["with"]["restore-keys"] == "osm-raw-"
-    assert len([s for s in again["steps"] if str(s.get("uses", "")).startswith("actions/cache/save@")]) == 1
-    assert again["needs"] == "download"
-    assert "needs.download.outputs.ok != 'true'" in again["if"]
-    assert set(update["needs"]) == {"download", "download-again"}
-    condition = " ".join(str(update["if"]).split())
-    assert "always()" in condition
-    assert "(needs.download.outputs.ok == 'true' || needs.download-again.result == 'success')" in condition
-    assert steps_running(update, DOWNLOAD) == []
-    restore = next(s for s in update["steps"] if str(s.get("uses", "")).startswith("actions/cache/restore@"))
-    assert restore["with"]["key"] == "osm-raw-${{ github.run_id }}"
-    assert restore["with"]["fail-on-cache-miss"] is True
 
 
 def test_a_failed_weekly_update_is_reported_whichever_job_failed() -> None:
     jobs = load(WORKFLOWS / "osm-scheduled.yml")["jobs"]
     report = jobs["report"]
-    assert set(report["needs"]) == {"download", "download-again", "update"}
+    assert set(report["needs"]) == {"download", "downloaded", "update"}
     condition = " ".join(str(report["if"]).split())
     assert "always()" in condition and "github.event_name == 'schedule'" in condition
     assert "needs.update.result != 'success'" in condition
@@ -216,7 +236,7 @@ def test_the_list_of_possible_doubles_never_fails_a_run() -> None:
     # the pages are rebuilt only after a successful run
     assert jobs["doubles"]["continue-on-error"] is True
     assert jobs["doubles"]["permissions"] == {"issues": "write"}
-    assert "!cancelled()" in jobs["doubles"]["if"]  # `download-again` is skipped on a good day
+    assert "!cancelled()" in jobs["doubles"]["if"]  # most tries are skipped on a good day
     for name, job in (("osm-scheduled.yml", "update"), ("osm-build.yml", "build")):
         steps = load(WORKFLOWS / name)["jobs"][job]
         (index,) = steps_running(steps, "energymap doubles-check")

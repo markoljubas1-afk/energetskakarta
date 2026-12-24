@@ -1,8 +1,9 @@
 # Manual run on real Geofabrik data: build, tiles and (optionally) publish to R2.
 #
-# Geofabrik refuses some GitHub runners and answers others (L-082; 2026-12-09: three runs in a row). As in
-# osm-scheduled.yml, the download is a job of its own, `download-again` tries once more on a new machine,
-# and the build takes the extracts from this run's cache.
+# Geofabrik refuses some GitHub runners and answers others: of 44 tries up to 2026-12-24 it refused all 14 on
+# addresses 3.41.x and 3.42.x and answered all 30 others (L-082). The download is therefore a job of its own,
+# tried on up to six machines, each of which first asks whether Geofabrik answers it. The extracts reach the
+# build through this run's cache.
 name: osm-build
 
 on:
@@ -35,15 +36,35 @@ jobs:
     # over three hours at the 0.33-0.5 MB/s of 2026-12-14, when 120 minutes stopped both tries in Italy (D-7).
     # GitHub lets a hosted job run up to 6 hours: at 300 minutes for the step the download fits at ~0.25 MB/s.
     timeout-minutes: 330
-    outputs:
-      # the run goes on to `download-again` instead of failing here
+    # No try ever fails its job: one failed job would make the whole run a failure, though a later try
+    # succeeded, and the pages are rebuilt only after a successful run. `downloaded` decides instead.
+    outputs: &download-outputs
+      reachable: ${{ steps.reach.outputs.ok }}
       ok: ${{ steps.fetch.outcome == 'success' }}
-    defaults:
+    defaults: &in-pipeline
       run:
         working-directory: pipeline
-    steps:
+    steps: &download-steps
       - &checkout
         uses: actions/checkout@v7
+      - name: Does Geofabrik answer this machine?
+        id: reach
+        # A refused machine stays refused, so it gives up here, within a minute, and the next try gets another
+        run: |
+          echo "runner address: $(curl -4 -sS -m 10 https://api.ipify.org || echo unknown)"
+          ok=false
+          for try in 1 2 3; do
+            if curl -4 -fsS -o /dev/null -m 20 \
+              -w "IPv4: HTTP %{http_code} from %{remote_ip} in %{time_total}s\n" \
+              https://download.geofabrik.de/index-v1-nogeom.json; then
+              ok=true
+              break
+            fi
+            echo "try $try failed"
+            sleep 10
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          [ "$ok" = true ] || echo "::warning::Geofabrik does not answer this machine."
       - &python
         uses: actions/setup-python@v7
         with:
@@ -52,40 +73,29 @@ jobs:
           cache-dependency-path: pipeline/pyproject.toml
       - &install
         run: python -m pip install -e .
-      - &diagnostic
-        name: Geofabrik connection (diagnostic)
-        # Never fails the job: it says which addresses this runner gets for Geofabrik and what each protocol
-        # answers, so that a failed download names its cause.
-        run: |
-          echo "runner address: $(curl -4 -sS -m 10 https://api.ipify.org || echo unknown)"
-          getent ahosts download.geofabrik.de || echo "no address for download.geofabrik.de"
-          for version in 4 6; do
-            curl "-$version" -sS -o /dev/null -m 30 \
-              -w "IPv$version: HTTP %{http_code} from %{remote_ip} in %{time_total}s\n" \
-              https://download.geofabrik.de/index-v1-nogeom.json || echo "IPv$version failed, curl exit $?"
-          done
-      - &restore-previous
-        name: Restore the previous extracts
+      - name: Restore the previous extracts
+        if: steps.reach.outputs.ok == 'true'
         uses: actions/cache/restore@v6
         with:
           path: &raw |
             pipeline/data/raw
             pipeline/data/reference
-          # the newest earlier run's; the MD5 check skips unchanged files
-          key: osm-raw-${{ github.run_id }}
+          # what an earlier try of this run finished, or else the newest earlier run's; the MD5 check skips
+          # unchanged files
+          key: osm-raw-partial-${{ github.run_id }}
           restore-keys: osm-raw-
-      - name: Download extracts
+      - name: Download
         id: fetch
+        if: steps.reach.outputs.ok == 'true'
         continue-on-error: true
-        # A step that runs out of time fails (and the run goes on to `download-again`); a job that runs out is
+        # A step that runs out of time fails (and the run goes on to the next try); a job that runs out is
         # cancelled, and nothing after it runs. At ~0.7 MB/s on 2026-12-13 the job limit came 36 s before
         # Kosovo, and the second try never started (D-5).
         timeout-minutes: 300
-        env: &countries
+        env:
           COUNTRIES: ${{ inputs.countries }}
         run: energymap osm download --data-dir data --countries "$COUNTRIES"
-      - &save
-        name: Keep the extracts for the build
+      - name: Keep the extracts for the build
         if: steps.fetch.outcome == 'success'
         uses: actions/cache/save@v6
         with:
@@ -96,53 +106,88 @@ jobs:
         # 2026-12-14 it was still writing Italy while the save below read it, and tar gave up ("file changed as
         # we read it"), so nothing was kept (D-6). Python ends on TERM without its `finally`, so the half file
         # stays behind; it has no recorded MD5 and is fetched again anyway.
-        if: steps.fetch.outcome != 'success'
+        if: steps.fetch.outcome == 'failure'
         run: |
           pkill -TERM -f 'energymap osm download' || true
           for _ in $(seq 30); do pgrep -f 'energymap osm download' > /dev/null || break; sleep 1; done
           pkill -KILL -f 'energymap osm download' || true
           rm -f data/raw/*.part
-      - name: Keep what was downloaded for the second try
-        # every finished country has its MD5 recorded, so `download-again` skips it and fetches only the rest
-        if: steps.fetch.outcome != 'success'
+      - name: Keep what was downloaded for the next try
+        # every finished country has its MD5 recorded, so the next try skips it and fetches only the rest
+        if: steps.fetch.outcome == 'failure'
         uses: actions/cache/save@v6
         with:
           path: *raw
           key: osm-raw-partial-${{ github.run_id }}
 
-  download-again:
+  # after a refusal, and also when the first try ran out of time (D-5, D-6)
+  download-2:
     needs: download
     if: needs.download.outputs.ok != 'true'
     runs-on: ubuntu-24.04
-    # the same room as the first try: it runs when Geofabrik refused the first runner (L-082) or the
-    # first try ran out of time, and starts from the countries the first one finished (D-5, D-6)
     timeout-minutes: 330
-    defaults:
-      run:
-        working-directory: pipeline
+    outputs: *download-outputs
+    defaults: *in-pipeline
+    steps: *download-steps
+
+  # from here on only after a refusal: a download that is merely slow does not get hours more
+  download-3:
+    needs: download-2
+    if: needs.download-2.outputs.reachable == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    outputs: *download-outputs
+    defaults: *in-pipeline
+    steps: *download-steps
+
+  download-4:
+    needs: download-3
+    if: needs.download-3.outputs.reachable == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    outputs: *download-outputs
+    defaults: *in-pipeline
+    steps: *download-steps
+
+  download-5:
+    needs: download-4
+    if: needs.download-4.outputs.reachable == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    outputs: *download-outputs
+    defaults: *in-pipeline
+    steps: *download-steps
+
+  download-6:
+    needs: download-5
+    if: needs.download-5.outputs.reachable == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    outputs: *download-outputs
+    defaults: *in-pipeline
+    steps: *download-steps
+
+  # Fails the run when no try brought the extracts; the build needs only this job
+  downloaded:
+    needs: [download, download-2, download-3, download-4, download-5, download-6]
+    # the tries that were not needed are skipped, which would skip this job too
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - *checkout
-      - *python
-      - *install
-      - *diagnostic
-      - name: Restore what the first try downloaded
-        uses: actions/cache/restore@v6
-        with:
-          path: *raw
-          key: osm-raw-partial-${{ github.run_id }}
-          restore-keys: osm-raw-
-      - name: Download extracts
-        id: fetch
-        env: *countries
-        run: energymap osm download --data-dir data --countries "$COUNTRIES"
-      - *save
+      - name: Did any try succeed?
+        env:
+          OK: ${{ contains(needs.*.outputs.ok, 'true') }}
+        run: |
+          if [ "$OK" != "true" ]; then
+            echo "::error::No machine could download the extracts from Geofabrik; see the tries above."
+            exit 1
+          fi
 
   build:
-    needs: [download, download-again]
-    # always(): `download-again` is skipped when the first download succeeded, which would skip this job too
-    if: >-
-      always() &&
-      (needs.download.outputs.ok == 'true' || needs.download-again.result == 'success')
+    needs: downloaded
+    # !cancelled(): the tries that were not needed are skipped, which would skip this job too
+    if: ${{ !cancelled() && needs.downloaded.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     defaults:

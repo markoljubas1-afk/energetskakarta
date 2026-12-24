@@ -11338,4 +11338,47 @@ adresu stranice; drugi dobiva GEM-ov oblik `L…-G…:operating`, koji web već 
 **Rizik:** izravne poveznice na 19 GEM-ovih zapisa; ID ostaje u podacima izvora spojene elektrane, kao kod prijašnjih spajanja. **Provjera:** probna izgradnja: nestaje samo tih 19 zapisa, mijenjaju se samo gornje elektrane, nema neiskorištenih odluka, na popisu ostaje Acquoria/Arci.
 
 - [x] odluke i simulacija
+- [x] probna izgradnja (run 51638456561: samo tih 19 zapisa, na popisu ostaje Acquoria/Arci); #264 spojen 2026-12-24
+
+## Preuzimanje s Geofabrika: više pokušaja — PLAN 2026-12-24 (vlasnik: „da, napiši plan za automatsko ponavljanje izgradnje”)
+
+**Cilj:** tjedna objava ne smije pasti zato što je GitHub dodijelio računalo koje Geofabrik odbija.
+
+**Nalaz** (44 pokušaja preuzimanja, 28. 11. – 24. 12., iz dijagnostičkog koraka u logovima):
+
+| Adresa računala | pokušaja | Geofabrik |
+|---|---|---|
+| 3.41.x i 3.42.x (regije us-east-1, us-west-2) | 14 | odbijeno svih 14 |
+| sve ostale | 30 | odgovoreno svih 30 |
+
+- Odlučuje adresa računala, a ne doba dana ni ispad Geofabrika: nakon pada u 15:07 izgradnja pokrenuta u 15:11 prošla je. Zato čekanje od nekoliko sati ne pomaže, a novo računalo da.
+- Prvi pokušaj odbijen je u 8 izgradnji; drugi je tada odbijen u 5 od 8. Danas su zato pale tri izgradnje.
+- Odbijeno računalo sada uzalud čeka 7,5 min (30 + 60 + 120 + 240 s) prije nego što odustane.
+
+**Pristup** (`osm-scheduled.yml` i `osm-build.yml`):
+1. Dijagnostički korak postaje provjera: `curl -4` do indeksa, tri puta u oko 30 s. Ako Geofabrik ne odgovori, posao odmah pada, prije instalacije i vraćanja predmemorije, i javlja izlaz `reachable=false`.
+2. Umjesto jednog ponovnog pokušaja njih pet (`download-2` … `download-6`), svaki na novom računalu i samo ako prethodni nije uspio. Koraci su zajednički (YAML sidro), pa je svaki novi posao nekoliko redaka.
+3. Treći i kasniji pokušaji kreću samo ako je prethodno računalo odbijeno. Preuzimanje koje je isteklo zbog brzine i dalje ima najviše dva pokušaja po 300 min (D-7).
+4. `update`/`build` kreće ako je ijedan pokušaj uspio; `report` otvara issue tek kad nijedan nije.
+
+**Očekivano:** ako svaki ponovni pokušaj bude odbijen kao dosad (5 od 8), svih šest pada u oko 3 % izgradnji umjesto sadašnjih oko 16 %. Odbijeni pokušaj traje oko minutu.
+
+**Alternative:**
+- Ponoviti cijelu izgradnju nekoliko sati kasnije: rješava ispad samog Geofabrika, koji u 44 pokušaja nije zabilježen; traži pravo `actions: write` i čuvanje broja pokušaja. Zasad ne.
+- Preuzimanje preko posrednika ili zrcala: zaobilazilo bi Geofabrikovu zabranu. Ne.
+- Vlastito ili plaćeno računalo sa stalnom adresom: trošak i održavanje. Ne.
+
+**Datoteke:** dva tijeka, `pipeline/tests/test_workflow_rules.py`, `tasks/lessons.md` (dopuna L-082: uzrok je raspon adresa). Python se ne mijenja.
+
+**Rizici:** Geofabrik može početi odbijati i druge adrese (provjera ispisuje adresu, pa se to vidi); uvjeti među poslovima lako preskoče `update`, zato ih testovi pokrivaju.
+
+**Provjera:** testovi pravila tijekova (svaki posao ima prekidač rasporeda, lanac pokušaja, `update` čeka sve, `report` tek na kraju); zatim probna izgradnja bez objave na grani. Odbijeno računalo ne može se naručiti: ako ga probna izgradnja ne dobije, lanac se provjerava privremenim ulazom na grani koji prva dva pokušaja označi odbijenima, i on se ukloni prije spajanja.
+
+**Rok:** spojeno prije ponedjeljka 28. 12., 03:00 UTC.
+
+**Izvan opsega: kašnjenje rasporeda.** Tjedni raspored je ponedjeljkom u 03:00 UTC, a GitHub ga je zadnjih šest puta pokrenuo između 10:12 i 18:44 UTC. Točno vrijeme mogao bi davati postojeći Cloudflare Worker (`infra/trigger-worker`), kao za dnevne podatke; zaseban plan.
+
+- [ ] odobrenje plana
+- [ ] provjera, lanac pokušaja i testovi
 - [ ] probna izgradnja
+- [ ] prva redovna izgradnja nakon spajanja
