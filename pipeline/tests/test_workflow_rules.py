@@ -252,6 +252,16 @@ def test_the_late_schedule_does_not_repeat_a_build_of_the_same_day() -> None:
     assert "needs.download.result != 'skipped'" in jobs["downloaded"]["if"]
 
 
+@pytest.mark.parametrize(("name", "job"), [("osm-scheduled.yml", "update"), ("osm-build.yml", "build")])
+def test_every_build_reads_the_lists_kept_by_hand(name: str, job: str) -> None:
+    # a build without one would publish the map without its layer, or with the decisions undone
+    steps = load(WORKFLOWS / name)["jobs"][job]
+    (index,) = steps_running(steps, "energymap osm build")
+    for option, file in (("overrides", "conflation.yaml"), ("union-projects", "union_projects.yaml")):
+        assert f"--{option} ../overrides/{file}" in steps["steps"][index]["run"]
+        assert (ROOT / "overrides" / file).is_file()
+
+
 def test_the_list_of_possible_doubles_never_fails_a_run() -> None:
     jobs = load(WORKFLOWS / "osm-scheduled.yml")["jobs"]
     # the pages are rebuilt only after a successful run

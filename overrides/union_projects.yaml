@@ -1,7 +1,8 @@
 # Projects on the Union list (PCIs and PMIs) that touch the ten countries, for the map's schematic layer (Faza U).
 #
-# Taken from the list's annex as the Commission sent it to the Council (document ST 16256/25 ADD 1); the act's
-# number and text in the Official Journal are still to be confirmed (Faza U, step U-0). Nothing here is filled
+# The second Union list, in force since 29 April 2026: OJ L, 2026/764, 9.4.2026. Checked against the annex there on
+# 2026-12-24: every electricity, storage and smart grid project that touches the ten countries is here (hydrogen,
+# CO2 and gas projects are not). Nothing here is filled
 # in from memory: `name` is the act's definition, and a project is drawn only where the act names both end
 # points and each was found as a record of its own.
 #
@@ -13,9 +14,9 @@
 #
 # Review when the Commission adopts a new list (every two years) and update `reviewed`.
 version: 1
-act: "Union list of projects of common and mutual interest, Commission Delegated Regulation C(2025) 8144, annex (Council document ST 16256/25 ADD 1)"
-actUrl: "https://data.consilium.europa.eu/doc/document/ST-16256-2025-ADD-1/en/pdf"
-reviewed: "2026-12-09"
+act: "Union list of projects of common and mutual interest, Commission Delegated Regulation (EU) 2026/764, annex (OJ L, 2026/764, 9.4.2026)"
+actUrl: "https://eur-lex.europa.eu/eli/reg_del/2026/764/oj"
+reviewed: "2026-12-24"
 projects:
 
   - code: "1.10"
@@ -92,7 +93,7 @@ projects:
     countries: [IT, DZ, TN]
     name: "Interconnection between La Spezia (IT) and Annaba (DZ) and between Suvereto (IT) and Marsa Dhib (TN)"
     knownAs: "Medlink"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    notDrawn: "no public source with the place of the stations at Annaba and Marsa Dhib has been found"
 
   - code: "2.1.1"
     list: PCI
@@ -121,7 +122,15 @@ projects:
     kind: interconnector
     countries: [DE, AT]
     name: "Interconnector between Pleinting (DE) - St.Peter (AT)"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    segments:
+      - - name: "Pleinting"
+          country: DE
+          location: [13.103146, 48.667071]
+          ref: osm:way/24976300  # Umspannwerk Pleinting
+        - name: "St. Peter"
+          country: AT
+          location: [13.081408, 48.256165]
+          ref: osm:way/81540198  # Umspannwerk St. Peter
 
   - code: "2.4"
     list: PCI
@@ -143,14 +152,32 @@ projects:
     kind: interconnector
     countries: [HU, RO]
     name: "Interconnector between Józsa (HU) and Oradea (RO)"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    # Oradea: Oradea Sud, the only 400 kV station there
+    segments:
+      - - name: "Józsa"
+          country: HU
+          location: [21.511574, 47.615806]
+          ref: osm:relation/15865158  # Józsa alállomás
+        - name: "Oradea"
+          country: RO
+          location: [21.947798, 47.02162]
+          ref: osm:way/191363648  # Oradea Sud
 
   - code: "2.5.7"
     list: PCI
     kind: interconnector
     countries: [RO, HU]
-    name: "Interconnector between Nadab (RO) and Bekecsaba (HU)"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    name: "Interconnector between Nadab (RO) and Bekescsaba (HU)"
+    # Bekescsaba: MAVIR's 400 kV station, not the distribution ones
+    segments:
+      - - name: "Nadab"
+          country: RO
+          location: [21.526115, 46.465574]
+          ref: osm:way/195155625  # Nădab
+        - name: "Bekescsaba"
+          country: HU
+          location: [21.014266, 46.706875]
+          ref: osm:way/195168461  # Békéscsaba OVIT alállomás
 
   - code: "2.8"
     list: PCI
@@ -197,8 +224,8 @@ projects:
     list: PCI
     kind: internal_line
     countries: [AT]
-    name: "Internal line between Lienz Malta and Obersielach (AT)"
-    notDrawn: "the act's 'Lienz Malta' does not name one substation"
+    name: "Internal line between Lienz, Malta and Obersielach (AT)"
+    notDrawn: "the act names three places, and the substation at Malta is not located yet"
 
   - code: "2.17"
     list: PCI
@@ -206,7 +233,7 @@ projects:
     countries: [IT, GR]
     name: "Interconnection between Galatina (IT) and Thesprotia (EL)"
     knownAs: "GRITA 2"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    notDrawn: "the substation in Thesprotia is new, and no public source with its place has been found"
 
   - code: "2.18"
     list: PCI
@@ -246,7 +273,15 @@ projects:
     kind: interconnector
     countries: [HU, SK]
     name: "Interconnection between Sajóivánka (HU) - Rimavská Sobota (SK)"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    segments:
+      - - name: "Sajóivánka"
+          country: HU
+          location: [20.591036, 48.261742]
+          ref: osm:way/167896114  # Sajóivánka alállomás
+        - name: "Rimavská Sobota"
+          country: SK
+          location: [20.044946, 48.380034]
+          ref: osm:way/111687967  # Rimavská Sobota
 
   - code: "2.22"
     list: PCI
@@ -282,7 +317,16 @@ projects:
     countries: [BG, RS]
     name: "Interconnection between Bobov Dol (BG) and Leskovac 2 (RS)"
     knownAs: "Central Balkan Corridor"
-    notDrawn: "an end point outside the ten countries is not located yet (OpenStreetMap lookup pending)"
+    # Bobov Dol: the 220 kV station at the power plant, to be raised to 400 kV on the spot
+    segments:
+      - - name: "Bobov Dol"
+          country: BG
+          location: [23.029898, 42.285527]
+          ref: osm:way/220458404  # ОРУ ТЕЦ Бобов дол
+        - name: "Leskovac 2"
+          country: RS
+          location: [21.98433, 42.976142]
+          ref: osm:way/232243950  # Leskovac 2
 
   - code: "12.3"
     list: PCI
