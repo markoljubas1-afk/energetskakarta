@@ -469,6 +469,65 @@ def leave_out_crowded_sites(plants: dict[str, PowerPlant], site_ids: frozenset[s
     return left_out
 
 
+#: Below these a double hardly changes a country's sum, and small solar parks crowd (December 2026: 28 pairs
+#: above them, 150 of any size).
+SUSPECT_MIN_MW = 5.0
+SUSPECT_MIN_MW_IN_PIECES = 10.0
+
+
+def suspected_doubles(
+    plants: Mapping[str, PowerPlant], never: frozenset[tuple[str, str]] = frozenset()
+) -> list[dict[str, Any]]:
+    """Pairs that may be one plant on the map twice, for a person to decide: a record only GEM has and one
+    only OpenStreetMap has, of one family and status, on the same spot, that neither name nor capacity
+    joined. Pairs of ``never`` are known to be two plants. Largest first, by the smaller capacity: that much
+    is counted twice."""
+    # a cell of 0.01 degrees is wider than SAME_SPOT_KM in this region
+    grid: defaultdict[tuple[int, int], list[PowerPlant]] = defaultdict(list)
+    for plant in plants.values():
+        if plant.id.startswith("osm:") and not _has_gem(plant):
+            grid[int(plant.location[0] // 0.01), int(plant.location[1] // 0.01)].append(plant)
+    rows: list[dict[str, Any]] = []
+    for gem in plants.values():
+        if not gem.id.startswith(GEM_ID_PREFIX) or gem.location_accuracy is not LocationAccuracy.EXACT:
+            continue
+        key = gem.id.removeprefix(GEM_ID_PREFIX)
+        x, y = int(gem.location[0] // 0.01), int(gem.location[1] // 0.01)
+        for osm in (p for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in grid.get((x + dx, y + dy), ())):
+            distance = haversine_m(*gem.location, *osm.location) / 1000
+            least = SUSPECT_MIN_MW_IN_PIECES if gem.technology in _IN_PIECES else SUSPECT_MIN_MW
+            if (
+                _family(gem.technology) != _family(osm.technology)
+                or gem.status != osm.status
+                or distance > SAME_SPOT_KM
+                or max(gem.capacity_mw or 0.0, osm.capacity_mw or 0.0) < least
+                or (osm.id, key) in never
+            ):
+                continue
+            rows.append(
+                {
+                    "osm": osm.id,
+                    "osmName": osm.name,
+                    "osmMw": osm.capacity_mw,
+                    "gem": key,
+                    "gemName": gem.name,
+                    "gemMw": gem.capacity_mw,
+                    "country": gem.country,
+                    "technology": gem.technology.value,
+                    "distanceKm": round(distance, 3),
+                }
+            )
+    return sorted(
+        rows,
+        key=lambda row: (
+            -min(row["osmMw"] or 0.0, row["gemMw"] or 0.0),
+            -max(row["osmMw"] or 0.0, row["gemMw"] or 0.0),
+            row["osm"],
+            row["gem"],
+        ),
+    )
+
+
 def _gem_provenance(gem: GemPlant, retrieved_at: datetime) -> Provenance:
     return Provenance(
         source="gem",

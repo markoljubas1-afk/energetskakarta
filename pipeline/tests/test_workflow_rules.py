@@ -211,6 +211,18 @@ def test_a_failed_weekly_update_is_reported_whichever_job_failed() -> None:
     assert report["permissions"] == {"issues": "write"}
 
 
+def test_the_list_of_possible_doubles_never_fails_a_run() -> None:
+    jobs = load(WORKFLOWS / "osm-scheduled.yml")["jobs"]
+    # the pages are rebuilt only after a successful run
+    assert jobs["doubles"]["continue-on-error"] is True
+    assert jobs["doubles"]["permissions"] == {"issues": "write"}
+    assert "!cancelled()" in jobs["doubles"]["if"]  # `download-again` is skipped on a good day
+    for name, job in (("osm-scheduled.yml", "update"), ("osm-build.yml", "build")):
+        steps = load(WORKFLOWS / name)["jobs"][job]
+        (index,) = steps_running(steps, "energymap doubles-check")
+        assert steps["steps"][index]["continue-on-error"] is True
+
+
 def test_the_pages_deploy_waits_for_its_project_name() -> None:
     deploy = load(WORKFLOWS / "web.yml")["jobs"]["deploy"]
     assert "vars.PAGES_PROJECT != ''" in deploy["if"]

@@ -29,7 +29,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import ValidationError
 
 from energymap import build as pipeline
-from energymap import capacity_check, config, diff, log, projections, publish, sources, tiles
+from energymap import capacity_check, config, diff, doubles_check, log, projections, publish, sources, tiles
 from energymap.air import now as air_now
 from energymap.air import publish as air_publish
 from energymap.air.eea import AirDataError
@@ -225,6 +225,14 @@ def parser() -> argparse.ArgumentParser:
     _build_arg(capacity)
     capacity.add_argument("--baseline-url", required=True, help="public data URL of the published build")
     capacity.add_argument("--summary", type=Path, help="append the Markdown table to this file")
+
+    doubles = groups.add_parser(
+        "doubles-check", help="list the plants that may be on a build's map twice (never fails a build)"
+    )
+    _data_dir(doubles)
+    _build_arg(doubles)
+    doubles.add_argument("--summary", type=Path, help="append the Markdown table to this file")
+    doubles.add_argument("--issue", type=Path, help="write the table here too, empty when there are none")
 
     energy = groups.add_parser("energy", help="generation and load over time (ENTSO-E)").add_subparsers(
         dest="step", required=True
@@ -1429,6 +1437,18 @@ def run(args: argparse.Namespace) -> None:
             print(text, end="")
         for line in capacity_check.github_warnings(rows):
             print(line)
+    elif args.group == "doubles-check":
+        # a build without GEM has nothing to compare, and no report
+        report = pipeline.resolve_build(paths.out, args.build) / "conflation.json"
+        suspects = read_json(report)["suspectedDoubles"] if report.is_file() else []
+        text = doubles_check.to_markdown(suspects)
+        if args.issue:
+            args.issue.write_text(text if suspects else "", encoding="utf-8")
+        if args.summary:
+            with args.summary.open("a", encoding="utf-8") as handle:
+                handle.write(text)
+        else:
+            print(text, end="")
     elif args.group == "tiles":
         build_dir = pipeline.resolve_build(paths.out, args.build)
         for info in tiles.build_tiles(build_dir, args.tippecanoe).values():

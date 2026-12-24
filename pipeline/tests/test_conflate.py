@@ -4,6 +4,7 @@ import json
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -16,12 +17,13 @@ from energymap.conflate import (
     merge_doubles,
     name_similarity,
     normalize_name,
+    suspected_doubles,
 )
 from energymap.gem.normalize import GemPlant
 from energymap.geo.countries import CountryIndex
 from energymap.names import latin
 from energymap.osm.extract import ExtractResult
-from energymap.schema import PowerPlant, Provenance, Status, Technology
+from energymap.schema import LocationAccuracy, PowerPlant, Provenance, Status, Technology
 
 NOW = datetime(2026, 9, 16, tzinfo=UTC)
 SCOPE = frozenset({"HR", "SI"})
@@ -587,3 +589,69 @@ def test_plants_in_the_middle_of_the_country_stay_off_the_map(index: CountryInde
     assert result.plants.keys() == {f"gem:{placed.key}"} and result.stats["gem_position_unknown"] == 1
     assert [row["gem"] for row in result.report({})["gemMisplaced"]] == [lost.key]
     assert result.unused_overrides == [{"kind": "nowhere", "point": "44.0, 17.0"}]
+
+
+def gem_record(n: int, lon: float, mw: float | None, **kwargs: Any) -> PowerPlant:
+    plant = osm("osm:way/9", lon, 45.5, name="Lucca Paper Mill", mw=mw, **kwargs)
+    source = plant.provenance[0].model_copy(update={"source": "gem", "source_id": f"L{n}:operating"})
+    return plant.model_copy(update={"id": f"gem:L{n}:operating", "provenance": (source,)})
+
+
+def suspects(*plants: PowerPlant, never: frozenset[tuple[str, str]] = frozenset()) -> list[tuple[str, str]]:
+    return [(row["osm"], row["gem"]) for row in suspected_doubles({p.id: p for p in plants}, never)]
+
+
+def test_two_records_on_one_spot_are_suspected_whatever_their_names_and_capacities() -> None:
+    coal, lignite, gas = Technology.COAL, Technology.LIGNITE, Technology.GAS
+    small = osm("osm:way/1", 16.0, 45.5, name="Porcari", tech=gas, mw=100)
+    large = osm("osm:way/2", 17.0, 45.5, name="Deledda", tech=coal, mw=432)
+    rows = suspected_doubles(
+        {p.id: p for p in (small, gem_record(1, 16.0 + 0.4 * KM, 150, tech=gas), large,
+                           gem_record(2, 17.0, 590, tech=lignite))}
+    )  # fmt: skip
+    # the one counted twice for more comes first
+    assert [(row["osm"], row["gem"]) for row in rows] == [
+        ("osm:way/2", "L2:operating"),
+        ("osm:way/1", "L1:operating"),
+    ]
+    assert rows[1] == {
+        "osm": "osm:way/1", "osmName": "Porcari", "osmMw": 100, "gem": "L1:operating",
+        "gemName": "Lucca Paper Mill", "gemMw": 150, "country": "HR", "technology": "gas",
+        "distanceKm": pytest.approx(0.4, abs=0.01),
+    }  # fmt: skip
+
+
+def test_what_is_not_a_suspected_double() -> None:
+    plant = osm("osm:way/1", 16.0, 45.5, mw=100)
+    record = gem_record(1, 16.0, 150)
+    assert suspects(plant, record) == [("osm:way/1", "L1:operating")]
+    assert suspects(plant, record, never=frozenset({("osm:way/1", "L1:operating")})) == []
+    assert suspects(plant, gem_record(1, 16.0 + 0.6 * KM, 150)) == []
+    assert suspects(plant, gem_record(1, 16.0, 150, tech=Technology.GAS)) == []
+    assert suspects(plant, gem_record(1, 16.0, 150, status=Status.PLANNED)) == []
+    assert (
+        suspects(plant, record.model_copy(update={"location_accuracy": LocationAccuracy.APPROXIMATE})) == []
+    )
+    # already joined with its GEM plant
+    joined = plant.model_copy(update={"provenance": (*plant.provenance, *record.provenance)})
+    assert suspects(joined, record) == []
+    # two of OpenStreetMap, or two of GEM
+    assert suspects(plant, osm("osm:way/2", 16.0, 45.5, mw=100)) == []
+    assert suspects(record, gem_record(2, 16.0, 150)) == []
+
+
+@pytest.mark.parametrize(
+    ("tech", "mw", "listed"),
+    [
+        (Technology.HYDRO, 5.0, True),
+        (Technology.HYDRO, 4.9, False),
+        (Technology.SOLAR, 10.0, True),
+        (Technology.SOLAR, 9.9, False),
+        (Technology.WIND, 9.9, False),
+    ],
+)
+def test_small_plants_are_not_listed(tech: Technology, mw: float, listed: bool) -> None:
+    # the larger of the two counts, and a capacity may be missing
+    assert (
+        bool(suspects(osm("osm:way/1", 16.0, 45.5, tech=tech), gem_record(1, 16.0, mw, tech=tech))) is listed
+    )

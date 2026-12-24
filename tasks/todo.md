@@ -11211,6 +11211,17 @@ rizik, a pogreška se ne vidi); zaustavljanje izgradnje (susjedi su česti); pop
 - Testovi: prijavljen par; druga vrsta, drugo stanje, približna točka, predaleko, ispod praga, u `never`, već spojeno: nije prijavljen; redoslijed.
 - Probna izgradnja: popis ima 28 redaka, a podaci karte isti su kao prije.
 
-- [ ] odobrenje vlasnika
-- [ ] kod i testovi
-- [ ] prvi pregled popisa
+- [x] odobrenje vlasnika (2026-12-24: „da, odobren plan, kreni s kodom i provjeri termoelektrane”)
+- [x] kod i testovi; na podacima izgradnje 51600997592 i odlukama iz #259 točno 28 parova
+- [ ] CI, probna izgradnja
+- [ ] prvi pregled popisa (zaseban PR)
+
+### Šest termoelektrana u izvorima (2026-12-24; odluke idu u zaseban PR)
+| Elektrana | GEM / OSM | izvor kaže |
+|---|---|---|
+| Termini Imerese | 1.080 / 1.340 | ukupno 1.340 MW: kombi 780, plinske 2 × 120, parna 320 u hladnoj pričuvi (Enel, nota PBTIG20005) |
+| Montalto di Castro | 610 / 934 | plinske turbine 960 MWe, plan zamjene na 600 MWe (Enel, odgovor ministarstvu 2020.); sadašnje stanje nepotvrđeno |
+| Sulcis | 590 / 432 | 350 + 240 = 590 MW (Enel, Dichiarazione ambientale 2025) |
+| TE-TO Ljubljana | 238 / 124 | novi plinski blok 2 × 57 + 42 MW (Balkan Green Energy News, 2025.); stanje blokova na ugljen 1 i 2 nepotvrđeno |
+| Verzuolo | 140 / 120 | oko 120 MW bruto (GEVER, Dichiarazione ambientale 2020) |
+| Porcari / Lucca | 150 / 100 | 98 MWe; prije Sondel, pa Edison, od 2014. DS Smith (Dichiarazione ambientale 2021) |
