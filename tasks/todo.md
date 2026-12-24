@@ -11528,3 +11528,53 @@ Automatski popis udaljenih dvojnika može biti zaseban korak.
 
 - [x] odluke, `status` u kodu, testovi
 - [ ] CI, probna izgradnja, spajanje nakon #269
+
+## Provjera dvojnika na udaljenim mjestima — PLAN 2026-12-24 (vlasnik: „da, napiši plan za proširenje provjere dvojnika”; kod tek nakon odobrenja)
+
+**Cilj:** tjedni popis „Mogući dvojnici na karti” hvata i elektranu koju GEM ima na krivom mjestu. I dalje ništa ne spaja sam.
+
+### Nalaz (izgradnja art. #265, prije spajanja iz #270)
+Današnja provjera traži par do 0,5 km i preskače GEM-ove približne točke, pa šest dvojnika iz #270 (1.013 MW) nije vidjela.
+Pravilo niže, isprobano na istim podacima (zapis samo iz GEM-a i zapis samo iz OSM-a, u pogonu):
+
+| snaga | parova | što su |
+|---|---|---|
+| obje poznate, razlika ≤ 20 % | 6 | točno šest parova iz #270 |
+| jedna nepoznata, do 25 km | 5 | Taranto (1.044 MW), Monte Grighine (99) i Cadarese (68): vjerojatno isti; Ferrara V i VI: ne |
+
+- Mađarski „… solar project” zapisi ne smetaju: šum iz jednokratne skripte dolazio je od zapisa koji su već spojeni s GEM-om.
+- Razlika do 30 % ne donosi nijedan novi par, a do 50 % samo Taio (161 / 108) i Parndorf (68 / 38), gdje GEM vjerojatno broji
+  više elektrana zajedno.
+- Imena u OSM-u bez snage ne dižu zbroj MW, ali elektranu pokazuju dvaput i dvaput je broje.
+
+**Zaseban nalaz:** planirane vjetroelektrane na moru (Italija) dolaze i iz EMODneta i iz GEM-a. Petnaest GEM-ovih zapisa ima
+imenjaka u EMODnetu, zajedno oko 12,9 GW **u planu** (nije instalirana snaga). To je otvorena stavka iz faze V; vidi korak 3.
+
+### Pristup
+1. **PR A, pravilo** u `conflate.suspected_doubles`: uz postojeće (isto mjesto) dodaje se par istog imena bilo gdje u istoj državi.
+   - ista država, porodica i stanje; pragovi snage kao dosad (5 MW, sunce i vjetar 10 MW);
+   - razlikovne riječi jednog imena sadržane su u drugome; ime s crticom dijeli se („Pantaleon-Erla”), brojke i slova ostaju;
+   - snage do 20 % razlike na bilo kojoj udaljenosti, a kad jedna nedostaje, najviše 25 km;
+   - približne GEM-ove točke ovdje se gledaju; za svaki GEM-ov zapis samo najbliži par; `never` vrijedi kao i dosad.
+   Tablica već ima stupac km; uvodna rečenica više ne smije tvrditi „on the same spot”.
+2. **U istom PR-u pregled pet novih parova:** Taranto, Monte Grighine i Cadarese u `force` ako izvor potvrdi, Ferrara V i VI u
+   `never`. Cilj je prazan popis.
+3. **PR B, more (zaseban plan):** EMODnet se dodaje nakon spajanja s GEM-om, pa `force` i `same` na njega danas ne djeluju. Najprije
+   pregled petnaest parova, zatim odluka čiji položaj i snaga ostaju. PR A ih ne prijavljuje, da popis ostane čitljiv.
+
+**Razmotreno i odbačeno:** automatsko spajanje po imenu (Sant'Angelo je u Italiji ime dviju hidroelektrana na 528 km); širi krug
+bez imena (do 2 km već 109 parova, većinom susjedi); popis mađarskih naziva za izuzimanje (nepotreban, vidi nalaz).
+
+**Datoteke:** `pipeline/src/energymap/{conflate,doubles_check}.py`, `pipeline/tests/{test_conflate,test_doubles_check}.py`,
+`overrides/conflation.yaml`.
+
+**Rizici:** dvojnik pod posve drugim imenom i daleko i dalje se ne vidi. Imenjaci iste snage mogu se pojaviti; riješi ih `never`.
+
+**Provjera:** testovi (daleko isto ime prijavljeno; druga država, drugo stanje, snaga izvan 20 %, bez snage preko 25 km, `never`, već
+spojeno: nije; samo najbliži; crtica u imenu); pytest, ruff, mypy; na podacima prije #270 točno 11 parova, nakon odluka nula;
+probna izgradnja: mijenjaju se samo potvrđeni parovi.
+
+- [ ] odobrenje plana
+- [ ] PR A: pravilo, testovi, pregled pet parova
+- [ ] CI, probna izgradnja, spajanje nakon #270
+- [ ] PR B: plan za vjetroelektrane na moru
