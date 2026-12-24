@@ -11247,3 +11247,32 @@ samo te elektrane, popis mogućih dvojnika pada s 28 na 22, nijedna odluka nije 
 
 - [x] odluke i simulacija
 - [ ] CI, probna izgradnja
+
+## HE Dubrovnik kao dva agregata — PLAN 2026-12-24 (vlasnik: „da, napiši plan i kreni s kodom za HE Dubrovnik”)
+
+**Cilj:** Hrvatska i BiH imaju svaka svojih 126 MW; danas je svih 252 MW pod Hrvatskom.
+
+### Nalaz
+- HEP: „Agregat A radi za EES RH, a agregat B za EES FBiH”, svaki na svom priključku od 110 kV; izvješće za 2015.: podjela 50 : 50 s ERS-om, a
+  HEP-ove brojke su „bez Agregata HE Dubrovnik B koji radi za BiH”. Hidroelektrane na Trebišnjici navode svojih 126 MW.
+- Ispušteni obris `relation/19686395` (117,5 MW) ista je elektrana nacrtana od tunela; ne nedostaje ništa.
+- Podjela otkriva dva manjka koja je višak skrivao: RHE Velebit 240 (snaga crpki) umjesto 276 i HE Peruća 42 umjesto 60 MW (HEP, izvješće 2015.).
+
+| Hidroelektrane s crpnima, MW | karta danas | nakon | ENTSO-E 2026. |
+|---|---|---|---|
+| BiH | 2.033 | 2.159 | 2.148 |
+| Hrvatska | 2.151 | 2.079 | 2.155 |
+
+### Pristup
+Nova vrsta odluke `split` u `overrides/conflation.yaml`: elektrana, izvor, OSM objekt i dijelovi (id, ime, država, snaga, položaj). Prvi dio zadržava id i
+adresu stranice; drugi dobiva GEM-ov oblik `L…-G…:operating`, koji web već poznaje. Primjenjuje se zadnja, nakon ispravaka snage. Točke su dva kraja zgrade
+(OSM `way/843297503`), da se svaka može kliknuti; zato je i OSM među izvorima. Velebit i Peruća: postojeći `capacity`.
+
+**Odbačeno:** napomena kao kod NE Krško (zbrojevi ostaju krivi; Krško i ENTSO-E vodi cijelo u Sloveniji); polje s udjelima po državi (mijenja svaki zbroj na webu).
+
+### Rizici
+- Agregat B stoji u Hrvatskoj, a vodi se pod BiH: to je i svrha. GEM-ov id s `-G` mogao bi se jednom pojaviti i u GEM-u: tada se odluka ne primjenjuje i
+  javlja se kao neiskorištena.
+
+- [x] kod i testovi
+- [ ] CI, probna izgradnja: mijenjaju se samo HE Dubrovnik, RHE Velebit i HE Peruća

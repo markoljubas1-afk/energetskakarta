@@ -175,6 +175,13 @@ capacity:
   - plant: osm:way/919380322 # Porcari, two gas turbines and a steam one, 98 MW; GEM 150
     mw: 98
     source: https://www.dssmith.com/globalassets/paper/pdfs/mill-sheets-pdf/centrale-dichiarazione-ambientale-2021.pdf
+  # HEP's own table, in turbine operation: "Proizvodni kapaciteti" of its sustainability report of 2015
+  - plant: osm:way/181672966 # RHE Velebit; GEM and OpenStreetMap give the 240 MW of its pumps
+    mw: 276
+    source: https://www.hep.hr/UserDocsImages/dokumenti/Izvjesce%20o%20odrzivosti/HEP_Izvjesce_o_odrzivosti_2015.pdf
+  - plant: osm:way/169738122 # HE Peruća; GEM 42
+    mw: 60
+    source: https://www.hep.hr/UserDocsImages/dokumenti/Izvjesce%20o%20odrzivosti/HEP_Izvjesce_o_odrzivosti_2015.pdf
   - plant: osm:way/113292920 # Kaprun Oberstufe, Limberg I; GEM has the 260 MW of the Hauptstufe
     mw: 160
     source: https://www.verbund.com/en/group/news-press/press-releases/2025/11/13/preparing-for-repairs-in-kaprun
@@ -207,3 +214,15 @@ capacity:
   - plant: osm:relation/14769988 # Kreuzstetten I; GEM 42 MW with IV
     mw: 20
     source: https://www.wksimonsfeld.at/kraftwerke/windparks/
+
+# a plant whose units work for two countries, each on its own grid: a record per unit, so that each country's
+# sum has its own; the first keeps the plant's id. The positions are the two ends of the building
+split:
+  # unit A works for Croatia, unit B for Bosnia and Herzegovina; Hidroelektrane na Trebišnjici, too, give
+  # their part as 126 MW: https://henatrebisnjici.com/sistem/he-dubrovnik/
+  - plant: gem:L100000604070:operating
+    source: https://www.hep.hr/proizvodnja/hidroelektrane-1528/he-dubrovnik/he-dubrovnik-1735/1735
+    osm: osm:way/843297503
+    parts:
+      - {id: "gem:L100000604070:operating", name: HE Dubrovnik A, country: HR, mw: 126, lon: 18.23605, lat: 42.60308}
+      - {id: "gem:L100000604070-G100000604109:operating", name: HE Dubrovnik B, country: BA, mw: 126, lon: 18.23631, lat: 42.60274}
