@@ -32,6 +32,21 @@ force:
 #  - osm: osm:way/123456
 #    gem: L100000123456:operating
 
+  # Austrian gas (2026-12-24): the names differ by more than the rule allows
+  - osm: osm:way/15734776 # Fernheizkraftwerk Linz-Mitte, 251 MW, 0.12 km
+    gem: L100000400004:operating # Linz Mitte power station, 217 MW
+  - osm: osm:relation/14006374 # Voestalpine Kraftwerk Linz, 267 MW, 0.14 km
+    gem: L100000400015:operating # Werk Linz power station, 153 MW
+
+# plants OpenStreetMap still tags as running that are shut for good; delete an entry once it is retagged there
+closed:
+  # 455 MW: one unit demolished in the 1990s, the other's deactivation confirmed by the authority in 2021
+  - osm: osm:way/20821224 # Wärmekraftwerk Korneuburg
+    source: https://de.wikipedia.org/wiki/Kraftwerk_Korneuburg
+  # 352 MW was the coal unit, shut in August 2019; what still runs there burns waste, capacity unknown
+  - osm: osm:way/31289685 # Kraftwerk Dürnrohr
+    source: https://de.wikipedia.org/wiki/Kraftwerk_D%C3%BCrnrohr
+
 # two OpenStreetMap records of one plant whose names differ too much for the automatic rule
 same:
   - keep: osm:relation/17688669 # HE Rama podzemna centrala, 160 MW

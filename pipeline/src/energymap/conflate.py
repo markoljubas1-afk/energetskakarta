@@ -260,11 +260,14 @@ class Overrides:
     never: frozenset[tuple[str, str]] = frozenset()
     #: (kept, double): two OpenStreetMap records of one plant
     same: frozenset[tuple[str, str]] = frozenset()
+    #: (OpenStreetMap id, public source): plants still tagged as running that are shut for good
+    closed: frozenset[tuple[str, str]] = frozenset()
 
     @classmethod
     def load(cls, path: Path | None) -> Overrides:
         """YAML with ``force`` and ``never`` lists of ``{osm: <osm id>, gem: <GEM location>:<status>}`` and a
-        ``same`` list of ``{keep: <osm id>, double: <osm id>}``."""
+        ``same`` list of ``{keep: <osm id>, double: <osm id>}`` and a ``closed`` list of
+        ``{osm: <osm id>, source: <https link>}``."""
         if path is None or not path.exists():
             return cls()
         try:
@@ -272,7 +275,7 @@ class Overrides:
         except yaml.YAMLError as exc:
             raise OverridesError(f"{path}: not valid YAML: {exc}") from exc
         if not isinstance(data, dict):
-            raise OverridesError(f"{path}: expected a mapping with 'force', 'never' and/or 'same'")
+            raise OverridesError(f"{path}: expected a mapping with 'force', 'never', 'same' and/or 'closed'")
 
         def pairs(name: str, first: str = "osm", second: str = "gem") -> frozenset[tuple[str, str]]:
             items = data.get(name) or []
@@ -291,10 +294,22 @@ class Overrides:
                 result.add((item[first], item[second]))
             return frozenset(result)
 
-        unknown = set(data) - {"force", "never", "same"}
+        unknown = set(data) - {"force", "never", "same", "closed"}
         if unknown:
             raise OverridesError(f"{path}: unknown keys {sorted(unknown)}")
-        return cls(force=pairs("force"), never=pairs("never"), same=pairs("same", "keep", "double"))
+        closed = pairs("closed", "osm", "source")
+        for osm_id, source in closed:
+            # a plant is taken off the map on someone else's word, so the word must be there to read
+            if not source.startswith("https://"):
+                raise OverridesError(
+                    f"{path}: 'closed' {osm_id} needs an https link as its source: {source!r}"
+                )
+        return cls(
+            force=pairs("force"),
+            never=pairs("never"),
+            same=pairs("same", "keep", "double"),
+            closed=closed,
+        )
 
 
 @dataclass(slots=True)
@@ -457,7 +472,12 @@ def conflate(
 ) -> ConflationResult:
     overrides = overrides or Overrides()
     gems = {gem.key: gem for gem in gem_plants}
+    closed = {osm_id for osm_id, _ in overrides.closed}
+    unused_closed = sorted(closed - osm_plants.keys())
+    osm_plants = {osm_id: plant for osm_id, plant in osm_plants.items() if osm_id not in closed}
     result = ConflationResult(plants=dict(osm_plants))
+    result.unused_overrides += [{"kind": "closed", "osm": osm_id} for osm_id in unused_closed]
+    result.stats["closed"] = len(closed) - len(unused_closed)
     used_osm: set[str] = set()
     used_gem: set[str] = set()
     #: GEM plant key -> id of the record it ended up in

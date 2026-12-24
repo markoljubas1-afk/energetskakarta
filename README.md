@@ -66,7 +66,7 @@ OSM elektranama: položaj i poveznica ostaju iz OSM-a, a snaga, status, godina i
 GEM elektrane bez para u OSM-u dobivaju vlastiti zapis (`gem:L1…:status`; drugo mjesto iste GEM lokacije `gem:L1…-G…:status`).
 
 - Parovi koji su blizu, ali nisu dovoljno sigurni, ne spajaju se; nalaze se u `builds/<id>/conflation.json`
-  pod `review`. Odluku upiši u `overrides/conflation.yaml` (`force`, `never` ili `same` za dva OSM zapisa iste elektrane).
+  pod `review`. Odluku upiši u `overrides/conflation.yaml` (`force`, `never`, `same` za dva OSM zapisa iste elektrane ili `closed` za ugašenu).
 - Ako GEM promijeni nazive stupaca, uvoz javlja koji nedostaju i koji postoje; nove nazive dodaj u
   `pipeline/src/energymap/gem/read.py` (`COLUMNS`).
 - Zapisi s TransitionZero podacima nose licencu CC BY-NC 4.0 (zapisano po zapisu i u atribuciji).
