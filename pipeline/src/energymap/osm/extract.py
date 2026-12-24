@@ -73,6 +73,8 @@ class ExtractResult:
     cities: dict[str, CityEnergy] = field(default_factory=dict)
     #: plants placed from a site relation (osm/sites.py), for conflate.leave_out_crowded_sites
     site_plants: set[str] = field(default_factory=set)
+    #: placed from the parts on this side of the border; a file that holds the whole outline knows better
+    cut_outlines: set[str] = field(default_factory=set)
     stats: Counter[str] = field(default_factory=Counter)
 
     def lines_for(self, role: t.Role) -> dict[str, TransmissionLine]:
@@ -83,6 +85,12 @@ class ExtractResult:
 
     def merge(self, other: ExtractResult) -> None:
         """Merge another country's result. Objects already present (border overlap) are kept once."""
+        for key in (self.cut_outlines - other.cut_outlines) & other._placed():
+            self.plants.pop(key, None)
+            self.substations.pop(key, None)
+            self.distribution_substations.pop(key, None)
+            self.cut_outlines.discard(key)
+        self.cut_outlines |= other.cut_outlines - self._placed()
         self.stats["duplicate_across_extracts"] += (
             _merge_into(self.lines, other.lines)
             + _merge_into(self.substations, other.substations)
@@ -98,6 +106,9 @@ class ExtractResult:
         )
         self.site_plants |= other.site_plants
         self.stats.update(other.stats)
+
+    def _placed(self) -> set[str]:
+        return {*self.plants, *self.substations, *self.distribution_substations}
 
     def counts(self) -> dict[str, int]:
         counts = {"lines": len(self.lines), "substations": len(self.substations), "plants": len(self.plants)}
@@ -156,7 +167,7 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
     # multipolygon relations of plants and substations, and the ones that became a place on the map: a
     # multipolygon that does not close (HE Dubrovnik's "outer" members are tunnels) yields no area, or one
     # without a valid shape, and would otherwise be lost without a word; the difference is counted and logged
-    point_relations: set[int] = set()
+    point_relations: dict[int, tuple[t.Lifecycle, dict[str, str]]] = {}
     assembled_relations: set[int] = set()
     sites = collect_sites(path)
 
@@ -212,7 +223,7 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
                     _add_line(result, ctx, cycle, tag_map, obj.id, coords)
             elif isinstance(obj, osmium.osm.Relation) and cycle.kind in _POINT_KINDS:
                 if tag_map.get("type") == "multipolygon":
-                    point_relations.add(obj.id)
+                    point_relations[obj.id] = (cycle, tag_map)
                 elif tag_map.get("type") == "site":
                     placed = sites.place(obj.id, cycle.kind)
                     if isinstance(placed, Placed):
@@ -230,7 +241,21 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
             result.stats["failed_validation"] += 1
             log.warning("record failed validation", extra={"osm_id": obj.id, "errors": exc.errors()})
 
-    broken = sorted(point_relations - assembled_relations)
+    broken = []
+    for relation_id in sorted(point_relations.keys() - assembled_relations):
+        part = sites.place_cut(relation_id)
+        if part is None:
+            broken.append(relation_id)
+            continue
+        cycle, tag_map = point_relations[relation_id]
+        try:
+            _add_point(result, ctx, cycle, tag_map, "relation", relation_id, part.lon, part.lat)
+        except ValidationError as exc:
+            result.stats["failed_validation"] += 1
+            log.warning("record failed validation", extra={"osm_id": relation_id, "errors": exc.errors()})
+            continue
+        result.cut_outlines.add(asset_id("relation", relation_id))
+        result.stats["multipolygon_cut_at_border"] += 1
     if broken:
         result.stats["multipolygon_not_assembled"] += len(broken)
         log.warning(

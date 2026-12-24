@@ -61,6 +61,27 @@ def test_site_plants_are_marked_for_the_crowding_check(result: ExtractResult) ->
     assert result.site_plants == {"osm:relation/500", "osm:relation/510"}
 
 
+def test_an_outline_cut_at_the_border_is_placed_by_the_part_that_is_here(result: ExtractResult) -> None:
+    plant = result.plants["osm:relation/560"]
+    assert plant.name == "HE Granica"
+    assert plant.location in {(15.7, 45.7), (15.71, 45.7), (15.71, 45.71)}
+    assert result.cut_outlines == {"osm:relation/560"} and result.stats["multipolygon_cut_at_border"] == 1
+    # a piece of tunnel is not a place; it stays among those left out
+    assert "osm:relation/570" not in result.plants
+    assert result.stats["multipolygon_not_assembled"] == 1
+
+
+@pytest.mark.parametrize("whole_first", [True, False])
+def test_the_file_with_the_whole_outline_knows_better(result: ExtractResult, whole_first: bool) -> None:
+    key = "osm:relation/560"
+    cut = ExtractResult(plants={key: result.plants[key]}, cut_outlines={key})
+    whole = ExtractResult(plants={key: _like(result.plants[key], location=(15.8, 45.8))})
+    merged = ExtractResult()
+    for part in (whole, cut) if whole_first else (cut, whole):
+        merged.merge(part)
+    assert merged.plants[key].location == (15.8, 45.8) and not merged.cut_outlines
+
+
 def _like(plant: PowerPlant, **update: object) -> PowerPlant:
     return plant.model_copy(update=update)
 

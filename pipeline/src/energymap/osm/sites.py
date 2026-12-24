@@ -9,6 +9,9 @@ and places each relation when it reaches it (:meth:`SiteMembers.place`).
 The place is the member nearest the middle of the members, counting only the generators when the site
 has any: it always lies on a real part of the installation, never in the sea between turbines or on a
 penstock in the mountains, as the plain middle of the members can.
+
+A multipolygon with a part across the border is placed the same way (:meth:`SiteMembers.place_cut`): the
+country's file does not hold that part, so the outline is never put together. Iron Gate II was lost so.
 """
 
 from __future__ import annotations
@@ -43,6 +46,10 @@ class SiteMembers:
     """The members of a file's site relations, and what the main pass found out about them."""
 
     sites: dict[int, tuple[MemberKey, ...]] = field(default_factory=dict)
+    # the outer ways of plants and substations mapped as a multipolygon
+    outlines: dict[int, tuple[MemberKey, ...]] = field(default_factory=dict)
+    # members that are an outline by themselves
+    closed: set[MemberKey] = field(default_factory=set)
     # plants and substations mapped as a relation (multipolygon or site), for nested members
     relation_kinds: dict[int, t.Kind] = field(default_factory=dict)
     places: dict[MemberKey, tuple[float, float]] = field(default_factory=dict)
@@ -67,6 +74,8 @@ class SiteMembers:
                 return
             # a vertex, not the middle of the way: the place has to lie on the object
             self.places[key] = located[len(located) // 2]
+            if obj.is_closed():
+                self.closed.add(key)
         else:
             return
         tag_map = dict(obj.tags)
@@ -90,6 +99,19 @@ class SiteMembers:
         candidates = generators or located
         if not candidates:
             return Skipped("without_members")
+        return self._nearest_the_middle(candidates)
+
+    def place_cut(self, relation_id: int) -> Placed | None:
+        """A place for a multipolygon that lost some of its parts to another country's file. None when all
+        parts are here (it is drawn wrong), and when those that are here are not whole outlines: a tunnel
+        or a piece of a ring says little about where the plant is."""
+        members = self.outlines.get(relation_id, ())
+        here = [key for key in members if key in self.places]
+        if not here or len(here) == len(members) or not self.closed.issuperset(here):
+            return None
+        return self._nearest_the_middle([key for key in here if key in self.generators] or here)
+
+    def _nearest_the_middle(self, candidates: list[MemberKey]) -> Placed:
         points = [self.places[key] for key in candidates]
         mid_lon = sum(lon for lon, _ in points) / len(points)
         mid_lat = sum(lat for _, lat in points) / len(points)
@@ -113,6 +135,12 @@ def collect_sites(path: Path) -> SiteMembers:
         if cycle is None or cycle.kind not in _POINT_KINDS:
             continue
         found.relation_kinds[rel.id] = cycle.kind
+        if tag_map.get("type") == "multipolygon":
+            outer: tuple[MemberKey, ...] = tuple(
+                ("w", m.ref) for m in rel.members if m.type == "w" and m.role != "inner"
+            )
+            found.outlines[rel.id] = outer
+            found.wanted.update(outer)
         if tag_map.get("type") != "site":
             continue
         members = tuple((_MEMBER_TYPES[m.type], m.ref) for m in rel.members if m.type in _MEMBER_TYPES)

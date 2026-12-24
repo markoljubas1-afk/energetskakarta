@@ -204,6 +204,33 @@ def test_broken_rows_have_reasons(patch: dict[str, object], reason: str) -> None
 
 
 @pytest.mark.parametrize(
+    ("first", "second", "part", "expected"),
+    [
+        ("Romania", "Serbia", 1140, ("RS", 1140.0)),  # Iron Gate I: listed under a country off the map
+        ("Germany", "Austria", 0, None),  # Wyhlen: nothing of it is Austrian
+        ("Germany", "Austria", None, None),
+        ("Romania", "Bulgaria", 100, None),
+        ("Romania", None, None, None),
+        ("Austria", "Germany", 50, ("AT", 2306.0)),  # already ours: as before
+    ],
+)
+def test_a_plant_on_a_border_river(
+    first: str, second: str | None, part: float | None, expected: tuple[str, float] | None
+) -> None:
+    unit = gn.parse_unit(
+        {
+            "country": first, "country_2": second, "country_2_mw": part, "capacity_mw": 2306,
+            "status": "operating", "location_id": "L100000604099", "latitude": 44.6705, "longitude": 22.5282,
+            "type": "hydropower", "technology": "run-of-river", "plant_name": "Iron Gate I",
+        }
+    )  # fmt: skip
+    if expected is None:
+        assert unit == gn.Skip("out_of_scope")
+    else:
+        assert isinstance(unit, gn.GemUnit) and (unit.country, unit.capacity_mw) == expected
+
+
+@pytest.mark.parametrize(
     ("raw", "expected"),
     [("45.812", 45.812), ("1,200", 1200.0), ("1,200.5", 1200.5), ("9,9", 9.9), ("138", 138.0), (138, 138.0),
      ("-12.5", -12.5), ("", None), (None, None), ("n/a", None), ("nan", None), (True, None)],

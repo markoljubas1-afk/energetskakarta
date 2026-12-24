@@ -11099,8 +11099,8 @@ Hidro u pogonu, karta (probna izgradnja #254) prema službenoj snazi za 2026.:
    od članova koji jesu, istim načinom kao `site` relacije. Ako ga drugi izvadak sastavi cijelog, vrijedi taj (HE Dubrovnik).
    Obris kojem su svi članovi u datoteci, a ne zatvara se, i dalje ispada uz upozorenje.
 3. **`force`** za oba para ako se ne spoje sami: `relation/10245510`↔`L100000604099`, `relation/6271685`↔`L100000604100`.
-4. **Vrsta u odluci `capacity`:** neobvezno polje `technology`, provjereno prema popisu vrsta. Perućica: 307 MW, `hydro`, uz https izvor
-   koji se otvara i potvrđuje vrstu. Bez takvog izvora ostaje kako jest i to se javlja vlasniku.
+4. **Vrsta u odluci `capacity`:** neobvezno polje `technology`, provjereno prema popisu vrsta; tada `mw` nije obvezan. Perućica: `hydro`,
+   izvor Power Technology („reservoir based project”). Ta stranica navodi 372,5 MW (s planiranim agregatom), pa 307 MW ostaje iz OSM-a i GEM-a.
 
 **Razmotreno i odbačeno:** samo ručna snaga za Đerdap I (ne vraća Đerdap II); rumunjski izvadak (velik, radi jedne elektrane);
 opće pravilo „OSM-ova vrsta vrijedi pred GEM-ovom” (razlikuju se i Mayrhofen, Kopswerk I, Santa Massenza, Venina, Capriati i Vinodol, a dio njih stvarno ima crpke).
@@ -11125,6 +11125,6 @@ opće pravilo „OSM-ova vrsta vrijedi pred GEM-ovom” (razlikuju se i Mayrhofe
   izvatku, nezatvoren; `technology` primijenjen, nepoznat i nepotreban.
 - Probna izgradnja bez objave: mijenjaju se samo Đerdap I, Đerdap II i Perućica; RS hidro ≈ 2.402, ME hidro 649.
 
-- [ ] odobrenje vlasnika
-- [ ] kod, testovi i odluke
+- [x] odobrenje vlasnika (2026-12-24)
+- [x] kod, testovi i odluke
 - [ ] CI, probna izgradnja

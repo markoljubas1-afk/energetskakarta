@@ -146,10 +146,17 @@ class GemUnit:
 
 
 def parse_unit(row: Mapping[str, Any]) -> GemUnit | Skip:
-    """A unit in scope that the map shows, or the reason it is skipped."""
+    """A unit in scope that the map shows, or the reason it is skipped.
+
+    Iron Gate I and II are listed under Romania, which the map does not cover, with Serbia as the second
+    country: they come in as Serbia's, with Serbia's part of the capacity."""
     country = COUNTRY_CODES.get(str(row.get("country") or "").strip().casefold())
+    capacity = _number(row.get("capacity_mw"))
     if country is None:
-        return Skip("out_of_scope")
+        country = COUNTRY_CODES.get(str(row.get("country_2") or "").strip().casefold())
+        capacity = _number(row.get("country_2_mw"))
+        if country is None or not capacity:
+            return Skip("out_of_scope")
     try:
         status = status_of(row.get("status"))
     except ValueError:
@@ -162,7 +169,6 @@ def parse_unit(row: Mapping[str, Any]) -> GemUnit | Skip:
     lat, lon = _number(row.get("latitude")), _number(row.get("longitude"))
     if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         return Skip("invalid_coordinates")
-    capacity = _number(row.get("capacity_mw"))
     if capacity is not None and capacity < 0:
         return Skip("invalid_capacity")
     wiki = _text(row.get("wiki_url"))
