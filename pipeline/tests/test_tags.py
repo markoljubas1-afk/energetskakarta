@@ -15,6 +15,7 @@ from energymap.schema import ExtractionKind, Status, Substance, Technology
         ("110 kV", (110.0,)),
         ("110kV", (110.0,)),
         ("110 000", (110.0,)),
+        ("110,000", (110.0,)),
         ("27500", (27.5,)),
         ("400000;foo", (400.0,)),
         ("", ()),
@@ -35,8 +36,14 @@ def test_parse_voltages(raw: str | None, expected: tuple[float, ...]) -> None:
         ("9,9 MW", 9.9),
         ("1.2 GW", 1200.0),
         ("1,2 GW", 1200.0),
-        ("1,200 MW", 1200.0),
         ("1 200 MW", 1200.0),
+        # nothing below one is grouped in thousands: Zlatoličje's 0,777 MW was on the map as 777 MW
+        ("0,777 MW", 0.777),
+        ("0.777 MW", 0.777),
+        ("0,023 MW", 0.023),
+        # 1.122 in Croatian and Italian, 1122 in English: a farm of 1.1 MW was on the map as 1122 MW
+        ("1,122 MW", None),
+        ("1,200,000 W", 1.2),
         ("400 kW", 0.4),
         ("0.5 MWp", 0.5),
         ("1.200 MW", None),

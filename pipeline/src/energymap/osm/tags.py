@@ -111,8 +111,9 @@ _SOURCE_TO_TECHNOLOGY: dict[str, Technology] = {
 _PUMPED_STORAGE_METHODS = frozenset({"water-pumped-storage"})
 
 _DIGIT_GROUP_SPACE = re.compile(r"(?<=\d)[\s\u00a0\u202f](?=\d{3}\b)")
-_THOUSANDS_COMMA = re.compile(r"^\d{1,3}(,\d{3})+$")
-_THOUSANDS_DOT = re.compile(r"^\d{1,3}(\.\d{3})+$")
+# a group of thousands never starts with a zero: "0,777" and "0.777" are decimals
+_THOUSANDS_COMMA = re.compile(r"^[1-9]\d{0,2}(,\d{3})+$")
+_THOUSANDS_DOT = re.compile(r"^[1-9]\d{0,2}(\.\d{3})+$")
 _NUMBER = re.compile(r"^\d+(?:[.,]\d+)?$")
 _VOLTAGE = re.compile(r"^(?P<num>[\d.,]+)\s*(?P<unit>kv|v)?$", re.IGNORECASE)
 _POWER = re.compile(r"^(?P<num>[\d.,]+)\s*(?P<unit>gw|mw|kw|w)p?$", re.IGNORECASE)
@@ -311,7 +312,7 @@ def parse_number(text: str) -> float | None:
     """Parse a decimal number written with either decimal separator. Ambiguous input returns ``None``.
 
     ``"1,200"`` is read as 1200 (thousands comma); ``"9,9"`` as 9.9; ``"1.200"`` is ambiguous
-    (1.2 in English, 1200 in Croatian/Italian/German) and is rejected.
+    (1.2 in English, 1200 in Croatian/Italian/German) and is rejected. ``"0,777"`` is 0.777.
     """
     compact = _DIGIT_GROUP_SPACE.sub("", text.strip())
     if _THOUSANDS_COMMA.match(compact):
@@ -348,12 +349,13 @@ def parse_voltages(raw: str | None) -> tuple[float, ...]:
 def parse_capacity_mw(raw: str | None) -> float | None:
     """Parse ``plant:output:electricity`` into MW.
 
-    Values without a unit (or ``yes``) are ambiguous and return ``None``.
+    Values without a unit (or ``yes``) are ambiguous and return ``None``. So is one group after a comma
+    (``"1,122 MW"``): the region writes decimals with a comma, so it is 1.122 at least as often as 1122.
     """
     if not raw:
         return None
     match = _POWER.match(_DIGIT_GROUP_SPACE.sub("", raw.strip()))
-    if not match:
+    if not match or (_THOUSANDS_COMMA.match(match["num"]) and match["num"].count(",") == 1):
         return None
     number = parse_number(match["num"])
     if number is None:
