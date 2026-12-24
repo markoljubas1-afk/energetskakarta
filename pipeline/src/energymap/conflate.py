@@ -266,7 +266,7 @@ class OverridesError(ValueError):
 @dataclass(frozen=True, slots=True)
 class KnownCapacity:
     """The capacity of a plant on the map as its owner gives it, where the sources have it wrong; or its
-    technology, when that is what is wrong."""
+    technology or status, when that is what is wrong."""
 
     plant: str
     source: str
@@ -274,6 +274,8 @@ class KnownCapacity:
     #: the year it started, when the one of the sources is another phase's
     year: int | None = None
     technology: Technology | None = None
+    #: only ``operating``: a plant that runs while GEM still has it under construction
+    status: Status | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -316,8 +318,8 @@ class Overrides:
         ``same`` list of ``{keep: <record id>, double: <record id>}``, a ``closed`` list of
         ``{osm: <osm id>, source: <https link>}``, a ``nowhere`` list of ``{lat, lon}`` and a ``capacity``
         list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` or ``technology`` if that
-        is wrong too; an entry may also have only the ``technology``. A ``split`` list has ``{plant: <GEM
-        record id>, source: <https link>, osm: <osm id>, parts: [{id, name, country, mw, lon, lat}, …]}``."""
+        is wrong too; an entry may also have only the ``technology`` or ``status: operating``. A ``split``
+        list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>, parts: [{id, name, country, mw, lon, lat}, …]}``."""
         if path is None or not path.exists():
             return cls()
         try:
@@ -372,22 +374,24 @@ class Overrides:
             for item in items:
                 entry = item if isinstance(item, dict) else {}
                 plant, mw, source, year = (entry.get(key) for key in ("plant", "mw", "source", "year"))
-                kind = entry.get("technology")
+                kind, status = entry.get("technology"), entry.get("status")
                 if (
                     not isinstance(plant, str)
-                    or (mw is None and kind is None)
+                    or (mw is None and kind is None and status is None)
                     or isinstance(mw, bool)
                     or not isinstance(mw, (int, float, type(None)))
                     or not (mw is None or 0 < mw < float("inf"))
                     or not (kind is None or kind in list(Technology))
+                    or status not in (None, Status.OPERATING.value)
                     or not isinstance(source, str)
                     or not source.startswith("https://")
                     or not (year is None or type(year) is int)
-                    or not entry.keys() <= {"plant", "mw", "source", "year", "technology"}
+                    or not entry.keys() <= {"plant", "mw", "source", "year", "technology", "status"}
                 ):
                     raise OverridesError(
                         f"{path}: every '{name}' entry needs a 'plant', its 'mw' above 0 or a known "
-                        f"'technology', an https link as its 'source' and at most a 'year': {item!r}"
+                        f"'technology' or the 'status' operating, an https link as its 'source' and at most "
+                        f"a 'year': {item!r}"
                     )
                 if plant in result:
                     raise OverridesError(f"{path}: '{name}' has {plant} twice")
@@ -397,6 +401,7 @@ class Overrides:
                     None if mw is None else float(mw),
                     year,
                     None if kind is None else Technology(kind),
+                    None if status is None else Status(status),
                 )
             return tuple(result.values())
 
@@ -909,6 +914,7 @@ def conflate(
             "capacity_mw": known.mw,
             "commissioning_year": known.year,
             "technology": known.technology,
+            "status": known.status,
         }
         right = {name: value for name, value in given.items() if value is not None}
         if wrong is None or all(getattr(wrong, name) == value for name, value in right.items()):
@@ -924,6 +930,8 @@ def conflate(
                 "toMw": fixed.capacity_mw,
                 "fromTechnology": wrong.technology,
                 "toTechnology": fixed.technology,
+                "fromStatus": wrong.status,
+                "toStatus": fixed.status,
                 "source": known.source,
             }
         )
