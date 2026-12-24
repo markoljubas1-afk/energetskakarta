@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -97,6 +98,84 @@ def fetch_recent_weather(client: httpx.Client, city: City, now: datetime) -> lis
     )
     response.raise_for_status()
     return [hour for hour in read_weather(response.json()) if hour.time <= now]
+
+
+#: the columns of a city's published weather (``city_document``) -> field on WeatherHour
+_PUBLISHED_WEATHER: Final = {
+    "temperature": "temperature_c",
+    "humidity": "humidity_pct",
+    "pressure": "pressure_hpa",
+    "wind": "wind_ms",
+    "boundaryLayer": "boundary_layer_m",
+}
+
+
+def published_weather(client: httpx.Client, base_url: str, city: City) -> list[WeatherHour]:
+    """The weather in the city's file as last published; nothing, logged, when it cannot be read: a city
+    without weather is still worth publishing."""
+    url = f"{base_url.rstrip('/')}/{city_key(city.id)}"
+    try:
+        response = client.get(url, timeout=60)
+        response.raise_for_status()
+        doc = response.json()
+        first, columns = datetime.fromisoformat(doc["firstHour"]), doc["city"]["weather"]
+        return [
+            # the published weather is the one at each hour's end
+            WeatherHour(
+                time=first + HOUR * (i + 1), **{f: columns[c][i] for c, f in _PUBLISHED_WEATHER.items()}
+            )
+            for i in range(doc["hours"])
+        ]
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
+        log.warning("published weather does not read", extra={"url": url, "error": str(error)})
+        return []
+
+
+class RecentWeather:
+    """Every city's recent weather in one run. Open-Meteo counts requests by the minute and refuses with 429
+    (24 December 2026, 07:12 UTC: the whole run failed and no measurement was published). The run waits once;
+    refused again, or failing in any other way, the service is not asked for the remaining cities, and each
+    keeps the weather last published. The map names the hour its weather is of, so older weather says so."""
+
+    def __init__(self, client: httpx.Client, now: datetime, kept_base: str | None) -> None:
+        self._client = client
+        self._now = now
+        self._kept_base = kept_base
+        self._waited = False
+        self._failure: str | None = None
+
+    def _ask(self, city: City) -> list[WeatherHour]:
+        try:
+            return fetch_recent_weather(self._client, city, self._now)
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code != httpx.codes.TOO_MANY_REQUESTS or self._waited:
+                raise
+            self._waited = True
+            wait = retry_wait(error.response)
+            log.warning("Open-Meteo asked to wait", extra={"city": city.id, "wait": wait})
+            time.sleep(wait)
+            return fetch_recent_weather(self._client, city, self._now)
+
+    def of(self, city: City) -> tuple[list[WeatherHour], str | None]:
+        """The city's hours, and why they are not fresh when they are not."""
+        if self._failure is None:
+            try:
+                return self._ask(city), None
+            except httpx.HTTPError as error:
+                self._failure = f"open-meteo: {error}"
+                log.error("weather failed", extra={"city": city.id, "error": str(error)})
+        kept = [] if self._kept_base is None else published_weather(self._client, self._kept_base, city)
+        return kept, self._failure
+
+
+#: "Minutely API request limit exceeded. Please try again in one minute."
+WEATHER_RETRY_SECONDS: Final = 61.0
+
+
+def retry_wait(response: httpx.Response) -> float:
+    """The seconds the refusal names, when it names up to two minutes; else until the next minute's quota."""
+    named = response.headers.get("Retry-After", "")
+    return float(named) if named.isdigit() and 0 < int(named) <= 120 else WEATHER_RETRY_SECONDS
 
 
 def fetch_recent_measurements(client: httpx.Client, city: City) -> tuple[list[Measurement], list[str]]:
@@ -297,12 +376,15 @@ def collect_now(
     now: datetime | None = None,
     extra: frozenset[str] | None = None,
     openaq_key: str | None = None,
+    kept_base: str | None = None,
 ) -> tuple[dict[str, Any], Report]:
     """The document, and per city what to report: the newest hour, when EEA last published, and any second
-    source that could not be read. ``extra``: the second sources to use (all of them when not said)."""
+    source or weather that could not be read. ``extra``: the second sources to use (all of them when not
+    said). ``kept_base``: the public data URL, for the weather last published when there is none fresh."""
     now = now or datetime.now(UTC)
     extra = frozenset(EXTRA_SOURCES) if extra is None else extra
     reads = []
+    recent = RecentWeather(client, now, kept_base)
     for city in NOW_CITIES:
         measurements, published = fetch_recent_measurements(client, city)
         failed: tuple[str, ...] = ()
@@ -314,7 +396,9 @@ def collect_now(
             found, why = fill_from_openaq(client, city, measurements, now, openaq_key)
             measurements = [*measurements, *found]
             failed = failed if why is None else (*failed, why)
-        reads.append(CityRead(city, measurements, fetch_recent_weather(client, city, now), published, failed))
+        weather, why = recent.of(city)
+        failed = failed if why is None else (*failed, why)
+        reads.append(CityRead(city, measurements, weather, published, failed))
     doc = now_document(reads, now)
     validate_now(doc)
     report = [

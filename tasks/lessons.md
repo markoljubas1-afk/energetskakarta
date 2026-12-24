@@ -1151,3 +1151,11 @@
 - Rule going forward: prije ručnog popisa iznimaka pogledati ima li izvor finiji podatak (GEM ima koordinate svake
   jedinice). Kad se mijenja oblik oznake zapisa, provjeriti sva mjesta koja ga čitaju: `ASSET_ID` u `web/src/domain.ts`
   tiho bi odbio novu oznaku i elektrana se na karti ne bi mogla otvoriti.
+
+### L-161 — Nula koja znači „još nije stiglo” (2026-12-24)
+- What happened: Crna Gora je uživo imala hidro i lignit 0 MW, a vjetar prijavljen, pa je sat izgledao kao 100 %
+  obnovljiv. Istog jutra jedan odbijen upit za vrijeme (429) zaustavio je objavu svih mjerenja zraka.
+- Root cause: ENTSO-E zna u niz upisati nule prije pravih vrijednosti, a kod je nulu uvijek čitao kao izmjerenu. U
+  poslu za zrak sporedni izvor (vrijeme) mogao je srušiti glavni (mjerenja).
+- Rule going forward: kad se sumnja na krivi podatak u izvoru, usporediti dvije objave istog sata iz različitog
+  vremena; to pokazuje je li vrijednost privremena. Sporedni izvor ne smije zaustaviti glavni.

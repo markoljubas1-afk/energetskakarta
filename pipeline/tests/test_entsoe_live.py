@@ -304,3 +304,46 @@ def test_the_other_direction_is_not_asked_when_the_first_has_no_data() -> None:
     live.collect(source, NOW)
     assert ("flow", "ME", "BA") in source.calls
     assert ("flow", "BA", "ME") not in source.calls
+
+
+def test_zeros_that_wait_for_the_real_values_are_not_reported_hours() -> None:
+    # Montenegro, 24 December 2026: hydro and lignite at 0 from midnight, wind reported
+    mix: dict[str, list[float | None]] = {
+        "hydro": [298.4, 0.0, 0.0, None],
+        "lignite": [202.3, 0.0, 0.0, None],
+        "wind": [91.9, 51.4, 0.0, None],
+    }
+    cleaned, hours = live.without_placeholder_zeros(mix)
+    assert hours == 2
+    assert cleaned == {
+        "hydro": [298.4, None, None, None],
+        "lignite": [202.3, None, None, None],
+        "wind": [91.9, None, None, None],
+    }
+
+
+def test_one_source_at_zero_is_an_outage_and_stays() -> None:
+    # Pljevlja stands still while the hydro plants run; and a country with one such source proves nothing
+    outage: dict[str, list[float | None]] = {"hydro": [300.0], "lignite": [0.0], "wind": [0.0]}
+    single: dict[str, list[float | None]] = {"hydro": [0.0], "wind": [20.0], "solar": [0.0]}
+    assert live.without_placeholder_zeros(outage) == (outage, 0)
+    assert live.without_placeholder_zeros(single) == (single, 0)
+    assert live.without_placeholder_zeros({}) == ({}, 0)
+
+
+def test_a_country_with_nothing_but_such_zeros_is_missing(caplog: pytest.LogCaptureFixture) -> None:
+    class Zeros(FakeLive):
+        def generation(self, area: str, start: datetime, end: datetime) -> list[Series]:
+            if CODE[area] == "ME":
+                return [
+                    Series("B12", False, hourly_series(START, [0.0] * 30).intervals),
+                    Series("B02", False, hourly_series(START, [0.0] * 30).intervals),
+                    Series("B19", False, hourly_series(START, [40.0] * 30).intervals),
+                ]
+            return super().generation(area, start, end)
+
+    doc = live.collect(Zeros(), NOW)
+    assert "ME" not in doc["generation"] and "ME" in doc["missing"]["generation"]
+    assert "HR" in doc["generation"]
+    assert "zeros taken as not reported" in caplog.text
+    live.validate(doc)
