@@ -211,3 +211,46 @@ def test_cli_fetch_then_publish(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert published["countries"]["SI"][-1]["year"] == 2027
     # the same again: nothing to write, still a success
     assert cli.main(["energy", "capacity-publish-dir", "--data-dir", str(data), "--out", str(out)]) == 0
+
+
+#: what ENTSO-E lists for Italy (2026-12-08): the total grows, wind and solar halve
+ITALY: Answers = {
+    "HR": ANSWERS["HR"],
+    "IT": {
+        2025: {"B19": 12_263, "B16": 8_922, "B04": 45_549, "B20": 1_109},
+        2026: {"B19": 12_905, "B16": 11_872, "B04": 48_467, "B20": 70},
+        2027: {"B19": 6_486, "B16": 5_406, "B04": 64_491, "B20": 10_462},
+    },
+}
+
+
+def test_a_year_whose_wind_and_solar_halve_is_withheld() -> None:
+    document = _collect(ITALY, ("HR", "IT"))
+    assert [year.year for year in document.countries["IT"]] == [2025, 2026]
+    [withheld] = document.withheld
+    assert (withheld.country, withheld.year) == ("IT", 2027)
+    assert "wind 12905 MW in 2026, 6486 MW in 2027" in withheld.reason and "solar" in withheld.reason
+    assert installed.parse(installed.dump(document)) == document
+
+
+def test_a_withheld_year_that_was_published_is_not_a_loss() -> None:
+    whole: Answers = {
+        **ITALY,
+        "IT": {**ITALY["IT"], 2027: {"B19": 13_600, "B16": 14_000, "B04": 48_467, "B20": 70}},
+    }
+    store = MemoryStore()
+    installed.publish_installed(store, _collect(whole, ("HR", "IT")))
+    assert installed.publish_installed(store, _collect(ITALY, ("HR", "IT"))) is True
+    # once the platform corrects the year it is back on its own
+    assert installed.publish_installed(store, _collect(whole, ("HR", "IT"))) is True
+    assert not installed.parse(_published(store)).withheld
+
+
+def test_closures_and_moves_between_other_types_are_kept() -> None:
+    closed: Answers = {
+        "HR": ANSWERS["HR"],
+        # Bosnia 2022: coal listed as lignite; a small country's wind may fall by a few MW
+        "BA": {2025: {"B05": 887, "B19": 135}, 2026: {"B02": 887, "B19": 90}},
+    }
+    document = _collect(closed, ("HR", "BA"))
+    assert [year.year for year in document.countries["BA"]] == [2025, 2026] and not document.withheld

@@ -1278,6 +1278,7 @@ def run(args: argparse.Namespace) -> None:
                         "year": installed.year,
                         "totalMw": {code: years[-1].total for code, years in installed.countries.items()},
                         "lastYear": {code: years[-1].year for code, years in installed.countries.items()},
+                        "withheld": [f"{w.country} {w.year}: {w.reason}" for w in installed.withheld],
                     }
                 )
             )
