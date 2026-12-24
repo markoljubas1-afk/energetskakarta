@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
 
 from energymap.capacity_check import excesses, github_warnings, map_sums, to_markdown
-from energymap.entsoe.installed import Installed, Year
+from energymap.entsoe.installed import Year
 from energymap.schema import Technology
 
 
@@ -12,18 +11,15 @@ def plant(country: str, technology: str, mw: float | None, status: str = "operat
     return {"properties": {"country": country, "technology": technology, "capacityMw": mw, "status": status}}
 
 
-def installed(**countries: dict[Technology, float]) -> Installed:
-    return Installed.model_construct(
-        retrieved_at=datetime(2026, 12, 24, tzinfo=UTC),
-        countries={
-            # the last year counts, not the first
-            code: [
-                Year(year=2025, total=1, mw={Technology.HYDRO: 1}),
-                Year(year=2026, total=round(sum(mw.values()), 1), mw=mw),
-            ]
-            for code, mw in countries.items()
-        },
-    )
+def installed(**countries: dict[Technology, float]) -> dict[str, list[Year]]:
+    return {
+        # the last year counts, not the first
+        code: [
+            Year(year=2025, total=1, mw={Technology.HYDRO: 1}),
+            Year(year=2026, total=round(sum(mw.values()), 1), mw=mw),
+        ]
+        for code, mw in countries.items()
+    }
 
 
 ENTSOE = installed(

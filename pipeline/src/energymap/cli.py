@@ -1411,7 +1411,7 @@ def run(args: argparse.Namespace) -> None:
         rows = capacity_check.excesses(
             capacity_check.map_sums(iter_local_layer(build_dir, "plants")),
             before,
-            energy_installed.parse(response.json()),
+            energy_installed.parse(response.json()).countries,
         )
         text = capacity_check.to_markdown(rows)
         if args.summary:

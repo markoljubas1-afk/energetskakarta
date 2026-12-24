@@ -10,11 +10,11 @@ is listed, and only one that the published build did not have is a warning.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from energymap.entsoe.installed import Installed
+from energymap.entsoe.installed import Year
 from energymap.schema import Status, Technology
 
 #: The map exceeds ENTSO-E when it is larger by both. In December 2026, before the corrections, the known
@@ -59,11 +59,13 @@ def _is_over(map_mw: float, entsoe_mw: float) -> bool:
 
 
 def excesses(
-    current: Mapping[Key, float], published: Mapping[Key, float] | None, installed: Installed
+    current: Mapping[Key, float],
+    published: Mapping[Key, float] | None,
+    installed: Mapping[str, Sequence[Year]],
 ) -> list[Excess]:
     """Where the map holds clearly more than ENTSO-E's last year, largest excess first."""
     rows = []
-    for country, years in installed.countries.items():
+    for country, years in installed.items():
         last = max(years, key=lambda each: each.year)
         reported: defaultdict[Technology, float] = defaultdict(float)
         for technology, mw in last.mw.items():
