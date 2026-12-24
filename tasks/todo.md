@@ -10825,3 +10825,30 @@ karti prema ENTSO-E-u: BiH hidro 3144 / 2148 MW, Kosovo ugljen 2090 / 1288, Srbi
 
 **Izvan opsega:** 99 elektrana kojima se GEM i OSM razlikuju više od 30 % (npr. TE Šoštanj 684 / 1029 MW): izvori se
 razlikuju i traže odluku od slučaja do slučaja. Na kartu ide sve tek nakon objave podataka, uz odobrenje vlasnika.
+
+## Instalirana snaga: Italija 2027. i Austrija, plin — PLAN 2026-12-24 (vlasnik: „da, napiši plan i kreni s kodom za Italiju i Austriju”)
+
+**Cilj:** stranice ne prikazuju očito krivu godinu, a na karti nema ugašenih i dvaput upisanih austrijskih elektrana.
+
+### I-1 Italija (PR A, od `main`)
+- **Nalaz:** ENTSO-E za Italiju 2027. ima vjetar 6.486 MW (2026.: 12.905), sunce 5.406 (11.872), „ostalo” 10.462 (70) i
+  ukupno 134.164 (107.858). Terna krajem studenoga 2026. navodi oko 14,1 GW vjetra. Na `/zemlja/it/` i `/proizvodnja/it/`
+  piše „na početku 2027. … 134,16 GW”. Provjera `MIN_KEPT` hvata samo pad ukupnog zbroja.
+- **Pravilo:** godina u kojoj vjetar ili sunce padnu za više od četvrtine i 200 MW prema zadnjoj prihvaćenoj ne ulazi u
+  dokument. Od 2015. to pogađa samo Italiju 2027. Ostali izvori se ne gledaju: elektrane na ugljen se gase, a zemlje
+  premještaju snagu među vrstama (BiH 2022., Italija 2016.).
+- Zadržana godina upisuje se u `withheld` (zemlja, godina, razlog), pa je objava ne broji kao izgubljenu i ne treba
+  `--allow-drop`. Kad ENTSO-E ispravi podatak, sljedeći mjesečni posao godinu uzima sam.
+- **Odbačeno:** ručni popis krivih godina (treba ga netko brisati); prag za ukupni iznos (ovdje je zbroj porastao).
+- **Datoteke:** `entsoe/installed.py`, `cli.py` (ispis), testovi. Web se ne mijenja.
+- [x] Mjerenje; kod i testovi
+- [ ] CI; nakon odobrenja posao `capacity-monthly` (ili redovni 3. 1.) i provjera obiju stranica
+
+### I-2 Austrija (PR B, na grani #247 jer dira iste datoteke)
+- Linz-Mitte (OSM 251 + GEM 217 MW) i Voestalpine Linz (267 + 153 MW): `force`.
+- Korneuburg (455 MW: jedan blok srušen, drugi trajno ugašen) i Dürnrohr (352 MW: ugljen ugašen 2019.) u OSM-u nose
+  oznaku elektrane u pogonu. Novi ključ `closed` u `overrides/conflation.yaml`, s obaveznom poveznicom na izvor.
+- **Rizik:** u Dürnrohru i dalje radi spalionica otpada; nestaje s karte dok je OSM ne upiše zasebno.
+- [ ] Kod i testovi; CI
+
+**Izvan opsega:** dvostruke talijanske vjetroelektrane u GEM-u; oznaka približnog položaja (oko 1.050 elektrana na 90 točaka).
