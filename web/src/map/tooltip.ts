@@ -158,14 +158,17 @@ export function springTooltip(properties: Record<string, unknown>, i18n: I18n): 
  * countries and that the drawing is schematic, so a straight line is never taken for the route.
  */
 export function unionTooltip(properties: Record<string, unknown>, i18n: I18n): Tooltip | null {
-  const { union, code, list, name, knownAs, kind, countries } = properties;
+  const { union, code, list, name, nameHr, knownAs, knownAsHr, kind, countries } = properties;
   if (union !== true || typeof code !== "string" || typeof list !== "string" || typeof name !== "string") {
     return null;
   }
   if (typeof kind !== "string" || !isOneOf(UNION_KINDS, kind)) return null;
   const { t } = i18n;
+  // the act's Croatian words where the list has them; a name it leaves in English stays as it is
+  const names = i18n.lang === "hr" ? [knownAsHr, knownAs, nameHr] : [knownAs];
+  const title = names.find((each) => typeof each === "string") ?? name;
   return {
-    title: typeof knownAs === "string" ? knownAs : name,
+    title,
     detail: join(
       `${list} ${code}`,
       t(`unionKind_${kind}`),

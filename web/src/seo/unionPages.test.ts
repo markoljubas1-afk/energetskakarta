@@ -40,12 +40,12 @@ describe("the page of the Union list's projects", () => {
 
   it("opens with the counts taken from the list", () => {
     expect(text(hr.lead)).toContain(
-      "sadrži 30 projekata za struju u kojima sudjeluje barem jedna od deset zemalja na karti: 14 interkonekcija, 6 vodova unutar zemlje, 6 skladišta energije i 4 pametne mreže. Na karti ih je ucrtano 14.",
+      "sadrži 30 projekata za struju u kojima sudjeluje barem jedna od deset zemalja na karti: 14 interkonekcija, 6 vodova unutar zemlje, 6 skladišta energije i 4 pametne mreže. Na karti ih je ucrtano 19.",
     );
     expect(text(hr.lead)).toContain("Nije potvrda da će se projekt izgraditi.");
     expect(text(en.lead)).toContain("holds 30 projects for electricity");
     expect(text(en.lead)).toContain(
-      "6 energy storage projects, and 4 smart grids. The map draws 14 of them.",
+      "6 energy storage projects, and 4 smart grids. The map draws 19 of them.",
     );
   });
 

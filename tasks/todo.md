@@ -11484,3 +11484,12 @@ izgradi nad tim izdanjem.
 - [x] stranica HR i EN, adrese, poveznice, legenda, testovi
 - [ ] provjere, probna izgradnja, PR
 - [ ] provjera na gridatlas.eu nakon objave
+
+## Još lokacija EU projekata i hrvatski nazivi u oblačiću (vlasnik 2026-12-24: „da, potraži lokacije i pripremi PR s hrvatskim nazivima”)
+
+- [x] pet skladišta dobiva mjesto, sada 19 od 30 na karti: Kaunertal (crpna elektrana Versetz, GEM), Villarosa, Taccu Sa
+  Pruna i Serra Del Corvo (postojeće jezero kao donji bazen, prema dokumentima Edisona), Favazzina (mjesto po kojem se zove;
+  crpi morsku vodu). Točka je shematska, kao i dosad.
+- [x] 2.15 ostaje bez crte: APG navodi trafostanice Lienz i Obersielach, a dodatnu samo „ako bude tehnički potrebna”.
+- [x] oblačić na karti na hrvatskom prikazuje hrvatski naziv iz akta, na engleskom engleski
+- [ ] CI, probna izgradnja, spajanje nakon #268

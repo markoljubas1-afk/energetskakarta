@@ -58,7 +58,9 @@ export interface UnionFeatureProperties {
   code: string;
   list: "PCI" | "PMI";
   name: string;
+  nameHr?: string;
   knownAs?: string;
+  knownAsHr?: string;
   kind: UnionKind;
   countries: string;
 }
@@ -79,7 +81,9 @@ export function unionFeatures(
         code: project.code,
         list: project.list,
         name: project.name,
+        ...(project.nameHr === undefined ? {} : { nameHr: project.nameHr }),
         ...(project.knownAs === null ? {} : { knownAs: project.knownAs }),
+        ...(project.knownAsHr ? { knownAsHr: project.knownAsHr } : {}),
         kind: project.kind,
         countries: project.countries.join(", "),
       },

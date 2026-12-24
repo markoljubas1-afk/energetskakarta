@@ -15,8 +15,8 @@ describe("Union list projects", () => {
 
   it("draws only the projects with a geometry, lines and storage sites as the list places them", () => {
     const features = unionFeatures(doc).features;
-    expect(features).toHaveLength(14);
-    expect(unionCounts(doc)).toEqual({ drawn: 14, total: 30 });
+    expect(features).toHaveLength(19);
+    expect(unionCounts(doc)).toEqual({ drawn: 19, total: 30 });
     // a smart grid has no single place: it stays in the document, off the map
     expect(features.find((each) => each.id === "eu:12.5")).toBeUndefined();
 
@@ -33,7 +33,9 @@ describe("Union list projects", () => {
       code: "2.12",
       list: "PMI",
       name: "Interconnector between Subotica (RS) and Sándorfalva (HU)",
+      nameHr: "Interkonekcijski vod između Subotice (RS) i Sándorfalve (HU)",
       knownAs: "Pannonian Corridor",
+      knownAsHr: "Panonski koridor",
       kind: "interconnector",
       countries: "RS, HU",
     });
