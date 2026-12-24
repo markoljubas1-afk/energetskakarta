@@ -10887,3 +10887,67 @@ razlikuju i traže odluku od slučaja do slučaja. Na kartu ide sve tek nakon ob
 - [ ] Kod i testovi; CI
 
 **Izvan opsega:** dvostruke talijanske vjetroelektrane u GEM-u; oznaka približnog položaja (oko 1.050 elektrana na 90 točaka).
+
+## Približni položaji elektrana — PLAN 2026-12-24 (vlasnik: „da, pokreni osvježavanje i napiši plan za približne položaje”)
+
+**Cilj:** karta i stranice kažu kad mjesto elektrane nije točno, a talijanske sunčane elektrane stoje u svojoj općini, ne u
+središtu pokrajine. Kod tek nakon odobrenja.
+
+### Nalaz (izgradnja 20261224T092534Z, GEM rujan 2026.)
+- GEM uz svaku elektranu piše je li položaj točan ili približan. Taj podatak danas služi samo spajanju s OSM-om.
+- Približan položaj ima **1.582** elektrana koje su na karti samo iz GEM-a: Italija 1.327 (sunce 1.137, vjetar 172), BiH 56,
+  Srbija 51, Hrvatska 46, Crna Gora 28, Albanija 28, Austrija 15, Slovenija 12, Mađarska 11, Kosovo 8.
+  Još 35 ih je spojeno s OSM-om; one stoje na OSM-ovu mjestu i ne diraju se.
+- Stranica takve elektrane piše koordinate na pet decimala i isto daje tražilicama (`GeoCoordinates`). `nearby.py` za nju
+  može navesti „najbližu trafostanicu” izračunatu od krive točke.
+- Talijanska imena glase „općina pokrajina solar farm” („Canino Viterbo solar farm I”). Od 1.066 sunčanih u pogonu s
+  približnim položajem općina se jednoznačno nalazi za **953** (3.062 MW, 592 općine). Pomak je u sredini 20,5 km; 487 bi
+  ih se pomaklo više od 20 km. Danas ih je najviše 39 na jednoj točki, nakon pomaka 12.
+- Središte općine nije mjesto elektrane: kod 32 elektrane s točnim položajem i imenom općine razlika je u sredini 6 km.
+
+### P-1 Oznaka približnog položaja (PR A)
+- **Podaci:** `PowerPlant.location_accuracy`: `exact`, `approximate` ili `municipality`, zadano `exact`. Postavlja ga
+  `gem_only_plant`; spojeni zapis ima OSM-ov položaj, dakle `exact`. Polje ide u GeoJSON, NDJSON, pločice i opis API-ja.
+- **Stare izgradnje:** polja nema, pa web ne piše ništa. Web mora biti objavljen prije podataka.
+- **Karta:** u ploči s detaljima redak „Položaj je približan”. Izgled točke se ne mijenja u ovom koraku.
+- **Stranica elektrane:** umjesto koordinata na pet decimala „oko 41,46, 13,01 (približno)”; `GeoCoordinates` se
+  izostavlja, jer strukturirani podatak nema mjesto za ogradu.
+- **`nearby.py`:** elektrana koja nije `exact` ne dobiva najbližu trafostanicu ni vodove.
+- **Pregledati prije koda:** `products.py`, `springs.py`, `datacenters.py`, `union.py` i popis elektrana oko grada; gdje se
+  računa udaljenost, približna elektrana ne ulazi ili nosi ogradu.
+
+### P-2 Talijanske sunčane elektrane u svoju općinu (PR B, nakon P-1)
+- **Izvor općina:** GeoNames (CC BY 4.0), sažet u datoteku u `pipeline/data/reference/`: općina, pokrajina, položaj sjedišta,
+  datum preuzimanja. Skripta za obnovu ide uz nju; izgradnja ne ovisi o tuđem poslužitelju. GeoNames ulazi u
+  atribuciju na karti, u manifest i na stranicu o izvorima.
+- **Pravilo:** Italija, sunce, `approximate`; ime bez vrste objekta i rednog broja mora biti točno „općina pokrajina” ili
+  samo općina čije je ime u Italiji jedinstveno. Sve ostalo ostaje gdje jest, s oznakom iz P-1.
+- **Kada:** nakon spajanja s OSM-om (`conflate`, korak 4), pa pomak ne stvara nova spajanja s krovovima u središtu mjesta.
+- **Prikaz:** `municipality` uz ime općine: „U općini Canino; točno mjesto nije poznato”.
+- **Zapis podrijetla:** uz GEM dodati i GeoNames kao izvor položaja (`source_id` je njegov broj).
+- **Preklapanje** iz iste općine ostaje: točke se ne razmiču, jer bi razmak bio izmišljeno mjesto.
+
+### Razmotreno i odbačeno
+- Premještanje bez oznake: krivo mjesto postalo bi manje krivo, a i dalje bi izgledalo točno.
+- Micanje svih približnih s karte: nestalo bi 1.582 elektrana. `nowhere` ostaje za točku u sredini zemlje.
+- Labavije pravilo („općina i još nešto” u imenu): na 107 elektrana promašaji idu i do 950 km.
+- Upit na mrežni geokoder pri svakoj izgradnji: spor je i ovisi o tuđem poslužitelju.
+
+### Rizici
+- Promjena općina ili pokrajina (Sardinija) ostavlja dio imena bez para; tada elektrana ostaje na staroj točki. Izvješće
+  izgradnje ispisuje broj premještenih i nenađenih.
+- Novo polje mijenja javni API: samo se dodaje, ništa se ne preimenuje.
+- Broj elektrana oko gradova i zbrojevi po dijelu karte (`plantgrid`) promijenit će se za Italiju; zbrojevi po zemlji ne.
+
+### Provjera
+- Testovi: tri vrijednosti polja, stari zapis bez polja, ime s pokrajinom, dvije općine istog imena, ime bez para, spojena
+  elektrana, `nearby` bez približnih; web testovi za ploču i stranicu na oba jezika.
+- Simulacija na objavljenim podacima: broj premještenih, zbroj MW po zemlji nepromijenjen, nijedna izvan Italije.
+- Ručno pet elektrana iz različitih pokrajina; probna izgradnja bez objave.
+
+- [ ] P-1 kod, testovi, CI, web na produkciji
+- [ ] P-2 datoteka općina, kod, testovi, probna izgradnja
+- [ ] Objava podataka uz odobrenje vlasnika
+
+**Izvan opsega:** spajanje s oko 6.000 OSM obrisa sunčanih elektrana bez snage (638 od 953 imaju barem jedan do 4 km od
+općine, pa je dio vjerojatno prikazan dvaput); talijanski vjetroparkovi i ostale zemlje, čija imena ne sadrže općinu.
