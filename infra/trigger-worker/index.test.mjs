@@ -4,7 +4,8 @@ import { test } from "node:test";
 
 import worker, { due } from "./src/index.js";
 
-const at = (hour) => new Date(Date.UTC(2026, 10, 16, hour, 12));
+// 16 November 2026 is a Monday, 17 a Tuesday
+const at = (hour, day = 17) => new Date(Date.UTC(2026, 10, day, hour, 12));
 
 test("the live and air-now jobs are due every hour, the daily ones once, after their own minute", () => {
   const hourly = ["live-hourly.yml", "air-hourly.yml"];
@@ -26,7 +27,14 @@ test("the live and air-now jobs are due every hour, the daily ones once, after t
   ]);
 });
 
-test("tells the air jobs that the worker starts them, so that their switch decides; others get no input", async () => {
+test("the weekly map build is due once a week, on Monday at 03:12 UTC", () => {
+  const starts = Array.from({ length: 7 * 24 }, (_, hour) => at(hour, 16))
+    .filter((date) => due(date).includes("osm-scheduled.yml"))
+    .map((date) => date.toISOString());
+  assert.deepEqual(starts, ["2026-11-16T03:12:00.000Z"]);
+});
+
+test("tells the air jobs and the map build that the worker starts them, so that their switch decides; others get no input", async () => {
   const bodies = new Map();
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
@@ -47,6 +55,14 @@ test("tells the air jobs that the worker starts them, so that their switch decid
       inputs: { trigger: "worker" },
     });
     assert.deepEqual(bodies.get("air-update.yml"), {
+      ref: "main",
+      inputs: { trigger: "worker" },
+    });
+    await worker.scheduled(
+      { scheduledTime: at(3, 16).getTime() },
+      { GITHUB_TOKEN: "t" },
+    );
+    assert.deepEqual(bodies.get("osm-scheduled.yml"), {
       ref: "main",
       inputs: { trigger: "worker" },
     });

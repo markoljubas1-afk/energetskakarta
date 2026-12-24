@@ -11382,3 +11382,43 @@ adresu stranice; drugi dobiva GEM-ov oblik `L…-G…:operating`, koji web već 
 - [ ] provjera, lanac pokušaja i testovi
 - [ ] probna izgradnja
 - [ ] prva redovna izgradnja nakon spajanja
+
+## Točno vrijeme tjedne objave — PLAN 2026-12-24 (vlasnik: „dok čekamo, napiši plan za točno vrijeme tjedne objave”)
+
+**Cilj:** tjedna izgradnja kreće ponedjeljkom u 03:12 UTC (4:12 zimi, 5:12 ljeti), pa je karta svježa ujutro, a ne navečer.
+
+**Nalaz:** `osm-scheduled` ovisi samo o GitHubovu rasporedu (03:00 UTC), a zadnjih šest puta krenuo je između 10:12 i 18:44 UTC. Dnevne poslove
+već pokreće Cloudflare Worker `energetska-karta-okidac`, svaki u svojoj 12. minuti; GitHubov raspored stiže satima kasnije kao rezerva.
+
+**Pristup:**
+1. **Worker:** novi popis `WEEKLY` (dan i sat UTC): ponedjeljak u 3 h → `osm-scheduled.yml`. Posao ide i u `GATED`, pa Worker šalje
+   `trigger: worker`, a prekidač `SCHEDULE_OSM` i dalje gasi sve osim ručnog pokretanja.
+2. **`osm-scheduled.yml`:** ulaz `trigger` i uvjet kao kod zraka u svakom poslu. `report` otvara issue i kad padne izgradnja koju je pokrenuo Worker
+   (danas samo za `schedule`).
+3. **GitHubov raspored ostaje rezerva, ali ne ponavlja uspjelu izgradnju.** Novi kratki posao `due` samo kod `schedule` pročita `createdAt`
+   iz objavljenog `current.json`; ako je karta mlađa od 24 h, ostali poslovi se preskaču. Ako pokazivač nije čitljiv, izgradnja ide.
+   - Zašto: druga objava istog dana usporedila bi se s jutarnjom, pa bi popis tjednih promjena na stranici i u feedu ostao gotovo prazan.
+   - Dobitak: ako jutarnja izgradnja padne, rezerva je sama ponovi istog dana.
+   - `downloaded` se tada mora preskočiti zajedno s `download`, inače bi prijavio neuspjeh.
+
+**Alternative:**
+- Samo pomaknuti GitHubov raspored ranije: kašnjenje je bilo 7–16 h i nepredvidivo. Ne.
+- Ukinuti GitHubov raspored: nema rezerve ako token Workera istekne. Ne.
+- Pustiti obje izgradnje kao kod dnevnih poslova: briše tjedni popis promjena. Ne.
+
+**Datoteke:** `infra/trigger-worker/src/index.js` i `index.test.mjs`, `infra/README.md` (dio D), `.github/workflows/osm-scheduled.yml`,
+`pipeline/tests/test_workflow_rules.py`.
+
+**Rizici:** ručna objava u nedjelju navečer učinila bi da rezerva u ponedjeljak preskoči izgradnju, ali Workerova i tada ide; Worker bez tokena ne
+pokreće ništa, pa tada vrijedi GitHubov raspored kao danas.
+
+**Provjera:** `node --test infra/trigger-worker/index.test.mjs` (jednom tjedno, samo ponedjeljkom u 3 h); testovi pravila tijekova (prekidač u svakom
+poslu, `due`, `report`); logika starosti karte na stvarnom `current.json`. Cijeli `osm-scheduled` ne može se isprobati bez objave.
+
+**Redoslijed:** nakon #265 (isti tijek); spajanje, zatim **objava Workera** (`wrangler deploy`), jer GitHub odbija ulaz koji tijek ne poznaje. Objava
+Workera mijenja produkciju i traži posebno odobrenje. Za prvu primjenu oboje mora biti gotovo prije ponedjeljka 28. 12., 03:12 UTC.
+
+- [ ] odobrenje plana
+- [x] tijek, Worker i testovi; `due` isprobana na karti staroj 5 h, 23 h (stvarna) i 7 dana te bez čitljivog pokazivača
+- [ ] spajanje, zatim objava Workera uz odobrenje
+- [ ] provjera pokretanja u 03:12 UTC i da rezerva istog dana ne ponovi izgradnju

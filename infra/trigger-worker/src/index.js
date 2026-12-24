@@ -34,16 +34,31 @@ const DAILY = {
   13: ["prices-daily.yml"],
 };
 
+/** Weekly jobs, by day of the week (0 is Sunday) and hour, UTC. */
+const WEEKLY = {
+  // osm-scheduled: Mondays 03:00 UTC; GitHub's own schedule came 7 to 16 hours late
+  "1-3": ["osm-scheduled.yml"],
+};
+
 /**
- * Workflows told that the worker starts them: their switch (SCHEDULE_AIR, SCHEDULE_AIR_HOURLY) then decides,
- * as for GitHub's schedule, so switching it off stops them however they are started (tasks/todo.md, Z5 step 3b).
+ * Workflows told that the worker starts them: their switch (SCHEDULE_AIR, SCHEDULE_AIR_HOURLY, SCHEDULE_OSM) then
+ * decides, as for GitHub's schedule, so switching it off stops them however they are started (tasks/todo.md, Z5 step 3b).
  * Each declares the input; GitHub refuses one it does not know.
  */
-const GATED = new Set(["air-hourly.yml", "air-update.yml"]);
+const GATED = new Set([
+  "air-hourly.yml",
+  "air-update.yml",
+  "osm-scheduled.yml",
+]);
 
 /** The workflows due at `date`, hourly ones first. */
 export function due(date) {
-  return [...EVERY_HOUR, ...(DAILY[date.getUTCHours()] ?? [])];
+  const hour = date.getUTCHours();
+  return [
+    ...EVERY_HOUR,
+    ...(DAILY[hour] ?? []),
+    ...(WEEKLY[`${date.getUTCDay()}-${hour}`] ?? []),
+  ];
 }
 
 async function start(workflow, token) {

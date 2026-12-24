@@ -1,6 +1,10 @@
 # Weekly data update: download → build (guarded by the published build) → change report → tiles → publish.
 # On failure the published data stays as it was and an issue is opened (or updated).
 #
+# The trigger worker (infra/trigger-worker) starts it on Mondays at 03:12 UTC. GitHub's own schedule came 7 to
+# 16 hours late in November and December 2026; it is the fallback, and builds only when the worker's run did
+# not publish (see `due`).
+#
 # Geofabrik refuses some GitHub runners and answers others: of 44 tries up to 2026-12-24 it refused all 14 on
 # addresses 3.41.x and 3.42.x and answered all 30 others (L-082). The download is therefore a job of its own,
 # tried on up to six machines, each of which first asks whether Geofabrik answers it. The extracts reach the
@@ -11,6 +15,13 @@ on:
   schedule:
     - cron: "0 3 * * 1" # Mondays 03:00 UTC
   workflow_dispatch:
+    inputs:
+      # set only by the trigger worker, so that its runs obey the switch below like the schedule's; a person
+      # starting the run leaves it empty
+      trigger:
+        description: "Who starts the run (the trigger worker sends 'worker'; leave empty)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -20,10 +31,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  download:
+  # A second build on the same day would be compared with the first, and the list of the week's changes on the
+  # site would be left almost empty. So the late schedule builds only when the map is older than a day.
+  due:
     # The schedule is opt-in (SCHEDULE_OSM=true under Settings → Variables), switched on once a manual run has
     # succeeded; until then scheduled runs are skipped instead of failing every time. Manual runs always run.
-    if: github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true'
+    if: (github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.age.outputs.build }}
+    steps:
+      - name: Is the published map older than a day?
+        id: age
+        env:
+          DATA_BASE_URL: ${{ vars.DATA_BASE_URL }}
+        run: |
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            # when the pointer cannot be read, the build goes ahead
+            created=$(curl -fsS -m 30 "${DATA_BASE_URL%/}/current.json" | jq -r '.createdAt // empty') || created=""
+            if [ -n "$created" ] && published=$(date -d "$created" +%s); then
+              hours=$(( ($(date +%s) - published) / 3600 ))
+              echo "The published map is $hours hours old."
+              if [ "$hours" -lt 24 ]; then build=false; fi
+            else
+              echo "::warning::The age of the published map is unknown; building."
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  download:
+    needs: due
+    if: >-
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      needs.due.outputs.build == 'true'
     runs-on: ubuntu-24.04
     # 4.4 GB from Geofabrik took 12 minutes on one runner, an hour at 1.3 MB/s (2026-12-07, D-4) and would take
     # over three hours at the 0.33-0.5 MB/s of 2026-12-14, when 120 minutes stopped both tries in Italy (D-7).
@@ -114,7 +156,9 @@ jobs:
   # after a refusal, and also when the first try ran out of time (D-5, D-6)
   download-2:
     needs: download
-    if: (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && needs.download.outputs.ok != 'true'
+    if: >-
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      needs.download.outputs.ok != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     outputs: *download-outputs
@@ -124,7 +168,9 @@ jobs:
   # from here on only after a refusal: a download that is merely slow does not get hours more
   download-3:
     needs: download-2
-    if: (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && needs.download-2.outputs.reachable == 'false'
+    if: >-
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      needs.download-2.outputs.reachable == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     outputs: *download-outputs
@@ -133,7 +179,9 @@ jobs:
 
   download-4:
     needs: download-3
-    if: (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && needs.download-3.outputs.reachable == 'false'
+    if: >-
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      needs.download-3.outputs.reachable == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     outputs: *download-outputs
@@ -142,7 +190,9 @@ jobs:
 
   download-5:
     needs: download-4
-    if: (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && needs.download-4.outputs.reachable == 'false'
+    if: >-
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      needs.download-4.outputs.reachable == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     outputs: *download-outputs
@@ -151,7 +201,9 @@ jobs:
 
   download-6:
     needs: download-5
-    if: (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && needs.download-5.outputs.reachable == 'false'
+    if: >-
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      needs.download-5.outputs.reachable == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     outputs: *download-outputs
@@ -161,8 +213,11 @@ jobs:
   # Fails the run when no try brought the extracts; the build needs only this job
   downloaded:
     needs: [download, download-2, download-3, download-4, download-5, download-6]
-    # the tries that were not needed are skipped, which would skip this job too
-    if: (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && !cancelled()
+    # the tries that were not needed are skipped, which would skip this job too; when `due` found nothing to do,
+    # the first one is skipped as well
+    if: >-
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      !cancelled() && needs.download.result != 'skipped'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -179,8 +234,8 @@ jobs:
     needs: downloaded
     # !cancelled(): the tries that were not needed are skipped, which would skip this job too
     if: >-
-      (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && !cancelled() &&
-      needs.downloaded.result == 'success'
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      !cancelled() && needs.downloaded.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -281,8 +336,8 @@ jobs:
     needs: update
     # most tries are skipped on a good day, and without this so would be everything after them
     if: >-
-      (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && !cancelled() &&
-      needs.update.result == 'success'
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      !cancelled() && needs.update.result == 'success'
     continue-on-error: true
     runs-on: ubuntu-24.04
     permissions:
@@ -312,10 +367,12 @@ jobs:
 
   report:
     needs: [download, downloaded, update]
-    # also when every download failed and the build never started; a switched-off schedule skips everything
+    # also when every download failed and the build never started; a switched-off schedule skips everything,
+    # and so does a map that is new enough
     if: >-
-      (github.event_name != 'schedule' || vars.SCHEDULE_OSM == 'true') && always() &&
-      github.event_name == 'schedule' && needs.download.result != 'skipped' && needs.update.result != 'success'
+      ((github.event_name != 'schedule' && inputs.trigger != 'worker') || vars.SCHEDULE_OSM == 'true') &&
+      always() && (github.event_name == 'schedule' || inputs.trigger == 'worker') &&
+      needs.download.result != 'skipped' && needs.update.result != 'success'
     runs-on: ubuntu-24.04
     permissions:
       issues: write
