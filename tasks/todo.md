@@ -11139,3 +11139,31 @@ Odbačeno: zadržati godinu u pipelineu (osvježavanje je 3. u mjesecu, pa bi ka
 
 - [x] kod i testovi
 - [ ] CI; nakon objave `/zemlja/hr/` piše 5,61 GW za 2026., a 1. siječnja 6,24 GW za 2027.
+
+## Dvostruke hidroelektrane i austrijske crpne — PLAN 2026-12-24 (vlasnik: „da, napiši plan i kreni s kodom”)
+
+**Cilj:** elektrana koju GEM i OSM zovu različito stoji na karti jednom; austrijska stranica kaže zašto ENTSO-E ima manje crpnih.
+
+### Nalaz
+| Elektrana | danas | nakon | kako |
+|---|---|---|---|
+| Entracque / Luigi Einaudi (IT) | 1.200 + 1.064 + 125 | 1.200 (Enel) | `same`, oba GEM-ova dijela |
+| Schwarzach (AT) | 138 + 120 | 120 (Verbund) | `force`; Wallnerau-Salzach (13 MW) ostaje zaseban |
+| Riva del Garda / Ponale (IT) | 168 + 117 | 117 (GEM; Power Technology 116) | `force` |
+| Ponte / Vannino (IT) | 91 + 31 | 91 | `same`; Vannino je jedan od tri dovoda elektrane Ponte |
+
+Ukupno oko 1.526 MW manje. **Quart / Nus** (IT, 39 i 6,8 MW, 70 m) nije dokazano i ostaje.
+
+**Crpne u Austriji:** karta 6.061 MW, E-Control 6.172 MW (34 elektrane, 1. 1. 2026., odgovor parlamentu 4862/AB), ENTSO-E 4.022 MW.
+Karta je dobra. Bez šest elektrana Illwerkea u Vorarlbergu (1.966 MW) ima 4.095 MW, pa je vjerojatan razlog njemački regulacijski blok;
+službena potvrda po elektrani nije nađena i tekst zato kaže „vjerojatan razlog”.
+
+### Pristup
+Postojeće odluke u `overrides/conflation.yaml`, bez novog koda u pipelineu. Rečenica u `seo/installed.ts` na stranici države i proizvodnje;
+nestaje kad ENTSO-E prijeđe tri četvrtine E-Controlove brojke. Odbačeno: mijenjati ENTSO-E-ovu brojku (podaci se objavljuju kako su dani).
+
+### Provjera
+Simulacija i probna izgradnja bez objave: mijenjaju se samo četiri navedene elektrane, nijedna odluka nije neiskorištena.
+
+- [x] kod, odluke i testovi
+- [ ] CI, probna izgradnja
