@@ -1,0 +1,243 @@
+/* The page's opening: on the page itself, without a card's frame, as the air page's stripes. */
+.duel {
+  margin: 20px 0 32px;
+  scroll-margin-top: 12px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+.head h3 {
+  flex: 1 1 300px;
+  max-width: 24em;
+  margin: 0;
+  font-size: clamp(25px, 3.4vw, 42px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* the two choices meet in the middle, each over its own side */
+.picks {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 260px);
+  justify-content: center;
+  gap: 8px 40px;
+  margin: 20px 0 14px;
+}
+
+.picks label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.picks label:first-child span {
+  text-align: right;
+}
+
+.picks select {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.sides {
+  text-wrap: balance;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.left,
+.right {
+  display: grid;
+  align-content: start;
+}
+
+.left {
+  text-align: right;
+}
+
+.sides strong {
+  color: var(--ink);
+  font-size: clamp(34px, 6.4vw, 72px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.who {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.a,
+.b {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+}
+
+/* the figures stand by the source's name, so they are read down a column whatever the bars' lengths */
+.a {
+  grid-template-columns: minmax(0, 1fr) 72px;
+  text-align: right;
+}
+
+.b {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.row svg {
+  display: block;
+  width: 100%;
+  height: 32px;
+}
+
+.name {
+  padding: 0 8px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 40px;
+  margin-top: 18px;
+}
+
+.month label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.month strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.month strong::first-letter {
+  text-transform: uppercase;
+}
+
+.month input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.measures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.measures button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.measures button[aria-pressed="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
+.note {
+  max-width: 78ch;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .picks,
+  .sides {
+    gap: 8px 16px;
+  }
+
+  .picks {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* the name over its two bars, which take the whole width */
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2px 20px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
+  .name {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .a,
+  .b {
+    grid-row: 2;
+    gap: 6px;
+  }
+
+  .a {
+    grid-template-columns: minmax(0, 1fr) 62px;
+  }
+
+  .b {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+
+  .row svg {
+    height: 24px;
+  }
+
+  .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

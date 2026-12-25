@@ -24,7 +24,17 @@ import {
   type YearPair,
 } from "../reports/compare";
 import { countriesFinding, monthFinding, yearsFinding, type Tile } from "../reports/compareFindings";
-import { LANGS, type Lang } from "../state/url";
+import {
+  duelFigure,
+  duelHeadline,
+  duelKrsko,
+  duelSides,
+  duelSourceName,
+  resolveDuel,
+  type DuelRow,
+  type DuelValue,
+} from "../reports/duel";
+import { ENERGY_AREAS, LANGS, type Lang } from "../state/url";
 import { ENERGY_COPY } from "./energyCopy";
 import { hasGenerationOverview, hasGenerationPage, largestSource, type PeriodRow } from "./energyPages";
 import { KOSOVO_NOTE } from "./kosovo";
@@ -54,6 +64,8 @@ interface Copy {
   lead: string;
   /** the door into the app, under the lead and under each comparison */
   open: { text: string; label: string; here: string };
+  /** the heading when the duel has a finding is the finding itself; this is its caption */
+  duel: { caption: string; scale: string };
   years: { heading: (later: string, earlier: string) => string; columns: [string, string] };
   month: { heading: (month: string) => string; year: string; report: (name: string) => string };
   countries: { heading: (year: string) => string; country: string; largest: string };
@@ -77,6 +89,11 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
       text: "Složite vlastitu usporedbu: druga zemlja, drugi mjesec ili druge godine, s grafovima koje možete podijeliti.",
       label: "Otvori usporedbe",
       here: "Otvori ovu usporedbu u aplikaciji",
+    },
+    duel: {
+      caption: "Udio izvora u proizvodnji",
+      scale:
+        "Crtica znači da zemlja taj izvor ne prijavljuje. U aplikaciji možete birati obje zemlje i svaki mjesec.",
     },
     years: {
       heading: (later, earlier) => `Hrvatska: ${later}. prema ${earlier}.`,
@@ -117,6 +134,11 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
       text: "Make your own comparison: another country, another month or other years, with charts you can share.",
       label: "Open the comparisons",
       here: "Open this comparison in the app",
+    },
+    duel: {
+      caption: "Share of each source in generation",
+      scale:
+        "A dash means the country does not report that source. In the app you can choose both countries and any month.",
     },
     years: {
       heading: (later, earlier) => `Croatia: ${later} against ${earlier}`,
@@ -196,6 +218,43 @@ const openHere = (lang: Lang, params: Record<string, string>): string =>
 
 const signed = (value: number | null, i18n: I18n): string =>
   value === null ? "" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${i18n.percent(Math.abs(value), true)}`;
+
+/** The app's duel at its defaults: Croatia against Slovenia, the latest month both reported in full. */
+function duelSection(site: SiteData, lang: Lang, i18n: I18n): Section | null {
+  const periods = site.energy;
+  if (!periods) return null;
+  const areas = ENERGY_AREAS.filter((area) => area in periods.countries);
+  const { duel, shown: choice } = resolveDuel(periods, HOME, areas, {
+    vs: null,
+    period: null,
+    measure: "share",
+  });
+  const period = choice.period;
+  const pair = duel && period !== null ? duel.at(period) : null;
+  const heading = duel && period !== null ? duelHeadline(duel, period, i18n) : null;
+  if (!duel || !pair || period === null || heading === null) return null;
+  const copy = COMPARE_COPY[lang].duel;
+  const [a, b] = duelSides(duel, period, i18n);
+  // one month stands here, so its own largest bar is the scale; the app's slider needs one for all months
+  const max = Math.max(...pair.rows.flatMap((row) => [row.a?.share ?? 0, row.b?.share ?? 0]));
+  const bar = (row: DuelRow, value: DuelValue | null, mirrored: boolean): string => {
+    const length = value === null ? 0 : Math.round((value.share / max) * 1000);
+    return `<svg viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="t-${row.tech ?? "other"}" x="${String(mirrored ? 1000 - length : 0)}" width="${String(length)}" height="10"/></svg>`;
+  };
+  const rows = pair.rows.map(
+    (row) =>
+      `<tr><td>${bar(row, row.a, true)}<span>${e(duelFigure(row.a, "share", i18n))}</span></td><th scope="row">${e(duelSourceName(row, i18n))}</th><td><span>${e(duelFigure(row.b, "share", i18n))}</span>${bar(row, row.b, false)}</td></tr>`,
+  );
+  const note = duelKrsko(periods, duel, period, i18n);
+  return {
+    heading,
+    html:
+      `<table class="duel"><caption>${e(copy.caption)}</caption><thead><tr><th scope="col">${e(a)}</th><td></td><th scope="col">${e(b)}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` +
+      `<p>${e(copy.scale)}</p>` +
+      (note === null ? "" : `<p>${e(note)}</p>`) +
+      openHere(lang, { p: "compare", cd: `${choice.vs ?? ""},${period}` }),
+  };
+}
 
 function yearsSection(lang: Lang, i18n: I18n, pair: YearPair): Section {
   const copy = COMPARE_COPY[lang];
@@ -313,6 +372,8 @@ function comparePage(site: SiteData, lang: Lang, all: Shown): StaticPage {
   const copy = COMPARE_COPY[lang];
   const i18n = createI18n(lang);
   const sections: Section[] = [];
+  const duel = duelSection(site, lang, i18n);
+  if (duel) sections.push(duel);
   if (all.pair) sections.push(yearsSection(lang, i18n, all.pair));
   const month = all.month === null ? null : monthSection(site, lang, i18n, all, all.month);
   if (month) sections.push(month);

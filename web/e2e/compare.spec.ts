@@ -17,6 +17,31 @@ test.beforeEach(({ page }) => {
   });
 });
 
+test("the page opens with a duel: its month, opponent and measure go into the link, which opens the same", async ({
+  page,
+}) => {
+  await openCompare(page);
+  const duel = page.getByRole("region", { name: "Dvoboj" });
+  await expect(
+    duel.getByRole("heading", { name: /Hrvatska [\d,]+\s% obnovljive struje, Slovenija/ }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/[?&]cd=SI%2C2025-\d\d(&|$)/);
+  const slider = duel.getByRole("slider", { name: "Mjesec" });
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(slider).toHaveAttribute("aria-valuetext", /2025/);
+  await duel.getByRole("button", { name: "Količina" }).click();
+  await expect(duel.getByRole("row", { name: /Wh/ }).first()).toBeVisible();
+  await expect(page).toHaveURL(/[?&]cd=SI%2C2025-01%2Cmwh(&|$)/);
+  await page.reload();
+  await expect(duel.getByRole("button", { name: "Količina" })).toHaveAttribute("aria-pressed", "true");
+  await duel.getByRole("combobox", { name: "Usporedi s" }).selectOption({ label: "Godinu ranije" });
+  await expect(duel.getByRole("heading", { name: /^Hrvatska, .* godinu ranije/ })).toBeVisible();
+  // nothing runs off the side of the page
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(wide).toBeLessThanOrEqual(0);
+});
+
 test("a month across the years: the choice goes into the link, and a month reported in part says so", async ({
   page,
 }) => {
@@ -105,7 +130,7 @@ test("a link copied without choosing anything still holds what is on screen", as
   const card = page.getByRole("region", { name: "Godina prema godini" });
   await card.getByRole("button", { name: "Kopiraj poveznicu na graf" }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toMatch(/\?p=compare&cm=12&cy=2024%2C2025&cp=2025-12#years$/);
+  expect(copied).toMatch(/\?p=compare&cd=SI%2C2025-12&cm=12&cy=2024%2C2025&cp=2025-12#years$/);
   // and it did not add a step to the history: back leaves the page
   await page.goBack();
   await expect(page).not.toHaveURL(/p=compare/);
@@ -146,7 +171,7 @@ test("the reports lead to the comparisons, the list and each month", async ({ pa
   await page.goto("/izvjestaji/2025-10/");
   await expect(page.getByRole("heading", { name: "Kartica za objavu" })).toHaveCount(0);
   await page.getByRole("link", { name: "Otvori usporedbe" }).click();
-  await expect(page).toHaveURL(/\/\?p=compare&cm=10&cy=2024%2C2025&cp=2025-10$/);
+  await expect(page).toHaveURL(/\/\?p=compare&cd=SI%2C2025-12&cm=10&cy=2024%2C2025&cp=2025-10$/);
   await expect(
     page
       .getByRole("region", { name: "Jedan mjesec kroz godine" })

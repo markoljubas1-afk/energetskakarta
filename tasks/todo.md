@@ -11894,7 +11894,9 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
       odvojeno polje sa svojom cijenom, a dani s 23 i 25 sati rade bez posebnog koda); naslov s nalazom samo kad cijenu ima svaki sat.
       Ispravljeno usput: stranica je tvrdila da Crna Gora nema burzu, a trguje dan unaprijed od travnja 2023.; zemlje bez
       cijene sad se čitaju iz podataka.
-- [ ] 3 Usporedbe
+- [ ] 3 Usporedbe: kod gotov 2026-12-25, čeka CI i spajanje. Novi parametar `cd=<protivnik>,<mjesec>[,mwh]`; lijeva strana je
+      postojeći `ca`. Bez izbora: Hrvatska prema Sloveniji, ostali prema Hrvatskoj, zadnji mjesec potpun na obje strane. Klizač upisuje
+      adresu tek kad stane (Safari odbija stotinjak promjena u 30 s). Mali izvori (nikad iznad 1 %) idu zajedno.
 - [ ] 4 Uvoz i izvoz
 - [ ] 5 Edukacija
 - [ ] 6 Zelena tranzicija
