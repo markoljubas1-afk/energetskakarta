@@ -613,34 +613,28 @@ def test_a_wind_farm_at_sea_that_gem_has_too(index: CountryIndex, tmp_path: Path
         at_sea = osm(
             "osm:way/9", 16.2, 45.5, name="Rimini", tech=Technology.WIND, mw=mw, status=Status.PLANNED
         )
-        return at_sea.model_copy(update={"id": "emodnet:windfarms/232"})
+        return at_sea.model_copy(update={"id": "emodnet:windfarms/rimini"})
 
     rimini = gem(1, 16.0, 45.5, name="Rimini Offshore", tech=Technology.WIND, mw=330, status=Status.PLANNED)
-    key, pair = f"gem:{rimini.key}", ("emodnet:Rimini", rimini.key)
+    key, pair = f"gem:{rimini.key}", ("emodnet:windfarms/rimini", rimini.key)
     path = tmp_path / "overrides.yaml"
     path.write_text(
-        f"same:\n  - {{keep: 'emodnet:Rimini', double: '{key}'}}\n"
+        f"same:\n  - {{keep: 'emodnet:windfarms/rimini', double: '{key}'}}\n"
         "  - {keep: 'osm:way/1', double: 'osm:way/2'}\n"
-        f"never:\n  - {{osm: 'emodnet:Bari', gem: '{rimini.key}'}}\n"
+        f"never:\n  - {{osm: 'emodnet:windfarms/bari', gem: '{rimini.key}'}}\n"
     )
     overrides = Overrides.load(path)
     # EMODnet comes after the matching, which must not call the decisions about it unused
     result = conflate({}, [rimini], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
     assert result.unused_overrides == [{"kind": "same", "keep": "osm:way/1", "double": "osm:way/2"}]
-    plants = {**result.plants, "emodnet:windfarms/232": farm(320)}
+    plants = {**result.plants, "emodnet:windfarms/rimini": farm(320)}
     # listed until someone decides
     assert [(r["osm"], r["gem"]) for r in suspected_doubles(plants)] == [pair]
     assert suspected_doubles(plants, frozenset({pair})) == []
-    # the number belongs to another wind farm after the next release: the decision goes by the name
-    renumbered = farm(320).model_copy(update={"name": "Bari"})
-    other = {key: plants[key], renumbered.id: renumbered}
-    assert merge_same(other, overrides.same_at_sea) == (
-        [],
-        [{"kind": "same", "keep": "emodnet:Rimini", "double": key}],
-    )
-    assert len(other) == 2
     rows, unused = merge_same(plants, overrides.same_at_sea)
-    assert [(row["kept"], row["double"]) for row in rows] == [("emodnet:windfarms/232", key)] and not unused
+    assert [(row["kept"], row["double"]) for row in rows] == [
+        ("emodnet:windfarms/rimini", key)
+    ] and not unused
     [kept] = plants.values()
     assert (kept.name, kept.capacity_mw, kept.location) == ("Rimini", 320, (16.2, 45.5))
     assert [p.source_id for p in kept.provenance][1] == rimini.key

@@ -37,7 +37,7 @@ test("an example flies the map there and selects it", async ({ page }) => {
   await openChanges(page);
   const plants = page.getByRole("region", { name: "Elektrane" });
   await plants.getByRole("button", { name: "Prikaži na karti: VE More" }).click();
-  await expect(page).toHaveURL(/sel=emodnet%3Awindfarms%2F2/);
+  await expect(page).toHaveURL(/sel=emodnet%3Awindfarms%2Fve-more/);
   const details = page.getByRole("complementary", { name: "Detalji objekta" });
   await expect(details.getByRole("heading", { name: "VE More" })).toBeVisible();
   // the view moved to the example (44.6, 15.5); the panel over the map shifts the middle a little so the example

@@ -1181,3 +1181,11 @@
 - Root cause: funkcija se zove „A stable id”, a stalnost broja nitko nije izmjerio na dva izdanja.
 - Rule going forward: prije nego što se ručna odluka veže uz id izvora, usporediti id-jeve dvaju izdanja; kad se mijenjaju,
   vezati je uz ono što ostaje (ime), a kad se to više ne nađe, odluka se prijavi kao neiskorištena.
+
+### L-165 — „Naša kopija je zastarjela” zaključeno iz usporedbe po broju koji se mijenja (2026-12-24)
+- What happened: vlasniku je kao sljedeći posao predloženo osvježavanje EMODneta jer „ima 120 zapisa, a mi 103” i „samo 76 ih se
+  slaže”. Usporedba preuzetih datoteka pokazala je istih 126 vjetroelektrana s istim podacima; promijenili su se samo brojevi, a
+  103 je broj nakon pravila spajanja. Preuzimanje je k tome već automatsko, svakog trećeg u mjesecu.
+- Root cause: uspoređena je sirova objava s već obrađenom kartom, i to po broju zapisa.
+- Rule going forward: starost izvora provjeriti usporedbom iste vrste datoteka (naša spremljena kopija prema današnjoj), po imenu ili
+  sadržaju, i prvo pogledati postoji li već posao koji izvor osvježava.

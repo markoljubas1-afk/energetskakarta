@@ -76,6 +76,42 @@ describe("movedPages: a GEM record merged into an OSM plant keeps its address (p
   });
 });
 
+describe("movedPages: wind farms at sea that had EMODnet's number for an address", () => {
+  const source = (name: string) => ({
+    source: "emodnet",
+    sourceId: `windfarms/${name}`,
+    license: "EMODnet-open",
+    url: null,
+  });
+  const page = (slug: string) => `/objekt/emodnet-windfarms-${slug}/`;
+  const bosa = "bosa-san-vero-milis-offshore-wind-farm";
+
+  it("sends the old address to the same farm, whatever was published last", () => {
+    const records = new Map([[`emodnet:windfarms/${bosa}`, record([source(bosa)])]]);
+    const current = new Set([page(bosa), `/en/asset/emodnet-windfarms-${bosa}/`]);
+    expect(movedPages(records, current, null)).toEqual({
+      [page("519")]: page(bosa),
+      "/en/asset/emodnet-windfarms-519/": `/en/asset/emodnet-windfarms-${bosa}/`,
+    });
+  });
+
+  it("sends the address of a farm EMODnet lists twice to the record that stayed", () => {
+    const kept = "agnes-2-romagna-2";
+    const double = "romagna-2-offshore-wind-farm";
+    const records = new Map([[`emodnet:windfarms/${kept}`, record([source(kept), source(double)])]]);
+    expect(movedPages(records, new Set([page(kept)]), manifest([page(double)]))).toEqual({
+      [page("171")]: page(kept),
+      [page("550")]: page(kept),
+      [page(double)]: page(kept),
+    });
+  });
+
+  it("does nothing while the published data still has the numbers", () => {
+    const records = new Map([["emodnet:windfarms/519", record([source("519")])]]);
+    expect(movedPages(records, new Set([page("519")]), null)).toEqual({});
+  });
+});
+
 describe("redirectsFile", () => {
   it("writes Cloudflare Pages' _redirects, one permanent redirect a line, in a stable order", () => {
     expect(redirectsFile({ [OLD_HR]: NEW_HR, [OLD_EN]: NEW_EN })).toBe(
