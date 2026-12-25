@@ -6,7 +6,16 @@ import type { Live } from "../data/live";
 import { INSTALLED } from "../data/installed.fixture";
 import { installedCountry } from "../data/installed";
 import { weakDescriptions } from "./descriptions.fixture";
-import { dayPrices, droppedSources, lastComplete, localDate, priceDays, yearRows } from "./energyPages";
+import {
+  dayPrices,
+  droppedSources,
+  extremeHours,
+  lastComplete,
+  localDate,
+  priceBand,
+  priceDays,
+  yearRows,
+} from "./energyPages";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
 import { llmsTxt } from "./sitemap";
 import { SAMPLE_CURRENT } from "./site.fixture";
@@ -247,6 +256,95 @@ describe("day-ahead prices", () => {
     expect(prices.sections.map((s) => s.heading)).toContain("Po satu, 9. studenoga 2026. (€/MWh)");
     expect(page("/en/electricity-prices/").alternatePath).toBe("/cijene-struje/");
     expect(buildPages({ ...site, live: null }).some((p) => p.path === "/cijene-struje/")).toBe(false);
+  });
+
+  it("gives a colour to every price, zero not among the negative ones", () => {
+    expect([-0.01, 0, 49.99, 50, 199.99, 200, 900].map(priceBand)).toEqual([0, 1, 1, 2, 4, 5, 5]);
+  });
+
+  /** the pages of a day of Croatia's prices, one per hour label */
+  const pagesOf = (hours: string[], eurPerMwh: (number | null)[]) => {
+    const one: Live = {
+      ...live,
+      generatedAt: `${hours[0]?.slice(0, 10) ?? ""}T12:30:00+00:00`,
+      hours,
+      prices: { HR: { zone: "10YHR-HEP------M", eurPerMwh } },
+    };
+    const built = buildPages({ ...site, live: one });
+    const at = (path: string) => built.find((each) => each.path === path);
+    return { live: one, hr: at("/cijene-struje/"), en: at("/en/electricity-prices/") };
+  };
+  const cells = (html: string): number =>
+    (/<b>/.exec(html) ? html.slice(html.indexOf("Hrvatska")).split("</div>")[0] : "")?.match(/<i/g)?.length ??
+    0;
+
+  it("opens with the cheapest and the dearest hour, and outlines them", () => {
+    const { hr, en } = pagesOf(
+      today,
+      today.map((_, h) => (h === 13 || h === 14 ? 0 : h === 23 ? 160 : 80)),
+    );
+    expect(hr?.heading).toBe(
+      "Cijena struje u Hrvatskoj, 8. studenoga 2026.: najniža od 13 do 15 h, najviša od 23 do 24 h",
+    );
+    expect(en?.heading).toBe(
+      "Electricity price in Croatia, 8 November 2026: lowest 13:00–15:00, highest 23:00–24:00",
+    );
+    const html = hr?.sections[0]?.html ?? "";
+    expect(html).toContain("<h3>8. studenoga 2026.</h3>");
+    expect(html.match(/class="p1 x"/g)).toHaveLength(2);
+    expect(html).toContain('<i class="p4 x" title="23:00, 160 €/MWh"></i>');
+    expect(html).not.toMatch(/ style=|<script/);
+    expect(hr?.lead).toContain("To je veleprodajna cijena, ne cijena na računu kućanstva.");
+  });
+
+  it("claims no cheapest hour for a day with a missing hour or with one price, and leaves the hour empty", () => {
+    const html = page("/cijene-struje/").sections[0]?.html ?? "";
+    expect(html).toContain("<h3>8. studenoga 2026.</h3>");
+    expect(html).not.toContain(' x"');
+    expect(html).toContain('title="02:00, 80 €/MWh"></i><i></i><i');
+    expect(
+      pagesOf(
+        today,
+        today.map(() => 80),
+      ).hr?.heading,
+    ).toBe("Cijena struje na burzi, 8. studenoga 2026.");
+  });
+
+  it("says of tomorrow when it is cheapest and dearest, under its own date", () => {
+    const { hr } = pagesOf(
+      [...today, ...tomorrow],
+      [...today.map((_, h) => 80 + h), ...tomorrow.map((_, h) => (h === 4 ? -5 : 60 + h))],
+    );
+    const html = hr?.sections[0]?.html ?? "";
+    expect(html).toContain(
+      "<h3>9. studenoga 2026.: cijena u Hrvatskoj najniža od 4 do 5 h, najviša od 23 do 24 h</h3>",
+    );
+    expect(html).toContain('class="p0 x"');
+  });
+
+  it("draws the days of 23 and 25 hours with a field for each", () => {
+    const spring = hoursOf("2026-03-29").filter((_, h) => h !== 2);
+    const autumn = hoursOf("2026-10-25");
+    autumn.splice(3, 0, "2026-10-25T02:00:00+01:00");
+    for (const hours of [spring, autumn]) {
+      const { hr, live: one } = pagesOf(
+        hours,
+        hours.map((_, h) => 60 + h),
+      );
+      expect(cells(hr?.sections[0]?.html ?? "")).toBe(hours.length);
+      const day = dayPrices(one, hours[0]?.slice(0, 10) ?? "");
+      const zone = day.zones[0];
+      if (!zone) throw new Error("no zone");
+      expect(extremeHours(day, zone, "high")).toMatchObject({ from: 23, to: 24 });
+    }
+  });
+
+  it("names the countries without a price from the data, not from memory", () => {
+    const note = page("/cijene-struje/").sections.at(-1)?.html ?? "";
+    expect(note).toContain(
+      "ENTSO-E za taj dan nema cijenu za: Mađarska, Srbija, Bosna i Hercegovina, Crna Gora",
+    );
+    expect(note).not.toContain("nemaju burzu");
   });
 
   it("are announced in llms.txt", () => {

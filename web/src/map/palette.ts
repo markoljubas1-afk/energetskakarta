@@ -50,6 +50,11 @@ export interface Palette {
    * Stops are EUR/MWh; the fill sits under the grid, so it stays translucent.
    */
   price: { stops: readonly (readonly [number, string])[]; opacity: number };
+  /**
+   * An hour's price as a field of the price page (seo/energyPages.ts, `PRICE_EDGES`): blue below zero, then one warm
+   * hue that stands out the more, the dearer the hour. Solid colours, so not the map's washed fill.
+   */
+  priceBands: readonly [string, string, string, string, string, string];
   /** Soft glow under transmission lines (Faza 18-4): only the muted dark theme glows; 0 switches it off. */
   lineGlow: number;
   /**
@@ -210,6 +215,7 @@ const light: Palette = {
     ],
     opacity: 0.42,
   },
+  priceBands: ["#2F6FB0", "#E3BE7C", "#D2954A", "#B9662F", "#8C3A1E", "#551A12"],
   lineGlow: 0,
   flowHalo: { color: "#1E262E", opacity: 0.22, extra: 5, blur: 4, offsetY: 2, casing: 3 },
   heatFlow: {
@@ -332,6 +338,7 @@ const dark: Palette = {
     ],
     opacity: 0.45,
   },
+  priceBands: ["#5FA8E8", "#6E5C45", "#9A7444", "#C98F45", "#EDB257", "#FFE3A0"],
   lineGlow: 0.28,
   flowHalo: { color: "#5FB0CC", opacity: 0.5, extra: 8, blur: 7, offsetY: 0, casing: 0 },
   heatFlow: {

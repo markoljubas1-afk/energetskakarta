@@ -3,6 +3,15 @@ import type { CountryCode } from "../domain";
 import type { Lang } from "../state/url";
 import { pastHr } from "./grammar";
 
+/** whole hours of a day, "from 4 to 5" */
+interface Hours {
+  from: number;
+  to: number;
+}
+const hoursHr = ({ from, to }: Hours): string => `od ${String(from)} do ${String(to)} h`;
+const clock = (hour: number): string => `${String(hour).padStart(2, "0")}:00`;
+const hoursEn = ({ from, to }: Hours): string => `${clock(from)}–${clock(to)}`;
+
 export interface EnergyCopy {
   generation: {
     title: string;
@@ -51,6 +60,14 @@ export interface EnergyCopy {
     title: string;
     description: string;
     heading: (date: string) => string;
+    /** the heading of a day whose every hour has a price: when it is lowest and highest */
+    headingFinding: (date: string, inCountry: string, low: Hours, high: Hours) => string;
+    dayFinding: (date: string, inCountry: string, low: Hours, high: Hours) => string;
+    wholesale: string;
+    colourHeading: string;
+    colourNote: (inCountry: string) => string;
+    /** the countries the platform has no price for that day */
+    without: (countries: string) => string;
     lead: (
       date: string,
       country: string,
@@ -126,6 +143,15 @@ const hr: EnergyCopy = {
     description:
       "Satne cijene struje na burzi za danas i sutra u Hrvatskoj (CROPEX) i regiji, s prosjekom, najnižom i najvišom cijenom dana. Uz Hrvatsku: Slovenija, Mađarska, Srbija, Austrija, sjeverna Italija, Albanija i Kosovo (ALPEX), burza dan unaprijed.",
     heading: (date) => `Cijena struje na burzi, ${date}`,
+    headingFinding: (date, inCountry, low, high) =>
+      `Cijena struje ${inCountry}, ${date}: najniža ${hoursHr(low)}, najviša ${hoursHr(high)}`,
+    dayFinding: (date, inCountry, low, high) =>
+      `${date}: cijena ${inCountry} najniža ${hoursHr(low)}, najviša ${hoursHr(high)}`,
+    wholesale: "To je veleprodajna cijena, ne cijena na računu kućanstva.",
+    colourHeading: "Dan u bojama",
+    colourNote: (inCountry) =>
+      `Svako je polje jedan sat po lokalnom vremenu, a boja cijena u tom satu. Prazno polje znači da cijene nema. Okvirom su označeni najjeftiniji i najskuplji sat ${inCountry}. Desno je prosjek dana. Za Italiju je prikazana sjeverna zona.`,
+    without: (countries) => `ENTSO-E za taj dan nema cijenu za: ${countries}.`,
     lead: (date, country, average, low, lowHour, high, highHour) =>
       `Cijena struje na burzi dan-unaprijed za ${date}, ${country}: prosječno ${average} €/MWh, najniža ${low} €/MWh (${lowHour}), najviša ${high} €/MWh (${highHour}).`,
     tomorrowLead: (date, average) => `Za ${date} prosjek je ${average} €/MWh.`,
@@ -140,7 +166,7 @@ const hr: EnergyCopy = {
       tomorrow: (date) => `Prosjek, ${date}`,
       hour: "Sat",
     },
-    note: "Izvor: ENTSO-E Transparency Platform, cijene dan-unaprijed po zoni trgovanja u €/MWh, po lokalnom satu. Cijene za sutra objavljuju se oko podneva. BiH i Crna Gora nemaju burzu. Ovo je veleprodajna cijena, ne cijena na računu kućanstva.",
+    note: "Izvor: ENTSO-E Transparency Platform, cijene dan-unaprijed po zoni trgovanja u €/MWh, po lokalnom satu. Cijene za sutra objavljuju se oko podneva.",
     linkText: "Cijena struje danas",
   },
 };
@@ -194,6 +220,15 @@ const en: EnergyCopy = {
     description:
       "Hourly day-ahead electricity prices for today and tomorrow in Croatia (CROPEX) and the region, with the day's average, lowest and highest. Besides Croatia: Slovenia, Hungary, Serbia, Austria, northern Italy, Albania and Kosovo (ALPEX).",
     heading: (date) => `Electricity prices, ${date}`,
+    headingFinding: (date, inCountry, low, high) =>
+      `Electricity price ${inCountry}, ${date}: lowest ${hoursEn(low)}, highest ${hoursEn(high)}`,
+    dayFinding: (date, inCountry, low, high) =>
+      `${date}: price ${inCountry} lowest ${hoursEn(low)}, highest ${hoursEn(high)}`,
+    wholesale: "This is the wholesale price, not a household tariff.",
+    colourHeading: "The day in colour",
+    colourNote: (inCountry) =>
+      `Each field is one hour, local time, and its colour the price in that hour. An empty field means there is no price. The cheapest and the dearest hour ${inCountry} are outlined. On the right is the day's average. Italy is shown by its northern zone.`,
+    without: (countries) => `ENTSO-E has no price that day for: ${countries}.`,
     lead: (date, country, average, low, lowHour, high, highHour) =>
       `Day-ahead electricity price for ${date}, ${country}: ${average} €/MWh on average, lowest ${low} €/MWh (${lowHour}), highest ${high} €/MWh (${highHour}).`,
     tomorrowLead: (date, average) => `For ${date} the average is ${average} €/MWh.`,
@@ -208,7 +243,7 @@ const en: EnergyCopy = {
       tomorrow: (date) => `Average, ${date}`,
       hour: "Hour",
     },
-    note: "Source: ENTSO-E Transparency Platform, day-ahead prices per bidding zone in €/MWh, by local hour. Tomorrow's prices are published around noon. Bosnia and Herzegovina and Montenegro have no power exchange. This is the wholesale price, not a household tariff.",
+    note: "Source: ENTSO-E Transparency Platform, day-ahead prices per bidding zone in €/MWh, by local hour. Tomorrow's prices are published around noon.",
     linkText: "Electricity prices today",
   },
 };
