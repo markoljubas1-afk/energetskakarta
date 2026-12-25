@@ -131,6 +131,12 @@ export interface Section {
   html: string;
 }
 
+/** A few of a long page's sections, by their headings, under a title of their own. */
+export interface Chapter {
+  title: string;
+  headings: string[];
+}
+
 export interface StaticPage {
   path: string;
   lang: Lang;
@@ -147,6 +153,8 @@ export interface StaticPage {
    * They repeat figures of the lead and the sections, so the Markdown copy leaves them out.
    */
   figures?: string;
+  /** a long page's sections as an index in chapters, under its head: in the place of the phone's contents */
+  chapters?: { heading: string; list: Chapter[] };
   sections: Section[];
   jsonLd: Record<string, unknown>[];
   /** ISO instant of the data release the page was made from */

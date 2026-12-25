@@ -124,6 +124,21 @@ export function sectionsHtml(sections: readonly { heading: string; html: string 
     .join("\n");
 }
 
+/** A long page's index: its sections as links, in chapters side by side. */
+export function chaptersNav(
+  sections: readonly { heading: string }[],
+  { heading, list: chapters }: { heading: string; list: readonly { title: string; headings: string[] }[] },
+): string {
+  const ids = sectionIds(sections);
+  const link = (name: string): string => {
+    const id = ids[sections.findIndex((section) => section.heading === name)];
+    return id ? `<li><a href="#${id}">${e(name)}</a></li>` : "";
+  };
+  return `<nav class="chapters" aria-label="${e(heading)}"><p>${e(heading)}</p><div>${chapters
+    .map(({ title, headings }) => `<div><p>${e(title)}</p><ul>${headings.map(link).join("")}</ul></div>`)
+    .join("")}</div></nav>`;
+}
+
 /** "On this page": the sections' headings as links, for the side column of a long page. */
 export function contentsNav(sections: readonly { heading: string }[], label: string): string {
   const ids = sectionIds(sections);

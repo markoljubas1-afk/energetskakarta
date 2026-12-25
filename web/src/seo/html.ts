@@ -1,5 +1,5 @@
 /**
- * Renders a static page model as a complete HTML document: no script, one small inline stylesheet, and
+ * Renders a static page model as a complete HTML document: no script (but the learning page's two), one small inline stylesheet, and
  * everything a crawler wants in <head>. The look follows the app's tokens so the two feel like one site.
  */
 import { hasAirPages } from "./airPages";
@@ -32,7 +32,7 @@ import { pageCitation } from "./citation";
 import { supportLinks } from "./support";
 import { markdownPath } from "./markdown";
 import { mapLink, PATHS, publisher, type SiteData, type StaticPage } from "./site";
-import { contentsNav, doors, escapeHtml as e, sectionsHtml, snippet } from "./markup";
+import { chaptersNav, contentsNav, doors, escapeHtml as e, sectionsHtml, snippet } from "./markup";
 import { STATIC_STYLE } from "./style";
 
 function head(page: StaticPage, site: SiteData): string {
@@ -304,9 +304,10 @@ export function renderPage(page: StaticPage, site: SiteData): string {
       ? `<aside class="side">${contentsNav(page.sections, SHELL_COPY[page.lang].contents)}</aside>`
       : "";
   // a phone has no side column: there the same contents open from the top of the page (Faza 54-4)
-  const contentsHere = contents
-    ? `<details class="toc-here"><summary>${e(SHELL_COPY[page.lang].contents)}</summary>${contentsNav(page.sections, SHELL_COPY[page.lang].contents)}</details>`
-    : "";
+  const contentsHere =
+    contents && !page.chapters
+      ? `<details class="toc-here"><summary>${e(SHELL_COPY[page.lang].contents)}</summary>${contentsNav(page.sections, SHELL_COPY[page.lang].contents)}</details>`
+      : "";
   return `<!doctype html>
 <html lang="${page.lang}">
 <head>
@@ -320,7 +321,7 @@ ${breadcrumbNav(page)}
 <h1>${e(page.heading)}</h1>
 <div class="lead">${page.lead}</div>
 </div>
-${page.figures ?? ""}
+${page.figures ?? ""}${page.chapters ? chaptersNav(page.sections, page.chapters) : ""}
 <div class="body${contents ? " with-side" : ""}">
 <div class="content">
 ${contentsHere}
