@@ -11751,3 +11751,12 @@ nakon objave nekoliko starih adresa na gridatlas.eu vodi na istu vjetroelektranu
   - dodatno: prazno novo polje više ne označava elektranu promijenjenom; `plannedPhase` iz #274 inače bi u popisu promjena javio svih 13.782
 - [ ] CI, probna izgradnja, spajanje
 - [ ] provjera starih adresa na gridatlas.eu nakon objave
+
+## Ponavljanje preuzimanja granica — 2026-12-25 (vlasnik: „da, napravi ispravak i spoji ga ako sve prođe”)
+
+- Nalaz: probna izgradnja za #275 (51677493121) pala je na `ne_10m_admin_0_countries.geojson`: GitHub je odgovorio 503 („max_conn reached”), a
+  datoteka se tražila samo jednom. Lanac pokušaja (`download-3` … `-6`) nastavlja samo kad Geofabrik nije dostupan, pa je izgradnja stala.
+- Ispravak: `patiently(…, busy_too=True)` za granice: do pet pokušaja (30, 60, 120, 240 s) i kod 429 ili 5xx. 404 i dalje pada odmah.
+  Geofabrikova preuzimanja rade kao dosad.
+- [x] kod i test
+- [ ] CI, probna izgradnja, spajanje nakon #275 (prije tjedne objave 28. 12.)
