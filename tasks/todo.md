@@ -11922,7 +11922,7 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
       („godinu ranije”, ne „lani”, jer izvještaj ima trajnu adresu); udjeli koji se ispisuju isto zovu se jednakima. Dvoboj crta isti kod kao
       Usporedbe (`seo/duelMarkup.ts`). Bez oba potpuna mjeseca nema ni naslova ni dvoboja. Tekst, pločice i tablice ostaju.
 
-## Dani kojima nedostaju izvori — PLAN 2026-12-25 (čeka odobrenje)
+## Dani kojima nedostaju izvori — PLAN 2026-12-25 (odobren, kod gotov)
 
 **Cilj:** dan za koji je ENTSO-E objavio samo dio proizvodnje prikazati kao prazninu, a ne kao potpun dan s malo struje.
 
@@ -11960,18 +11960,29 @@ znaju prikazati prazninu, pa se ne mijenjaju. Potrošnja tog dana ostaje. Ako EN
 ostaviti, jer isto pravilo već vrijedi za svaki drugi dan koji nedostaje. Godine ostaju potpune.
 
 **Koraci**
-- [ ] `pipeline/src/energymap/entsoe/`: novi modul s pravilom, preko granice godine; poziv u `release.py` prije zbrojeva; popis u dnevniku posla
-- [ ] zadnjih 7 dana se ne ocjenjuje (nema dana poslije), pa se dan može povući tek tjedan kasnije
-- [ ] `check_coverage` ne smije zaustaviti objavu zbog povučenih dana, ali mora i dalje zbog svakog drugog pada
-- [ ] testovi: Srbija 3. 8. 2026., BiH 2. 4. 2025., Italija 27. 10. 2016. povučeni; vikend u Crnoj Gori, dan bez vjetra i remont ostaju
-- [ ] BiH 17. do 22. 11. 2024.: više loših dana zaredom, pravilo hvata samo dio; provjeriti drugi prolaz bez već povučenih dana
+- [x] `pipeline/src/energymap/entsoe/`: novi modul s pravilom, preko granice godine; poziv u `release.py` prije zbrojeva; popis u dnevniku posla
+- [x] zadnjih 7 dana se ne ocjenjuje (nema dana poslije), pa se dan može povući tek tjedan kasnije
+- [x] `check_coverage` ne smije zaustaviti objavu zbog povučenih dana, ali mora i dalje zbog svakog drugog pada
+- [x] testovi: Srbija 3. 8. 2026., BiH 2. 4. 2025., Italija 27. 10. 2016. povučeni; vikend u Crnoj Gori, dan bez vjetra i remont ostaju
+- [x] BiH 17. do 22. 11. 2024.: više loših dana zaredom, pravilo hvata samo dio; provjeriti drugi prolaz bez već povučenih dana
 - [ ] slika godine (`seo/greenDays.ts`): ukloniti prag od 35 % i njegovu rečenicu, tek kad su novi podaci objavljeni
-- [ ] probno pokretanje bez objave: popis povučenih dana vlasniku na uvid prije prve objave
+- [x] probno pokretanje bez objave: popis povučenih dana vlasniku na uvid prije prve objave
 
 **Datoteke:** `pipeline/src/energymap/entsoe/{release,store}.py` i novi modul, `pipeline/tests/`, kasnije `web/src/seo/greenDays.ts`.
 
 **Rizici:** stvaran ispad cijelog sustava izgledao bi jednako; zato popis s razlogom ostaje javan u datoteci. Pravilo je podešeno na poznatim danima, pa svaki novi
 povučeni dan ide u dnevnik posla.
 
-- [ ] odobrenje plana
-- [ ] objava ispravljenih podataka (zasebno odobrenje)
+- [x] odobrenje plana (vlasnik 2026-12-25: „da, odobren plan, kreni s kodom bez objave podataka”)
+- [ ] spajanje = objava: `energy-daily` svaki dan u 05:30 UTC sam primijeni pravilo na sve godine, pa odobrenje za spajanje vrijedi i kao odobrenje za objavu
+
+**Što se pri kodiranju promijenilo (2026-12-25)**
+- Prvi popis (32 dana) bio je prekratak: sedam dana prije i poslije ne vidi dulju rupu. Crnoj Gori nedostaju lignit i hidro 29. 12. 2022. do
+  13. 1. 2023. i 7. do 25. 11. 2023. Praznina se zato traži između zadnjeg dana prije i prvog dana poslije nje, do 31 dan.
+- Pad glavnih izvora uspoređuje se s donjom četvrtinom okolnih dana, a ne s najnižim, jer se loši dani jedan blizu drugoga (BiH 2024.) inače skrivaju. Vjetar
+  i sunce nisu dio obrasca. Dan do kojeg je elektrana već stajala je ispad, a ne rupa (Crna Gora 2. i 3. 12. 2017.).
+- Uvjet „ništa nije proizvedeno” isproban i odbačen: pogađao je vikende i blagdane u Crnoj Gori 2015. do 2018., što može biti stvarno.
+- Rezultat na objavljenim podacima: **75 dana** (Crna Gora 37, BiH 18, Srbija 11, Italija 7, Mađarska 2), Hrvatska nijedan.
+- 24 mjeseca više nisu potpuna, nijedan hrvatski. Nisu potpune ni dvije godine: Crna Gora 2023. (91,2 %) i BiH 2024. (96,7 %); plan je
+  predviđao da godine ostaju potpune.
+- Povlačenje ide odmah nakon dohvaćanja (`fetch.update`), uz isti obrazac kao nemoguća potrošnja (`drop_implausible_load`), a ne pri objavi.

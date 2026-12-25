@@ -6,7 +6,8 @@
     energy/previous.json                the pointer before the last publication (kept for rollback)
 
 A publication is rejected when a country covers fewer days in a year than the published data did, which
-is how a broken fetch or a lost file would show up.
+is how a broken fetch or a lost file would show up. A day withheld on purpose
+(missing_sources.py) is not a lost one.
 """
 
 from __future__ import annotations
@@ -75,6 +76,10 @@ def covered_days(year: YearFile) -> dict[str, dict[str, int]]:
     }
 
 
+def withheld_days(year: YearFile) -> dict[str, int]:
+    return {code: len(c.withheld) for code, c in sorted(year.countries.items()) if c.withheld}
+
+
 def local_years(root: Path) -> list[YearFile]:
     directory = root / "daily"
     files = sorted(directory.glob("*.json")) if directory.exists() else []
@@ -93,6 +98,9 @@ def check_coverage(new: Mapping[str, Any], old: Mapping[str, Any] | None) -> lis
         for code, kinds in entry.get("coveredDays", {}).items():
             for kind, before in kinds.items():
                 now = current["coveredDays"].get(code, {}).get(kind, 0)
+                if kind == "generation":  # withheld days were fetched too, now and at the last publication
+                    before += entry.get("withheldDays", {}).get(code, 0)
+                    now += current.get("withheldDays", {}).get(code, 0)
                 if now < before:
                     problems.append(f"{code} {year} {kind}: covered days dropped from {before} to {now}")
     return problems
@@ -114,6 +122,8 @@ def release(store: ObjectStore, root: Path, now: datetime, *, allow_drop: bool =
         item = blob(f"daily/{year.year}", content)
         uploads.append((item, content))
         entries[str(year.year)] = {**item.to_json(), "coveredDays": covered_days(year)}
+        if held := withheld_days(year):
+            entries[str(year.year)]["withheldDays"] = held
     periods_content = canonical(derived)
     periods_blob = blob("periods", periods_content)
     uploads.append((periods_blob, periods_content))

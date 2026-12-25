@@ -18,6 +18,7 @@ from energymap.entsoe.energy import (
     daily_load,
     local_years,
 )
+from energymap.entsoe.missing_sources import missing_sources, withhold
 from energymap.entsoe.parse import Series
 from energymap.entsoe.store import YearFile, drop_load, implausible_load, periods
 from energymap.files import read_json, write_json_atomic
@@ -120,6 +121,7 @@ def update(
         write_json_atomic(daily_path(root, year), yearly.to_json())
         log.info("energy year updated", extra={"year": year, "changed_days": changed[year]})
     drop_implausible_load(root)
+    withhold_missing_sources(root)
     write_periods(root)
     return changed
 
@@ -151,6 +153,31 @@ def drop_implausible_load(root: Path) -> dict[str, list[date]]:
                 "last": days[-1].isoformat(),
             },
         )
+    return found
+
+
+def withhold_missing_sources(root: Path) -> dict[str, dict[date, str]]:
+    """Withhold, in every local year, the generation of days that lack some of their sources.
+
+    Runs after every merge and repeats until nothing is left, for the reasons drop_implausible_load does:
+    a bad day among the days around another one hides it (missing_sources.py).
+    """
+    files = [YearFile.from_json(read_json(path)) for path in sorted((root / "daily").glob("*.json"))]
+    found: dict[str, dict[date, str]] = {}
+    changed: set[int] = set()
+    while more := missing_sources(files):
+        changed |= withhold(files, more)
+        for code, days in more.items():
+            found.setdefault(code, {}).update(days)
+    for f in files:
+        if f.year in changed:
+            write_json_atomic(daily_path(root, f.year), f.to_json())
+    for code, days in found.items():
+        for day, reason in sorted(days.items()):
+            log.warning(
+                "generation withheld",
+                extra={"country": code, "day": day.isoformat(), "reason": reason},
+            )
     return found
 
 
