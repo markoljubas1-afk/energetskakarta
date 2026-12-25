@@ -4,14 +4,12 @@ import type { Periods, YearFile } from "../data/energy";
 import { createI18n } from "../i18n";
 import { CARD_FORMATS, CARD_SIZES, type CardFormat } from "./dayCard";
 import { ringArcs } from "./ring";
-import { COMPLETE_COVERAGE } from "../seo/energyPages";
 import {
   askedPictureMonth,
   drawSourcesCard,
   foldParts,
   latestDay,
   latestMonth,
-  MONTH_COMPLETE,
   sourcesCountries,
 } from "./sourcesCard";
 import { sourcesSummary, sourcesText } from "./sourcesText";
@@ -115,7 +113,6 @@ describe("the sources of a complete day or month", () => {
     // a monthly report asks for its own month, and gets that one or nothing
     expect(latestMonth(PERIODS, "HR", "2026-09")?.totalMwh).toBe(800000);
     expect(latestMonth(PERIODS, "HR", "2026-11")).toBeNull();
-    expect(MONTH_COMPLETE).toBe(COMPLETE_COVERAGE);
     expect(sourcesCountries(PERIODS, ["SI", "HR", "AT"])).toEqual(["HR"]);
   });
 

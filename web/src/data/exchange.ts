@@ -11,10 +11,9 @@
 import { z } from "zod";
 
 import { assetUrl, DataError } from "./current";
+import { isComplete } from "./energy";
 
 export const EXCHANGE_KEY = "energy/exchange.json";
-/** A month counts from this share of its hours (as the pipeline's MONTH_COMPLETE and the monthly reports). */
-export const MONTH_COMPLETE = 0.98;
 
 const Side = z.object({ gwh: z.array(z.number().nonnegative().nullable()), coverage: z.array(z.number()) });
 
@@ -73,7 +72,7 @@ export interface CountryMonth {
   imported: number;
   exported: number;
   neighbours: NeighbourFlow[];
-  /** every border that existed that month was reported for at least MONTH_COMPLETE, both ways */
+  /** every border that existed that month was reported in full (data/energy.ts), both ways */
   complete: boolean;
 }
 
@@ -112,7 +111,7 @@ export function countryMonths(exchange: Exchange, country: string): CountryMonth
       exported: border.out.gwh[index] ?? null,
     }));
     const covered = (side: Border["forward"]): boolean =>
-      !everReported(side) || (side.coverage[index] ?? 0) >= MONTH_COMPLETE;
+      !everReported(side) || isComplete(side.coverage, index);
     return {
       month,
       imported: neighbours.reduce((sum, each) => sum + (each.imported ?? 0), 0),

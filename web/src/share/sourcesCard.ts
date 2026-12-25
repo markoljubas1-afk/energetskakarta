@@ -8,7 +8,7 @@
  * nothing more. The carbon figure is a calculation (data/co2.ts) and is labelled as one.
  */
 import { intensity } from "../data/co2";
-import { series, type Periods, type YearFile } from "../data/energy";
+import { isComplete, series, type Periods, type YearFile } from "../data/energy";
 import { RENEWABLE } from "../data/greenShare";
 import { krskoHalfOfPeriod, krskoHalfOfRange } from "../data/krsko";
 import { isOneOf, TECHNOLOGIES, type Technology } from "../domain";
@@ -37,11 +37,6 @@ export interface SourcesCard {
 
 /** A day counts as reported in full from here (the pipeline writes 1.0 for a complete one). */
 const COMPLETE = 0.999;
-/**
- * A month counts as complete from here: the same limit as the monthly reports (seo/energyPages.ts,
- * COMPLETE_COVERAGE), so that every report's month has its picture. A test holds the two together.
- */
-export const MONTH_COMPLETE = 0.98;
 
 function build(
   country: string,
@@ -106,7 +101,7 @@ export function latestDay(files: readonly YearFile[], country: string): SourcesC
 }
 
 /**
- * The latest month the country's generation was reported in full; with `asked` ("2026-10"), that month
+ * The latest month the country's generation was reported in full, by the monthly reports' own rule; with `asked` ("2026-10"), that month
  * and no other (a monthly report links to the picture of its own month).
  */
 export function latestMonth(
@@ -118,7 +113,7 @@ export function latestMonth(
   const data = series(periods, country, "month");
   for (let index = data.periods.length - 1; index >= 0; index -= 1) {
     const month = data.periods[index];
-    if (month === undefined || (data.coverage[index] ?? 0) < MONTH_COMPLETE) continue;
+    if (month === undefined || !isComplete(data.coverage, index)) continue;
     if (asked !== null && month !== asked) continue;
     const byTech = new Map<Technology, number>();
     for (const technology of TECHNOLOGIES) {
@@ -126,8 +121,7 @@ export function latestMonth(
       if (value !== null && value !== undefined) byTech.set(technology, Math.max(0, value));
     }
     const load = data.load[index];
-    const loadKnown =
-      (data.loadCoverage[index] ?? 0) >= MONTH_COMPLETE && load !== null && load !== undefined;
+    const loadKnown = isComplete(data.loadCoverage, index) && load !== null && load !== undefined;
     const krsko = krskoHalfOfPeriod(periods, "month", month);
     const card = build(country, "month", month, byTech, loadKnown ? load : null, krsko);
     if (card) return card;

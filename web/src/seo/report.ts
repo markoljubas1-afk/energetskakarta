@@ -28,7 +28,8 @@ import {
   type Change,
   type KeyFigure,
 } from "./charts";
-import { COMPLETE_COVERAGE, largestSource, periodRows, type PeriodRow } from "./energyPages";
+import { COMPLETE_COVERAGE } from "../data/energy";
+import { largestSource, periodRows, type PeriodRow } from "./energyPages";
 import type { FeedEntry } from "./feed";
 import { callout, escapeHtml as e, linkedTable, list, stationsOf } from "./markup";
 import { countOf, inMonth, monthName, REPORT_COPY, shortMonth } from "./reportCopy";

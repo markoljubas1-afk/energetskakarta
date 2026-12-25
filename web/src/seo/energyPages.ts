@@ -4,7 +4,7 @@
  * answer what people and AI assistants ask ("how much electricity does Croatia make from the sun", "price of
  * electricity today") with the figures, the year and the source in one sentence. No data, no page.
  */
-import { series, type EnergySeries, type Periods } from "../data/energy";
+import { isComplete, series, type EnergySeries, type Periods } from "../data/energy";
 import { COUNTRY_PRICE_ZONE, type Live } from "../data/live";
 import { isOneOf, SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode, type Technology } from "../domain";
 import { krskoHalfOfPeriod, krskoNote } from "../data/krsko";
@@ -18,8 +18,6 @@ import { installedSection } from "./installed";
 
 /** Sources counted as renewable; pumped storage returns electricity it consumed, so it is left out. */
 export const RENEWABLE: readonly Technology[] = ["hydro", "wind", "solar", "biomass", "geothermal"];
-/** A year counts as complete when the platform reported at least this share of it. */
-export const COMPLETE_COVERAGE = 0.98;
 /** Source columns on a country page: the largest over all years. */
 const SOURCE_COLUMNS = 6;
 const ENTSOE_URL = "https://transparency.entsoe.eu/";
@@ -76,7 +74,7 @@ export function seriesRows(data: EnergySeries): PeriodRow[] {
       load: data.load[index] ?? null,
       coverage,
       loadCoverage: data.loadCoverage[index] ?? 0,
-      complete: coverage >= COMPLETE_COVERAGE,
+      complete: isComplete(data.coverage, index),
       byTech,
     };
   });

@@ -71,6 +71,17 @@ export interface EnergySeries {
 
 type Block = z.infer<typeof Block>;
 
+/** A month or year counts as reported in full from this share of it. */
+export const COMPLETE_COVERAGE = 0.98;
+
+/**
+ * Whether a period of a list (oldest first, the running one last) is over and was reported in full. The last
+ * one may still be running: a year passes 98 % on 24 December and a month on its last day, so the last one
+ * counts only when all of it was reported. Once it is over, the next daily run adds the period after it.
+ */
+export const isComplete = (coverage: readonly number[], index: number): boolean =>
+  (coverage[index] ?? 0) >= (index === coverage.length - 1 ? 1 : COMPLETE_COVERAGE);
+
 function checkBlock(block: Block, where: string): void {
   const n = block.periods.length;
   const columns = [
