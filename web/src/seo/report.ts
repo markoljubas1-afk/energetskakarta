@@ -13,7 +13,8 @@ import { latestShare, RES_TARGET_2030 } from "../data/eurostat";
 import { trend } from "../data/hep";
 import { SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode } from "../domain";
 import { createI18n } from "../i18n";
-import { LANGS, type Lang } from "../state/url";
+import { duelOf } from "../reports/duel";
+import { LANGS, PREVIOUS_YEAR, type Lang } from "../state/url";
 import { CARD_PIXELS, cardHeading, cardPeriod, cardText, hasFigures } from "./shareCard";
 import { yearToDate } from "./yearToDate";
 import { SOURCE_TERMS } from "./license";
@@ -28,6 +29,7 @@ import {
   type Change,
   type KeyFigure,
 } from "./charts";
+import { duelMarkup } from "./duelMarkup";
 import { COMPLETE_COVERAGE } from "../data/energy";
 import { largestSource, periodRows, type PeriodRow } from "./energyPages";
 import type { FeedEntry } from "./feed";
@@ -240,6 +242,26 @@ function reportFigures(lang: Lang, ctx: Context, month: string): string {
     });
   }
   return keyFigures(figures, copy.label);
+}
+
+/**
+ * The report's finding and the picture behind it: the month against the same month a year earlier, source by
+ * source. Without both months reported in full there is nothing to set it against, and the report opens as before.
+ */
+function versusFigure(site: SiteData, lang: Lang, ctx: Context, month: string): string {
+  const copy = REPORT_COPY[lang].versus;
+  const i18n = createI18n(lang);
+  const now = croatia(ctx, month)?.share ?? null;
+  const before = croatia(ctx, shiftMonth(month, -12))?.share ?? null;
+  const duel = site.energy ? duelOf(site.energy, "HR", PREVIOUS_YEAR) : null;
+  if (now === null || before === null || !duel?.at(month)) return "";
+  const [nowText, beforeText] = [i18n.percent(now, true), i18n.percent(before, true)];
+  // shares that read the same are called the same, whatever the digits behind them say
+  const side = nowText === beforeText ? "same" : now > before ? "more" : "less";
+  return (
+    `<section class="versus"><h2>${e(copy.finding[side](inMonth(lang, month), nowText, beforeText))}</h2>` +
+    `${duelMarkup(duel, month, i18n, copy.caption)}<p class="from">${e(copy.note)}</p></section>`
+  );
 }
 
 /** The renewable share of the 24 months up to the report's month, as columns; a month not complete is a gap. */
@@ -538,7 +560,7 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
     ...(trendOf ? [trendOf] : []),
     regionSection(lang, ctx, month),
   ];
-  const figures = reportFigures(lang, ctx, month);
+  const figures = versusFigure(site, lang, ctx, month) + reportFigures(lang, ctx, month);
 
   const hep = hepRelease(site, month);
   if (hep) {

@@ -124,6 +124,12 @@ interface ReportCopy {
     missing: (names: string) => string;
   };
   /** the tiles under the lead and the charts (Faza 54-2) */
+  /** the month against the same month a year earlier: the finding over the duel */
+  versus: {
+    finding: Record<"more" | "less" | "same", (inMonth: string, now: string, before: string) => string>;
+    caption: string;
+    note: string;
+  };
   figures: {
     label: string;
     share: string;
@@ -231,6 +237,18 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       columns: ["Zemlja", "Proizvodnja", "Udio obnovljivih", "CO₂ intenzitet (g/kWh)", "Najveći izvor"],
       note: "Samo zemlje s potpunim podacima za taj mjesec, po udjelu obnovljivih izvora.",
       missing: (names) => `Bez potpunih podataka: ${names}.`,
+    },
+    versus: {
+      finding: {
+        more: (inMonth, now, before) =>
+          `${inMonth} obnovljivi izvori dali su veći dio struje proizvedene u Hrvatskoj nego godinu ranije: ${now} prema ${before}`,
+        less: (inMonth, now, before) =>
+          `${inMonth} obnovljivi izvori dali su manji dio struje proizvedene u Hrvatskoj nego godinu ranije: ${now} prema ${before}`,
+        same: (inMonth, now) =>
+          `${inMonth} obnovljivi izvori dali su jednak dio struje proizvedene u Hrvatskoj kao godinu ranije: ${now}`,
+      },
+      caption: "Udio izvora u proizvodnji",
+      note: "To su udjeli, ne količine: udio izvora može porasti i kad je ukupna proizvodnja manja. Količine su niže, u „Proizvodnji po izvorima”.",
     },
     figures: {
       label: "Ključne brojke",
@@ -356,6 +374,18 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       columns: ["Country", "Generation", "Renewable share", "Carbon intensity (g/kWh)", "Largest source"],
       note: "Only countries with complete data for the month, by renewable share.",
       missing: (names) => `Without complete data: ${names}.`,
+    },
+    versus: {
+      finding: {
+        more: (inMonth, now, before) =>
+          `${inMonth} renewables made a larger part of the electricity generated in Croatia than a year earlier: ${now} against ${before}`,
+        less: (inMonth, now, before) =>
+          `${inMonth} renewables made a smaller part of the electricity generated in Croatia than a year earlier: ${now} against ${before}`,
+        same: (inMonth, now) =>
+          `${inMonth} renewables made the same part of the electricity generated in Croatia as a year earlier: ${now}`,
+      },
+      caption: "Share of each source in generation",
+      note: "These are shares, not amounts: a source's share can grow while total generation falls. The amounts are further down, under “Generation by source”.",
     },
     figures: {
       label: "Key figures",
