@@ -48,6 +48,8 @@ class CountryYear:
     generation_coverage: list[float] = field(default_factory=list)
     load_coverage: list[float] = field(default_factory=list)
     areas: list[str] = field(default_factory=list)
+    #: days whose generation was cleared because sources were missing, with the reason (missing_sources.py)
+    withheld: dict[date, str] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -80,6 +82,7 @@ class YearFile:
                         column = columns.setdefault(tech, [None] * n)
                         column[i] = values.get(Technology(tech))
                 target.generation_coverage[i] = new_cov
+                target.withheld.pop(day, None)  # judged again after the merge
                 changed += 1
             load_cov = energy.load_coverage.get(day)
             if load_cov is not None and load_cov > 0 and load_cov >= target.load_coverage[i]:
@@ -104,6 +107,11 @@ class YearFile:
                     "consumption": dict(sorted(c.consumption.items())),
                     "load": c.load,
                     "coverage": {"generation": c.generation_coverage, "load": c.load_coverage},
+                    **(
+                        {"withheld": {d.isoformat(): why for d, why in sorted(c.withheld.items())}}
+                        if c.withheld
+                        else {}
+                    ),
                 }
                 for code, c in sorted(self.countries.items())
             },
@@ -131,6 +139,7 @@ class YearFile:
                 generation_coverage=_coverage(coverage.get("generation"), n, code),
                 load_coverage=_coverage(coverage.get("load"), n, code),
                 areas=[str(a) for a in raw.get("areas", [])],
+                withheld=_withheld(raw.get("withheld", {}), year, code),
             )
             unknown = set(country.generation) | set(country.consumption)
             unknown -= {t.value for t in Technology}
@@ -159,6 +168,21 @@ def _coverage(raw: Any, n: int, what: str) -> list[float]:
     if any(v is None or not 0 <= v <= 1 for v in values):
         raise EnergyDataError(f"{what}: coverage must be between 0 and 1")
     return [float(v or 0.0) for v in values]
+
+
+def _withheld(raw: Any, year: int, what: str) -> dict[date, str]:
+    if not isinstance(raw, dict):
+        raise EnergyDataError(f"{what}: withheld days must be an object")
+    out: dict[date, str] = {}
+    for text, reason in raw.items():
+        try:
+            day = date.fromisoformat(text)
+        except ValueError as exc:
+            raise EnergyDataError(f"{what}: invalid withheld day {text!r}") from exc
+        if day.year != year or not isinstance(reason, str):
+            raise EnergyDataError(f"{what}: invalid withheld day {text!r}")
+        out[day] = reason
+    return out
 
 
 def implausible_load(files: Sequence[YearFile]) -> dict[str, list[date]]:

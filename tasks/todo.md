@@ -11913,11 +11913,76 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
       Uvod je jedna rečenica; ostale tri otvaraju svoje odjeljke.
       Nađeno, nije dio ovoga: od oko 24. prosinca tekuća godina prelazi prag pokrivenosti od 98 % i računa se kao potpuna
       (`periodRows`, `COMPLETE_COVERAGE`), isto i mjesec na zadnji dan. Popraviti: razdoblje je potpuno tek kad završi.
-- [ ] 7 Proizvodnja po zemljama: kod gotov 2026-12-25, čeka CI i spajanje. Izmjereno: u 2025. devet zemalja ima 364 ili 365 dana s punom
+- [x] 7 Proizvodnja po zemljama: spojeno 2026-12-25 (#285). Izmjereno: u 2025. devet zemalja ima 364 ili 365 dana s punom
       pokrivenošću, Albanija nijedan (nema ni stranicu). Trake ima osam zemalja; Kosovo ne, jer mu u podacima nedostaju obnovljivi izvori.
       Godina je zadnja potpuna, ista kao u ostatku stranice. Nađeno: pokrivenost broji bilo koji izvor, pa je Srbija 3. 8. 2026. „potpuna” bez
       lignita i hidra i bila bi najzeleniji dan. Dan s manje od 35 % proizvodnje okolnih dana zato ostaje prazan. Isti dan i dalje ulazi
       u mjesečne i godišnje zbrojeve te u slike dana; to je zaseban posao u cjevovodu.
-- [ ] 8 Mjesečni izvještaji: kod gotov 2026-12-25, čeka CI i spajanje. Naslov uspoređuje udio obnovljivih s istim mjesecom godinu ranije
+- [x] 8 Mjesečni izvještaji: spojeno 2026-12-25 (#286). Naslov uspoređuje udio obnovljivih s istim mjesecom godinu ranije
       („godinu ranije”, ne „lani”, jer izvještaj ima trajnu adresu); udjeli koji se ispisuju isto zovu se jednakima. Dvoboj crta isti kod kao
       Usporedbe (`seo/duelMarkup.ts`). Bez oba potpuna mjeseca nema ni naslova ni dvoboja. Tekst, pločice i tablice ostaju.
+
+## Dani kojima nedostaju izvori — PLAN 2026-12-25 (odobren, kod gotov)
+
+**Cilj:** dan za koji je ENTSO-E objavio samo dio proizvodnje prikazati kao prazninu, a ne kao potpun dan s malo struje.
+
+**Što je izmjereno (svi dnevni podaci od 2015., deset zemalja)**
+- Naša pokrivenost je udio dana za koji postoji *bilo koja* vrijednost. Dan je zato „potpun” i kad mu nedostaje najveći izvor.
+- Pravilo ispod nalazi 32 takva dana: BiH 9, Srbija 8, Italija 7, Crna Gora 6, Mađarska 2, Hrvatska 0. Rekordni dani su samo za Hrvatsku, pa
+  nisu zahvaćeni.
+- Srbija 3. 8. 2026.: lignit 0 i hidro 480 MWh, a dan prije i poslije 60 000 do 72 000 i oko 10 000 MWh. BiH 2. 4. 2025.: oko četvrtine dana,
+  sunce gotovo 0. Italija 27. do 31. 10. 2016.: plina nema uopće.
+- Učinak na udio obnovljivih je malen (Srbija 8. 2026.: 20,5 → 20,4 %), osim Italije 10. 2016. (26,3 → 24,2 %). Zbroj mjeseca je manji od
+  stvarnog 2 do 5 %. Godišnji udjeli mijenjaju se najviše 0,1 postotni bod.
+
+**Uzrok:** kod izvora, ne kod nas. Zbroj srpskog lignita za 2026. u anketi ENTSO-E-a od 7. 12. nije veći od našeg, a morao bi biti za oko 70 GWh da je 3. 8.
+naknadno ispravljen. Uz to su prijavljeni svi sati (nule), pa ni pokrivenost po izvoru ne bi pomogla.
+Svi ti dani preuzeti su tek 16. 11. 2026. (`energy-backfill`), mjesecima ili godinama nakon što su nastali, pa ih izvor očito nije popravio ni naknadno.
+Anketa za BiH, Mađarsku, Italiju i Crnu Goru (`series-survey`, run 51856181212) pokrenuta je kao potvrda.
+
+**Pristup:** pri objavi se svaki dan usporedi sa 7 dana prije i 7 dana poslije. Dan se povlači ako vrijedi jedno od dvoga:
+1. izvor koji inače daje barem 2 % proizvodnje nema nijednu vrijednost, ili
+2. svi glavni izvori (barem dva, svaki inače barem 10 %) istog su dana ispod tri četvrtine svoje najniže vrijednosti u tih 14 dana, a ukupna
+   proizvodnja je ispod 60 % uobičajene.
+
+Povučen dan dobiva prazne vrijednosti i pokrivenost 0, a u datoteci ostaje popis takvih dana s razlogom. Sve stranice, mjesečni zbrojevi i grafovi već
+znaju prikazati prazninu, pa se ne mijenjaju. Potrošnja tog dana ostaje. Ako ENTSO-E dan ispravi, ponovno dohvaćanje ga samo vrati.
+
+**Razmotreno i odbačeno**
+- *Samo ponovno preuzeti:* ne pomaže gdje je rupa kod izvora.
+- *Pokrivenost po izvoru:* nula prijavljena za cijeli dan izgleda kao potpun podatak.
+- *Samo prag „manje od 35 % okolnih dana”* (sadašnji na slici godine): u Crnoj Gori, s dvije velike elektrane, hvata i dane koji mogu biti stvarni,
+  a talijanske dane bez plina ne vidi.
+- *Procijeniti što nedostaje:* protivno pravilu projekta, ništa se ne procjenjuje.
+
+**Posljedica o kojoj treba odlučiti:** mjesec s povučenim danom pada ispod praga od 98 % i više nije potpun, pa ga izvještaji i usporedbe izostavljaju. To su
+23 mjeseca, nijedan hrvatski; u izvještajima (od 11. 2024.) samo tri u tablici regije: BiH 4. i 8. 2025. te Srbija 8. 2026. Preporuka: tako
+ostaviti, jer isto pravilo već vrijedi za svaki drugi dan koji nedostaje. Godine ostaju potpune.
+
+**Koraci**
+- [x] `pipeline/src/energymap/entsoe/`: novi modul s pravilom, preko granice godine; poziv u `release.py` prije zbrojeva; popis u dnevniku posla
+- [x] zadnjih 7 dana se ne ocjenjuje (nema dana poslije), pa se dan može povući tek tjedan kasnije
+- [x] `check_coverage` ne smije zaustaviti objavu zbog povučenih dana, ali mora i dalje zbog svakog drugog pada
+- [x] testovi: Srbija 3. 8. 2026., BiH 2. 4. 2025., Italija 27. 10. 2016. povučeni; vikend u Crnoj Gori, dan bez vjetra i remont ostaju
+- [x] BiH 17. do 22. 11. 2024.: više loših dana zaredom, pravilo hvata samo dio; provjeriti drugi prolaz bez već povučenih dana
+- [ ] slika godine (`seo/greenDays.ts`): ukloniti prag od 35 % i njegovu rečenicu, tek kad su novi podaci objavljeni
+- [x] probno pokretanje bez objave: popis povučenih dana vlasniku na uvid prije prve objave
+
+**Datoteke:** `pipeline/src/energymap/entsoe/{release,store}.py` i novi modul, `pipeline/tests/`, kasnije `web/src/seo/greenDays.ts`.
+
+**Rizici:** stvaran ispad cijelog sustava izgledao bi jednako; zato popis s razlogom ostaje javan u datoteci. Pravilo je podešeno na poznatim danima, pa svaki novi
+povučeni dan ide u dnevnik posla.
+
+- [x] odobrenje plana (vlasnik 2026-12-25: „da, odobren plan, kreni s kodom bez objave podataka”)
+- [ ] spajanje = objava: `energy-daily` svaki dan u 05:30 UTC sam primijeni pravilo na sve godine, pa odobrenje za spajanje vrijedi i kao odobrenje za objavu
+
+**Što se pri kodiranju promijenilo (2026-12-25)**
+- Prvi popis (32 dana) bio je prekratak: sedam dana prije i poslije ne vidi dulju rupu. Crnoj Gori nedostaju lignit i hidro 29. 12. 2022. do
+  13. 1. 2023. i 7. do 25. 11. 2023. Praznina se zato traži između zadnjeg dana prije i prvog dana poslije nje, do 31 dan.
+- Pad glavnih izvora uspoređuje se s donjom četvrtinom okolnih dana, a ne s najnižim, jer se loši dani jedan blizu drugoga (BiH 2024.) inače skrivaju. Vjetar
+  i sunce nisu dio obrasca. Dan do kojeg je elektrana već stajala je ispad, a ne rupa (Crna Gora 2. i 3. 12. 2017.).
+- Uvjet „ništa nije proizvedeno” isproban i odbačen: pogađao je vikende i blagdane u Crnoj Gori 2015. do 2018., što može biti stvarno.
+- Rezultat na objavljenim podacima: **75 dana** (Crna Gora 37, BiH 18, Srbija 11, Italija 7, Mađarska 2), Hrvatska nijedan.
+- 24 mjeseca više nisu potpuna, nijedan hrvatski. Nisu potpune ni dvije godine: Crna Gora 2023. (91,2 %) i BiH 2024. (96,7 %); plan je
+  predviđao da godine ostaju potpune.
+- Povlačenje ide odmah nakon dohvaćanja (`fetch.update`), uz isti obrazac kao nemoguća potrošnja (`drop_implausible_load`), a ne pri objavi.

@@ -1196,3 +1196,10 @@
   prag stajao na pet mjesta, svaki put bez tog pitanja.
 - Rule going forward: „potpuno” znači da je razdoblje završilo i da je izviješteno. Pravilo je jedno (`isComplete` u
   `data/energy.ts`); novi prikaz ga koristi, a ne uvodi svoj prag.
+
+### L-167 — Potpun dan ne znači da su u njemu svi izvori (2026-12-25)
+- What happened: Srbija 3. 8. 2026. vodila se kao potpun dan bez lignita i gotovo bez hidra, a Crna Gora 35 dana bez lignita i hidra. Prvi popis za plan
+  imao je 32 takva dana umjesto 75, a prvo pravilo je u Crnoj Gori povlačilo i stvarne vikende bez proizvodnje.
+- Root cause: pokrivenost broji bilo koju vrijednost. Pravilo je podešeno na dva poznata dana, a usporedba sa sedam dana ne vidi dulju rupu.
+- Rule going forward: prije plana popisati sve pojave iste vrste bez ograničenja duljine, a svako pravilo koje briše podatke provjeriti dan po dan
+  na cijelom popisu (dani u tjednu, blagdani, što je bilo dan prije) prije nego što se prihvati.
