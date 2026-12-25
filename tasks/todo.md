@@ -11770,3 +11770,130 @@ nakon objave nekoliko starih adresa na gridatlas.eu vodi na istu vjetroelektranu
   Geofabrikova preuzimanja rade kao dosad.
 - [x] kod i test
 - [ ] CI, probna izgradnja, spajanje nakon #275 (prije tjedne objave 28. 12.)
+
+## Novi izgled u osam cjelina — PLAN 2026-12-25 (vlasnik: „da, napiši plan za svih osam cjelina, Zrak prvi”; kod tek nakon odobrenja)
+
+**Cilj:** stranica se otvara slikom i jednim zaključkom, a ne uvodom, okvirima ili tablicom. Smjer je vlasnik odabrao na klikabilnoj
+skici s pravim podacima. Skica je za bacanje: njezin se kod ne prenosi.
+
+**Ostaje isto:** brojke i pravila računanja, izvori i napomene, adrese stranica i poveznica, tablice, dijeljenje (slika, CSV, navod), HR i EN, obje teme.
+
+### Nalaz (izmjereno 2026-12-25)
+- **Zrak:** `air/<grad>/daily.json` ima dnevne nizove za sva 22 grada sa zimama. Broj dana i broj dana iznad 25 µg/m³ poklapa se s `patterns.json` u
+  svakoj zimi svakog grada. Datoteke su velike: 15 do 393 KB sažeto (Beč najviše). Samo zimski dani čestica zauzmu 0,5 do 1,5 KB po gradu.
+- Budimpešta ima dva niza s istom mjernom točkom (`day` i `hourMean`), pa se niz bira i po `basis.kind`, ne samo po točki.
+- Provjerena mjerenja idu najdalje do 31. 12. 2025. Neprovjerena nakon toga ima 9 od 22 grada, i to do različitih datuma.
+- **Statične stranice** (Cijene, Uvoz i izvoz, Zelena tranzicija, Proizvodnja, Izvještaji) rade bez skripti, a CSP ne dopušta `style` atribut.
+  Jedina je iznimka `learn-live.js` u Edukaciji. Klizač iz skice ondje se ne može samo prenijeti.
+- **Usporedbe** danas nude mjesec kroz godine, dvije godine i zemlje jednu uz drugu. Dvoboj dviju zemalja za isti mjesec je nov prikaz; podaci za
+  njega (`energy/periods.json`) već se učitavaju.
+
+### Zajednički dijelovi (nastaju u prvom PR-u koji ih treba, ne unaprijed)
+| Dio | Nastaje u | Koriste ga još |
+|---|---|---|
+| Trake u boji: čista funkcija koja redove vrijednosti pretvara u SVG putanje, jedna po boji | 1 Zrak | 2 Cijene, 7 Proizvodnja |
+| Dvoboj: čista funkcija za zrcalne stupce sa zajedničkim mjerilom | 3 Usporedbe | 4 Uvoz i izvoz, 8 Izvještaji |
+| Naslov sa zaključkom: rečenica iz postojećih pravila (`air/story.ts`, `reports/compareFindings.ts`) | 1 Zrak | sve |
+
+**Pravila za sve cjeline**
+1. Naslov nikad ne tvrdi više od podataka: nepotpuna razdoblja ne ulaze u usporedbu, a razdoblja se u naslovu navode. Bez podataka ostaje obični naslov.
+2. Prazno polje znači „nema podatka” i tako je opisano u legendi; nikad nije nula.
+3. Boja nikad nije jedini nositelj: uz sliku stoji tablica, a dan ili sat može se pročitati i tipkovnicom.
+4. Boje se provjeravaju u obje teme i za daltonizam, kao i dosad (dataviz provjera u testovima palete).
+5. Pokret samo kao odgovor na dodir; uz `prefers-reduced-motion` ga nema.
+6. Prikaz na 320, 390 i 1366 px bez pomicanja u stranu.
+
+### 1. Zrak: „Zima u bojama” (prvi PR)
+1. **Podaci:** `patterns.json` dobiva neobavezno polje `winterDays`: za svaku zimu iz `winters` dnevne čestice, srednja temperatura i vjetar, samo
+   provjereni dani. Stari klijent polje zanemaruje, a novi bez njega prikazuje stranicu bez traka. Nema novog zahtjeva ni nove datoteke.
+2. **Vrh stranice:** naslov sa zaključkom, trake (red = zima, crtica = dan), prekidač Čestice / Temperatura / Vjetar, broj dana iznad 25 µg/m³ uz red,
+   odabrani dan s vrijednostima, klizač dan po dan i gumb „Pokaži najgori dan”.
+3. **Izbor grada:** polje s pretragom i popisom po zemljama umjesto 22 gumba. Adresa (`grad=`, `uz=`) ostaje. Uz `uz=` drugi grad ima svoje trake ispod.
+4. **Ostalo na stranici** (vremenske prilike, mjeseci, tjedan, epizoda, zadnjih 12 mjeseci, svi gradovi) ostaje, ispod traka.
+5. **Statične stranice gradova** (`/zrak/<grad>/`, HR i EN) dobivaju iste trake kao SVG, bez skripte i bez odabira dana.
+6. **Dijeljenje:** trake kao slika i CSV, kroz postojeći `ChartShare`.
+
+Datoteke: `pipeline/src/energymap/air/patterns.py`; `web/src/data/airPatterns.ts`, `web/src/air/{AirView,sections}.tsx`, nove `air/winterDays.ts` i
+komponenta traka s testovima, `web/src/map/palette.ts`, `web/src/seo/airPages.ts`, `web/src/i18n/{hr,en}.ts`, `web/e2e/air.spec.ts`.
+
+### 2. Cijene struje: „Dan u bojama”
+- Red = zemlja, polje = sat; naslov kaže kad je struja u Hrvatskoj najjeftinija, a kad najskuplja. Danas i sutra (kad je objavljeno) jedno ispod drugog.
+- Bez skripte; cijena sata u `<title>` polja i u tablici, koja ostaje niže. Negativna cijena ima svoju boju. Dani s 23 i 25 sati moraju raditi.
+- Uz naslov stoji da je to veleprodajna cijena, ne cijena na računu kućanstva.
+- Datoteke: `web/src/seo/{energyPages,energyCopy,style}.ts`, testovi.
+
+### 3. Usporedbe: „Dvoboj”
+- Dvije zemlje ili ista zemlja godinu ranije, isti mjesec; zrcalni stupci po izvorima, udio ili GWh, klizač kroz mjesece, naslov sa zaključkom.
+- Nudi se samo mjesec koji je potpun za obje strane (`usable`). Krško i napomene ostaju kao u sadašnjim usporedbama.
+- Odabir ide u adresu kao novi parametar; stare poveznice (`ca`, `cm`, `cy`, `cu`, `cp`) otvaraju isto što i danas.
+- Sadašnje tri usporedbe ostaju ispod. Statična `/usporedbe/` dobiva dvoboj za zadnji potpun mjesec.
+- Datoteke: `web/src/reports/{CompareView.tsx,compare,compareFindings}.ts`, `web/src/state/url.ts`, `web/src/seo/comparePages.ts`, i18n, e2e.
+
+### 4. Uvoz i izvoz (10 zemalja)
+- Susjedi u sredini, uvoz lijevo, izvoz desno, zadnjih 12 mjeseci. Uvodni tekst od devet redaka dijeli se na zaključak i odlomke uz pripadne grafove.
+- Umjesto klizača: red od 12 mjeseci kao izbor (`<input type="radio">` i CSS), pa stranica i dalje radi bez skripte. Ako HTML naraste više od
+  30 KB sažeto, ostaje samo zadnji mjesec i to se zapisuje ovdje.
+- Datoteke: `web/src/seo/{tradePages,style}.ts`, testovi.
+
+### 5. Edukacija: „Održi mrežu na 50 herca”
+- Model na vrhu: vjetar, voda i plin prema potrošačima; frekvencija, gradska slika, gumb za ravnotežu. Uz njega uvijek piše da je mreža izmišljena, a račun
+  pojednostavljen. Prije koda: izvor za stvarne granice frekvencije i podfrekvencijsko rasterećenje (ENTSO-E, HOPS); skica ih uzima okruglo.
+- Druga mala skripta po uzoru na `learn-live.js`. Bez skripte vidi se slika u ravnoteži i objašnjenje, bez mrtvih klizača.
+- Teme se slažu u četiri poglavlja; sva sidra (`#…`), tekst i strukturirani podaci ostaju.
+- Datoteke: `web/src/seo/learnPages.ts`, nova `web/src/widgets/`, `web/vite.config.ts`, `web/e2e/seo.spec.ts`.
+
+### 6. Zelena tranzicija
+- Put do cilja: udio kroz godine i crta cilja za 2030. s jasno označenim razmakom. Postojeći pokazatelji ostaju ispod, bez okvira s prijelazom boje.
+- Ne crta se predviđanje: samo ostvareno i cilj.
+- Datoteke: `web/src/seo/{transition,transitionCopy,charts}.ts`, testovi.
+
+### 7. Proizvodnja po zemljama (10 stranica)
+- Godina u bojama: red = mjesec, crtica = dan, boja = udio obnovljivih. Prije koda: izmjeriti koliko dana ima potpune podatke u svakoj zemlji;
+  zemlja s premalo potpunih dana ostaje bez traka.
+- Izgradnja stranica zasad ne čita dnevne podatke; dodaje se jedna godišnja datoteka (oko 100 KB sažeto).
+- Datoteke: `web/src/seo/{energyPages,prerender,site}.ts`, testovi.
+
+### 8. Mjesečni izvještaji (26)
+- Naslov sa zaključkom i dvoboj s istim mjesecom lani; tekst i tablice ostaju. Izvještaj bez istog mjeseca lani ostaje bez dvoboja.
+- Datoteke: `web/src/seo/{report,reportCopy}.ts`, testovi.
+
+### Razmotreno i odbačeno
+- **Sve u jednom PR-u:** ne može se pregledati, a greška na jednoj stranici zadržala bi sve.
+- **Prvo zajednički sustav dizajna, pa stranice:** nagađanje što će trebati; ovako dio nastaje kad ga prva stranica treba.
+- **Preuzimanje cijelog `daily.json` u pregledniku:** do 393 KB za sliku kojoj treba nekoliko KB.
+- **Skripte na svim statičnim stranicama:** sporije, a sadržaj bi ovisio o njima; izbor mjeseca može i bez njih.
+- **Biblioteka za grafove ili animacije:** trake i stupci su nekoliko SVG putanja.
+- **Isti izgled na karti i 3.643 stranice objekata:** karta je već glavni prikaz, a na stranici objekta traži se jedan podatak.
+
+### Rizici
+- Boje traka (plava → žuta → crvena, prijelaz na 25 µg/m³) odstupaju od dosadašnje odluke da su zimski medijani u jednoj plavoj. Trake pokazuju dane
+  prema granici, a ne medijan, pa imaju svoju ljestvicu i legendu; ne smiju sličiti službenom indeksu (EAQI).
+- Za Zrak se podaci i web objavljuju odvojeno: trake se pojavljuju tek nakon prve dnevne obrade zraka poslije spajanja.
+- Promjena naslova (h1) i uvoda na statičnim stranicama može utjecati na tražilice: naslov u rezultatima (`<title>`), opis i adresa ne mijenjaju se.
+- Naslovi koje piše kod moraju biti gramatički točni za sve gradove, zemlje i brojeve (hr i en); testovi prolaze kroz sve kombinacije.
+
+### Izvan opsega
+Karta, stranice objekata, županija i gradova, O karti, API; neprovjerena mjerenja u trakama (nema ih za više od pola gradova); predviđanja.
+
+### Provjera svakog PR-a
+- Zrak: pytest, ruff, mypy; za svih 22 grada zbroj iz `winterDays` jednak `days` i `daysOver` u `winters`; test s dva niza na istoj mjernoj točki.
+- vitest, tsc, eslint, prettier; e2e uz `prefers-reduced-motion`, tipkovnicu i 320 px; stranica bez podataka i s jednom zimom.
+- Pregled na probnoj adresi: HR i EN, svijetla i tamna tema, 320, 390 i 1366 px. Nakon spajanja pregled na gridatlas.eu.
+- Brojke u novom vrhu usporede se s tablicom na istoj stranici.
+
+**Redoslijed:** 1 Zrak, 2 Cijene struje, 3 Usporedbe, 4 Uvoz i izvoz, 5 Edukacija, 6 Zelena tranzicija, 7 Proizvodnja, 8 Izvještaji. Svaka cjelina je
+zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
+
+- [x] smjer odabran na skici (vlasnik 2026-12-25: „odlično! radi”)
+- [x] odobrenje plana (vlasnik 2026-12-25: „da, odobren plan, kreni s kodom za Zrak”)
+- [ ] 1 Zrak: kod gotov 2026-12-25, čeka CI i spajanje. Razlike od plana: broj dana stoji samo uz čestice (uz °C bi
+      „Dana > 25” čitalo kao topli dani); slika i statične stranice nose oznaku nepotpune zime; najviša vrijednost
+      na karti (Slavonski Brod, 8. 1. 2016., 518,8 µg/m³) je validirano mjerenje usred epizode i ostaje.
+      Nakon spajanja: trake se pojave tek nakon sljedeće dnevne obrade; provjeriti ih za svih 22 grada.
+- [ ] 2 Cijene struje
+- [ ] 3 Usporedbe
+- [ ] 4 Uvoz i izvoz
+- [ ] 5 Edukacija
+- [ ] 6 Zelena tranzicija
+- [ ] 7 Proizvodnja po zemljama
+- [ ] 8 Mjesečni izvještaji

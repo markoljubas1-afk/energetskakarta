@@ -92,6 +92,24 @@ describe.each(["light", "dark"] as const)(
       expect(contrast(palette.air.ring, palette.land)).toBeGreaterThanOrEqual(3);
     });
 
+    it.each(["pm25", "temperatureMean", "windMean"] as const)(
+      "keeps the winter stripes' bands (%s) apart, and each apart from the page: an empty day is the page",
+      (measure) => {
+        const bands = Object.fromEntries(palette.air.days[measure].map((colour, i) => [String(i), colour]));
+        const [d, pair] = closest(bands, allPairs(Object.keys(bands)));
+        expect(d, pair).toBeGreaterThanOrEqual(0.06);
+        // the app's page and a card of the static pages (app/tokens.css, seo/style.ts)
+        const grounds = theme === "light" ? ["#DCDFE2", "#EEF0F1"] : ["#2A3036", "#2E353C"];
+        for (const ground of grounds) {
+          const [dGround, pairGround] = closest(
+            { ...bands, ground },
+            Object.keys(bands).map((band): [string, string] => ["ground", band]),
+          );
+          expect(dGround, `${ground}: ${pairGround}`).toBeGreaterThanOrEqual(0.09);
+        }
+      },
+    );
+
     it("keeps the lines, plants and bands visible on the land", () => {
       const shown: [string, string][] = [
         ...Object.entries(palette.voltage).map(([k, v]): [string, string] => [`voltage.${k}`, v]),

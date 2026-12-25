@@ -12,6 +12,14 @@
  */
 import { incompleteNote, isPartialWinter, WHOLE_WINTER_SHARE } from "../air/facts";
 import { GLOSSARY } from "../air/glossary";
+import {
+  bandLabels,
+  DAY_UNITS,
+  stripePaths,
+  WINTER_MONTH_STARTS,
+  WINTER_WIDTH,
+  winterHeadline,
+} from "../air/winterDays";
 import { storyLeads, wholeWinters, type Winter } from "../air/story";
 import { winterGrid } from "../air/winterGrid";
 import { airCityName } from "../data/airCityNames";
@@ -299,6 +307,41 @@ function wintersSection(city: City, lang: Lang, i18n: I18n, lead: string | null)
   };
 }
 
+/** Every winter day as a stripe, as the app opens with it; none for a file from before the days were published. */
+function daysSection(city: City, i18n: I18n): Section | null {
+  const { patterns } = city;
+  const winters = patterns.winterDays;
+  const finding = winterHeadline(patterns, i18n);
+  if (!winters?.length || finding === null) return null;
+  // short: a 320 px phone has no room for the whole names side by side
+  const month = new Intl.DateTimeFormat(i18n.locale, { month: "short", timeZone: "UTC" });
+  const months = WINTER_MONTH_STARTS.map(
+    ({ month: number }) => `<span>${e(month.format(Date.UTC(2001, number - 1, 1)))}</span>`,
+  );
+  const rows = winters.map((winter) => {
+    const paths = stripePaths(winter.pm25, "pm25").map((d, band) =>
+      d === "" ? "" : `<path class="d${String(band)}" d="${d}"/>`,
+    );
+    const counted = patterns.winters.find((each) => each.season === winter.season);
+    const over = counted?.daysOver ?? 0;
+    const mark = counted && isPartialWinter(counted, patterns.basis) ? "*" : "";
+    return `<div><span>${e(winter.season)}${mark}</span><svg viewBox="0 0 ${String(WINTER_WIDTH)} 10" preserveAspectRatio="none" shape-rendering="crispEdges" focusable="false">${paths.join("")}</svg><b>${e(i18n.number(over))}</b></div>`;
+  });
+  const key = bandLabels("pm25", i18n).map(
+    (label, band) => `<span><i class="d${String(band)}"></i>${e(label)}</span>`,
+  );
+  return {
+    heading: i18n.t("airDaysTitle"),
+    // the counts are in the table of the next section, so the picture is for the eye only
+    html: `${paragraph(`${finding}.`)}<div class="days" aria-hidden="true"><div class="mon"><span></span>${months.join("")}<span></span></div>${rows.join("")}<div class="key">${key.join("")}<span>${e(DAY_UNITS.pm25)}</span></div></div>${paragraph(
+      i18n.t("airDaysNotePage", {
+        limit: i18n.number(patterns.basis.dailyLimit),
+        through: i18n.date(`${patterns.basis.validatedThrough}T12:00:00Z`),
+      }),
+    )}`,
+  };
+}
+
 function termsSection(lang: Lang, i18n: I18n): Section {
   const copy = AIR_COPY[lang].city;
   const entries = GLOSSARY.map((term) => {
@@ -335,7 +378,8 @@ function cityPage(site: SiteData, city: City, lang: Lang): StaticPage {
     return paragraph(answer);
   };
 
-  const sections: Section[] = [wintersSection(city, lang, i18n, leads.winters)];
+  const days = daysSection(city, i18n);
+  const sections: Section[] = [...(days ? [days] : []), wintersSection(city, lang, i18n, leads.winters)];
   faq.push([copy.winters.heading, leads.winters ?? said]);
   if (leads.months) sections.push({ heading: copy.months, html: answered(copy.months, leads.months) });
   if (leads.regimes || leads.wind) {

@@ -34,27 +34,7 @@
   flex-wrap: wrap;
   align-items: end;
   gap: 12px 20px;
-  margin: 18px 0 4px;
-}
-
-/* the cities by country (cityGroups.ts): a country's name, then its cities, one group after another in a
-   wrapping row (measured: a row per country took nine rows and pushed the first card off the screen) */
-.cities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-}
-
-.country {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.countryName {
-  color: var(--muted);
-  font-size: 13px;
+  margin: 14px 0 4px;
 }
 
 .select {
@@ -66,36 +46,13 @@
 
 .select select {
   min-width: 180px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-size: 14px;
-}
-
-.cities button {
-  min-height: 36px;
-  padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.cities button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  font-weight: 600;
-}
-
-@media (pointer: coarse) {
-  .cities button {
-    min-height: 44px;
-  }
 }
 
 .cards {
