@@ -11890,7 +11890,10 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
       „Dana > 25” čitalo kao topli dani); slika i statične stranice nose oznaku nepotpune zime; najviša vrijednost
       na karti (Slavonski Brod, 8. 1. 2016., 518,8 µg/m³) je validirano mjerenje usred epizode i ostaje.
       Nakon spajanja: trake se pojave tek nakon sljedeće dnevne obrade; provjeriti ih za svih 22 grada.
-- [ ] 2 Cijene struje
+- [ ] 2 Cijene struje: kod gotov 2026-12-25, čeka CI i spajanje. Razlike od plana: polja su HTML, a ne SVG trake (sat je
+      odvojeno polje sa svojom cijenom, a dani s 23 i 25 sati rade bez posebnog koda); naslov s nalazom samo kad cijenu ima svaki sat.
+      Ispravljeno usput: stranica je tvrdila da Crna Gora nema burzu, a trguje dan unaprijed od travnja 2023.; zemlje bez
+      cijene sad se čitaju iz podataka.
 - [ ] 3 Usporedbe
 - [ ] 4 Uvoz i izvoz
 - [ ] 5 Edukacija

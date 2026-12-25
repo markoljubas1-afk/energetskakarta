@@ -100,7 +100,7 @@ energymap live publish-r2 --data-dir data   # live/current.json (keš 5 minuta)
 
 - 18 granica unutar regije (Hrvatska i Crna Gora nisu izravno povezane; od Faze AX i RS–XK, ME–AL, ME–XK, AL–XK); neto tok po satu, samo za sate za
   koje oba smjera imaju potpune podatke.
-- Cijene dan-unaprijed po zoni trgovanja (Italija po zonama); BA i ME nemaju burzu i vode se kao "nema podataka";
+- Cijene dan-unaprijed po zoni trgovanja (Italija po zonama); BA nema objavljenu cijenu i vodi se kao "nema podataka";
   Albanija i Kosovo imaju svaka svoju zonu (ALPEX; AL od 2023., XK od 2024.).
 - Workflow `live-hourly` radi svaki sat. Ako ENTSO-E ne vrati ništa upotrebljivo, objavljeni podaci ostaju.
 

@@ -110,6 +110,18 @@ describe.each(["light", "dark"] as const)(
       },
     );
 
+    it("keeps the price page's bands apart, and each apart from the page: an hour without a price is the page", () => {
+      const bands = Object.fromEntries(palette.priceBands.map((colour, i) => [String(i), colour]));
+      const [d, pair] = closest(bands, allPairs(Object.keys(bands)));
+      expect(d, pair).toBeGreaterThanOrEqual(0.06);
+      const ground = theme === "light" ? "#EEF0F1" : "#2E353C";
+      const [dGround, pairGround] = closest(
+        { ...bands, ground },
+        Object.keys(bands).map((band): [string, string] => ["ground", band]),
+      );
+      expect(dGround, pairGround).toBeGreaterThanOrEqual(0.09);
+    });
+
     it("keeps the lines, plants and bands visible on the land", () => {
       const shown: [string, string][] = [
         ...Object.entries(palette.voltage).map(([k, v]): [string, string] => [`voltage.${k}`, v]),

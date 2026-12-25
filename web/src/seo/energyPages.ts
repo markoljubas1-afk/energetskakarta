@@ -8,7 +8,7 @@ import { series, type EnergySeries, type Periods } from "../data/energy";
 import { COUNTRY_PRICE_ZONE, type Live } from "../data/live";
 import { isOneOf, SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode, type Technology } from "../domain";
 import { krskoHalfOfPeriod, krskoNote } from "../data/krsko";
-import { createI18n } from "../i18n";
+import { createI18n, type I18n } from "../i18n";
 import { LANGS, type Lang } from "../state/url";
 import { SOURCE_TERMS } from "./license";
 import { ENERGY_COPY } from "./energyCopy";
@@ -437,6 +437,79 @@ export function priceDays(live: Live): { today: DayPrices; tomorrow: DayPrices |
   return { today, tomorrow: tomorrow && tomorrow.zones.length > 0 ? tomorrow : null };
 }
 
+/** Fixed edges (€/MWh), so a colour means the same price on every day; an edge opens its band, and 0 is not negative. */
+export const PRICE_EDGES = [0, 50, 100, 150, 200] as const;
+
+export function priceBand(value: number): number {
+  return PRICE_EDGES.filter((edge) => value >= edge).length;
+}
+
+/**
+ * When a day's price was at its lowest or highest, as whole hours: "from 4 to 5", and longer when the next hours
+ * have the same price (a sunny Sunday's zeros).
+ */
+export function extremeHours(
+  day: DayPrices,
+  zone: ZoneDay,
+  which: "low" | "high",
+): { indexes: number[]; from: number; to: number } | null {
+  const extreme = zone[which]?.value;
+  const start = extreme === undefined ? -1 : zone.values.indexOf(extreme);
+  if (start === -1) return null;
+  let end = start;
+  while (end + 1 < zone.values.length && zone.values[end + 1] === extreme) end += 1;
+  const hour = (index: number): number => Number(day.hours[index]?.slice(0, 2));
+  return {
+    indexes: Array.from({ length: end - start + 1 }, (_, i) => start + i),
+    from: hour(start),
+    to: hour(end) + 1,
+  };
+}
+
+/** The day's cheapest and dearest hours; null for a day with a missing hour or with one price all day. */
+function dayExtremes(day: DayPrices, zone: ZoneDay | undefined) {
+  if (!zone || zone.values.includes(null) || zone.low?.value === zone.high?.value) return null;
+  const low = extremeHours(day, zone, "low");
+  const high = extremeHours(day, zone, "high");
+  return low && high ? { low, high } : null;
+}
+
+/**
+ * The day in colour (tasks/todo.md, „Novi izgled u osam cjelina”, 2): a row per country, a field per hour. For the
+ * eye and the mouse only: every price is in the tables below it. The fields share the row evenly, so the days
+ * of 23 and 25 hours need nothing of their own.
+ */
+function dayInColour(day: DayPrices, lead: CountryCode, i18n: I18n): string {
+  const own = day.zones.find((zone) => zone.country === lead);
+  const extremes = dayExtremes(day, own);
+  const marked = new Set(extremes ? [...extremes.low.indexes, ...extremes.high.indexes] : []);
+  const axis = day.hours.map((hour) =>
+    Number(hour.slice(0, 2)) % 6 === 0 ? `<i>${String(Number(hour.slice(0, 2)))}</i>` : "<i></i>",
+  );
+  const rows = day.zones.map((zone) => {
+    const cells = zone.values.map((value, index) => {
+      if (value === null) return "<i></i>";
+      const mark = zone.country === lead && marked.has(index) ? " x" : "";
+      return `<i class="p${String(priceBand(value))}${mark}" title="${e(`${day.hours[index] ?? ""}, ${i18n.number(value, 2)} €/MWh`)}"></i>`;
+    });
+    return `<div><span>${e(i18n.country(zone.country))}</span><div>${cells.join("")}</div><b>${e(zone.average === null ? "" : i18n.number(zone.average, 0))}</b></div>`;
+  });
+  return `<div class="hours" aria-hidden="true"><div class="ax"><span></span><div>${axis.join("")}</div><span>${e(ENERGY_COPY[i18n.lang].prices.columns.average)}</span></div>${rows.join("")}</div>`;
+}
+
+function priceKey(i18n: I18n): string {
+  const last = PRICE_EDGES.length;
+  const labels = Array.from({ length: last + 1 }, (_, band) => {
+    const from = PRICE_EDGES[band - 1];
+    const to = PRICE_EDGES[band];
+    if (from === undefined) return `< ${i18n.number(to ?? 0)}`;
+    return to === undefined ? `≥ ${i18n.number(from)}` : `${i18n.number(from)}–${i18n.number(to)}`;
+  });
+  return `<div class="hours" aria-hidden="true"><div class="key">${labels
+    .map((label, band) => `<span><i class="p${String(band)}"></i>${e(label)}</span>`)
+    .join("")}<span>€/MWh</span></div></div>`;
+}
+
 function pricesLink(site: SiteData, lang: Lang): string {
   return site.live && priceDays(site.live)
     ? `<a href="${PATHS[lang].prices}">${e(ENERGY_COPY[lang].prices.linkText)}</a>`
@@ -481,6 +554,22 @@ function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
         ...day.zones.map((zone) => price(zone.values[index] ?? null)),
       ]),
     );
+  const extremes = dayExtremes(today, lead);
+  const inCountry = lead ? ENERGY_COPY[lang].generation.inCountry[lead.country] : "";
+  const colour = [today, ...(tomorrow ? [tomorrow] : [])]
+    .map((day) => {
+      // today's finding is the heading of the page already
+      const own =
+        day !== today &&
+        dayExtremes(
+          day,
+          day.zones.find((zone) => zone.country === lead?.country),
+        );
+      const title = i18n.date(day.date);
+      return `<h3>${e(own ? copy.dayFinding(title, inCountry, own.low, own.high) : title)}</h3>${dayInColour(day, lead?.country ?? "HR", i18n)}`;
+    })
+    .join("");
+  const without = SCOPE_COUNTRIES.filter((country) => !today.zones.some((zone) => zone.country === country));
   const hrTomorrow = tomorrow?.zones.find((zone) => zone.country === (lead?.country ?? "HR"));
   const path = PATHS[lang].prices;
   return {
@@ -489,7 +578,9 @@ function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
     alternatePath: PATHS[other(lang)].prices,
     title: copy.title,
     description: copy.description,
-    heading: copy.heading(date),
+    heading: extremes
+      ? copy.headingFinding(date, inCountry, extremes.low, extremes.high)
+      : copy.heading(date),
     lead:
       lead?.low && lead.high && lead.average !== null
         ? `<p>${e(
@@ -502,16 +593,20 @@ function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
               price(lead.high.value),
               lead.high.hour,
             ),
-          )}${tomorrow && hrTomorrow ? ` ${e(copy.tomorrowLead(i18n.date(tomorrow.date), price(hrTomorrow.average)))}` : ""}</p>`
+          )}${tomorrow && hrTomorrow ? ` ${e(copy.tomorrowLead(i18n.date(tomorrow.date), price(hrTomorrow.average)))}` : ""} ${e(copy.wholesale)}</p>`
         : "",
     sections: [
+      {
+        heading: copy.colourHeading,
+        html: `${colour}${priceKey(i18n)}<p>${e(copy.colourNote(inCountry))}</p>`,
+      },
       { heading: copy.summaryHeading, html: summary },
       { heading: copy.hoursHeading(date), html: hourly(today) },
       ...(tomorrow ? [{ heading: copy.hoursHeading(i18n.date(tomorrow.date)), html: hourly(tomorrow) }] : []),
       {
         heading: "ENTSO-E",
         html:
-          `<p>${e(copy.note)}</p>` +
+          `<p>${e(copy.note)}${without.length > 0 ? ` ${e(copy.without(without.map((country) => i18n.country(country)).join(", ")))}` : ""}</p>` +
           list([
             ...(hasGenerationOverview(site)
               ? [`<a href="${PATHS[lang].generation}">${e(ENERGY_COPY[lang].generation.linkText)}</a>`]

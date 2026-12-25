@@ -26,6 +26,11 @@ function dayColours(palette: Palette): string {
   return palette.air.days.pm25.map((colour, band) => `.d${String(band)}{--c:${colour}}`).join("");
 }
 
+/** The price page's fields (seo/energyPages.ts), a class per band of the hour's price. */
+function priceColours(palette: Palette): string {
+  return palette.priceBands.map((colour, band) => `.p${String(band)}{--c:${colour}}`).join("");
+}
+
 export const STATIC_STYLE = `
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/ibm-plex-sans-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -80,8 +85,12 @@ section .doors li{background:var(--surface-2);box-shadow:none}
 .callout{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;max-width:none;margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.lead .callout{background:var(--surface)}.callout svg{flex:none;color:var(--warm)}.callout span{flex:1 1 240px}.callout a{flex:none;padding:8px 14px;border-radius:9px;background:var(--accent);color:var(--surface);font-weight:600;text-decoration:none}.callout a:hover{filter:brightness(1.08)}
 .now{display:grid;gap:6px;margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:12px;background:var(--surface)}.now[hidden],.now [hidden]{display:none}.now[data-band=high]{border-left-color:${PALETTES.dark.green.high}}.now[data-band=mid]{border-left-color:${PALETTES.dark.green.mid}}.now[data-band=low]{border-left-color:${PALETTES.dark.green.low}}.now-title{color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}.now-share{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600}.now-share b{font-size:30px;letter-spacing:-.02em}.now-share i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--muted)}.now[data-band=high] .now-share i{background:${PALETTES.dark.green.high}}.now[data-band=mid] .now-share i{background:${PALETTES.dark.green.mid}}.now[data-band=low] .now-share i{background:${PALETTES.dark.green.low}}.now-price em{display:none;font-style:normal;font-weight:600}.now-price[data-free=true] em{display:inline}.now-source{color:var(--muted);font-size:13px}.now-source b{font-weight:400}
 .support{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.support img{flex:none;border-radius:10px;background:#fff}.support p{margin:.3em 0}
-${technologyColours(PALETTES.light)}${dayColours(PALETTES.light)}
-@media(prefers-color-scheme:dark){${technologyColours(PALETTES.dark)}${dayColours(PALETTES.dark)}}
+${technologyColours(PALETTES.light)}${dayColours(PALETTES.light)}${priceColours(PALETTES.light)}
+@media(prefers-color-scheme:dark){${technologyColours(PALETTES.dark)}${dayColours(PALETTES.dark)}${priceColours(PALETTES.dark)}}
+/* the day in colour (seo/energyPages.ts): a row per country, a field per hour, the day's average */
+.hours{margin:8px 0;color:var(--muted);font-size:13px}.hours>div:not(.key){display:grid;grid-template-columns:82px minmax(0,1fr) 54px;gap:8px;align-items:center;margin-top:3px}.hours>div>div{display:flex;gap:1px}.hours>div>div>i{flex:1 1 0;min-width:0;height:30px;background:var(--c,none)}.hours b{color:var(--ink);font-size:15px;font-weight:600;text-align:right}
+.hours .ax i{height:auto;font-style:normal;white-space:nowrap}.hours .ax>span{text-align:right}.hours .x{position:relative;outline:2px solid var(--ink);outline-offset:1px;z-index:1}.hours .key{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:12px}.hours .key span{display:inline-flex;align-items:center;gap:6px}.hours .key i{width:14px;height:14px;background:var(--c)}
+@media(max-width:640px){.hours>div:not(.key){grid-template-columns:72px minmax(0,1fr) 46px}.hours>div>div{gap:0}}
 /* the winter in colour (air/winterDays.ts): a row per winter, a stripe per day, the count of days over the limit */
 .days{margin:14px 0 6px;color:var(--muted);font-size:13px}.days>div{display:grid;grid-template-columns:62px minmax(0,1fr) 34px;gap:8px;align-items:center;margin-top:2px}.days svg{display:block;width:100%;height:24px}.days path{fill:var(--c)}.days b{color:var(--ink);font-size:15px;font-weight:600;text-align:right}
 .days .mon{grid-template-columns:70px minmax(0,31fr) minmax(0,31fr) minmax(0,29fr) 42px;gap:0}.days .key{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px}.days .key span{display:inline-flex;align-items:center;gap:6px}.days .key i{width:14px;height:14px;background:var(--c)}
