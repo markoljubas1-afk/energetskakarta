@@ -9,7 +9,7 @@
  * Slovenia. It is given only for a period Slovenia reported in full, and not when the plant stood still.
  */
 import type { Area, Periods, Unit, YearFile } from "./energy";
-import { rangeDays, series } from "./energy";
+import { isComplete, rangeDays, series } from "./energy";
 import type { I18n } from "../i18n";
 import type { Live } from "./live";
 import { generationAt } from "./mix";
@@ -20,8 +20,6 @@ export const KRSKO_HOST = "SI";
 export const KRSKO_PARTNER = "HR";
 /** HEP's part of the plant and of its output (interstate agreement of 2001). */
 export const KRSKO_PARTNER_SHARE = 0.5;
-/** A month or year counts as reported when this much of it is (the generation pages' rule). */
-const COMPLETE = 0.98;
 /** A day counts as reported from here (as the pictures for sharing: share/sourcesCard.ts). */
 const COMPLETE_DAY = 0.999;
 
@@ -33,7 +31,7 @@ export function krskoHalfOfPeriod(periods: Periods, unit: Unit, period: string):
   if (!periods.countries[KRSKO_HOST]) return null;
   const slovenia = series(periods, KRSKO_HOST, unit);
   const index = slovenia.periods.indexOf(period);
-  if (index < 0 || (slovenia.coverage[index] ?? 0) < COMPLETE) return null;
+  if (index < 0 || !isComplete(slovenia.coverage, index)) return null;
   return half(slovenia.generation.nuclear?.[index]);
 }
 

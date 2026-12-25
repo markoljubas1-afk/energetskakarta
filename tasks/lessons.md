@@ -1189,3 +1189,10 @@
 - Root cause: uspoređena je sirova objava s već obrađenom kartom, i to po broju zapisa.
 - Rule going forward: starost izvora provjeriti usporedbom iste vrste datoteka (naša spremljena kopija prema današnjoj), po imenu ili
   sadržaju, i prvo pogledati postoji li već posao koji izvor osvježava.
+
+### L-166 — Tekuća godina proglašena potpunom od 24. prosinca (2026-12-25)
+- What happened: na gridatlas.eu je pisalo „U 2026. obnovljivi izvori dali su 68,4 %”, a godina je trajala još tjedan dana.
+- Root cause: potpunost se mjerila samo pokrivenošću (98 %), koju razdoblje pri kraju prijeđe prije nego što završi. Isti je
+  prag stajao na pet mjesta, svaki put bez tog pitanja.
+- Rule going forward: „potpuno” znači da je razdoblje završilo i da je izviješteno. Pravilo je jedno (`isComplete` u
+  `data/energy.ts`); novi prikaz ga koristi, a ne uvodi svoj prag.

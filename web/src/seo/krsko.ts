@@ -4,12 +4,11 @@
  * Croatia and Slovenia say it in one sentence and link the plant's page. The rule and the figure are in
  * data/krsko.ts.
  */
-import { series, type Periods } from "../data/energy";
+import { isComplete, series, type Periods } from "../data/energy";
 import { KRSKO_HOST, KRSKO_ID, KRSKO_PARTNER, krskoHalfOfPeriod } from "../data/krsko";
 import type { CountryCode } from "../domain";
 import { createI18n } from "../i18n";
 import type { Lang } from "../state/url";
-import { COMPLETE_COVERAGE } from "./energyPages";
 import { e } from "./markup";
 
 interface KrskoYear {
@@ -29,7 +28,7 @@ export function latestKrskoYear(periods: Periods): KrskoYear | null {
     if (mwh === null) continue;
     const at = croatia ? croatia.periods.indexOf(year) : -1;
     const load = croatia && at >= 0 ? croatia.load[at] : null;
-    const known = croatia !== null && at >= 0 && (croatia.loadCoverage[at] ?? 0) >= COMPLETE_COVERAGE;
+    const known = croatia !== null && at >= 0 && isComplete(croatia.loadCoverage, at);
     return { year, mwh, share: known && load ? mwh / load : null };
   }
   return null;

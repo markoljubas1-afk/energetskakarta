@@ -5,7 +5,8 @@
  * change out. Nothing is estimated.
  */
 import type { PriceMonths } from "../data/priceMonths";
-import { COMPLETE_COVERAGE, type PeriodRow } from "./energyPages";
+import { COMPLETE_COVERAGE } from "../data/energy";
+import type { PeriodRow } from "./energyPages";
 
 export interface YtdValue {
   now: number;

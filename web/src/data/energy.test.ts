@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALL,
   compareYears,
+  isComplete,
   PeriodsSchema,
   rangeDays,
   rangeTotals,
@@ -105,6 +106,20 @@ function yearFile(): YearFile {
     },
   });
 }
+
+describe("isComplete", () => {
+  it("asks 98 % of a period that is over, and all of the last one, which may still be running", () => {
+    // Croatia's 2026 on 25 December 2026, as published: 0.9823 of a year with six days to go
+    expect(isComplete([1, 0.9823], 1)).toBe(false);
+    expect(isComplete([1, 0.9823], 0)).toBe(true);
+    // the same year once 2027 has begun, with a few hours missing for good
+    expect(isComplete([1, 0.9823, 0.0014], 1)).toBe(true);
+    expect(isComplete([1, 0.9799, 0.0014], 1)).toBe(false);
+    // the last one of a series that has ended, reported whole
+    expect(isComplete([0.99, 1], 1)).toBe(true);
+    expect(isComplete([], 0)).toBe(false);
+  });
+});
 
 describe("rangeTotals", () => {
   it("sums a fully covered range with shares of load", () => {

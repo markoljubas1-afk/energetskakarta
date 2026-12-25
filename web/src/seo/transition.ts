@@ -7,7 +7,7 @@
  * share the target is only explained, because it covers all energy, not only electricity.
  */
 import { intensity } from "../data/co2";
-import { series } from "../data/energy";
+import { isComplete, series } from "../data/energy";
 import {
   EU_AREA,
   latestShare,
@@ -39,7 +39,7 @@ import {
   valueColumns,
   type KeyFigure,
 } from "./charts";
-import { COMPLETE_COVERAGE, lastComplete, RENEWABLE, yearRows } from "./energyPages";
+import { lastComplete, RENEWABLE, yearRows } from "./energyPages";
 import {
   croatiaCrumb,
   homeCrumb,
@@ -88,7 +88,7 @@ export function monthlyIntensity(site: SiteData): { month: string; value: number
   if (!site.energy?.countries.HR) return [];
   const data = series(site.energy, "HR", "month");
   return data.periods.flatMap((month, index) => {
-    if ((data.coverage[index] ?? 0) < COMPLETE_COVERAGE) return [];
+    if (!isComplete(data.coverage, index)) return [];
     const parts = TECHNOLOGIES.map((tech) => [tech, data.generation[tech]?.[index] ?? 0] as const);
     const value = intensity(parts);
     return value === null ? [] : [{ month, value }];
