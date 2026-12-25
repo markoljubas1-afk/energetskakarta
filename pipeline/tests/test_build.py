@@ -14,6 +14,7 @@ import pytest
 
 from energymap import build as pipeline
 from energymap import cli, config
+from energymap.build import ensure_borders
 from energymap.osm.download import (
     RETRY_WAITS_S,
     DownloadError,
@@ -242,3 +243,25 @@ def test_an_unreachable_server_is_tried_again_after_a_wait_and_an_answer_is_not(
     with pytest.raises(DownloadError, match="Unexpected checksum"):
         patiently("croatia", refused, sleep=waits.append)
     assert waits == []
+
+
+def test_the_borders_are_asked_for_again_while_the_server_is_busy(tmp_path: Path) -> None:
+    def ask(*answers: int) -> tuple[Path, list[float]]:
+        left = list(answers)
+        waits: list[float] = []
+        paths = config.Paths(tmp_path / "-".join(map(str, answers)))
+        paths.ensure()
+
+        def answer(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(left.pop(0), text="{}")
+
+        with httpx.Client(transport=httpx.MockTransport(answer)) as client:
+            return ensure_borders(paths, client, sleep=waits.append), waits
+
+    target, waits = ask(503, 429, 200)
+    assert target.read_text() == "{}" and waits == [30.0, 60.0]
+    with pytest.raises(DownloadError, match="country borders: unreachable after 5 attempts"):
+        ask(503, 503, 503, 503, 503)
+    # a wrong address stays wrong: no waiting
+    with pytest.raises(httpx.HTTPStatusError, match="404"):
+        ask(404)

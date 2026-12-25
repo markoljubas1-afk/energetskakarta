@@ -33,16 +33,32 @@ class DownloadError(RuntimeError):
 RETRY_WAITS_S: tuple[float, ...] = (30.0, 60.0, 120.0, 240.0)
 
 
-def patiently[T](what: str, call: Callable[[], T], *, sleep: Callable[[float], None] = time.sleep) -> T:
+def _is_busy(exc: httpx.HTTPError) -> bool:
+    """The server answered, but only that it cannot serve this now."""
+    return isinstance(exc, httpx.HTTPStatusError) and (
+        exc.response.status_code == 429 or exc.response.status_code >= 500
+    )
+
+
+def patiently[T](
+    what: str,
+    call: Callable[[], T],
+    *,
+    busy_too: bool = False,
+    sleep: Callable[[float], None] = time.sleep,
+) -> T:
     """Run ``call``, trying again after each wait while the server cannot be reached at all.
 
     Only transport failures are retried (no connection, a dropped one, a timeout): an answer from the
-    server, even a refusal or a wrong checksum, is an answer and fails at once as before.
+    server, even a refusal or a wrong checksum, is an answer and fails at once as before. With ``busy_too``
+    a passing refusal (429, 5xx) is waited out as well.
     """
     for attempt, wait in enumerate((*RETRY_WAITS_S, None), start=1):
         try:
             return call()
-        except httpx.TransportError as exc:
+        except (httpx.TransportError, httpx.HTTPStatusError) as exc:
+            if not isinstance(exc, httpx.TransportError) and not (busy_too and _is_busy(exc)):
+                raise
             if wait is None:
                 raise DownloadError(f"{what}: unreachable after {attempt} attempts ({exc})") from exc
             log.warning(
