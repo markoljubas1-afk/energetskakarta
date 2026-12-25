@@ -267,6 +267,8 @@ describe("a comparison as a link", () => {
     const state = parseState("?p=compare&ca=SI&cm=10&cy=2024,2025&cu=year&cp=2024", "hr");
     expect(state.page).toBe("compare");
     expect(state.compare).toEqual({
+      // an address from before the duel leaves it to the data
+      duel: { vs: null, period: null, measure: "share" },
       area: "SI",
       month: 10,
       years: ["2024", "2025"],
@@ -275,7 +277,7 @@ describe("a comparison as a link", () => {
     });
     expect(serializeState(state, "hr")).toBe("?p=compare&ca=SI&cm=10&cy=2024%2C2025&cu=year&cp=2024");
     const bad = parseState("?p=compare&ca=XX&cm=13&cy=2024,2024&cp=2024-10&cu=year", "hr");
-    expect(bad.compare).toEqual({ area: "HR", month: null, years: null, unit: "year", period: null });
+    expect(bad.compare).toMatchObject({ area: "HR", month: null, years: null, unit: "year", period: null });
     expect(serializeState(parseState("?p=compare", "hr"), "hr")).toBe("?p=compare");
   });
 

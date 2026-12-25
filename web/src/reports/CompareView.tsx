@@ -10,7 +10,14 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { loadChunk } from "../app/chunks";
 import { useAsync } from "../app/useAsync";
 import { assetUrl, DataError } from "../data/current";
-import { ALL, EnergyPointerSchema, PeriodsSchema, type EnergyPointer, type Periods } from "../data/energy";
+import {
+  ALL,
+  EnergyPointerSchema,
+  PeriodsSchema,
+  type Area,
+  type EnergyPointer,
+  type Periods,
+} from "../data/energy";
 import { PRICE_MONTHS_KEY, PriceMonthsSchema, type PriceMonths } from "../data/priceMonths";
 import { KRSKO_HOST, KRSKO_PARTNER, krskoHalfOfPeriod, krskoPictureNote } from "../data/krsko";
 import { isOneOf, type Technology } from "../domain";
@@ -21,7 +28,14 @@ import type { Table } from "../share/csv";
 import { PATHS } from "../seo/pages";
 import { REPORTS_FROM } from "../seo/report";
 import { mapLink } from "../seo/site";
-import { ENERGY_AREAS, ENERGY_UNITS, type AppState, type CompareState, type EnergyUnit } from "../state/url";
+import {
+  ENERGY_AREAS,
+  ENERGY_UNITS,
+  type AppState,
+  type CompareState,
+  type DuelState,
+  type EnergyUnit,
+} from "../state/url";
 import styles from "../energy/EnergyView.module.css";
 import {
   areaRows,
@@ -44,7 +58,11 @@ import {
 } from "./compare";
 import { countriesFinding, monthFinding, monthPair, yearsFinding, type Tile } from "./compareFindings";
 import { periodName as longPeriod } from "../share/sourcesText";
+import { pictureTheme } from "../share/download";
 import own from "./CompareView.module.css";
+import { duelHeadline, duelKrsko, duelSides, duelTable, opponents, resolveDuel } from "./duel";
+import { DuelCard } from "./DuelCard";
+import { paintDuel } from "./duelPicture";
 
 let chartsModule: Promise<typeof import("../energy/charts")> | null = null;
 const loadCharts = (): Promise<typeof import("../energy/charts")> =>
@@ -52,6 +70,10 @@ const loadCharts = (): Promise<typeof import("../energy/charts")> =>
 const Stacked = lazy(() => loadCharts().then((m) => ({ default: m.StackedChart })));
 
 const SOURCE = "ENTSO-E Transparency Platform";
+/** canvas pixels per CSS pixel of the duel's picture */
+const PICTURE_SCALE = 2;
+/** how long the duel's slider must rest before its month goes into the address */
+const ADDRESS_REST_MS = 250;
 /** the country the map is about: its column stands out among the countries side by side */
 const HOME = "HR";
 
@@ -177,37 +199,101 @@ function Content(props: {
   };
   const available = ENERGY_AREAS.filter((a) => a === ALL || a in periods.countries);
   const area = available.includes(compare.area) ? compare.area : (available[0] ?? ALL);
-  const areaName = area === ALL ? t("energyRegion") : i18n.country(area);
+  const nameOf = (each: Area): string => (each === ALL ? t("energyRegion") : i18n.country(each));
+  const areaName = nameOf(area);
   const monthRows = areaRows(periods, area, "month") ?? [];
   const options = countryPeriods(periods, compare.unit);
   const shown = resolveChoice(compare, monthRows, options);
   // what is shown goes into the address (replaced, not added to the history), so the link a card shares
   // and the citation it gives hold the figures on screen, not "the latest" of whenever they are opened
+  // the slider's month while it moves: the address is written once it rests, because browsers refuse an address
+  // that changes a hundred times in half a minute (Safari throws)
+  const [sliding, setSliding] = useState<string | null>(null);
+  const { duel, shown: resolved } = resolveDuel(periods, area, available, compare.duel);
+  const duelShown: DuelState = { ...resolved, period: sliding ?? resolved.period };
   useEffect(() => {
-    if (!sameChoice(shown, compare)) update(shown);
+    if (sliding === null) return;
+    const timer = window.setTimeout(() => {
+      update({ duel: { ...duelShown, period: sliding } });
+      setSliding(null);
+    }, ADDRESS_REST_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  });
+  const updateDuel = (patch: Partial<DuelState>): void => {
+    if (patch.period) {
+      setSliding(patch.period);
+      return;
+    }
+    setSliding(null);
+    update({ duel: { ...duelShown, ...patch } });
+  };
+  const duelMonth = duelShown.period;
+  const duelNote = duel && duelMonth !== null ? duelKrsko(periods, duel, duelMonth, i18n) : null;
+  useEffect(() => {
+    const same = resolved.vs === compare.duel.vs && resolved.period === compare.duel.period;
+    if (!same || !sameChoice(shown, compare)) update({ ...shown, duel: resolved });
   });
 
   return (
     <>
-      <div className={styles.controls}>
-        <label className={styles.select}>
-          <span>{t("energyArea")}</span>
-          <select
-            name="compare-area"
-            value={area}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (isOneOf(ENERGY_AREAS, value)) update({ area: value });
-            }}
-          >
-            {available.map((code) => (
-              <option key={code} value={code}>
-                {code === ALL ? t("energyRegion") : i18n.country(code)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <DuelCard
+        duel={duel}
+        shown={duelShown}
+        others={opponents(periods, area, available)}
+        nameOf={nameOf}
+        colors={kit.colors}
+        onChange={updateDuel}
+        note={duelNote}
+        areaSelect={
+          <label>
+            <span>{t("energyArea")}</span>
+            <select
+              name="compare-area"
+              value={area}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (isOneOf(ENERGY_AREAS, value)) update({ area: value });
+              }}
+            >
+              {available.map((code) => (
+                <option key={code} value={code}>
+                  {nameOf(code)}
+                </option>
+              ))}
+            </select>
+          </label>
+        }
+        actions={
+          duel &&
+          duelMonth !== null && (
+            <ChartShare
+              title={t("duelTitle")}
+              subtitle={`${duelSides(duel, duelMonth, i18n).join(" · ")} · ${longPeriod({ unit: "month", period: duelMonth }, i18n)}`}
+              anchor="duel"
+              sources={[SOURCE]}
+              dataDate={kit.dataDate}
+              sourceLine={kit.sourceLine}
+              table={() => duelTable(duel, duelMonth, i18n)}
+              note={duelNote}
+              finding={duelHeadline(duel, duelMonth, i18n)}
+              canvas={() =>
+                paintDuel(
+                  duel,
+                  duelMonth,
+                  duelShown.measure,
+                  i18n,
+                  theme,
+                  pictureTheme(document.documentElement),
+                  PICTURE_SCALE,
+                )
+              }
+              canvasScale={PICTURE_SCALE}
+            />
+          )
+        }
+      />
       <p className={styles.muted}>{t("energySource", { date: i18n.date(pointer.updatedAt) })}</p>
       <MonthCard
         rows={monthRows}

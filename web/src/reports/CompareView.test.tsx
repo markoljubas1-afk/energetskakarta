@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,6 +90,7 @@ function Harness({ initial }: { initial?: Partial<CompareState> }) {
     <>
       <output data-testid="years">{state.compare.years?.join(",")}</output>
       <output data-testid="period">{state.compare.period}</output>
+      <output data-testid="duel">{JSON.stringify(state.compare.duel)}</output>
       <CompareView
         dataBaseUrl={new URL("https://data.test/")}
         compare={state.compare}
@@ -117,6 +118,43 @@ afterEach(() => {
 });
 
 describe("CompareView", () => {
+  it("opens with a duel: both shares, every source, and the month the slider rests on in the address", async () => {
+    renderWithI18n(<Harness />);
+    const duel = await screen.findByRole("region", { name: "Dvoboj" });
+    expect(screen.getAllByRole("region")[0]).toBe(duel);
+    expect(
+      within(duel)
+        .getByRole("heading")
+        .textContent.replace(/\p{Zs}/gu, " "),
+    ).toBe("Prosinac 2025.: Hrvatska 68,9 % obnovljive struje, Kosovo 0,0 %");
+    // Croatia reports no lignite and Kosovo no hydro: a dash, never zero
+    const row = (source: string) =>
+      within(duel)
+        .getByRole("rowheader", { name: source })
+        .parentElement?.textContent.replace(/\p{Zs}/gu, " ");
+    expect(row("Lignit")).toBe("–Lignit100,0 %");
+    expect(row("Hidro")).toBe("30,0 %Hidro–");
+
+    const slider = within(duel).getByRole("slider", { name: "Mjesec" });
+    fireEvent.change(slider, { target: { value: "0" } });
+    expect(slider).toHaveAttribute("aria-valuetext", "siječanj 2023.");
+    await waitFor(() => {
+      expect(screen.getByTestId("duel")).toHaveTextContent(
+        '{"vs":"XK","period":"2023-01","measure":"share"}',
+      );
+    });
+  });
+
+  it("meets the same area a year earlier, in amounts, and keeps the month it was on", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Harness />);
+    const duel = await screen.findByRole("region", { name: "Dvoboj" });
+    await user.selectOptions(within(duel).getByRole("combobox", { name: "Usporedi s" }), "prev");
+    await user.click(within(duel).getByRole("button", { name: "Količina" }));
+    expect(screen.getByTestId("duel")).toHaveTextContent('{"vs":"prev","period":"2025-12","measure":"mwh"}');
+    expect(within(duel).getByRole("columnheader", { name: "Prosinac 2024." })).toBeInTheDocument();
+  });
+
   it("names every column of the month and the countries, and marks the ones the sentence is about", async () => {
     renderWithI18n(<Harness initial={{ unit: "year" }} />);
     const month = await card("Jedan mjesec kroz godine");

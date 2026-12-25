@@ -62,11 +62,29 @@ export interface EnergyState {
   projMeasure: ProjectionMeasure;
 }
 
+/** The duel's right side when it is the same area a year earlier. */
+export const PREVIOUS_YEAR = "prev";
+export type Opponent = EnergyArea | typeof PREVIOUS_YEAR;
+export const DUEL_MEASURES = ["share", "mwh"] as const;
+
+/**
+ * One month of `area` against another area or its own last year, "cd=SI,2026-11" ("…,mwh" for amounts). Null:
+ * not chosen, worked out from the data (reports/duel.ts).
+ */
+export interface DuelState {
+  vs: Opponent | null;
+  /** "2026-11" */
+  period: string | null;
+  measure: (typeof DUEL_MEASURES)[number];
+}
+
 /**
  * The comparisons page (Faza 49). Each choice is in the link, so a comparison someone made opens the same
  * for whoever follows it; null means "the latest", worked out from the data when the page opens.
  */
 export interface CompareState {
+  /** the duel at the top of the page */
+  duel: DuelState;
   /** the country (or the region) of the month-across-years and year-against-year cards */
   area: EnergyArea;
   /** 1–12 */
@@ -149,7 +167,14 @@ export function defaultState(lang: Lang): AppState {
       projTech: "solar",
       projMeasure: "mw",
     },
-    compare: { area: "HR", month: null, years: null, unit: "month", period: null },
+    compare: {
+      duel: { vs: null, period: null, measure: "share" },
+      area: "HR",
+      month: null,
+      years: null,
+      unit: "month",
+      period: null,
+    },
     live: false,
     air: false,
     airCity: null,
@@ -268,11 +293,21 @@ function parseCompare(params: URLSearchParams, defaults: CompareState): CompareS
   const period = params.get("cp") ?? "";
   const periodOk = unit === "month" ? /^\d{4}-(0[1-9]|1[0-2])$/.test(period) : /^\d{4}$/.test(period);
   return {
+    duel: parseDuel(params.get("cd")),
     area: pick(ENERGY_AREAS, params.get("ca"), defaults.area),
     month: /^(1[0-2]|[1-9])$/.test(month) ? Number(month) : null,
     years,
     unit,
     period: periodOk ? period : null,
+  };
+}
+
+function parseDuel(raw: string | null): DuelState {
+  const [vs = "", period = "", measure = ""] = (raw ?? "").split(",");
+  return {
+    vs: pickOrNull([...ENERGY_AREAS, PREVIOUS_YEAR], vs),
+    period: /^\d{4}-(0[1-9]|1[0-2])$/.test(period) ? period : null,
+    measure: pick(DUEL_MEASURES, measure, "share"),
   };
 }
 
@@ -339,6 +374,11 @@ export function serializeState(state: AppState, fallbackLang: Lang): string {
   if (energy.projMeasure !== defaults.energy.projMeasure) params.set("eg", energy.projMeasure);
   const compare = state.compare;
   if (compare.area !== defaults.compare.area) params.set("ca", compare.area);
+  const { duel } = compare;
+  if (duel.vs !== null) {
+    const tail = duel.measure === "share" ? [] : [duel.measure];
+    params.set("cd", [duel.vs, duel.period ?? "", ...tail].join(",").replace(/,$/, ""));
+  }
   if (compare.month !== null) params.set("cm", String(compare.month));
   if (compare.years) params.set("cy", compare.years.join(","));
   if (compare.unit !== defaults.compare.unit) params.set("cu", compare.unit);

@@ -173,11 +173,26 @@ describe("the comparisons page", () => {
     }
   });
 
+  it("opens with the duel; with no complete month of another country, Croatia meets its own last year", () => {
+    const section = page("/usporedbe/").sections[0];
+    const text = (section?.html ?? "").replace(/\p{Zs}/gu, " ");
+    expect(section?.heading.replace(/\p{Zs}/gu, " ")).toBe(
+      "Hrvatska, rujan 2026.: 90,0 % obnovljive struje, godinu ranije 55,0 %",
+    );
+    expect(text).toContain('<th scope="col">Rujan 2026.</th>');
+    // hydro: 60 % against 40 %, on the scale of the largest share of any month
+    expect(text).toMatch(/<rect class="t-hydro"[^>]*><\/svg><span>60,0 %<\/span>/);
+    expect(text).toContain("cd=prev%2C2026-09");
+    expect(text).not.toMatch(/ style=|<script/);
+  });
+
   it("links each comparison into the app set to that same comparison", () => {
     for (const path of ["/usporedbe/", "/en/comparisons/"]) {
       const links = appLinks(page(path));
       // under the lead: the app as it opens; then the years, the month and the countries
       expect(links.map((each) => [each.years, each.month, each.unit, each.period])).toEqual([
+        [null, null, "month", null],
+        // the duel: its choice is in a parameter of its own
         [null, null, "month", null],
         [["2025", "2026"], null, "month", null],
         [null, 9, "month", null],
