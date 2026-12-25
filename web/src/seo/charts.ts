@@ -43,16 +43,16 @@ function changeHtml(change: Change): string {
   return `<span class="delta ${tone}"><b aria-hidden="true">${arrow}</b> ${e(change.text)}</span> ${e(change.against)}`;
 }
 
-/** The tiles, in a row of up to four on a wide screen, two on a phone. */
-export function keyFigures(figures: readonly KeyFigure[], label: string): string {
+/** The tiles, in a row of up to four on a wide screen, two on a phone; `plain` under a picture that leads. */
+export function keyFigures(figures: readonly KeyFigure[], label: string, plain = false): string {
   if (figures.length === 0) return "";
   const tiles = figures.map(
     (figure, index) =>
-      `<div class="kpi${index === 0 ? " main" : ""}"><p class="label">${e(figure.label)}</p><p class="big">${e(figure.value)}<small>${e(figure.unit)}</small></p>${
+      `<div class="kpi${index === 0 && !plain ? " main" : ""}"><p class="label">${e(figure.label)}</p><p class="big">${e(figure.value)}<small>${e(figure.unit)}</small></p>${
         figure.change ? `<p>${changeHtml(figure.change)}</p>` : ""
       }${figure.note ? `<p>${e(figure.note)}</p>` : ""}</div>`,
   );
-  return `<section class="kpis" aria-label="${e(label)}">${tiles.join("")}</section>`;
+  return `<section class="kpis${plain ? " plain" : ""}" aria-label="${e(label)}">${tiles.join("")}</section>`;
 }
 
 /** "879 GWh" → ["879", "GWh"]: the number and its unit, for a tile. */
@@ -256,6 +256,50 @@ export function rangeColumns(
   // a div, not a paragraph: the Markdown copy reads every <p> as a sentence, and the table says it all
   const key = `<div class="rkey" aria-hidden="true"><span><i class="k-col"></i>${e(legend.measured)}</span><span><i class="k-rng"></i>${e(legend.range)}</span><span><i class="k-mid"></i>${e(legend.base)}</span></div>`;
   return `<div class="columns ranged" aria-hidden="true"><div class="axis"><span>${e(top)}</span><span>${e(middle)}</span><span>${e(bottom)}</span></div>${svg(`<g class="grid">${grid}</g>${marks}`, 200)}<div class="ticks">${labels}</div></div>${key}`;
+}
+
+/**
+ * The way to a target: a column per measured year (0–100, percent), the target as a line across, and between
+ * the latest year and the target's year a dashed field as high as the gap. Only what was measured and the
+ * target are drawn, no path between them. Lengths are percentages of an SVG without a `viewBox`, so the words
+ * in it keep their size on a phone. A year without a value leaves its place empty.
+ */
+export function targetColumns(
+  measured: readonly { year: number; value: number | null }[],
+  target: { year: number; value: number },
+  words: { target: string; latest: string; gap: string | null },
+): string {
+  const first = measured[0]?.year;
+  const latest = measured.findLast((each) => each.value !== null);
+  if (first === undefined || latest?.value == null) return "";
+  const count = Math.max(target.year, latest.year) - first + 1;
+  const width = 100 / count;
+  const max = Math.max(target.value, ...measured.map((each) => each.value ?? 0)) * 1.18;
+  const y = (value: number): number => 100 - (value / max) * 100;
+  const pc = (value: number): string => `${value.toFixed(2)}%`;
+  const columns = measured
+    .map(({ year, value }) =>
+      value === null
+        ? ""
+        : `<rect class="col${year === latest.year ? " cur" : ""}" x="${pc((year - first + 0.12) * width)}" y="${pc(y(value))}" width="${pc(width * 0.76)}" height="${pc(100 - y(value))}" rx="3"/>`,
+    )
+    .join("");
+  const from = (latest.year - first + 1) * width;
+  const [top, low] = [y(target.value), y(latest.value)];
+  const gap =
+    words.gap === null || from >= 100 || low <= top
+      ? ""
+      : `<rect class="gap" x="${pc(from)}" y="${pc(top)}" width="${pc(100 - from)}" height="${pc(low - top)}"/><text x="${pc((from + 100) / 2)}" y="${pc((top + low) / 2)}" dy=".35em" text-anchor="middle">${e(words.gap)}</text>`;
+  const line = `<line x1="0" x2="100%" y1="${pc(top)}" y2="${pc(top)}"/><text x="0" y="${pc(top)}" dy="-.6em">${e(words.target)}</text>`;
+  const value = `<text x="${pc((latest.year - first + 0.88) * width)}" y="${pc(low)}" dy="-.5em" text-anchor="end">${e(words.latest)}</text>`;
+  const labels = Array.from({ length: count }, (_, index) => {
+    const year = first + index;
+    const own = year === latest.year || year === target.year;
+    // a phone keeps every third measured year, the latest one and the target's
+    const minor = !own && (latest.year - year) % 3 !== 0;
+    return `<span${own ? ' class="cur"' : minor || year > latest.year ? ' class="minor"' : ""}>${String(year)}</span>`;
+  }).join("");
+  return `<div class="to-target" aria-hidden="true"><svg focusable="false">${columns}${gap}${line}${value}</svg><div class="ticks">${labels}</div></div>`;
 }
 
 export interface RankRow {
