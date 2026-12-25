@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAsync } from "../app/useAsync";
 import { fetchJson } from "../data/current";
 import { PlantGridSchema, summarizeView, type Bounds } from "../data/plantGrid";
-import { StatsSchema, summarize, type CountrySummary } from "../data/stats";
+import { phasesText, StatsSchema, summarize, type CountrySummary } from "../data/stats";
 import { isOneOf, SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { useI18n } from "../i18n";
 import { Skeleton } from "./Skeleton";
@@ -78,7 +78,13 @@ export function OverviewPanel({
     inView && grid?.status === "ready" && viewBounds ? summarizeView(grid.value, viewBounds) : null;
   // lines, substations and data centres are counted per country only; the view has plants
   const summary: CountrySummary = viewSummary
-    ? { ...viewSummary, lineKm: [], substations: 0, datacenters: { count: 0, powerMw: 0, withPower: 0 } }
+    ? {
+        ...viewSummary,
+        plannedPhases: null,
+        lineKm: [],
+        substations: 0,
+        datacenters: { count: 0, powerMw: 0, withPower: 0 },
+      }
     : summarize(stats.value, inView ? "ALL" : area, SCOPE_COUNTRIES);
   const waitingForView = inView && viewSummary === null;
   const largest = Math.max(1, ...summary.technologies.map((row) => row.operatingMw + row.pipelineMw));
@@ -127,6 +133,11 @@ export function OverviewPanel({
               <dd>{i18n.power(summary.plannedMw)}</dd>
             </div>
           </dl>
+          {summary.plannedPhases && (
+            <p className={styles.muted}>
+              {t("status_planned")}: {phasesText(summary.plannedPhases, i18n)}. {t("phasesNote")}
+            </p>
+          )}
           {summary.plannedMw > 0 && <p className={styles.muted}>{t("plannedNote")}</p>}
           <p className={styles.muted}>{i18n.plural("overviewPlants", plants)}</p>
 

@@ -211,6 +211,8 @@ def _absorb(kept: PowerPlant, double: PowerPlant) -> PowerPlant:
         for field_name in ("capacity_mw", "commissioning_year", "operator", "wikidata", "wikipedia")
         if getattr(kept, field_name) is None
     }
+    if kept.status is Status.PLANNED and kept.planned_phase is None:
+        missing["planned_phase"] = double.planned_phase
     return PowerPlant.model_validate(
         {**dict(kept), **missing, "provenance": (*kept.provenance, *double.provenance)}
     )
@@ -691,6 +693,7 @@ def merged_plant(osm: PowerPlant, gem: GemPlant, retrieved_at: datetime, country
         {
             **dict(osm),
             "status": gem.status,
+            "planned_phase": gem.planned_phase,
             "country": country,
             "name": osm.name or gem.display_name,
             "technology": osm.technology if gem.technology is Technology.OTHER else gem.technology,
@@ -789,6 +792,7 @@ def gem_only_plant(gem: GemPlant, country: str, retrieved_at: datetime) -> Power
         location=(round(lon, 6), round(lat, 6)),
         municipality=None if town is None else town.name,
         location_accuracy=LocationAccuracy.APPROXIMATE if gem.approximate else LocationAccuracy.EXACT,
+        planned_phase=gem.planned_phase,
     )
 
 
@@ -978,7 +982,9 @@ def conflate(
             "technology": known.technology,
             "status": known.status,
         }
-        right = {name: value for name, value in given.items() if value is not None}
+        right: dict[str, Any] = {name: value for name, value in given.items() if value is not None}
+        if known.status not in (None, Status.PLANNED):
+            right["planned_phase"] = None
         if wrong is None or all(getattr(wrong, name) == value for name, value in right.items()):
             result.unused_overrides.append({"kind": "capacity", "plant": known.plant})
             continue

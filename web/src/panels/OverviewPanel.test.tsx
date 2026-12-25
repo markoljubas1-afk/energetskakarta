@@ -51,6 +51,21 @@ describe("OverviewPanel", () => {
     expect(within(solar as HTMLElement).getByText(/1 bez upisane snage/)).toBeInTheDocument();
   });
 
+  it("says how far the planned capacity has come where the build tells", async () => {
+    const solar = {
+      planned: { count: 2, capacityMw: 9.9, withCapacity: 1, phaseMw: { announced: 4, pre_construction: 0 } },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ ...stats, plants: { HR: { solar } } })));
+    renderWithI18n(
+      <OverviewPanel statsUrl="https://d.test/stats.json" countries={new Set()} theme="light" />,
+    );
+    expect(
+      await screen.findByText(
+        /^Planirano: najavljeno 4\sMW · faza nepoznata 5,9\sMW\. Fazu navodi samo Global Energy Monitor\.$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("follows a single-country map filter", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(stats)));
     renderWithI18n(

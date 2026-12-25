@@ -16,7 +16,7 @@ from typing import Any
 
 from energymap.geo.countries import haversine_m
 from energymap.osm.tags import parse_year
-from energymap.schema import Status, Technology
+from energymap.schema import PlannedPhase, Status, Technology
 
 # GEM country/area names for the countries in scope. Coordinates decide in the end (see conflate.py).
 COUNTRY_CODES: dict[str, str] = {
@@ -37,6 +37,10 @@ _STATUS: dict[str, Status] = {
     "construction": Status.CONSTRUCTION,
     "pre-construction": Status.PLANNED,
     "announced": Status.PLANNED,
+}
+_PHASE: dict[str, PlannedPhase] = {
+    "pre-construction": PlannedPhase.PRE_CONSTRUCTION,
+    "announced": PlannedPhase.ANNOUNCED,
 }
 # Statuses that are deliberately not mapped (their prefixes; GEM adds "- inferred ..." sub-statuses).
 EXCLUDED_STATUSES = ("shelved", "cancelled", "retired", "mothballed")
@@ -143,6 +147,8 @@ class GemUnit:
     non_commercial: bool
     #: "Phase B Unit 1", "2"; None when GEM names no unit
     unit_name: str | None = None
+    #: which of GEM's two statuses a planned unit has
+    planned_phase: PlannedPhase | None = None
 
 
 def parse_unit(row: Mapping[str, Any]) -> GemUnit | Skip:
@@ -189,6 +195,7 @@ def parse_unit(row: Mapping[str, Any]) -> GemUnit | Skip:
         wiki_url=wiki if wiki and wiki.startswith("https://") else None,
         non_commercial=bool(_TRANSITIONZERO.search(str(row.get("other_ids") or ""))),
         unit_name=None if unit_name == "--" else unit_name,
+        planned_phase=_PHASE.get(str(row.get("status") or "").strip().casefold()),
     )
 
 
@@ -265,6 +272,8 @@ class GemPlant:
     site: str = ""
     #: the units' names when the location has several sites and GEM names every unit of this one, else empty
     site_units: str = ""
+    #: the phase of most of the planned capacity
+    planned_phase: PlannedPhase | None = None
 
     @property
     def display_name(self) -> str:
@@ -306,6 +315,17 @@ def _sites(units: Sequence[GemUnit]) -> list[list[GemUnit]]:
             near[0].extend(site)
             sites.remove(site)
     return sites
+
+
+def _phase_of(units: Iterable[GemUnit]) -> PlannedPhase | None:
+    """The phase with the most capacity; the earlier one, announced, when neither has more."""
+    by_phase: defaultdict[PlannedPhase, float] = defaultdict(float)
+    for unit in units:
+        if unit.planned_phase is not None:
+            by_phase[unit.planned_phase] += unit.capacity_mw or 0.0
+    if not by_phase:
+        return None
+    return max(by_phase, key=lambda phase: (by_phase[phase], phase is PlannedPhase.ANNOUNCED))
 
 
 def aggregate(units: Iterable[GemUnit]) -> list[GemPlant]:
@@ -350,6 +370,7 @@ def aggregate(units: Iterable[GemUnit]) -> list[GemPlant]:
                 units=len(members),
                 site=first.unit_id if number > 0 else "",
                 site_units=", ".join(unit_names) if named else "",
+                planned_phase=_phase_of(members),
             )
         )
     return plants

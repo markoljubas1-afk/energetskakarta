@@ -96,6 +96,11 @@ export const en: Dictionary = {
   overviewViewNote:
     "Approximate: cells of about 25 km that the view touches are added up, so the edge of the view may include a plant just outside it. Move or zoom the map and the figures follow.",
   overviewOperating: "Operating",
+  phase_pre_construction: "pre-construction",
+  phase_announced: "announced",
+  phase_unknown: "phase unknown",
+  phasesNote: "Only Global Energy Monitor gives the phase.",
+  detailsPhase: "Project phase",
   plannedNote: "Some planned projects are never built.",
   overviewLines: "Lines in operation",
   overviewSubstations: "Substations",

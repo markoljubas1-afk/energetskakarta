@@ -20,6 +20,7 @@ from energymap.schema import (
     CityEnergy,
     DataCenter,
     ExtractionSite,
+    PlannedPhase,
     PowerPlant,
     Sector,
     Status,
@@ -245,7 +246,9 @@ def statistics(
 ) -> dict[str, Any]:
     """Per-country totals.
 
-    plants[country][technology][status]      = {count, capacityMw, withCapacity}
+    plants[country][technology][status]      = {count, capacityMw, withCapacity}; "planned" also has
+                                               phaseMw = {pre_construction, announced}: what is left of its
+                                               capacityMw is of plants whose phase no source tells
     substations[country][voltageClass]       = count (operating and planned together)
     lineKm[country][voltageClass][status]    = kilometres, interconnectors split by the share in each country
     datacenters[country][status]             = {count, powerMw, withPower}
@@ -263,6 +266,12 @@ def statistics(
         else:
             bucket.setdefault("capacityMw", 0.0)
             bucket.setdefault("withCapacity", 0)
+        if plant.status is Status.PLANNED:
+            phases = bucket.setdefault("phaseMw", {phase.value: 0.0 for phase in PlannedPhase})
+            if plant.planned_phase is not None:
+                phases[plant.planned_phase.value] = round(
+                    phases[plant.planned_phase.value] + (plant.capacity_mw or 0.0), 3
+                )
 
     station_stats = _nested()
     for station in substations:

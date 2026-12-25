@@ -24,7 +24,7 @@ from energymap.gem.normalize import GemPlant
 from energymap.geo.countries import CountryIndex
 from energymap.names import latin
 from energymap.osm.extract import ExtractResult
-from energymap.schema import LocationAccuracy, PowerPlant, Provenance, Status, Technology
+from energymap.schema import LocationAccuracy, PlannedPhase, PowerPlant, Provenance, Status, Technology
 
 NOW = datetime(2026, 9, 16, tzinfo=UTC)
 SCOPE = frozenset({"HR", "SI"})
@@ -821,3 +821,41 @@ def test_a_split_that_is_not_complete_is_refused(tmp_path: Path, old: str, new: 
     path.write_text(SPLIT.replace(old, new))
     with pytest.raises(OverridesError, match="split"):
         Overrides.load(path)
+
+
+def test_the_phase_gem_tells_reaches_the_map(index: CountryIndex) -> None:
+    def announced(n: int, lon: float, status: Status = Status.PLANNED) -> GemPlant:
+        plant = gem(n, lon, 45.5, name=f"Vjetar {n}", tech=Technology.WIND, status=status)
+        return replace(plant, planned_phase=PlannedPhase.ANNOUNCED if status is Status.PLANNED else None)
+
+    mapped = osm("osm:way/1", 16.0, 45.5, name="Vjetar 1", tech=Technology.WIND, status=Status.PLANNED)
+    alone = osm("osm:way/2", 16.9, 45.5, name="Bura", tech=Technology.WIND, status=Status.PLANNED)
+    plants = {mapped.id: mapped, alone.id: alone}
+    gems = [announced(1, 16.0), announced(2, 16.4), announced(3, 16.6, Status.OPERATING)]
+    result = conflate(plants, gems, index=index, scope=SCOPE, retrieved_at=NOW)
+    phases = {plant.id: plant.planned_phase for plant in result.plants.values()}
+    assert phases == {
+        "osm:way/1": PlannedPhase.ANNOUNCED,  # joined with GEM's record
+        "osm:way/2": None,  # no source tells
+        f"gem:{gems[1].key}": PlannedPhase.ANNOUNCED,
+        f"gem:{gems[2].key}": None,
+    }
+    # a double decided by hand brings its phase to the record that stays
+    same = {alone.id: result.plants[alone.id], f"gem:{gems[1].key}": result.plants[f"gem:{gems[1].key}"]}
+    merge_same(same, [(alone.id, f"gem:{gems[1].key}")])
+    assert same[alone.id].planned_phase is PlannedPhase.ANNOUNCED
+
+
+def test_a_plant_found_to_run_has_no_planning_phase(index: CountryIndex, tmp_path: Path) -> None:
+    planned = replace(
+        gem(1, 16.0, 45.5, tech=Technology.WIND, status=Status.PLANNED), planned_phase=PlannedPhase.ANNOUNCED
+    )
+    path = tmp_path / "overrides.yaml"
+    path.write_text(
+        f"capacity:\n  - {{plant: 'gem:{planned.key}', status: operating, source: 'https://example.org/'}}\n"
+    )
+    result = conflate(
+        {}, [planned], index=index, scope=SCOPE, retrieved_at=NOW, overrides=Overrides.load(path)
+    )
+    [plant] = result.plants.values()
+    assert (plant.status, plant.planned_phase) == (Status.OPERATING, None)

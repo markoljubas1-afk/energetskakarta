@@ -90,6 +90,9 @@ function assetJson(site: SiteData, hit: SearchHit, city: CityRow | undefined): J
           municipality: site.records.get(hit.id)?.municipality ?? null,
         }
       : {}),
+    ...(hit.kind === "plant" && site.records?.get(hit.id)?.plannedPhase
+      ? { plannedPhase: site.records.get(hit.id)?.plannedPhase }
+      : {}),
     ...facts,
     summary: true,
     links: {
@@ -118,6 +121,7 @@ function countryJson(site: SiteData, code: CountryCode): Json {
     pipelineMw: summary.pipelineMw,
     constructionMw: summary.constructionMw,
     plannedMw: summary.plannedMw,
+    plannedPhasesMw: summary.plannedPhases,
     technologies: summary.technologies,
     lineKm: summary.lineKm,
     substations: summary.substations,
