@@ -24,7 +24,7 @@ from energymap.gem.normalize import GemPlant
 from energymap.geo.countries import CountryIndex
 from energymap.names import latin
 from energymap.osm.extract import ExtractResult
-from energymap.schema import LocationAccuracy, PowerPlant, Provenance, Status, Technology
+from energymap.schema import LocationAccuracy, PlannedPhase, PowerPlant, Provenance, Status, Technology
 
 NOW = datetime(2026, 9, 16, tzinfo=UTC)
 SCOPE = frozenset({"HR", "SI"})
@@ -613,34 +613,28 @@ def test_a_wind_farm_at_sea_that_gem_has_too(index: CountryIndex, tmp_path: Path
         at_sea = osm(
             "osm:way/9", 16.2, 45.5, name="Rimini", tech=Technology.WIND, mw=mw, status=Status.PLANNED
         )
-        return at_sea.model_copy(update={"id": "emodnet:windfarms/232"})
+        return at_sea.model_copy(update={"id": "emodnet:windfarms/rimini"})
 
     rimini = gem(1, 16.0, 45.5, name="Rimini Offshore", tech=Technology.WIND, mw=330, status=Status.PLANNED)
-    key, pair = f"gem:{rimini.key}", ("emodnet:Rimini", rimini.key)
+    key, pair = f"gem:{rimini.key}", ("emodnet:windfarms/rimini", rimini.key)
     path = tmp_path / "overrides.yaml"
     path.write_text(
-        f"same:\n  - {{keep: 'emodnet:Rimini', double: '{key}'}}\n"
+        f"same:\n  - {{keep: 'emodnet:windfarms/rimini', double: '{key}'}}\n"
         "  - {keep: 'osm:way/1', double: 'osm:way/2'}\n"
-        f"never:\n  - {{osm: 'emodnet:Bari', gem: '{rimini.key}'}}\n"
+        f"never:\n  - {{osm: 'emodnet:windfarms/bari', gem: '{rimini.key}'}}\n"
     )
     overrides = Overrides.load(path)
     # EMODnet comes after the matching, which must not call the decisions about it unused
     result = conflate({}, [rimini], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
     assert result.unused_overrides == [{"kind": "same", "keep": "osm:way/1", "double": "osm:way/2"}]
-    plants = {**result.plants, "emodnet:windfarms/232": farm(320)}
+    plants = {**result.plants, "emodnet:windfarms/rimini": farm(320)}
     # listed until someone decides
     assert [(r["osm"], r["gem"]) for r in suspected_doubles(plants)] == [pair]
     assert suspected_doubles(plants, frozenset({pair})) == []
-    # the number belongs to another wind farm after the next release: the decision goes by the name
-    renumbered = farm(320).model_copy(update={"name": "Bari"})
-    other = {key: plants[key], renumbered.id: renumbered}
-    assert merge_same(other, overrides.same_at_sea) == (
-        [],
-        [{"kind": "same", "keep": "emodnet:Rimini", "double": key}],
-    )
-    assert len(other) == 2
     rows, unused = merge_same(plants, overrides.same_at_sea)
-    assert [(row["kept"], row["double"]) for row in rows] == [("emodnet:windfarms/232", key)] and not unused
+    assert [(row["kept"], row["double"]) for row in rows] == [
+        ("emodnet:windfarms/rimini", key)
+    ] and not unused
     [kept] = plants.values()
     assert (kept.name, kept.capacity_mw, kept.location) == ("Rimini", 320, (16.2, 45.5))
     assert [p.source_id for p in kept.provenance][1] == rimini.key
@@ -821,3 +815,41 @@ def test_a_split_that_is_not_complete_is_refused(tmp_path: Path, old: str, new: 
     path.write_text(SPLIT.replace(old, new))
     with pytest.raises(OverridesError, match="split"):
         Overrides.load(path)
+
+
+def test_the_phase_gem_tells_reaches_the_map(index: CountryIndex) -> None:
+    def announced(n: int, lon: float, status: Status = Status.PLANNED) -> GemPlant:
+        plant = gem(n, lon, 45.5, name=f"Vjetar {n}", tech=Technology.WIND, status=status)
+        return replace(plant, planned_phase=PlannedPhase.ANNOUNCED if status is Status.PLANNED else None)
+
+    mapped = osm("osm:way/1", 16.0, 45.5, name="Vjetar 1", tech=Technology.WIND, status=Status.PLANNED)
+    alone = osm("osm:way/2", 16.9, 45.5, name="Bura", tech=Technology.WIND, status=Status.PLANNED)
+    plants = {mapped.id: mapped, alone.id: alone}
+    gems = [announced(1, 16.0), announced(2, 16.4), announced(3, 16.6, Status.OPERATING)]
+    result = conflate(plants, gems, index=index, scope=SCOPE, retrieved_at=NOW)
+    phases = {plant.id: plant.planned_phase for plant in result.plants.values()}
+    assert phases == {
+        "osm:way/1": PlannedPhase.ANNOUNCED,  # joined with GEM's record
+        "osm:way/2": None,  # no source tells
+        f"gem:{gems[1].key}": PlannedPhase.ANNOUNCED,
+        f"gem:{gems[2].key}": None,
+    }
+    # a double decided by hand brings its phase to the record that stays
+    same = {alone.id: result.plants[alone.id], f"gem:{gems[1].key}": result.plants[f"gem:{gems[1].key}"]}
+    merge_same(same, [(alone.id, f"gem:{gems[1].key}")])
+    assert same[alone.id].planned_phase is PlannedPhase.ANNOUNCED
+
+
+def test_a_plant_found_to_run_has_no_planning_phase(index: CountryIndex, tmp_path: Path) -> None:
+    planned = replace(
+        gem(1, 16.0, 45.5, tech=Technology.WIND, status=Status.PLANNED), planned_phase=PlannedPhase.ANNOUNCED
+    )
+    path = tmp_path / "overrides.yaml"
+    path.write_text(
+        f"capacity:\n  - {{plant: 'gem:{planned.key}', status: operating, source: 'https://example.org/'}}\n"
+    )
+    result = conflate(
+        {}, [planned], index=index, scope=SCOPE, retrieved_at=NOW, overrides=Overrides.load(path)
+    )
+    [plant] = result.plants.values()
+    assert (plant.status, plant.planned_phase) == (Status.OPERATING, None)

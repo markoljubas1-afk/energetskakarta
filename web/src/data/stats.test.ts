@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { StatsSchema, statusTotals, summarize } from "./stats";
+import { createI18n } from "../i18n";
+import { phasesText, StatsSchema, statusTotals, summarize, type Stats } from "./stats";
 
 const stats = StatsSchema.parse({
   version: 1,
@@ -48,6 +49,23 @@ describe("summarize", () => {
     expect(all.substations).toBe(7);
   });
 
+  it("splits the planned capacity by phase, and only when the build tells the phases", () => {
+    const planned = (capacityMw: number, phaseMw?: Record<string, number>) => ({
+      planned: { count: 1, capacityMw, withCapacity: 1, ...(phaseMw ? { phaseMw } : {}) },
+    });
+    const wind = planned(500, { announced: 100, pre_construction: 150.5 });
+    const told: Stats = { ...stats, plants: { IT: { wind, solar: planned(50, { announced: 50 }) } } };
+    const { plannedPhases } = summarize(told, "IT", ["IT"]);
+    expect(plannedPhases).toEqual({ announced: 150, pre_construction: 150.5, unknown: 249.5 });
+    if (plannedPhases)
+      expect(phasesText(plannedPhases, createI18n("hr")).replace(/\s/gu, " ")).toBe(
+        "u pripremi 151 MW · najavljeno 150 MW · faza nepoznata 250 MW",
+      );
+    // one record from an older build and the split would be wrong
+    const older: Stats = { ...stats, plants: { IT: { wind, solar: planned(50) } } };
+    expect(summarize(older, "IT", ["IT"]).plannedPhases).toBeNull();
+  });
+
   it("returns an empty summary for a country without data", () => {
     expect(summarize(stats, "ME", ["HR", "SI", "ME"])).toEqual({
       technologies: [],
@@ -55,6 +73,7 @@ describe("summarize", () => {
       pipelineMw: 0,
       constructionMw: 0,
       plannedMw: 0,
+      plannedPhases: null,
       lineKm: [],
       substations: 0,
       datacenters: { count: 0, powerMw: 0, withPower: 0 },

@@ -11707,4 +11707,66 @@ na webu ostaviti samo GEM-ove nazive bez tumačenja. Na 320 px dva broja umjesto
 - [x] PR A: dva broja i napomena
   - odstupanje: naziv je „Planirano”, ne „U planu”, jer ga karta i filtri već tako zovu
   - na stranici zemlje brojevi i napomena stoje i u rečenici, jer je tablica skrivena iza klika
-- [ ] PR B: faza u podacima i na webu
+- [x] PR B: faza u podacima i na webu
+  - GEM-ove definicije nisu nađene (stranice metodologije vraćaju 403 i 404), pa web navodi samo oznake i njihov izvor, bez tumačenja
+  - kad obje faze imaju jednaku snagu, zapis dobiva raniju, „najavljeno”
+  - „Ono što je na karti” u pregledu nema podjelu po fazi: mreža polja je nema, a za jedan redak ne treba je širiti
+- [ ] CI i probna izgradnja za PR B; spajanje
+
+## Stalne adrese EMODnetovih vjetroelektrana — PLAN 2026-12-24 (vlasnik: „da, napiši plan za stalne adrese EMODnetovih vjetroelektrana”; kod tek nakon odobrenja)
+
+**Cilj:** stranica i poveznica vjetroelektrane na moru vode na istu vjetroelektranu i nakon mjesečnog osvježavanja EMODneta.
+**Rok:** spojeno prije 4. 1. 2027.; `emodnet-update` preuzima novu kopiju 3. 1. u 02:00 UTC, a tjedna izgradnja 4. 1. je stavlja na kartu.
+
+### Nalaz (izmjereno 2026-12-24: naša kopija od 4. 12. prema današnjoj objavi)
+- Istih 126 vjetroelektrana, ista imena, snage i položaji. Isti broj ima 119 zapisa, a isti broj i ime samo 92.
+- Id je `emodnet:windfarms/<broj>`, a iz njega nastaju adresa stranice (`/objekt/emodnet-windfarms-519/`) i `sel=` u poveznici na kartu.
+- Od 100 EMODnetovih vjetroelektrana na karti nakon #272 broj mijenja 25: 16 starih adresa otvorilo bi drugu vjetroelektranu, 9 bi dalo 404.
+- `seo/moved.ts` ne preusmjerava EMODnetove zapise, pa i stare stranice triju zapisa spojenih u #272 (Romagna 2, Scandale, Calabria) daju 404.
+- Cjevovodi: svih 16 ima isti id i istu geometriju u oba izdanja; ne diraju se.
+
+### Pristup (jedan PR)
+1. **Id iz imena:** `emodnet:windfarms/bosa-san-vero-milis-offshore-wind-farm`. Sva su imena različita i nakon pretvorbe (126 od 126). Zapis bez imena
+   dobiva id iz zaokruženog položaja. Dva zapisa s istim id-jem ostaju jedan, kao i dosad s istim imenom. Ime je jednako u točkastom i
+   površinskom sloju, pa je i id uvijek `windfarms/…`.
+2. **Ručne odluke** navode taj id izravno. `decision_key` iz #272 tada više ne treba i briše se.
+3. **Preusmjeravanje starih adresa:** jednokratan popis stari broj → novi id, za 103 zapisa koja danas imaju stranicu. `movedPages` ga dodaje
+   svojima samo ako stara adresa više nije objavljena, a nova jest, pa je svejedno objavi li se prije web ili podaci. Nakon toga preusmjeravanja
+   nosi SEO manifest i popis se može obrisati.
+4. **Spojeni zapisi:** `moved.ts` prepoznaje i EMODnet kao izvor, pa i buduća spajanja preusmjeravaju sama.
+5. **Popis promjena:** `diff.py` stari EMODnetov zapis uspoređuje pod novim id-jem; inače bi objava javila stotinu „uklonjenih” i stotinu „novih”.
+
+**Razmotreno i odbačeno:** id iz položaja (EMODnet položaje ispravlja, a dvije vjetroelektrane stoje na istoj točki); vlastiti trajni popis brojeva (treba ga
+održavati svaki mjesec); samo preusmjeravanja bez novog id-ja (svaki mjesec drugi brojevi, ista adresa značila bi različite vjetroelektrane);
+prestanak osvježavanja EMODneta (podaci bi zastarjeli).
+
+**Datoteke:** `pipeline/src/energymap/marine/emodnet.py`, `conflate.py`, `diff.py`, `overrides/conflation.yaml`, `web/src/seo/{moved,prerender}.ts`, popis starih
+brojeva, testovi. `ASSET_ID` u `web/src/domain.ts` već prima takav id.
+
+**Rizici:** kad EMODnet promijeni ime, adresa se mijenja, a stara daje 404 (između dva izmjerena izdanja nije se promijenilo nijedno); ručna odluka
+s tim imenom javlja se kao neiskorištena. Stara poveznica na kartu sa `sel=` i brojem otvara kartu na istom mjestu, ali bez odabrane
+vjetroelektrane.
+
+**Izvan opsega:** četiri zapisa koja pravilo od 5 km izostavlja, a nisu isti projekt: Brenda Energia (741 MW), Iron Solar (525), BRN Civitavecchia
+(504) i Vieste (1.200). Zadnja dva u EMODnetu stoje pred Brindisijem; prije dodavanja treba potvrditi projekt i položaj.
+
+**Provjera:** testovi (isti id kad se broj promijeni, zapis bez imena, isto ime u oba sloja, preusmjeravanje samo na objavljenu stranicu, stara adresa
+koja još postoji ostaje); simulacija s oba izdanja daje iste id-jeve; probna izgradnja: iste elektrane i snage, mijenjaju se samo EMODnetovi id-jevi;
+nakon objave nekoliko starih adresa na gridatlas.eu vodi na istu vjetroelektranu.
+
+**Redoslijed:** nakon #274; poželjno prije tjedne objave 28. 12., da se adrese mijenjaju samo jednom.
+
+- [x] odobrenje plana (vlasnik 2026-12-24: „da, odobren plan, kreni s kodom za stalne adrese”)
+- [x] kod i testovi
+  - dodatno: prazno novo polje više ne označava elektranu promijenjenom; `plannedPhase` iz #274 inače bi u popisu promjena javio svih 13.782
+- [ ] CI, probna izgradnja, spajanje
+- [ ] provjera starih adresa na gridatlas.eu nakon objave
+
+## Ponavljanje preuzimanja granica — 2026-12-25 (vlasnik: „da, napravi ispravak i spoji ga ako sve prođe”)
+
+- Nalaz: probna izgradnja za #275 (51677493121) pala je na `ne_10m_admin_0_countries.geojson`: GitHub je odgovorio 503 („max_conn reached”), a
+  datoteka se tražila samo jednom. Lanac pokušaja (`download-3` … `-6`) nastavlja samo kad Geofabrik nije dostupan, pa je izgradnja stala.
+- Ispravak: `patiently(…, busy_too=True)` za granice: do pet pokušaja (30, 60, 120, 240 s) i kod 429 ili 5xx. 404 i dalje pada odmah.
+  Geofabrikova preuzimanja rade kao dosad.
+- [x] kod i test
+- [ ] CI, probna izgradnja, spajanje nakon #275 (prije tjedne objave 28. 12.)

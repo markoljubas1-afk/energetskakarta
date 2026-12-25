@@ -52,6 +52,7 @@ describe("fromProperties", () => {
       expansion: false,
       approximate: false,
       municipality: null,
+      plannedPhase: null,
     });
   });
 
@@ -71,11 +72,21 @@ describe("fromProperties", () => {
     expect(fromProperties("plants", { ...plant, locationAccuracy: "approximate" })).toMatchObject({
       approximate: true,
       municipality: null,
+      plannedPhase: null,
     });
     expect(fromProperties("plants", { ...plant, municipality: "Canino" })).toMatchObject({
       municipality: "Canino",
     });
     expect(fromProperties("plants", plant)).toMatchObject({ approximate: false });
+  });
+
+  it("knows how far a planned plant has come, and nothing where the build does not tell", () => {
+    const plant = { id: "gem:L1:planned", status: "planned", technology: "wind", country: "IT" };
+    expect(fromProperties("plants", { ...plant, plannedPhase: "announced" })).toMatchObject({
+      plannedPhase: "announced",
+    });
+    for (const unknown of [plant, { ...plant, plannedPhase: "shelved" }])
+      expect(fromProperties("plants", unknown)).toMatchObject({ plannedPhase: null });
   });
 
   it("reads a substation", () => {

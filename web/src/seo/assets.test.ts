@@ -71,6 +71,7 @@ describe("parseRecords", () => {
       expansionOf: null,
       approximate: false,
       municipality: null,
+      plannedPhase: null,
     } satisfies AssetRecord);
   });
 
@@ -123,6 +124,7 @@ const bare: AssetRecord = {
   expansionOf: null,
   approximate: false,
   municipality: null,
+  plannedPhase: null,
 };
 
 const index: SearchIndex = {
@@ -174,6 +176,7 @@ const site: SiteData = {
         expansionOf: null,
         approximate: false,
         municipality: null,
+        plannedPhase: null,
       },
     ],
     [
@@ -189,6 +192,7 @@ const site: SiteData = {
         expansionOf: null,
         approximate: false,
         municipality: null,
+        plannedPhase: null,
       },
     ],
     // HE Najveća (400 MW) is only planned; HE Mala and the battery run (Faza 31: rankings count those only)

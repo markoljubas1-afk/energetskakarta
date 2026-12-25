@@ -14,6 +14,9 @@ export const SCOPE_COUNT_WORD = {
 } as const;
 
 export const STATUSES = ["operating", "construction", "planned"] as const;
+/** how far a planned plant has come, in Global Energy Monitor's words (pipeline schema.py, PlannedPhase) */
+export const PLANNED_PHASES = ["pre_construction", "announced"] as const;
+export type PlannedPhase = (typeof PLANNED_PHASES)[number];
 export type Status = (typeof STATUSES)[number];
 
 export const TECHNOLOGIES = [

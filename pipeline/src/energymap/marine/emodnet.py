@@ -14,6 +14,8 @@ from __future__ import annotations
 import json
 import logging
 import math
+import re
+import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -218,11 +220,23 @@ def _status(value: Any, table: Mapping[str, Status]) -> tuple[Status | None, str
 
 
 def _feature_id(layer: str, feature: Mapping[str, Any], index: int) -> str:
-    """A stable id: the dataset's own id, else GeoServer's feature id ("windfarms.12" -> "12")."""
+    """The dataset's own id, else GeoServer's feature id ("pipelines.12" -> "12"). For pipelines only, whose
+    numbers were the same in December 2026 as in the copy before; wind farms are numbered anew."""
     props = feature.get("properties") or {}
     feature_id = str(feature.get("id") or "")
     raw = props.get("id") or feature_id.split(".", 1)[-1] or props.get("FID") or index
     return f"{layer}/{str(raw).replace(' ', '_')[:80]}"
+
+
+def windfarm_key(name: str | None, lon: float, lat: float) -> str:
+    """The id of a wind farm, from its name: "windfarms/puglia-2-offshore-wind-farm".
+
+    EMODnet numbers the wind farms anew between releases: of 126 in December 2026, all with the same names as
+    in our copy of three weeks before, 34 had another number or another farm's. The id is also the address of
+    the farm's page, so a number would have led to another farm. A farm without a name goes by its place."""
+    plain = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    slug = "-".join(re.findall(r"[a-z0-9]+", plain))
+    return f"windfarms/{slug[:80] or f'at-{lon:.3f}-{lat:.3f}'}"
 
 
 @dataclass(slots=True)
@@ -295,7 +309,7 @@ def normalize_windfarms(
     result: MarineResult,
 ) -> None:
     seen: set[str] = set()
-    for layer_index, (layer, feature) in enumerate(features):
+    for _, feature in features:
         props = feature.get("properties") or {}
         name = _text(props.get("name"))
         status, unmapped = _status(props.get("status"), _WIND_STATUS)
@@ -327,11 +341,10 @@ def normalize_windfarms(
             )
             continue
         # the same farm may exist as a point and as a polygon; keep one per name (polygon first)
-        dedupe = (name or "").lower() or f"{round(point.x, 3)},{round(point.y, 3)}"
-        if dedupe in seen:
+        source_id = windfarm_key(name, point.x, point.y)
+        if source_id in seen:
             continue
-        seen.add(dedupe)
-        source_id = _feature_id(layer, feature, layer_index)
+        seen.add(source_id)
         result.windfarms.append(
             PowerPlant(
                 id=f"emodnet:{source_id}",

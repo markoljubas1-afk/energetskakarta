@@ -97,6 +97,11 @@ export const hr = {
   overviewViewNote:
     "Približno: zbrajaju se polja od oko 25 km koja prikaz dodiruje, pa rub prikaza može uključiti i elektranu tik izvan njega. Pomaknite ili približite kartu i brojke će se promijeniti.",
   overviewOperating: "U pogonu",
+  phase_pre_construction: "u pripremi",
+  phase_announced: "najavljeno",
+  phase_unknown: "faza nepoznata",
+  phasesNote: "Fazu navodi samo Global Energy Monitor.",
+  detailsPhase: "Faza projekta",
   plannedNote: "Dio planiranih projekata nikad se ne izgradi.",
   overviewLines: "Dalekovodi u pogonu",
   overviewSubstations: "Trafostanice",

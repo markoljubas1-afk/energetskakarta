@@ -211,6 +211,8 @@ def _absorb(kept: PowerPlant, double: PowerPlant) -> PowerPlant:
         for field_name in ("capacity_mw", "commissioning_year", "operator", "wikidata", "wikipedia")
         if getattr(kept, field_name) is None
     }
+    if kept.status is Status.PLANNED and kept.planned_phase is None:
+        missing["planned_phase"] = double.planned_phase
     return PowerPlant.model_validate(
         {**dict(kept), **missing, "provenance": (*kept.provenance, *double.provenance)}
     )
@@ -224,14 +226,6 @@ def _merge(plants: dict[str, PowerPlant], kept: PowerPlant, double: PowerPlant) 
     return {"kept": kept.id, "keptName": kept.name, "double": double.id, "doubleName": double.name}
 
 
-def decision_key(plant: PowerPlant) -> str:
-    """How the decisions by hand name a record: by its id, but an EMODnet one by its name, "emodnet:Rimini".
-    EMODnet numbers its records anew: in December 2026 a quarter of them had another number than in our copy,
-    and a decision by number would have joined another wind farm."""
-    at_sea = plant.id.startswith(EMODNET_ID_PREFIX) and plant.name
-    return f"{EMODNET_ID_PREFIX}{plant.name}" if at_sea else plant.id
-
-
 def merge_same(
     plants: dict[str, PowerPlant], same: Iterable[tuple[str, str]]
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
@@ -239,9 +233,7 @@ def merge_same(
     one per pair that no longer applies."""
     rows: list[dict[str, Any]] = []
     unused: list[dict[str, str]] = []
-    ids = {decision_key(plant): plant.id for plant in plants.values()}
-    for pair in sorted(same):
-        kept_id, double_id = (ids.get(key, key) for key in pair)
+    for kept_id, double_id in sorted(same):
         # an OpenStreetMap record that found its GEM plant is no double; one that is only GEM's can be
         if (
             kept_id in plants
@@ -250,7 +242,7 @@ def merge_same(
         ):
             rows.append(_merge(plants, plants[kept_id], plants[double_id]))
         else:
-            unused.append({"kind": "same", "keep": pair[0], "double": pair[1]})
+            unused.append({"kind": "same", "keep": kept_id, "double": double_id})
     return rows, unused
 
 
@@ -628,7 +620,7 @@ def suspected_doubles(
                 _family(gem.technology) != _family(osm.technology)
                 or gem.status != osm.status
                 or max(gem.capacity_mw or 0.0, osm.capacity_mw or 0.0) < least
-                or (decision_key(osm), key) in never
+                or (osm.id, key) in never
             ):
                 continue
             distance = haversine_m(*gem.location, *osm.location) / 1000
@@ -639,7 +631,7 @@ def suspected_doubles(
         nearest = sorted(namesakes, key=lambda pair: (pair[0], pair[1].id))[:1]
         rows += [
             {
-                "osm": decision_key(osm),
+                "osm": osm.id,
                 "osmName": osm.name,
                 "osmMw": osm.capacity_mw,
                 "gem": key,
@@ -691,6 +683,7 @@ def merged_plant(osm: PowerPlant, gem: GemPlant, retrieved_at: datetime, country
         {
             **dict(osm),
             "status": gem.status,
+            "planned_phase": gem.planned_phase,
             "country": country,
             "name": osm.name or gem.display_name,
             "technology": osm.technology if gem.technology is Technology.OTHER else gem.technology,
@@ -789,6 +782,7 @@ def gem_only_plant(gem: GemPlant, country: str, retrieved_at: datetime) -> Power
         location=(round(lon, 6), round(lat, 6)),
         municipality=None if town is None else town.name,
         location_accuracy=LocationAccuracy.APPROXIMATE if gem.approximate else LocationAccuracy.EXACT,
+        planned_phase=gem.planned_phase,
     )
 
 
@@ -978,7 +972,9 @@ def conflate(
             "technology": known.technology,
             "status": known.status,
         }
-        right = {name: value for name, value in given.items() if value is not None}
+        right: dict[str, Any] = {name: value for name, value in given.items() if value is not None}
+        if known.status not in (None, Status.PLANNED):
+            right["planned_phase"] = None
         if wrong is None or all(getattr(wrong, name) == value for name, value in right.items()):
             result.unused_overrides.append({"kind": "capacity", "plant": known.plant})
             continue

@@ -134,6 +134,11 @@ export function assetExtras(
   const record = context.records.get(hit.id);
   const facts: [string, string][] = [];
   if (record?.status) facts.push([labels.status, e(i18n.t(`status_${record.status}`))]);
+  if (record?.plannedPhase)
+    facts.push([
+      i18n.t("detailsPhase"),
+      e(`${i18n.t(`phase_${record.plannedPhase}`)} (Global Energy Monitor)`),
+    ]);
   if (record?.operator) facts.push([labels.operator, e(record.operator)]);
   if (record?.commissioningYear) facts.push([labels.year, String(record.commissioningYear)]);
   const voltages = record && record.voltagesKv.length > 1 ? voltagesText(record.voltagesKv, i18n) : null;

@@ -8,7 +8,7 @@ import pytest
 
 from energymap.gem import normalize as gn
 from energymap.gem.read import COLUMNS, GemFormatError, detect_layout, read_units
-from energymap.schema import Status, Technology
+from energymap.schema import PlannedPhase, Status, Technology
 
 
 def rows_of(path: Path) -> list[dict[str, object]]:
@@ -147,6 +147,26 @@ def test_aggregation_picks_dominant_technology_and_keeps_unknown_capacity() -> N
 
     [unknown] = gn.aggregate([unit("G4", Technology.WIND, None, None, None)])
     assert unknown.capacity_mw is None and unknown.operator is None
+
+
+def test_a_planned_plant_has_the_phase_of_most_of_its_capacity() -> None:
+    def unit(id_: str, status: str, mw: float | None) -> gn.GemUnit:
+        row = {"country": "Croatia", "status": status, "location_id": "L100000000009", "unit_id": id_,
+               "latitude": 45.0, "longitude": 16.0, "type": "wind", "capacity_mw": mw}  # fmt: skip
+        parsed = gn.parse_unit(row)
+        assert isinstance(parsed, gn.GemUnit)
+        return parsed
+
+    def phase(*units: gn.GemUnit) -> PlannedPhase | None:
+        [plant] = gn.aggregate(units)
+        return plant.planned_phase
+
+    assert phase(unit("G1", "announced", 54), unit("G2", "pre-construction", 126)) == "pre_construction"
+    assert phase(unit("G1", "announced", 326), unit("G2", "Pre-construction", 237)) == "announced"
+    # neither has more: the earlier phase
+    assert phase(unit("G1", "pre-construction", 50), unit("G2", "announced", 50)) == "announced"
+    assert phase(unit("G1", "pre-construction", None)) == "pre_construction"
+    assert phase(unit("G1", "construction", 50)) is None
 
 
 def test_units_on_two_sites_of_one_location_are_two_plants() -> None:

@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import logging
 import shutil
+import time
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
 from functools import partial
@@ -71,12 +72,18 @@ log = logging.getLogger(__name__)
 LATEST_POINTER = "LATEST"
 
 
-def ensure_borders(paths: config.Paths, client: httpx.Client) -> Path:
+def ensure_borders(
+    paths: config.Paths, client: httpx.Client, *, sleep: Callable[[float], None] = time.sleep
+) -> Path:
     target = paths.reference / "ne_10m_admin_0_countries.geojson"
     if target.exists():
         return target
-    response = client.get(config.NATURAL_EARTH_URL)
-    response.raise_for_status()
+
+    def borders() -> httpx.Response:
+        return client.get(config.NATURAL_EARTH_URL).raise_for_status()
+
+    # GitHub answered 503 ("max_conn reached") on 2026-12-24, and the whole build stopped at this small file
+    response = patiently("country borders", borders, busy_too=True, sleep=sleep)
     write_text_atomic(target, response.text)
     log.info("downloaded country borders", extra={"bytes": len(response.content)})
     return target
