@@ -232,6 +232,29 @@ test("on the narrowest phone the name stays clear of the page buttons", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+/* The English "Hide filters and overview" pushed both buttons past the edges (25 December 2026). */
+for (const [address, open_, close] of [
+  ["/", "Filtri i pregled", "Sakrij filtre i pregled"],
+  ["/en/", "Filters and overview", "Hide filters"],
+] as const)
+  test(`on the narrowest phone the bottom buttons stay on the screen (${address})`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "a phone's bottom bar");
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(address);
+    await page.getByRole("button", { name: open_ }).click();
+    const settings = page.getByRole("button", { name: close });
+    const bar = settings.locator("..").getByRole("button");
+    await expect(settings).toBeVisible();
+    for (const button of await bar.all()) {
+      const box = await button.boundingBox();
+      if (!box) throw new Error("both buttons are in the bar");
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+    }
+  });
+
 /* The comparisons and the air had no way in from a phone's header, only an address (23 December 2026). */
 test("on a phone the chart pages are reached from one another", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "computers have all four pages in the header");

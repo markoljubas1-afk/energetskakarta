@@ -209,6 +209,19 @@ describe("gas that passes through (Faza AX)", () => {
     );
   });
 
+  it("names the months under the columns in short, or they run into each other on a phone", () => {
+    const labels = (path: string) =>
+      [
+        ...(tradePages(siteOf("AL", ALBANIA))
+          .find((each) => each.path === path)
+          ?.sections.map((each) => each.html)
+          .join("")
+          .matchAll(/<span[^>]*>([^<]+ \d\d)<\/span>/g) ?? []),
+      ].map((match) => match[1]);
+    expect(labels("/uvoz-izvoz/al/")).toEqual(["stu 25", "velj 26", "svi 26", "kol 26"]);
+    expect(labels("/en/imports-exports/al/")).toEqual(["Nov 25", "Feb 26", "May 26", "Aug 26"]);
+  });
+
   it("leaves a country that uses most of its gas, though a month may export more than half", () => {
     const croatia = gasPage(siteOf("HR", CROATIA), "/uvoz-izvoz/hr/");
     expect(croatia.text).toContain("Hrvatska je uvezla 1.969 GWh plina");
