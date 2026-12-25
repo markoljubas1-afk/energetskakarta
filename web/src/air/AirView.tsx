@@ -58,6 +58,10 @@ import {
 } from "./tables";
 import { paintLid } from "./lidPicture";
 import { cityGroups } from "./cityGroups";
+import { CityPicker } from "./CityPicker";
+import { paintStripes } from "./stripesPicture";
+import { winterDaysTable, winterHeadline, type DayMeasure } from "./winterDays";
+import { WinterStripes } from "./WinterStripes";
 import { WHOLE_WINTER_SHARE } from "./facts";
 import { medianStep } from "./steps";
 import { winterGrid, winterGridTable, type GridCell } from "./winterGrid";
@@ -106,37 +110,23 @@ export default function AirView({ dataBaseUrl, city, vs, setState, theme, onWint
     const list = withWinters(cities.value.air.cities);
     const chosen = list.find((entry) => entry.id === city) ?? list[0];
     const second = list.find((entry) => entry.id === vs && entry.id !== chosen?.id) ?? null;
-    // by country, as in the air bar; here every country is open: the page has the room, and comparing is quick
+    // by country, as in the air bar
     const groups = cityGroups(list, i18n);
     body = chosen ? (
       <>
         <div className={styles.controls}>
-          <div className={styles.cities} role="group" aria-label={t("airPageCity")}>
-            {groups.map((group) => (
-              <div key={group.country} className={styles.country} role="group" aria-label={group.name}>
-                <span className={styles.countryName} aria-hidden="true">
-                  {group.name}
-                </span>
-                {group.cities.map((entry) => (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    aria-pressed={entry.id === chosen.id}
-                    onClick={() => {
-                      // the city compared with cannot be the city itself
-                      setState((s) => ({
-                        ...s,
-                        airCity: entry.id,
-                        airVs: s.airVs === entry.id ? null : s.airVs,
-                      }));
-                    }}
-                  >
-                    {entry.name}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
+          <CityPicker
+            groups={groups}
+            chosen={chosen}
+            onPick={(id) => {
+              // the city compared with cannot be the city itself
+              setState((state) => ({
+                ...state,
+                airCity: id,
+                airVs: state.airVs === id ? null : state.airVs,
+              }));
+            }}
+          />
           {list.length > 1 && (
             <label className={styles.select}>
               {t("airCompare")}
@@ -538,6 +528,7 @@ function Analysis({
   const kit = makeKit(cities, i18n);
   const leads = useMemo(() => storyLeads(cities, i18n), [cities, i18n]);
   const [measure, setMeasure] = useState<WinterMeasure>("median");
+  const [dayMeasure, setDayMeasure] = useState<DayMeasure>("pm25");
   const two = cities.length > 1;
   const limit = i18n.number(main.basis.dailyLimit);
   const grids = (blocks: typeof regimeBlocks) => () =>
@@ -562,6 +553,52 @@ function Analysis({
 
   return (
     <>
+      {cities.map((patterns, index) => {
+        // a file from before the days were published has none: the page then opens with its cards
+        if (!patterns.winterDays?.length) return null;
+        const id = index === 0 ? "air-days" : "air-days-2";
+        const own = makeKit([patterns], i18n);
+        return (
+          <WinterStripes
+            key={patterns.city.id}
+            id={id}
+            patterns={patterns}
+            winters={patterns.winterDays}
+            measure={dayMeasure}
+            onMeasure={setDayMeasure}
+            theme={theme}
+            actions={
+              <ChartShare
+                title={t("airDaysTitle")}
+                subtitle={`${own.names} · ${winterSpan(own, i18n)}`}
+                anchor={id}
+                sources={own.sources}
+                dataDate={own.dataDate}
+                sourceLine={own.sourceLine}
+                table={() => winterDaysTable(patterns, i18n)}
+                note={[
+                  winterHeadline(patterns, i18n)?.concat("."),
+                  t("airOnePoint"),
+                  incompleteNote([patterns], i18n),
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                canvas={() =>
+                  paintStripes(
+                    patterns,
+                    dayMeasure,
+                    i18n,
+                    theme,
+                    pictureTheme(document.documentElement),
+                    GRID_SCALE,
+                  )
+                }
+                canvasScale={GRID_SCALE}
+              />
+            }
+          />
+        );
+      })}
       {cities.map((patterns) => (
         <div key={patterns.city.id}>
           {two && <strong className={styles.cityName}>{patterns.city.name}</strong>}

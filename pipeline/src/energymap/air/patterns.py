@@ -181,6 +181,28 @@ def _winters(pm: _Column) -> list[dict[str, Any]]:
     ]
 
 
+def _winter_days(
+    pm: _Column, temperature: Mapping[date, float], wind: Mapping[date, float]
+) -> list[dict[str, Any]]:
+    """Every calendar day of each winter in ``winters``, in the same order: the validated particles and the
+    day's weather, gaps kept (tasks/todo.md, „Novi izgled u osam cjelina”, 1). The particles are the very
+    values ``winters`` counts, so its ``days`` and ``daysOver`` can be read off them."""
+    rows: list[dict[str, Any]] = []
+    for start in sorted({_season_start(day) for day in pm.values if _winter(day)}):
+        first = date(start, WINTER_MONTHS[0], 1)
+        days = [first + timedelta(days=i) for i in range(_winter_length(start))]
+        rows.append(
+            {
+                "season": _season(first),
+                "firstDay": first.isoformat(),
+                "pm25": [pm.values.get(day) for day in days],
+                "temperatureMean": [temperature.get(day) for day in days],
+                "windMean": [wind.get(day) for day in days],
+            }
+        )
+    return rows
+
+
 def _split(values: Iterable[tuple[date, float]]) -> dict[str, Any]:
     weekday: list[float] = []
     weekend: list[float] = []
@@ -330,6 +352,7 @@ def patterns_document(daily: Mapping[str, Any], now: datetime) -> dict[str, Any]
         "wind": _by_band(pm, wind, WIND_EDGES),
         "months": _months(pm),
         "winters": _winters(pm),
+        "winterDays": _winter_days(pm, temperature, wind),
         "weekdays": {
             "pm25Winter": _split((d, v) for d, v in pm.values.items() if _winter(d)),
             "no2": [{"samplingPoint": c.sampling_point, **_split(c.values.items())} for c in no2 if c.values],

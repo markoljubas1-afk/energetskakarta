@@ -88,6 +88,16 @@ export interface Palette {
      * chart that uses it has a legend and a table beside it.
      */
     cities: readonly [string, string];
+    /**
+     * The winter stripes (air/winterDays.ts), a colour per band of a day. Particles and temperature are
+     * diverging: blue up to the EU daily limit (or freezing) and warm above it; wind is one hue. A missing day is
+     * the page itself, so every band stands clear of the ground as well as of the others (palette.test.ts).
+     */
+    days: {
+      pm25: readonly [string, string, string, string, string, string];
+      temperatureMean: readonly [string, string, string, string, string];
+      windMean: readonly [string, string, string, string, string];
+    };
     /** the dashed line of a limit (EU daily PM2.5): neutral, so it never reads as a third series */
     limit: string;
   };
@@ -227,6 +237,11 @@ const light: Palette = {
     medianSteps: ["#6AABF1", "#3F92EA", "#2370CD", "#1A5AAE", "#124590", "#0A2D63"],
     medianInk: ["#1E262E", "#1E262E", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
     cities: ["#257DE0", "#F47230"],
+    days: {
+      pm25: ["#A3C3D3", "#6B9DB8", "#3B7294", "#E8AE33", "#CC5F17", "#931224"],
+      temperatureMean: ["#10497B", "#3D86BD", "#86B4D3", "#A3968F", "#B9562A"],
+      windMean: ["#123F33", "#2B6B58", "#4F9580", "#79B29E", "#9FC8BA"],
+    },
     limit: "#5E6A75",
   },
   capacity: {
@@ -343,6 +358,11 @@ const dark: Palette = {
     medianSteps: ["#2370CD", "#4A93E6", "#74B0F0", "#9FC9F6", "#C6DFFA", "#E8F2FE"],
     medianInk: ["#FFFFFF", "#1E262E", "#1E262E", "#1E262E", "#1E262E", "#1E262E"],
     cities: ["#338CED", "#E76624"],
+    days: {
+      pm25: ["#41718E", "#6B9FB6", "#A9D0DB", "#F2C14E", "#EC7A2B", "#F23A32"],
+      temperatureMean: ["#E2F3FF", "#93C8EA", "#5590B8", "#94878F", "#D0825E"],
+      windMean: ["#E6F6EE", "#ACDBC6", "#79B9A0", "#53917B", "#467463"],
+    },
     limit: "#A3AEB8",
   },
   capacity: {

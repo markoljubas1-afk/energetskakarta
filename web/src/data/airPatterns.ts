@@ -60,6 +60,22 @@ export const AirPatternsSchema = z.object({
       Group,
     ),
   ),
+  /**
+   * Every calendar day of each winter, in the winters' order (tasks/todo.md, „Novi izgled u osam cjelina”): the
+   * validated particles `winters` counts and the day's weather, null for a day without a figure. Absent in a
+   * file written before it (the daily update adds it).
+   */
+  winterDays: z
+    .array(
+      z.object({
+        season: z.string().regex(/^\d{4}\/\d{2}$/),
+        firstDay: Day,
+        pm25: Values,
+        temperatureMean: Values,
+        windMean: Values,
+      }),
+    )
+    .optional(),
   weekdays: z.object({
     pm25Winter: Split,
     no2: z.array(z.intersection(z.object({ samplingPoint: z.string().min(1) }), Split)),
@@ -105,6 +121,7 @@ export const AirPatternsSchema = z.object({
 export type AirPatterns = z.infer<typeof AirPatternsSchema>;
 export type AirEpisode = NonNullable<AirPatterns["episode"]>;
 export type AirRecent = NonNullable<AirPatterns["recent"]>;
+export type WinterDays = NonNullable<AirPatterns["winterDays"]>[number];
 
 export type AirPatternsLoad = { kind: "none" } | { kind: "ready"; patterns: AirPatterns };
 
@@ -139,6 +156,10 @@ export function parsePatterns(raw: unknown, city: string): AirPatterns {
     );
     if (lengths.size !== 1)
       throw new DataError(`Air patterns: ${city}'s last twelve months differ in length`);
+  }
+  for (const winter of patterns.winterDays ?? []) {
+    if (new Set([winter.pm25, winter.temperatureMean, winter.windMean].map((c) => c.length)).size !== 1)
+      throw new DataError(`Air patterns: ${city}'s days of ${winter.season} differ in length`);
   }
   return patterns;
 }

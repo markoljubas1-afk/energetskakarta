@@ -233,6 +233,37 @@ def test_winters_are_named_by_their_december_and_count_days_over_the_limit() -> 
     assert (winter["days"], winter["daysOver"]) == (90, 31)
 
 
+def test_every_winter_day_is_there_and_agrees_with_the_winters_counts() -> None:
+    # 15 January 2024 to 10 December 2025, 1 February 2025 not measured, unverified from 6 December 2025
+    first = date(2024, 1, 15)
+
+    def day(d: date) -> dict[str, float | None]:
+        if d == date(2025, 2, 1):
+            return {"pm25": None}
+        return {"pm25": 25.0 if d.day == 2 else 25.1 if d.month == 1 else 10.0, "windMean": float(d.day)}
+
+    count = (date(2025, 12, 10) - first).days + 1
+    doc = patterns_document(_daily(first, count, day, "2025-12-05T23:00:00Z"), NOW)
+    rows = doc["winterDays"]
+    assert [(r["season"], r["firstDay"], len(r["pm25"])) for r in rows] == [
+        ("2023/24", "2023-12-01", 91),  # 2024 is a leap year
+        ("2024/25", "2024-12-01", 90),
+        ("2025/26", "2025-12-01", 90),
+    ]
+    for row, winter in zip(rows, doc["winters"], strict=True):
+        measured = [value for value in row["pm25"] if value is not None]
+        assert row["season"] == winter["season"]
+        # exactly 25 is not over the limit
+        assert (len(measured), sum(v > 25.0 for v in measured)) == (winter["days"], winter["daysOver"])
+        assert len(row["temperatureMean"]) == len(row["windMean"]) == len(row["pm25"])
+    # before the series, on the gap and from the unverified day on there is no value, never a zero
+    assert rows[0]["pm25"][44] is None and rows[0]["pm25"][45] == 25.1
+    assert rows[1]["pm25"][62] is None
+    assert rows[2]["pm25"][4] == 10.0 and rows[2]["pm25"][5] is None
+    # the weather goes on where the particles stop, up to the document's last day
+    assert rows[2]["windMean"][9] == 10.0 and rows[2]["windMean"][10] is None
+
+
 def test_weekdays_and_weekends_are_split_by_the_local_day() -> None:
     # 2 December 2024 is a Monday; 10 weeks of winter. Weekends at 40, weekdays at 20; NO2 the other way
     # round.

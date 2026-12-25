@@ -90,6 +90,23 @@ describe("airPages", () => {
     expect(body("/zrak/zagreb/")).toContain(`Prva cijela zima u nizu, ${facts.first.season},`);
   });
 
+  it("opens with every winter day as a stripe, and without the section for a file from before the days", () => {
+    expect(body("/zrak/zagreb/")).not.toContain('class="days"');
+    const winterDays = [{ season: "2016/17", firstDay: "2016-12-01", pm25: [147, 30, null, 5] }].map(
+      (row) => ({ ...row, temperatureMean: row.pm25, windMean: row.pm25 }),
+    );
+    const [, city] = airPages(bareSite({ air: { cities: [{ ...zagreb, winterDays }] } })).filter(
+      (each) => each.lang === "hr",
+    );
+    const html = city?.sections[0]?.html ?? "";
+    expect(html).toContain("Zagreb: 66 dana iznad 25 µg/m³ u zimi 2016/17, 35 u zimi 2024/25.");
+    expect(html).toContain('<path class="d5" d="M0 0h1v10H0z"/>');
+    expect(html).toContain('<path class="d0" d="M3 0h1v10H3z"/>');
+    expect(html).toContain("<b>66</b>");
+    // the pages' content policy forbids style attributes and scripts
+    expect(html).not.toMatch(/ style=|<script/);
+  });
+
   it("lists every winter, marks a partial one and keeps it out of the comparison", () => {
     const partial = zagreb.winters.find((winter) => winter.season === "2012/13");
     expect(partial?.days).toBe(60);

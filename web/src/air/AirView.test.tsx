@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -29,6 +29,101 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** two winters for the fixture: 2016/17 with its worst day on 23 January, and 2025/26 measured in December */
+const day = (month: number, date: number): number => (month === 12 ? 0 : month === 1 ? 31 : 62) + date - 1;
+const row = (season: string, length: number, pm25: Record<number, number>) => ({
+  season,
+  firstDay: `${season.slice(0, 4)}-12-01`,
+  pm25: Array.from({ length }, (_, index) => pm25[index] ?? null),
+  temperatureMean: Array.from({ length }, () => -5),
+  windMean: Array.from({ length }, () => 0.9),
+});
+const WITH_DAYS = {
+  ...AIR_PATTERNS_RAW,
+  winterDays: [
+    row("2016/17", 90, { [day(1, 22)]: 25, [day(1, 23)]: 147 }),
+    row("2025/26", 90, { [day(12, 1)]: 12 }),
+  ],
+};
+
+describe("the winter in colour", () => {
+  const routes = { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: WITH_DAYS };
+
+  it("opens with the finding, the winters as rows and the worst day read out", async () => {
+    page("zagreb", routes);
+    const stripes = await screen.findByRole("region", {
+      name: /^Zagreb: 66 dana iznad 25\sµg\/m³ u zimi 2016\/17, 35 u zimi 2024\/25$/,
+    });
+    expect(
+      within(stripes).getByRole("img", { name: "Zima 2016/17: 66 od 89 izmjerenih dana iznad 25 µg/m³" }),
+    ).toBeInTheDocument();
+    // the winter under way is marked, and the mark is explained
+    expect(within(stripes).getByText("2025/26*")).toBeInTheDocument();
+    expect(stripes).toHaveTextContent(/147 µg\/m³ PM2\.5, [-−]5 °C, vjetar 0,9 m\/s/);
+    expect(screen.getAllByRole("region")[0]).toBe(stripes);
+  });
+
+  it("moves day by day with the slider, across winters, and back to the worst day", async () => {
+    const user = userEvent.setup();
+    page("zagreb", routes);
+    const slider = await screen.findByRole("slider", { name: "Pomiči se dan po dan" });
+    expect(slider).toHaveValue(String(day(1, 23)));
+    fireEvent.change(slider, { target: { value: "90" } });
+    expect(slider).toHaveAttribute("aria-valuetext", expect.stringMatching(/2025.*: 12 µg\/m³ PM2\.5/));
+    fireEvent.change(slider, { target: { value: "91" } });
+    expect(slider).toHaveAttribute("aria-valuetext", expect.stringContaining("bez mjerenja PM2.5"));
+    await user.click(screen.getByRole("button", { name: "Temperatura" }));
+    expect(screen.getByRole("button", { name: "Temperatura" })).toHaveAttribute("aria-pressed", "true");
+    // "days > 25" would read as warm days beside °C
+    const stripes = screen.getByRole("region", { name: /^Zagreb: 66 dana/ });
+    expect(within(stripes).queryByText("Dana > 25")).toBeNull();
+    expect(within(stripes).getByRole("img", { name: "Temperatura, 2016/17" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Najgori dan: / }));
+    expect(slider).toHaveValue(String(day(1, 23)));
+    expect(screen.getByRole("button", { name: "Čestice" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("gives each of two cities its own rows", async () => {
+    page(
+      "zagreb",
+      {
+        ...routes,
+        [airPatternsKey("slavonski-brod")]: { ...WITH_DAYS, city: BROD_RAW.city },
+      },
+      "slavonski-brod",
+    );
+    await screen.findByRole("region", { name: /^Zagreb: 66 dana/ });
+    const ids = screen.getAllByRole("region").map((region) => region.id);
+    expect(ids.slice(0, 2)).toEqual(["air-days", "air-days-2"]);
+  });
+
+  it("finds a city without its accents, or by its country, and takes the first with Enter", async () => {
+    const abroad = { ...AIR_NOW_RAW.cities[0], id: "wien", name: "Wien", country: "AT" };
+    const setState = page("zagreb", {
+      ...routes,
+      [AIR_NOW_KEY]: { ...AIR_NOW_RAW, cities: [...AIR_NOW_RAW.cities, abroad] },
+    });
+    const field = await screen.findByLabelText("Pronađi grad ili zemlju");
+    const names = (): (string | null)[] =>
+      within(screen.getByRole("group", { name: "Grad", hidden: true }))
+        .queryAllByRole("button", { hidden: true })
+        .map((button) => button.textContent);
+    const type = (value: string) => fireEvent.change(field, { target: { value } });
+    type("xyz");
+    expect(names()).toEqual([]);
+    expect(screen.getByText("Nema takvog grada na popisu.")).toBeInTheDocument();
+    type("hrvat");
+    expect(names()).toEqual(["Slavonski Brod", "Zagreb"]);
+    type("bec");
+    // what Enter does in a field of a form
+    const form = field.closest("form");
+    if (!form) throw new Error("no form");
+    fireEvent.submit(form);
+    const update = setState.mock.calls.at(-1)?.[0];
+    expect(update?.(defaultState("hr")).airCity).toBe("wien");
+  });
+});
+
 describe("the air page (Z3b)", () => {
   it("no longer calls itself a preview (released in Z5)", async () => {
     page(null, { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
@@ -49,16 +144,20 @@ describe("the air page (Z3b)", () => {
       [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
     });
     // the list to compare with has the same country names: look inside the city chooser
-    const chooser = await screen.findByRole("group", { name: "Grad" });
-    const croatia = within(chooser).getByRole("group", { name: "Hrvatska" });
+    await screen.findByRole("button", { name: "Grad: Zagreb. Odaberi drugi" });
+    const chooser = screen.getByRole("group", { name: "Grad", hidden: true });
+    const croatia = within(chooser).getByRole("group", { name: "Hrvatska", hidden: true });
     expect(
       within(croatia)
-        .getAllByRole("button")
+        .getAllByRole("button", { hidden: true })
         .map((button) => button.textContent),
     ).toEqual(["Slavonski Brod", "Zagreb"]);
     expect(
-      within(within(chooser).getByRole("group", { name: "Austrija" })).getByRole("button", { name: "Beč" }),
-    ).toBeVisible();
+      within(within(chooser).getByRole("group", { name: "Austrija", hidden: true })).getByRole("button", {
+        name: "Beč",
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
     const compare = screen.getByRole("combobox", { name: "Usporedi s" });
     expect(within(compare).getByRole("group", { name: "Austrija" })).toBeInTheDocument();
     // the city shown is not among those to compare it with
@@ -73,8 +172,11 @@ describe("the air page (Z3b)", () => {
     });
     // the link names it, the page opens its first city instead
     expect(await screen.findByRole("region", { name: "Zima po zima" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Zagreb" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByRole("button", { name: "Zadar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zagreb", hidden: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("button", { name: "Zadar", hidden: true })).not.toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Zadar" })).not.toBeInTheDocument();
   });
 
@@ -116,9 +218,11 @@ describe("the air page (Z3b)", () => {
       [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW,
     });
     expect(screen.getByRole("heading", { level: 2, name: "Zimski zrak" })).toBeInTheDocument();
-    const cities = await screen.findByRole("group", { name: "Grad" });
-    expect(screen.getByRole("button", { name: "Zagreb" })).toHaveAttribute("aria-pressed", "true");
-    expect(cities).toContainElement(screen.getByRole("button", { name: "Slavonski Brod" }));
+    const cities = await screen.findByRole("group", { name: "Grad", hidden: true });
+    const zagreb = screen.getByRole("button", { name: "Zagreb", hidden: true });
+    expect(zagreb).toHaveAttribute("aria-pressed", "true");
+    const brod = screen.getByRole("button", { name: "Slavonski Brod", hidden: true });
+    expect(cities).toContainElement(brod);
     for (const name of [
       "Hladno i bez miješanja: zimski PM2.5 po vremenu",
       "Zima po zima",
@@ -127,7 +231,7 @@ describe("the air page (Z3b)", () => {
       expect(await screen.findByRole("region", { name })).toBeInTheDocument();
     }
     // a city is picked through the address, so the choice is in the link
-    await user.click(screen.getByRole("button", { name: "Slavonski Brod" }));
+    await user.click(brod);
     const update = setState.mock.calls[0]?.[0];
     expect(update?.(defaultState("hr")).airCity).toBe("slavonski-brod");
   });
@@ -193,17 +297,16 @@ describe("the air page (Z3b)", () => {
 
   it("opens the city the link names, and the first one for a city it does not know", async () => {
     page("slavonski-brod", { [AIR_NOW_KEY]: AIR_NOW_RAW });
-    expect(await screen.findByRole("button", { name: "Slavonski Brod" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      await screen.findByRole("button", { name: "Grad: Slavonski Brod. Odaberi drugi" }),
+    ).toBeInTheDocument();
     // Slavonski Brod has no file in this test: the page says so instead of showing another city's figures
     expect(await screen.findByText("Za ovaj grad zimski obrasci još nisu objavljeni.")).toBeInTheDocument();
   });
 
   it("falls back to the first city for an id the data does not have", async () => {
     page("rijeka", { [AIR_NOW_KEY]: AIR_NOW_RAW, [airPatternsKey("zagreb")]: AIR_PATTERNS_RAW });
-    expect(await screen.findByRole("button", { name: "Zagreb" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("button", { name: "Grad: Zagreb. Odaberi drugi" })).toBeInTheDocument();
   });
 
   it("says plainly when nothing is published, and offers a retry when the list fails", async () => {
