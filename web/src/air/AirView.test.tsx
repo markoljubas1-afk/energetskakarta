@@ -114,6 +114,11 @@ describe("the winter in colour", () => {
     expect(screen.getByText("Nema takvog grada na popisu.")).toBeInTheDocument();
     type("hrvat");
     expect(names()).toEqual(["Slavonski Brod", "Zagreb"]);
+    // the city's own name and its English one find it on the Croatian page too
+    type("wien");
+    expect(names()).toEqual(["Beč"]);
+    type("vienna");
+    expect(names()).toEqual(["Beč"]);
     type("bec");
     // what Enter does in a field of a form
     const form = field.closest("form");

@@ -6,6 +6,7 @@ import { SAMPLE_TRADE } from "../data/trade.fixture";
 import { weakDescriptions } from "./descriptions.fixture";
 import { countryPage } from "./countryPages";
 import { buildPages } from "./pages";
+import { blocks } from "./markdown";
 import type { SiteData } from "./site";
 import { bareSite } from "./site.fixture";
 import { hasTradePage, tradeLinks, tradePages } from "./tradePages";
@@ -16,6 +17,10 @@ const text = (html: string): string =>
     .replace(/<svg[\s\S]*?<\/svg>/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
+
+/** the sections' text: every figure of a commodity stands in its own section */
+const body = (each: { sections: readonly { html: string }[] }): string =>
+  each.sections.map((section) => text(section.html)).join(" ");
 
 function page(path: string) {
   const found = tradePages(site).find((each) => each.path === path);
@@ -44,13 +49,20 @@ describe("trade pages", () => {
 
   it("open with Eurostat's figures and their largest partners", () => {
     const croatia = page("/uvoz-izvoz/hr/");
-    expect(text(croatia.lead)).toContain(
+    expect(body(croatia)).toContain(
       "U 2024. Hrvatska je uvezla 13.010 GWh struje (najviše: Slovenija, 6.296 GWh; Mađarska, 4.024 GWh; Bosna i Hercegovina, 2.049 GWh), a izvezla 8.652 GWh",
     );
-    expect(text(croatia.lead)).toContain(
+    expect(body(croatia)).toContain(
       "U listopadu 2026. Hrvatska je uvezla 1.969 GWh plina (najviše: Sjedinjene Američke Države, 1.323 GWh; Mađarska, 646 GWh)",
     );
-    expect(text(croatia.lead)).toContain("Brojka je privremena.");
+    expect(body(croatia)).toContain("Brojka je privremena.");
+    // the lead is one conclusion per commodity
+    expect(text(croatia.lead)).toContain(
+      "U 2024. Hrvatska je uvezla 4.358 GWh struje više nego što je izvezla.",
+    );
+    expect(text(croatia.lead)).toMatch(
+      /Najveći partner u uvozu plina \([^)]+\): Sjedinjene Američke Države, [\d,]+ % uvoza\./,
+    );
     const gas = croatia.sections.find((each) => each.heading === "Prirodni plin");
     expect(text(gas?.html ?? "")).toContain("Od uvoza je 1.323 GWh stiglo kao ukapljeni plin (UPP).");
     expect(text(gas?.html ?? "")).toContain(
@@ -68,10 +80,11 @@ describe("trade pages", () => {
     const gas = montenegro.sections.find((each) => each.heading === "Prirodni plin");
     expect(text(gas?.html ?? "")).toMatch(/Crna Gora prema Eurostatu nije imala ni uvoza ni izvoza plina\./);
     const bosnia = page("/en/imports-exports/ba/");
-    expect(text(bosnia.lead)).toContain(
+    expect(body(bosnia)).toContain(
       "In 2023, according to Eurostat, Bosnia and Herzegovina had neither imports nor exports of crude oil.",
     );
-    expect(text(bosnia.lead)).not.toContain("Krško");
+    expect(body(bosnia)).not.toContain("Krško");
+    expect(text(bosnia.lead)).not.toContain("crude oil");
   });
 
   it("answer the FAQ with the opening sentences, word for word, and cite Eurostat", () => {
@@ -90,7 +103,7 @@ describe("trade pages", () => {
       "How much natural gas did Croatia import, and from where?",
       "How much crude oil did Croatia import, and from where?",
     ]);
-    for (const question of questions) expect(text(croatia.lead)).toContain(question.acceptedAnswer.text);
+    for (const question of questions) expect(body(croatia)).toContain(question.acceptedAnswer.text);
   });
 
   it("are linked from the country page and listed with the other pages", () => {
@@ -238,6 +251,49 @@ describe("electricity by month (ENTSO-E physical flows)", () => {
     return found;
   };
 
+  it("open with the borders month by month: the newest whole month chosen, every month in the page", () => {
+    const croatia = pageOf("/uvoz-izvoz/hr/");
+    const first = croatia.sections[0];
+    expect(first?.heading).toBe("Struja po mjesecima: tokovi preko granica");
+    const html = first?.html ?? "";
+    // December 2025 is in progress: the twelve end with November
+    expect(html.match(/<input type="radio"/g)).toHaveLength(12);
+    expect(html).toContain('id="m-2025-11" aria-label="studeni 2025." checked>');
+    expect(html).not.toContain('id="m-2025-12"');
+    expect(html.match(/<table class="duel">/g)).toHaveLength(12);
+    expect(text(html)).toContain("Studeni 2025.: ušlo je 350 GWh struje više nego što je izašlo");
+    expect(text(html)).toContain("Ušlo 500 GWh Susjed Izašlo 150 GWh 300 Slovenija 100");
+    // the largest flow of the twelve months fills its half; the others keep to its scale
+    expect(html).toContain('<rect class="f-in" x="0" width="1000" height="10"/>');
+    expect(html).toContain('<rect class="f-out" x="0" width="333" height="10"/>');
+    expect(text(croatia.lead)).toContain(
+      "U dvanaest mjeseci (prosinac 2024. – studeni 2025.) preko granica je u zemlju ušlo 4.200 GWh struje više nego što je izašlo.",
+    );
+    // the Markdown twin has the months' tables too
+    expect(blocks(html, null)).toContain("| 300 | Slovenija | 100 |");
+  });
+
+  it("keep the place of a month that was not measured in full, and draw no yearly conclusion from it", () => {
+    const gap = {
+      ...SAMPLE_EXCHANGE,
+      borders: SAMPLE_EXCHANGE.borders.map((border) => ({
+        ...border,
+        forward: {
+          ...border.forward,
+          coverage: border.forward.coverage.map((share, index) => (index === 15 ? 0.5 : share)),
+        },
+      })),
+    };
+    const found = tradePages({ ...withFlows, exchange: gap }).find((each) => each.path === "/uvoz-izvoz/hr/");
+    const html = found?.sections[0]?.html ?? "";
+    expect(html).toContain('id="m-2025-04" aria-label="travanj 2025." disabled>');
+    expect(html.match(/<input type="radio"/g)).toHaveLength(12);
+    expect(html.match(/<table class="duel">/g)).toHaveLength(11);
+    expect(text(html)).toContain("nije u cijelosti izmjeren");
+    expect(text(found?.lead ?? "")).not.toContain("dvanaest mjeseci (prosinac 2024.");
+    expect(text(found?.lead ?? "")).toContain("U 2024. Hrvatska je uvezla 4.358 GWh struje više");
+  });
+
   it("say the newest whole month by neighbour, against the same month a year earlier, as physical flow", () => {
     const croatia = pageOf("/uvoz-izvoz/hr/");
     const section = croatia.sections.find(
@@ -246,7 +302,6 @@ describe("electricity by month (ENTSO-E physical flows)", () => {
     const said =
       "U studenome 2025. preko granica je u zemlju ušlo 500 GWh struje (najviše: Slovenija, 300 GWh; Mađarska, 200 GWh), a izašlo 150 GWh. Istog mjeseca godinu ranije (studeni 2024.) ušlo je 500 GWh, a izašlo 150 GWh.";
     expect(text(section?.html ?? "")).toContain(said);
-    expect(text(croatia.lead)).toContain(said);
     expect(section?.html).toContain("ne ugovorena trgovina");
     const faq = croatia.jsonLd[1]?.mainEntity as { name: string; acceptedAnswer: { text: string } }[];
     expect(faq.find((each) => each.acceptedAnswer.text === said)?.name).toBe(

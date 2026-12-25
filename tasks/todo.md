@@ -11886,18 +11886,23 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
 
 - [x] smjer odabran na skici (vlasnik 2026-12-25: „odlično! radi”)
 - [x] odobrenje plana (vlasnik 2026-12-25: „da, odobren plan, kreni s kodom za Zrak”)
-- [ ] 1 Zrak: kod gotov 2026-12-25, čeka CI i spajanje. Razlike od plana: broj dana stoji samo uz čestice (uz °C bi
+- [x] 1 Zrak: spojeno 2026-12-25 (#278). Razlike od plana: broj dana stoji samo uz čestice (uz °C bi
       „Dana > 25” čitalo kao topli dani); slika i statične stranice nose oznaku nepotpune zime; najviša vrijednost
       na karti (Slavonski Brod, 8. 1. 2016., 518,8 µg/m³) je validirano mjerenje usred epizode i ostaje.
       Nakon spajanja: trake se pojave tek nakon sljedeće dnevne obrade; provjeriti ih za svih 22 grada.
-- [ ] 2 Cijene struje: kod gotov 2026-12-25, čeka CI i spajanje. Razlike od plana: polja su HTML, a ne SVG trake (sat je
+- [x] 2 Cijene struje: spojeno 2026-12-25 (#279), pregledano na gridatlas.eu (HR i EN). Razlike od plana: polja su HTML, a ne SVG trake (sat je
       odvojeno polje sa svojom cijenom, a dani s 23 i 25 sati rade bez posebnog koda); naslov s nalazom samo kad cijenu ima svaki sat.
       Ispravljeno usput: stranica je tvrdila da Crna Gora nema burzu, a trguje dan unaprijed od travnja 2023.; zemlje bez
       cijene sad se čitaju iz podataka.
-- [ ] 3 Usporedbe: kod gotov 2026-12-25, čeka CI i spajanje. Novi parametar `cd=<protivnik>,<mjesec>[,mwh]`; lijeva strana je
+- [x] 3 Usporedbe: spojeno 2026-12-25 (#280). Novi parametar `cd=<protivnik>,<mjesec>[,mwh]`; lijeva strana je
       postojeći `ca`. Bez izbora: Hrvatska prema Sloveniji, ostali prema Hrvatskoj, zadnji mjesec potpun na obje strane. Klizač upisuje
       adresu tek kad stane (Safari odbija stotinjak promjena u 30 s). Mali izvori (nikad iznad 1 %) idu zajedno.
-- [ ] 4 Uvoz i izvoz
+- [ ] 4 Uvoz i izvoz: kod gotov 2026-12-25, čeka CI i spajanje. Stranice imaju 16 do 20 KB sažeto (granica 30 KB). Razlike od plana:
+      nalaz stoji nad svakim mjesecom i u uvodu, a h1 ostaje jer stranica pokriva struju, plin i naftu; tablicu susjeda za zadnji mjesec
+      zamjenjuje sam prikaz (iste brojke, sada za svih 12 mjeseci). Mjesec koji nije cijeli zadrži mjesto, ali se ne može odabrati
+      (Italija: travanj i svibanj 2026.); tada uvod uzima Eurostatovu godinu umjesto zbroja 12 mjeseci.
+      Ispravljeno usput: Markdown inačica stranica izostavljala je tablicu dvoboja; tražilica gradova na Zraku nalazi grad i po
+      izvornom nazivu i po nazivu na drugom jeziku („Wien”, „Beograd”).
 - [ ] 5 Edukacija
 - [ ] 6 Zelena tranzicija
 - [ ] 7 Proizvodnja po zemljama

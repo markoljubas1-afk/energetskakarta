@@ -3,6 +3,7 @@
  * and oil, and from and to whom. Every figure is Eurostat's (data/trade.ts): electricity by year, gas and oil
  * by month where Eurostat has the month, otherwise by year. Each section opens with a sentence that stands on
  * its own (a figure, its period and its source), and those sentences are the page's FAQ, word for word.
+ * The lead holds one conclusion per commodity; the page opens with the borders month by month (borderMonths.ts).
  *
  * What a partner is differs by commodity and is said where it is shown: the neighbour across whose border
  * the electricity came; the country of origin of gas and crude oil, where the reporting country knows it;
@@ -15,6 +16,7 @@ import {
   type Exchange,
   type NeighbourFlow,
 } from "../data/exchange";
+import { borderMonths, yearFinding } from "./borderMonths";
 import { KRSKO_HOST, KRSKO_PARTNER, krskoHalfOfPeriod } from "../data/krsko";
 import { hasGenerationPage } from "./energyPages";
 import { pastHr } from "./grammar";
@@ -93,7 +95,7 @@ interface TradeCopy {
     question: (country: string) => string;
     came: (inPeriod: string, amount: string, largest: string, out: string) => string;
     before: (period: string, came: string, out: string) => string;
-    columns: { month: string; neighbour: string; came: string; out: string; net: string };
+    columns: { month: string; came: string; out: string; net: string };
     chart: string;
     note: string;
     method: string;
@@ -122,6 +124,10 @@ interface TradeCopy {
     productsOut: string;
   };
   monthsLabel: string;
+  /** the lead: who the imports mostly come from, "(studeni 2025. – listopad 2026.)" or "(2024.)" */
+  mostFrom: (what: string, when: string, partner: string, share: string) => string;
+  /** the lead when there are no monthly flows: Eurostat's year */
+  yearNet: (inPeriod: string, country: string, amount: string, way: "import" | "export") => string;
   figures: { electricity: string; gas: string; crude: string; against: () => string };
   more: { heading: string; country: string; generation: string };
   method: { heading: string; items: (updated: string) => string[] };
@@ -175,7 +181,6 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
         `Istog mjeseca godinu ranije (${period}) ušlo je ${came}, a izašlo ${out}.`,
       columns: {
         month: "Mjesec",
-        neighbour: "Susjed",
         came: "Ušlo",
         out: "Izašlo",
         net: "Neto (ušlo − izašlo)",
@@ -218,6 +223,12 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
       productsOut: "Izvoz derivata",
     },
     monthsLabel: "Uvoz po mjesecu",
+    mostFrom: (what, when, partner, share) =>
+      `Najveći partner u uvozu ${what} (${when}): ${partner}, ${share} uvoza.`,
+    yearNet: (inPeriod, country, amount, way) =>
+      way === "import"
+        ? `${inPeriod} ${country} je ${pastHr(country, "uvezla")} ${amount} struje više nego što je ${pastHr(country, "izvezla")}.`
+        : `${inPeriod} ${country} je ${pastHr(country, "izvezla")} ${amount} struje više nego što je ${pastHr(country, "uvezla")}.`,
     figures: {
       electricity: "Uvoz struje",
       gas: "Uvoz plina",
@@ -283,7 +294,7 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
         `${inPeriod} ${amount} of electricity came into the country across its borders${largest}, and ${out} went out.`,
       before: (period, came, out) =>
         `In the same month a year earlier (${period}), ${came} came in and ${out} went out.`,
-      columns: { month: "Month", neighbour: "Neighbour", came: "In", out: "Out", net: "Net (in − out)" },
+      columns: { month: "Month", came: "In", out: "Out", net: "Net (in − out)" },
       chart: "Electricity that came in, by month",
       note: "Source: ENTSO-E Transparency Platform, the physical flows (A11) the transmission system operators measure, by border and direction. This is electricity that actually crossed a border, not contracted trade: a contract between two countries may be delivered across a third, so on some borders these figures differ from Eurostat's yearly ones. A month is shown when every border of the country was measured for at least 98% of its hours in both directions.",
       method:
@@ -321,6 +332,10 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
       productsOut: "Product exports",
     },
     monthsLabel: "Imports by month",
+    mostFrom: (what, when, partner, share) =>
+      `Largest partner in ${what} imports (${when}): ${partner}, ${share} of imports.`,
+    yearNet: (inPeriod, country, amount, way) =>
+      `${inPeriod} ${country} ${way === "import" ? "imported" : "exported"} ${amount} more electricity than it ${way === "import" ? "exported" : "imported"}.`,
     figures: {
       electricity: "Electricity imports",
       gas: "Gas imports",
@@ -430,7 +445,23 @@ interface Built {
   question: string;
   /** the opening sentence, for the lead and the FAQ */
   answer: string;
+  /** the section's one conclusion, for the lead */
+  finding: string | null;
   figure: KeyFigure | null;
+}
+
+/** Who most of the imports came from: over twelve months where Eurostat has them, otherwise in the period. */
+function mostFrom(ctx: Context, what: string, series: TradeSeries, now: Period): string | null {
+  const window = lastTwelveMonths(series);
+  const [largest] = window ? window.partners : partnersAt(series, now.index);
+  // Eurostat's residuals ("not specified", "other … countries") are no partner to name
+  if (!largest || !/^[A-Z]{2}$/.test(largest.partner)) return null;
+  return ctx.copy.mostFrom(
+    what,
+    window ? `${ctx.copy.period(window.from)} – ${ctx.copy.period(window.to)}` : ctx.copy.period(now.period),
+    name(ctx, largest.partner),
+    ctx.i18n.percent(largest.share),
+  );
 }
 
 function change(ctx: Context, now: Period, before: Period | null): KeyFigure["change"] {
@@ -528,9 +559,16 @@ function electricitySection(ctx: Context, site: SiteData): Built | null {
   const exported = exports && exportIndex >= 0 ? (exports.total[exportIndex] ?? null) : null;
   const words = CHART_COPY[ctx.lang];
   let html = `<p>${e(said.text)}</p>`;
+  let finding: string | null = null;
   if (exported !== null) {
     const net = now.total - exported;
     html += `<p>${e(ctx.copy.net(amount(ctx, Math.abs(net), "GWh"), net >= 0 ? "import" : "export"))}</p>`;
+    finding = ctx.copy.yearNet(
+      ctx.copy.inPeriod(now.period),
+      ctx.country,
+      amount(ctx, Math.abs(net), "GWh"),
+      net >= 0 ? "import" : "export",
+    );
   }
   const importShares = partnersAt(imports, now.index);
   const exportShares = exports && exportIndex >= 0 ? partnersAt(exports, exportIndex) : [];
@@ -568,6 +606,7 @@ function electricitySection(ctx: Context, site: SiteData): Built | null {
     section: { heading: ctx.copy.electricity.heading, html },
     question: ctx.copy.questions.electricity(ctx.country),
     answer: said.text,
+    finding,
     figure: figure(ctx, ctx.copy.figures.electricity, imports, now),
   };
 }
@@ -621,16 +660,6 @@ function flowsSection(ctx: Context, exchange: Exchange): Built | null {
     "neutral",
   );
   const signedGwh = (value: number): string => `${value < 0 ? "−" : ""}${gwh(Math.abs(value))}`;
-  const byNeighbour = table(
-    [copy.columns.neighbour, copy.columns.came, copy.columns.out],
-    [...now.neighbours]
-      .sort((a, b) => (b.imported ?? 0) + (b.exported ?? 0) - ((a.imported ?? 0) + (a.exported ?? 0)))
-      .map((each) => [
-        ctx.i18n.country(each.neighbour),
-        each.imported === null ? "–" : gwh(each.imported),
-        each.exported === null ? "–" : gwh(each.exported),
-      ]),
-  );
   const byMonth = table(
     [copy.columns.month, copy.columns.came, copy.columns.out, copy.columns.net],
     months
@@ -645,15 +674,16 @@ function flowsSection(ctx: Context, exchange: Exchange): Built | null {
       ]),
   );
   const html =
+    borderMonths(months, ctx.lang, ctx.i18n) +
     `<p>${e(answer)}</p>` +
     `<h3>${e(copy.chart)}</h3>${chart}` +
-    tableBehind(`${words.table} · ${ctx.copy.period(now.month)}`, byNeighbour) +
     tableBehind(`${words.table} · ${copy.columns.month}`, byMonth) +
     `<p>${e(copy.note)}</p>`;
   return {
     section: { heading: copy.heading, html },
     question: copy.question(ctx.country),
     answer,
+    finding: yearFinding(months, ctx.lang, ctx.i18n),
     figure: null,
   };
 }
@@ -736,6 +766,7 @@ function gasSection(ctx: Context): Built | null {
     section: { heading: ctx.copy.gas.heading, html },
     question: ctx.copy.questions.gas(ctx.country),
     answer: said.text,
+    finding: now.total > 0 ? mostFrom(ctx, ctx.copy.gas.what, imports, now) : null,
     figure: now.total > 0 ? gasFigure(ctx, imports, now, transit !== null) : null,
   };
 }
@@ -806,6 +837,7 @@ function oilSection(ctx: Context): Built | null {
     section: { heading: ctx.copy.oil.heading, html },
     question: ctx.copy.questions.oil(ctx.country),
     answer: said.text,
+    finding: now.total > 0 ? mostFrom(ctx, ctx.copy.oil.crude, crude, now) : null,
     figure: now.total > 0 ? figure(ctx, ctx.copy.figures.crude, crude, now) : null,
   };
 }
@@ -824,13 +856,16 @@ function tradePage(site: SiteData, doc: Trade, code: CountryCode, lang: Lang): S
   const i18n = createI18n(lang);
   const copy = TRADE_COPY[lang];
   const ctx: Context = { doc, code, lang, i18n, copy, country: i18n.country(code) };
-  const built = [
-    electricitySection(ctx, site),
-    site.exchange ? flowsSection(ctx, site.exchange) : null,
-    gasSection(ctx),
-    oilSection(ctx),
-  ].filter((each): each is Built => each !== null);
+  const flows = site.exchange ? flowsSection(ctx, site.exchange) : null;
+  const yearly = electricitySection(ctx, site);
+  const gas = gasSection(ctx);
+  const oil = oilSection(ctx);
+  const built = [flows, yearly, gas, oil].filter((each): each is Built => each !== null);
   if (built.length === 0) return null;
+  // one conclusion per commodity; the figures behind each stand in its own section, beside its chart
+  const findings = [flows?.finding ?? yearly?.finding, gas?.finding, oil?.finding].filter(
+    (each): each is string => typeof each === "string",
+  );
   const updated = newest(doc);
   const path = PATHS[lang].trade(code.toLowerCase());
   const sections: Section[] = [
@@ -869,7 +904,7 @@ function tradePage(site: SiteData, doc: Trade, code: CountryCode, lang: Lang): S
     title: copy.title(ctx.country),
     description: copy.description(ctx.country),
     heading: copy.heading(ctx.country),
-    lead: `<p>${e(built.map((each) => each.answer).join(" "))}</p>`,
+    lead: `<p>${e((findings.length > 0 ? findings : built.map((each) => each.answer)).join(" "))}</p>`,
     figures: keyFigures(
       built.flatMap((each) => (each.figure ? [each.figure] : [])),
       CHART_COPY[lang].figures,

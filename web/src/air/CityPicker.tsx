@@ -5,6 +5,7 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { airCityAliases } from "../data/airCityNames";
 import { normalize } from "../data/search";
 import { useI18n } from "../i18n";
 import { closeMenuOf, PopoverMenu } from "../share/PopoverMenu";
@@ -37,7 +38,9 @@ export function CityPicker({
       // a country's name finds all of its cities
       cities: normalize(group.name).includes(wanted)
         ? group.cities
-        : group.cities.filter((city) => normalize(city.name).includes(wanted)),
+        : group.cities.filter((city) =>
+            [city.name, ...airCityAliases(city.id)].some((name) => normalize(name).includes(wanted)),
+          ),
     }))
     .filter((group) => group.cities.length > 0);
   const pick = (city: City, element: Element): void => {

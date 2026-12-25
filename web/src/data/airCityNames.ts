@@ -17,6 +17,11 @@ export function airCityName(lang: Lang, city: { id: string; name: string }): str
   return NAMES[lang][city.id] ?? city.name;
 }
 
+/** Every name a reader may type for a city: its own (the id is made of it) and those of both languages. */
+export function airCityAliases(id: string): string[] {
+  return [id, NAMES.hr[id], NAMES.en[id]].filter((name): name is string => name !== undefined);
+}
+
 export function localAirNow(loaded: AirNowLoad, lang: Lang): AirNowLoad {
   if (loaded.kind !== "ready") return loaded;
   const cities = loaded.air.cities.map((city) => ({ ...city, name: airCityName(lang, city) }));
