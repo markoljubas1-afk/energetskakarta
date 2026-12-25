@@ -6,6 +6,7 @@ import { parseState } from "../state/url";
 import { STORIES, STORY_KEYS } from "../stories/stories";
 import { weakDescriptions } from "./descriptions.fixture";
 import { LEARN_COPY, learnPage } from "./learnPages";
+import { renderPage } from "./html";
 import { e } from "./markup";
 import { buildPages } from "./pages";
 import { PATHS } from "./site";
@@ -65,7 +66,7 @@ describe("the learning corner", () => {
       expect(playable).not.toContain("kilovatsat");
       expect(
         stories.map((link) => parseState(new URL(link, "https://karta.test").search, lang).story),
-      ).toEqual([...playable, "kad-ispadne-vod"]); // the stories' list, then the N-1 section's own door
+      ).toEqual(["kad-ispadne-vod", ...playable]); // the N-1 section's own door, then the stories' list
       // the solar section's own links open the solar layer: the calculator, and the house on a place
       const solar = links.filter((link) => link.includes("solar"));
       expect(
@@ -76,10 +77,11 @@ describe("the learning corner", () => {
       ]);
       expect(solar.map((link) => link.includes("sun="))).toEqual([false, true]);
       // the section on negative prices opens the hourly prices; it comes before the "try it" list
-      // links out of the site are the Regulation and the ENTSO-E report behind the N-1 section, the documents the gas, pumped storage
+      // links out of the site are the two Regulations behind the 50 hertz, the Regulation and the ENTSO-E report behind the N-1 section, the documents the gas, pumped storage
       // and battery sections' figures are from, and nothing else
       const external = links.filter((link) => link.startsWith("https://"));
       expect(external).toEqual([
+        ...LEARN_COPY[lang].hertzSources.map(([, url]) => url),
         LEARN_COPY[lang].n1Source[1],
         LEARN_COPY[lang].n1Incident[1],
         ...[
@@ -209,6 +211,38 @@ describe("the learning corner", () => {
       expect(states[0]?.view?.zoom).toBe(10);
       expect(states[1]?.view).toBeNull();
     }
+  });
+
+  it("puts every section in one of four chapters, in the page's order, each link to a section that is there", () => {
+    for (const lang of LANGS) {
+      const page = learnPage(bareSite(), lang);
+      const chapters = page.chapters?.list ?? [];
+      expect(chapters).toHaveLength(4);
+      expect(chapters.flatMap((chapter) => chapter.headings)).toEqual(
+        page.sections.map((section) => section.heading),
+      );
+      const html = renderPage(page, bareSite());
+      const index = /<nav class="chapters"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? "";
+      const links = [...index.matchAll(/href="#([^"]+)"/g)].map((match) => match[1] ?? "");
+      expect(links).toHaveLength(page.sections.length);
+      for (const id of links) expect(html).toContain(`<h2 id="${id}">`);
+    }
+    // the anchors that were there before the chapters still are
+    const html = renderPage(learnPage(bareSite(), "hr"), bareSite());
+    for (const heading of ["journeyHeading", "n1Heading", "gasPathHeading", "termsHeading"] as const)
+      expect(html).toContain(`>${LEARN_COPY.hr[heading]}</a>`);
+  });
+
+  it("tells why 50 hertz with the Regulations' figures, the same in both languages", () => {
+    const figures = (text: string): string[] =>
+      (text.match(/\d+(?:[.,]\d+)?/g) ?? []).map((figure) => figure.replace(",", "."));
+    const { hr, en } = LEARN_COPY;
+    expect(en.hertz).toHaveLength(hr.hertz.length);
+    for (const [index, sentence] of hr.hertz.entries())
+      expect(figures(en.hertz[index] ?? ""), sentence).toEqual(figures(sentence));
+    // Annex III of 2017/1485: ± 50, 200 and 800 mHz; the Annex of 2017/2196: 5 % at 49 Hz, 45 % at 48 Hz, 6 steps
+    expect(figures(hr.hertz[2] ?? "")).toEqual(["49.95", "50.05", "0.2", "50", "0.8"]);
+    expect(figures(hr.hertz[3] ?? "")).toEqual(["49", "5", "48", "45", "6"]);
   });
 
   it("carries its glossary as structured data", () => {

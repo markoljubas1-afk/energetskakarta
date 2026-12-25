@@ -11903,7 +11903,11 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
       (Italija: travanj i svibanj 2026.); tada uvod uzima Eurostatovu godinu umjesto zbroja 12 mjeseci.
       Ispravljeno usput: Markdown inačica stranica izostavljala je tablicu dvoboja; tražilica gradova na Zraku nalazi grad i po
       izvornom nazivu i po nazivu na drugom jeziku („Wien”, „Beograd”).
-- [ ] 5 Edukacija
+- [ ] 5 Edukacija: kod gotov 2026-12-25, čeka CI i spajanje. Granice su iz izvornika: Uredba 2017/1485, Prilog III. (±0,05 Hz, 0,2 i 0,8 Hz) i
+      Uredba 2017/2196, Prilog (49 Hz i 5 %, 48 Hz i 45 %, najmanje 6 koraka); šest jednakih koraka između njih izbor je modela. Nova
+      skripta `/learn-grid.js`; kontrole uključuje tek ona. Vjetrenjače se zakrenu samo na promjenu (pravilo 5), ne vrte se stalno.
+      Novi odjeljak „Zašto baš 50 herca” s izvorima. Teme su u četiri poglavlja s popisom ispod modela; na mobitelu taj popis
+      zamjenjuje sklopivi sadržaj. Priče su s početka stranice prešle u zadnje poglavlje.
 - [ ] 6 Zelena tranzicija
 - [ ] 7 Proizvodnja po zemljama
 - [ ] 8 Mjesečni izvještaji

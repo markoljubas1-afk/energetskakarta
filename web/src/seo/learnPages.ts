@@ -25,11 +25,22 @@ import type { StoryKey } from "../stories/keys";
 import { STORIES, STORY_KEYS } from "../stories/stories";
 import { callout, doors, e, glossary, list, steps, type Door } from "./markup";
 import { homeDoor, icon } from "./pageDoors";
-import { home, mapLink, other, PATHS, publisher, type SiteData, type StaticPage } from "./site";
+import { home, mapLink, other, PATHS, publisher, type Chapter, type SiteData, type StaticPage } from "./site";
+import { gridPlay } from "./gridPlay";
 import { n1Figures, type FiguresCopy } from "./gridN1";
 import { topPlantsSection } from "./topPlants";
 
 interface LearnCopy {
+  /** the four chapters the sections are read in; the last one has the stories, the plants, words and questions */
+  chaptersHeading: string;
+  chapters: [string, string, string, string];
+  /**
+   * What stands behind the grid to keep at 50 hertz (gridPlay.ts). The figures are the two Regulations', read in
+   * the original on 2026-12-25: (EU) 2017/1485 art. 127 and Annex III, (EU) 2017/2196 art. 15 and its Annex.
+   */
+  hertzHeading: string;
+  hertz: string[];
+  hertzSources: [string, string][];
   title: string;
   description: string;
   lead: string[];
@@ -156,6 +167,25 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
     lead: [
       "Struja se ne može spremiti u skladište kao roba: u svakom trenutku mora se proizvesti točno onoliko koliko se troši. Zato je elektroenergetski sustav jedan veliki, stalno uravnoteženi stroj koji se proteže preko cijelog kontinenta.",
       "Ovdje su u nekoliko minuta čitanja objašnjeni njegovi glavni dijelovi i riječi koje karta koristi. Uz svako objašnjenje je poveznica koja otvara kartu baš na tome.",
+    ],
+    chaptersHeading: "Odaberite što vas zanima",
+    chapters: ["Kako mreža radi", "Kad i zašto se cijena mijenja", "Izvori i spremnici", "Istražite dalje"],
+    hertzHeading: "Zašto baš 50 herca",
+    hertz: [
+      "Izmjenična struja u kontinentalnoj Europi titra 50 puta u sekundi, to jest na 50 herca. Generatori u velikim elektranama od Portugala do Turske vrte se usklađeno s tim titranjem, kao jedan stroj.",
+      "Kad se troši više nego što se proizvodi, ti se strojevi usporavaju i frekvencija pada; kad se proizvodi previše, ubrzavaju i ona raste. Zato operatori po frekvenciji vide je li sustav u ravnoteži.",
+      "U običnom pogonu frekvencija treba biti između 49,95 i 50,05 Hz. Nakon velikog poremećaja, primjerice ispada velike elektrane, smije se ustaliti najviše 0,2 Hz od 50, a u prvom trenutku odstupiti najviše 0,8 Hz.",
+      "Padne li na 49 Hz, automatika mora početi isključivati potrošnju: najprije oko 5 % potrošnje u zemlji, a do 48 Hz ukupno oko 45 %, u najmanje 6 koraka. Dio korisnika tada ostaje bez struje da ne bi ostali svi.",
+    ],
+    hertzSources: [
+      [
+        "Uredba (EU) 2017/1485, čl. 127 i Prilog III. (frekvencija)",
+        "https://eur-lex.europa.eu/legal-content/HR/TXT/?uri=CELEX:32017R1485",
+      ],
+      [
+        "Uredba (EU) 2017/2196, čl. 15 i Prilog (isključivanje potrošnje)",
+        "https://eur-lex.europa.eu/legal-content/HR/TXT/?uri=CELEX:32017R2196",
+      ],
     ],
     journeyHeading: "Put struje u četiri koraka",
     journey: [
@@ -552,6 +582,30 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
     lead: [
       "Electricity cannot be kept in a warehouse like goods: at every moment exactly as much has to be generated as is being used. That makes the power system one large, constantly balanced machine that spans a whole continent.",
       "A few minutes of reading here explain its main parts and the words the map uses. Each explanation comes with a link that opens the map on exactly that.",
+    ],
+    chaptersHeading: "Choose what interests you",
+    chapters: [
+      "How the grid works",
+      "When and why the price changes",
+      "Sources and storage",
+      "Explore further",
+    ],
+    hertzHeading: "Why 50 hertz",
+    hertz: [
+      "Alternating current in Continental Europe swings 50 times a second, that is, at 50 hertz. The generators of the large power plants from Portugal to Türkiye turn in step with it, as one machine.",
+      "When more is used than generated, those machines slow down and the frequency falls; when too much is generated, they speed up and it rises. The frequency is how operators see whether the system is in balance.",
+      "In ordinary operation the frequency should be between 49.95 and 50.05 Hz. After a large disturbance, such as the loss of a large power plant, it may settle at most 0.2 Hz away from 50, and in the first moment deviate by at most 0.8 Hz.",
+      "If it falls to 49 Hz, automatic protection has to start cutting off consumption: first about 5% of the country's consumption, and by 48 Hz about 45% in all, in at least 6 steps. Some users then lose power so that not everyone does.",
+    ],
+    hertzSources: [
+      [
+        "Regulation (EU) 2017/1485, art. 127 and Annex III (frequency)",
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017R1485",
+      ],
+      [
+        "Regulation (EU) 2017/2196, art. 15 and Annex (cutting off consumption)",
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32017R2196",
+      ],
     ],
     journeyHeading: "The journey of electricity in four steps",
     journey: [
@@ -998,6 +1052,17 @@ function liveNow(now: LearnCopy["now"], dataBaseUrl: string, lang: Lang): string
   ].join("");
 }
 
+/** The page's sections by chapter, in the order they stand on the page. */
+function learnChapters(copy: LearnCopy, top: string | null): Chapter[] {
+  const headings: string[][] = [
+    [copy.hertzHeading, copy.journeyHeading, copy.n1Heading, copy.unitsHeading],
+    [copy.timingHeading, copy.priceHeading],
+    [copy.solarHeading, copy.gasHeading, copy.gasPathHeading, copy.pumpedHeading, copy.batteryHeading],
+    [copy.storiesHeading, ...(top ? [top] : []), copy.termsHeading, copy.faqHeading, copy.tryHeading],
+  ];
+  return copy.chapters.map((title, index) => ({ title, headings: headings[index] ?? [] }));
+}
+
 export function learnPage(site: SiteData, lang: Lang): StaticPage {
   const copy = LEARN_COPY[lang];
   const stories = STORY_KEYS.filter(
@@ -1021,6 +1086,7 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
       : []),
   ].map(([title, text, params]): Door => ({ href: mapLink(lang, params), title, text, icon: MAP_ICON }));
   const top = topPlantsSection(site, lang);
+  const chapters = learnChapters(copy, top?.heading ?? null);
   return {
     path: PATHS[lang].learn,
     lang,
@@ -1029,8 +1095,15 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
     description: copy.description,
     heading: copy.title,
     lead: copy.lead.map((p) => `<p>${e(p)}</p>`).join(""),
+    figures: gridPlay(lang),
+    chapters: { heading: copy.chaptersHeading, list: chapters },
     sections: [
-      { heading: copy.storiesHeading, html: `<p>${e(copy.storiesIntro)}</p>${doors(stories)}` },
+      {
+        heading: copy.hertzHeading,
+        html: `${list(copy.hertz.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.hertzSources
+          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
+          .join("; ")}.</p>`,
+      },
       {
         heading: copy.journeyHeading,
         html: steps(copy.journey.map(e)),
@@ -1055,6 +1128,21 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
       },
       { heading: copy.unitsHeading, html: list(copy.units.map(e), "facts") },
       {
+        heading: copy.timingHeading,
+        html: `${copy.timing.map((p) => `<p>${e(p)}</p>`).join("")}${liveNow(copy.now, site.dataBaseUrl, lang)}`,
+      },
+      {
+        heading: copy.priceHeading,
+        html: `${copy.price.map((p) => `<p>${e(p)}</p>`).join("")}${doors([
+          {
+            href: mapLink(lang, { live: "1" }),
+            title: copy.priceTry[0],
+            text: copy.priceTry[1],
+            icon: MAP_ICON,
+          },
+        ])}`,
+      },
+      {
         heading: copy.solarHeading,
         html: `${list(copy.solar.map(e), "facts")}${callout(copy.roof, { href: mapLink(lang, { l: "lines,solar" }), label: copy.roofAction }, SUN_ICON)}${doors(
           [
@@ -1071,21 +1159,6 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
               : []),
           ],
         )}`,
-      },
-      {
-        heading: copy.timingHeading,
-        html: `${copy.timing.map((p) => `<p>${e(p)}</p>`).join("")}${liveNow(copy.now, site.dataBaseUrl, lang)}`,
-      },
-      {
-        heading: copy.priceHeading,
-        html: `${copy.price.map((p) => `<p>${e(p)}</p>`).join("")}${doors([
-          {
-            href: mapLink(lang, { live: "1" }),
-            title: copy.priceTry[0],
-            text: copy.priceTry[1],
-            icon: MAP_ICON,
-          },
-        ])}`,
       },
       {
         heading: copy.gasHeading,
@@ -1157,6 +1230,7 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
           },
         ])}`,
       },
+      { heading: copy.storiesHeading, html: `<p>${e(copy.storiesIntro)}</p>${doors(stories)}` },
       // the ten largest plants of Croatia, when the release knows which plants are in operation
       ...(top ? [top] : []),
       { heading: copy.termsHeading, html: glossary(copy.terms) },

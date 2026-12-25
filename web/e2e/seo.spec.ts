@@ -42,6 +42,34 @@ test("the static pages fit the screen: a wide table scrolls in its own box, not 
   }
 });
 
+test("the learning page's grid answers its controls; without a script it is a picture with no dead controls", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/edukacija/");
+  const grid = page.getByRole("region", { name: "Održi mrežu na 50 herca" });
+  await expect(grid.getByText("50,00 Hz")).toBeVisible();
+  const wind = grid.getByRole("slider", { name: "Vjetar" });
+  await wind.focus();
+  await page.keyboard.press("Home");
+  await expect(grid.getByRole("status")).toContainText("Automatika isključuje");
+  await grid.getByRole("button", { name: "Neka voda i plin uravnoteže" }).click();
+  await expect(grid.getByRole("status")).toContainText("u ravnoteži");
+  // the index of chapters leads to the sections
+  await page
+    .getByRole("navigation", { name: "Odaberite što vas zanima" })
+    .getByText("Zašto baš 50 herca")
+    .click();
+  await expect(page.getByRole("heading", { name: "Zašto baš 50 herca" })).toBeInViewport();
+
+  const still = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await still.newPage();
+  await plain.goto("/edukacija/");
+  await expect(plain.getByText("50,00 Hz")).toBeVisible();
+  await expect(plain.getByRole("slider")).toHaveCount(0);
+  await still.close();
+});
+
 test("a country page carries that country's figures", async ({ page }) => {
   await page.goto("/zemlja/hr/");
   await expect(page).toHaveTitle("Hrvatska: elektrane, dalekovodi i trafostanice");
