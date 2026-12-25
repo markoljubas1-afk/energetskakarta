@@ -70,6 +70,17 @@ test("the learning page's grid answers its controls; without a script it is a pi
   await still.close();
 });
 
+test("a generation page opens with the year in colour, and the figures stand in a table behind it", async ({
+  page,
+}) => {
+  await page.goto("/proizvodnja/hr/");
+  const year = page.locator(".green");
+  await expect(year.getByRole("heading", { level: 2 })).toContainText("struje proizvedene u Hrvatskoj");
+  await expect(year.locator(".days svg")).toHaveCount(12);
+  await year.getByText("Tablica s brojkama").click();
+  await expect(year.getByRole("row")).toHaveCount(13);
+});
+
 test("a country page carries that country's figures", async ({ page }) => {
   await page.goto("/zemlja/hr/");
   await expect(page).toHaveTitle("Hrvatska: elektrane, dalekovodi i trafostanice");

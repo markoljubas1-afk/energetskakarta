@@ -84,8 +84,8 @@ export interface SiteData {
   live?: Live | null;
   /** capacity in operation by year and retired plants (Faza 18-3), when the release has it */
   timeline?: Timeline | null;
-  /** the days of the latest year some country reported in full (part 7), when there is one */
-  energyDays?: YearFile | null;
+  /** the days of the years the generation pages are about (part 7): usually one year */
+  energyDays?: readonly YearFile[];
   /** geothermal sites and heat-flow potential (Faza 21), when the bucket has them */
   geothermal?: Geothermal | null;
   /** Eurostat's geothermal electricity, capacity and heat by country (Faza G, G-1), when the bucket has them */

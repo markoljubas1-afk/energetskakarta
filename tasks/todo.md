@@ -11908,7 +11908,7 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
       skripta `/learn-grid.js`; kontrole uključuje tek ona. Vjetrenjače se zakrenu samo na promjenu (pravilo 5), ne vrte se stalno.
       Novi odjeljak „Zašto baš 50 herca” s izvorima. Teme su u četiri poglavlja s popisom ispod modela; na mobitelu taj popis
       zamjenjuje sklopivi sadržaj. Priče su s početka stranice prešle u zadnje poglavlje.
-- [ ] 6 Zelena tranzicija: kod gotov 2026-12-25, čeka CI i spajanje. Slika pokazuje iste godine kao tablica (zadnjih deset) i zamjenjuje
+- [x] 6 Zelena tranzicija: spojeno 2026-12-25 (#283). Slika pokazuje iste godine kao tablica (zadnjih deset) i zamjenjuje
       dosadašnji graf službenog udjela. Uz razmak stoji i računica koliko bi udio trebao rasti godišnje, s napomenom da nije predviđanje.
       Uvod je jedna rečenica; ostale tri otvaraju svoje odjeljke.
       Nađeno, nije dio ovoga: od oko 24. prosinca tekuća godina prelazi prag pokrivenosti od 98 % i računa se kao potpuna

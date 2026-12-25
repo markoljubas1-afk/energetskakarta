@@ -123,12 +123,12 @@ function generationCountries(periods: Periods): CountryCode[] {
   return SCOPE_COUNTRIES.filter((code) => periods.countries[code] !== undefined);
 }
 
-/** The latest year any country has in full: the one whose days the build loads. */
-export function latestWholeYear(periods: Periods): string | null {
+/** The years the countries' pages are about, each country's latest complete one: the build loads their days. */
+export function shownYears(periods: Periods): string[] {
   const years = generationCountries(periods).flatMap(
     (code) => lastComplete(yearRows(periods, code) ?? [])?.year ?? [],
   );
-  return years.sort().at(-1) ?? null;
+  return [...new Set(years)].sort();
 }
 
 /** Whether the overview of generation is built: some country has a complete year (Faza 31: links checked it). */
@@ -302,10 +302,8 @@ function countryPage(site: SiteData, lang: Lang, periods: Periods, code: Country
       )
     : null;
   // the days are of the page's own year, and only where the renewables are in the data
-  const days =
-    site.energyDays && String(site.energyDays.year) === last.year && dropped === null
-      ? greenYear(site.energyDays, code)
-      : null;
+  const file = site.energyDays?.find((each) => String(each.year) === last.year);
+  const days = file && dropped === null ? greenYear(file, code) : null;
   const half = krskoHalfOfPeriod(periods, "year", last.year);
   const krsko =
     half === null

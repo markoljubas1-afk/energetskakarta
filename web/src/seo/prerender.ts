@@ -17,7 +17,7 @@ import { CityRegisterSchema } from "../data/cities";
 import { CurrentSchema, type Current } from "../data/current";
 import { DiffSchema } from "../data/diff";
 import { checkYearFile, EnergyPointerSchema, PeriodsSchema, YearFileSchema } from "../data/energy";
-import { latestWholeYear } from "./energyPages";
+import { shownYears } from "./energyPages";
 import { PRICE_MONTHS_KEY, PriceMonthsSchema } from "../data/priceMonths";
 import { GAS_FLOWS_KEY, GasFlowsSchema } from "../data/gasFlows";
 import { GAS_STORAGE_KEY, GasStorageSchema } from "../data/gasStorage";
@@ -222,9 +222,12 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
   const energy = energyPointer ? await loadJson(options, energyPointer.periods.key, PeriodsSchema) : null;
-  const daysYear = energy ? latestWholeYear(energy) : null;
-  const daysFile = daysYear === null ? undefined : energyPointer?.years[daysYear];
-  const energyDays = daysFile ? checkYearFile(await loadJson(options, daysFile.key, YearFileSchema)) : null;
+  const energyDays = await Promise.all(
+    (energy ? shownYears(energy) : []).flatMap((year) => {
+      const file = energyPointer?.years[year];
+      return file ? [loadJson(options, file.key, YearFileSchema).then(checkYearFile)] : [];
+    }),
+  );
   const records = await loadRecords(options, current, index);
   const { air, missing } = await loadAirSite((key) => loadOptionalJson(options, key, z.unknown()));
   if (missing.length > 0) {
