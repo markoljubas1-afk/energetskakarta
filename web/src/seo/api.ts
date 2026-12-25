@@ -116,6 +116,8 @@ function countryJson(site: SiteData, code: CountryCode): Json {
     name: { hr: hr.country(code), en: en.country(code) },
     operatingMw: summary.operatingMw,
     pipelineMw: summary.pipelineMw,
+    constructionMw: summary.constructionMw,
+    plannedMw: summary.plannedMw,
     technologies: summary.technologies,
     lineKm: summary.lineKm,
     substations: summary.substations,

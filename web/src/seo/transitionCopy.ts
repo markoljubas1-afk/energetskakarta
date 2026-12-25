@@ -70,8 +70,8 @@ interface TransitionCopy {
   };
   pipeline: {
     heading: string;
-    sentence: (mw: string, renewable: string) => string;
-    columns: [string, string, string];
+    sentence: (construction: string, planned: string, renewable: string) => string;
+    columns: [string, string, string, string];
   };
   closed: {
     heading: string;
@@ -198,9 +198,9 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     },
     pipeline: {
       heading: "Što se gradi i planira",
-      sentence: (mw, renewable) =>
-        `U izgradnji i planirano u Hrvatskoj: ${mw}, od toga ${renewable} iz obnovljivih izvora.`,
-      columns: ["Izvor", "U pogonu", "U izgradnji i planirano"],
+      sentence: (construction, planned, renewable) =>
+        `U Hrvatskoj je u izgradnji ${construction}, a planirano je ${planned}. Od toga je zajedno ${renewable} iz obnovljivih izvora.`,
+      columns: ["Izvor", "U pogonu", "U izgradnji", "Planirano"],
     },
     closed: {
       heading: "Zatvorene fosilne elektrane",
@@ -337,9 +337,9 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     },
     pipeline: {
       heading: "What is being built and planned",
-      sentence: (mw, renewable) =>
-        `Under construction and planned in Croatia: ${mw}, of which ${renewable} renewable.`,
-      columns: ["Source", "In operation", "Under construction and planned"],
+      sentence: (construction, planned, renewable) =>
+        `In Croatia ${construction} is under construction and ${planned} is planned. Of the two together, ${renewable} is renewable.`,
+      columns: ["Source", "In operation", "Under construction", "Planned"],
     },
     closed: {
       heading: "Closed fossil power plants",

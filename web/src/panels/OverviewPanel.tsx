@@ -119,10 +119,15 @@ export function OverviewPanel({
               <dd className={styles.big}>{i18n.power(summary.operatingMw)}</dd>
             </div>
             <div>
-              <dt>{t("overviewPipeline")}</dt>
-              <dd>{i18n.power(summary.pipelineMw)}</dd>
+              <dt>{t("status_construction")}</dt>
+              <dd>{i18n.power(summary.constructionMw)}</dd>
+            </div>
+            <div>
+              <dt>{t("status_planned")}</dt>
+              <dd>{i18n.power(summary.plannedMw)}</dd>
             </div>
           </dl>
+          {summary.plannedMw > 0 && <p className={styles.muted}>{t("plannedNote")}</p>}
           <p className={styles.muted}>{i18n.plural("overviewPlants", plants)}</p>
 
           <ul className={styles.bars}>
@@ -148,8 +153,11 @@ export function OverviewPanel({
                   {(row.pipelineMw > 0 || row.plantsWithoutCapacity > 0) && (
                     <p className={styles.sub}>
                       {[
-                        row.pipelineMw > 0
-                          ? `+${i18n.power(row.pipelineMw)} ${t("overviewPipeline").toLowerCase()}`
+                        row.constructionMw > 0
+                          ? `+${i18n.power(row.constructionMw)} ${t("status_construction").toLowerCase()}`
+                          : null,
+                        row.plannedMw > 0
+                          ? `+${i18n.power(row.plannedMw)} ${t("status_planned").toLowerCase()}`
                           : null,
                         row.plantsWithoutCapacity > 0
                           ? t("overviewMissing", { count: i18n.number(row.plantsWithoutCapacity) })

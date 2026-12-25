@@ -29,7 +29,7 @@ describe("summarize", () => {
     const hr = summarize(stats, "HR", ["HR", "SI"]);
     expect(hr.technologies.map((t) => t.technology)).toEqual(["hydro", "wind", "solar"]);
     expect(hr.operatingMw).toBe(426);
-    expect(hr.pipelineMw).toBe(30);
+    expect([hr.pipelineMw, hr.constructionMw, hr.plannedMw]).toEqual([30, 0, 30]);
     expect(hr.technologies.find((t) => t.technology === "wind")?.plantsWithoutCapacity).toBe(1);
     // three planned solar plants count among the plants, not among the operating ones (Faza 31)
     const solar = hr.technologies.find((t) => t.technology === "solar");
@@ -53,6 +53,8 @@ describe("summarize", () => {
       technologies: [],
       operatingMw: 0,
       pipelineMw: 0,
+      constructionMw: 0,
+      plannedMw: 0,
       lineKm: [],
       substations: 0,
       datacenters: { count: 0, powerMw: 0, withPower: 0 },
