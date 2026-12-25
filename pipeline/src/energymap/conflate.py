@@ -39,6 +39,8 @@ from energymap.geo.countries import CountryIndex, haversine_m
 from energymap.schema import LocationAccuracy, PowerPlant, Provenance, Status, Technology
 
 GEM_ID_PREFIX = "gem:"
+#: added after the matching with GEM, so the decisions about it are applied later (``merge_same``)
+EMODNET_ID_PREFIX = "emodnet:"
 
 FAMILIES: dict[Technology, str] = {
     Technology.HYDRO: "hydro",
@@ -214,34 +216,48 @@ def _absorb(kept: PowerPlant, double: PowerPlant) -> PowerPlant:
     )
 
 
-def merge_doubles(
-    plants: dict[str, PowerPlant], same: Iterable[tuple[str, str]] = ()
-) -> tuple[list[dict[str, Any]], list[tuple[str, str]]]:
-    """Merge (in place) plants OpenStreetMap has twice, typically the building and the whole site. ``same``
-    are pairs decided by hand, (kept, double), in OpenStreetMap or in GEM. Returns a report row per merged
-    record, and the pairs of ``same`` that no longer apply. The record with a GEM source stays, then one with
-    a capacity."""
+def _merge(plants: dict[str, PowerPlant], kept: PowerPlant, double: PowerPlant) -> dict[str, Any]:
+    plants[kept.id] = _absorb(plants[kept.id], double)
+    del plants[double.id]
+    for part in [p for p in plants.values() if p.expansion_of == double.id]:
+        plants[part.id] = part.model_copy(update={"expansion_of": kept.id})
+    return {"kept": kept.id, "keptName": kept.name, "double": double.id, "doubleName": double.name}
+
+
+def decision_key(plant: PowerPlant) -> str:
+    """How the decisions by hand name a record: by its id, but an EMODnet one by its name, "emodnet:Rimini".
+    EMODnet numbers its records anew: in December 2026 a quarter of them had another number than in our copy,
+    and a decision by number would have joined another wind farm."""
+    at_sea = plant.id.startswith(EMODNET_ID_PREFIX) and plant.name
+    return f"{EMODNET_ID_PREFIX}{plant.name}" if at_sea else plant.id
+
+
+def merge_same(
+    plants: dict[str, PowerPlant], same: Iterable[tuple[str, str]]
+) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """Merge (in place) the pairs decided by hand, (kept, double). Returns a report row per merged record, and
+    one per pair that no longer applies."""
     rows: list[dict[str, Any]] = []
-    unused: list[tuple[str, str]] = []
-
-    def merge(kept: PowerPlant, double: PowerPlant) -> None:
-        plants[kept.id] = _absorb(plants[kept.id], double)
-        del plants[double.id]
-        for part in [p for p in plants.values() if p.expansion_of == double.id]:
-            plants[part.id] = part.model_copy(update={"expansion_of": kept.id})
-        rows.append({"kept": kept.id, "keptName": kept.name, "double": double.id, "doubleName": double.name})
-
-    for kept_id, double_id in sorted(same):
+    unused: list[dict[str, str]] = []
+    ids = {decision_key(plant): plant.id for plant in plants.values()}
+    for pair in sorted(same):
+        kept_id, double_id = (ids.get(key, key) for key in pair)
         # an OpenStreetMap record that found its GEM plant is no double; one that is only GEM's can be
         if (
             kept_id in plants
             and double_id in plants
             and (double_id.startswith(GEM_ID_PREFIX) or not _has_gem(plants[double_id]))
         ):
-            merge(plants[kept_id], plants[double_id])
+            rows.append(_merge(plants, plants[kept_id], plants[double_id]))
         else:
-            unused.append((kept_id, double_id))
+            unused.append({"kind": "same", "keep": pair[0], "double": pair[1]})
+    return rows, unused
 
+
+def merge_doubles(plants: dict[str, PowerPlant]) -> list[dict[str, Any]]:
+    """Merge (in place) plants OpenStreetMap has twice, typically the building and the whole site. Returns a
+    report row per merged record. The record with a GEM source stays, then one with a capacity."""
+    rows: list[dict[str, Any]] = []
     candidates = sorted(
         (p for p in plants.values() if p.id.startswith("osm:") and p.name and p.technology not in _IN_PIECES),
         key=lambda p: (not _has_gem(p), p.capacity_mw is None, p.id),
@@ -255,8 +271,12 @@ def merge_doubles(
         if kept is None or _has_gem(plant):
             grid[x, y].append(plant)
         else:
-            merge(kept, plant)
-    return rows, unused
+            rows.append(_merge(plants, kept, plant))
+    return rows
+
+
+def _at_sea(pair: tuple[str, str]) -> bool:
+    return any(record.startswith(EMODNET_ID_PREFIX) for record in pair)
 
 
 class OverridesError(ValueError):
@@ -305,6 +325,8 @@ class Overrides:
     never: frozenset[tuple[str, str]] = frozenset()
     #: (kept, double): two records of one plant in OpenStreetMap ("osm:way/1") or in GEM ("gem:L1…:operating")
     same: frozenset[tuple[str, str]] = frozenset()
+    #: the same with a record of EMODnet, from the same list
+    same_at_sea: frozenset[tuple[str, str]] = frozenset()
     #: (OpenStreetMap id, public source): plants still tagged as running that are shut for good
     closed: frozenset[tuple[str, str]] = frozenset()
     #: (lat, lon) that GEM gives to plants it knows only the country of: the middle of the country
@@ -458,10 +480,12 @@ class Overrides:
                 raise OverridesError(
                     f"{path}: 'closed' {osm_id} needs an https link as its source: {source!r}"
                 )
+        same = pairs("same", "keep", "double")
         return cls(
             force=pairs("force"),
             never=pairs("never"),
-            same=pairs("same", "keep", "double"),
+            same=frozenset(pair for pair in same if not _at_sea(pair)),
+            same_at_sea=frozenset(filter(_at_sea, same)),
             closed=closed,
             nowhere=points("nowhere"),
             capacity=capacities("capacity"),
@@ -575,15 +599,15 @@ def suspected_doubles(
     plants: Mapping[str, PowerPlant], never: frozenset[tuple[str, str]] = frozenset()
 ) -> list[dict[str, Any]]:
     """Pairs that may be one plant on the map twice, for a person to decide: a record only GEM has and one
-    only OpenStreetMap has, of one family and status, that the matching left apart. Either they are on the
-    same spot, whatever their names and capacities, or they have one name and GEM's point is elsewhere; of
-    such namesakes only the nearest. Pairs of ``never`` are known to be two plants. Largest first, by the
-    smaller capacity: that much is counted twice."""
+    only OpenStreetMap or EMODnet has, of one family and status, that the matching left apart.
+    Either they are on the same spot, whatever their names and capacities, or they have one name and GEM's
+    point is elsewhere; of such namesakes only the nearest. Pairs of ``never`` are known to be two plants.
+    Largest first, by the smaller capacity: that much is counted twice."""
     # a cell of 0.01 degrees is wider than SAME_SPOT_KM in this region
     grid: defaultdict[tuple[int, int], list[PowerPlant]] = defaultdict(list)
     by_word: defaultdict[str, list[PowerPlant]] = defaultdict(list)
     for plant in plants.values():
-        if plant.id.startswith("osm:") and not _has_gem(plant):
+        if plant.id.startswith(("osm:", EMODNET_ID_PREFIX)) and not _has_gem(plant):
             grid[int(plant.location[0] // 0.01), int(plant.location[1] // 0.01)].append(plant)
             for word in _name_words(plant.name):
                 by_word[word].append(plant)
@@ -604,7 +628,7 @@ def suspected_doubles(
                 _family(gem.technology) != _family(osm.technology)
                 or gem.status != osm.status
                 or max(gem.capacity_mw or 0.0, osm.capacity_mw or 0.0) < least
-                or (osm.id, key) in never
+                or (decision_key(osm), key) in never
             ):
                 continue
             distance = haversine_m(*gem.location, *osm.location) / 1000
@@ -615,7 +639,7 @@ def suspected_doubles(
         nearest = sorted(namesakes, key=lambda pair: (pair[0], pair[1].id))[:1]
         rows += [
             {
-                "osm": osm.id,
+                "osm": decision_key(osm),
                 "osmName": osm.name,
                 "osmMw": osm.capacity_mw,
                 "gem": key,
@@ -813,7 +837,8 @@ def conflate(
         )
         result.stats["forced"] += 1
     for pair in sorted(overrides.never):
-        if pair[0] not in osm_plants or pair[1] not in gems:
+        # EMODnet's records are not here yet
+        if not _at_sea(pair) and (pair[0] not in osm_plants or pair[1] not in gems):
             result.unused_overrides.append({"kind": "never", "osm": pair[0], "gem": pair[1]})
 
     # 2. candidates from a coarse grid, so the comparison stays linear in practice. A cell must be at least
@@ -939,8 +964,9 @@ def conflate(
         result.stats["expansions"] += 1
 
     # 6. plants OpenStreetMap has twice, after the matching: the record that found its GEM plant stays
-    result.doubles, unused = merge_doubles(result.plants, overrides.same)
-    result.unused_overrides += [{"kind": "same", "keep": keep, "double": double} for keep, double in unused]
+    result.doubles, unused = merge_same(result.plants, overrides.same)
+    result.unused_overrides += unused
+    result.doubles += merge_doubles(result.plants)
     result.stats["doubles"] = len(result.doubles)
 
     # 7. last, so that a corrected capacity never decides which records are one plant

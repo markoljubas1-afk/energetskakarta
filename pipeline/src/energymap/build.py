@@ -20,7 +20,7 @@ from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.cities import load as cities_load
 from energymap.cities.carry import CarriedCities, carry
-from energymap.conflate import Overrides, conflate, leave_out_crowded_sites, suspected_doubles
+from energymap.conflate import Overrides, conflate, leave_out_crowded_sites, merge_same, suspected_doubles
 from energymap.files import read_json, sha256_file, write_json_atomic, write_text_atomic
 from energymap.gem import normalize as gem_normalize
 from energymap.gem import read as gem_read
@@ -174,14 +174,19 @@ def build(
             merged, gem, overrides, index, region, built_at
         )
     marine_info = apply_marine(merged, marine, index, region, built_at) if marine is not None else None
+    decided = Overrides.load(overrides)
+    if "conflation.json" in extra:
+        # the wind farms at sea that GEM has too: EMODnet's came only now
+        doubles, unused = merge_same(merged.plants, decided.same_at_sea)
+        extra["conflation.json"]["doubles"] += doubles
+        extra["conflation.json"]["unusedOverrides"] += unused
+        merged.stats["conflation_doubles"] += len(doubles)
     left_out += leave_out_crowded_sites(merged.plants, frozenset(merged.site_plants))
     merged.stats["site_relation_near_other_plant"] += len(left_out)
     if "conflation.json" in extra:
         extra["conflation.json"]["siteRelationsLeftOut"] = left_out
         # last, on the plants that go on the map
-        extra["conflation.json"]["suspectedDoubles"] = suspected_doubles(
-            merged.plants, Overrides.load(overrides).never
-        )
+        extra["conflation.json"]["suspectedDoubles"] = suspected_doubles(merged.plants, decided.never)
     if left_out:
         log.warning("site relations left out next to a plant already on the map", extra={"plants": left_out})
     # The hand-kept list is read even when the file is absent, so an empty list is a normal build.
