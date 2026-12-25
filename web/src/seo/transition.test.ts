@@ -7,6 +7,7 @@ import type { Periods } from "../data/energy";
 import { RELEASE } from "../data/hep.fixture";
 import { SAMPLE_TIMELINE } from "../data/timeline.fixture";
 import { homeBody } from "./home";
+import { renderPage } from "./html";
 import { pageMarkdown } from "./markdown";
 import { buildPages, PATHS, type SiteData, type StaticPage } from "./pages";
 import { llmsTxt } from "./sitemap";
@@ -117,7 +118,7 @@ describe("energy transition page", () => {
       "In 2025, renewable sources made 90% of Croatia&#39;s electricity (2024: 80%).",
     );
     // September: (400×24 + 600×490) / 1 000 = 303.6; pumped storage is not counted; October is incomplete
-    expect(plain(page("hr").lead)).toContain("(rujan 2026.): oko 304 g/kWh");
+    expect(text(page("hr"))).toContain("(rujan 2026.): oko 304 g/kWh");
   });
 
   it("repeats the lead's figures as tiles, and draws the yearly share and the CO₂ (Faza 54-3)", () => {
@@ -206,7 +207,7 @@ describe("official renewable share (Eurostat) on the transition page", () => {
 
   it("leads with Eurostat's share and the 2030 target, before the electricity figures", () => {
     expect(plain(official("hr").lead)).toMatch(
-      /^<p>Prema Eurostatu, obnovljivi izvori činili su 34,1 % bruto konačne potrošnje energije u Hrvatskoj u 2024\. \(cilj za 2030\.: 42,5 %\)\.<\/p><p>U 2025\. obnovljivi izvori dali su 90 %/,
+      /^<p>Prema Eurostatu, obnovljivi izvori činili su 34,1 % bruto konačne potrošnje energije u Hrvatskoj u 2024\. \(cilj za 2030\.: 42,5 %\)\.<\/p>$/,
     );
     expect(official("en").lead).toContain(
       "According to Eurostat, renewable sources made up 34.1% of Croatia&#39;s gross final energy consumption in 2024 (2030 target: 42.5%).",
@@ -216,6 +217,40 @@ describe("official renewable share (Eurostat) on the transition page", () => {
         .sections.map((s) => s.heading)
         .slice(0, 2),
     ).toEqual(["Službeni udio obnovljivih izvora (Eurostat)", "Usporedba sa susjedima i EU-om (2024.)"]);
+  });
+
+  it("opens with the way to the target: the finding, ten years, the target's line and the gap", () => {
+    const hr = plain(official("hr").figures ?? "");
+    expect(hr).toContain("<h2>Do cilja od 42,5 % za 2030. nedostaje 8,4 postotna boda</h2>");
+    // 34.1 in 2024 against 25.1 in 2015; 8.4 over six years is 1.4
+    expect(hr).toContain("Udio obnovljivih izvora u 2024. bio je 34,1 %, 9 postotnih bodova više nego 2015.");
+    expect(hr).toContain("prosječno 1,4 postotna boda godišnje (8,4 : 6). To je računica, a ne predviđanje.");
+    expect(hr.match(/<rect class="col/g)).toHaveLength(10);
+    expect(hr.match(/<rect class="gap"/g)).toHaveLength(1);
+    expect(hr).toContain("još 8,4 p. b.");
+    expect(hr).toContain('<span class="cur">2030</span>');
+    // its link leads to the section with the figures, and the content policy allows no style attribute
+    const html = renderPage(official("hr"), withShares);
+    const target = /<p class="from">Eurostat\. <a href="#([^"]+)"/.exec(html)?.[1] ?? "none";
+    expect(html).toContain(`<h2 id="${target}">`);
+    expect(hr).not.toContain("style=");
+    // the tiles under it are not boxes, and do not repeat the picture's figure
+    expect(hr).toContain('<section class="kpis plain"');
+    expect(hr).not.toContain('class="kpi main"');
+    expect(hr).toContain("Obnovljivi u proizvodnji struje");
+    expect(plain(official("en").figures ?? "")).toContain(
+      "<h2>Croatia is 8.4 percentage points short of its 2030 target of 42.5%</h2>",
+    );
+  });
+
+  it("draws no gap once the target is reached, and words a fall and a standstill", () => {
+    const picture = (value: number): string =>
+      plain(officialSections(croatia2024(value), "hr")?.picture ?? "");
+    expect(picture(45)).toContain("<h2>Cilj od 42,5 % za 2030. je dosegnut</h2>");
+    expect(picture(45)).not.toContain('class="gap"');
+    expect(picture(45)).not.toContain("računica");
+    expect(picture(24.7)).toContain("bio je 24,7 %, 0,4 postotna boda manje nego 2015.");
+    expect(picture(25.12)).toContain("bio je 25,1 %, jednako kao 2015.");
   });
 
   it("shows the gap to the target in points, Croatia's last ten years with flags, and the source", () => {

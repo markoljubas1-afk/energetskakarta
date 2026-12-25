@@ -13,6 +13,7 @@ import {
   latestShare,
   RES_INDICATORS,
   RES_TARGET_2030,
+  RES_TARGET_YEAR,
   shareAt,
   type Renewables,
   type Share,
@@ -32,6 +33,7 @@ import {
   rankBars,
   roundUp,
   shareColumns,
+  targetColumns,
   splitUnit,
   tableBehind,
   valueColumns,
@@ -49,7 +51,7 @@ import {
   type SiteData,
   type StaticPage,
 } from "./site";
-import { counted, escapeHtml as e, linkedTable, list, stationsOf } from "./markup";
+import { anchor, counted, escapeHtml as e, linkedTable, list, stationsOf } from "./markup";
 import { monthName, shortMonth } from "./reportCopy";
 import { geothermalLinks } from "./geothermal";
 import { reportLinks } from "./report";
@@ -142,7 +144,7 @@ function flagLegend(doc: Renewables, lang: Lang, shares: (Share | null)[]): stri
 export function officialSections(
   doc: Renewables,
   lang: Lang,
-): { lead: string; sections: Section[]; year: number } | null {
+): { lead: string; picture: string; sections: Section[]; year: number } | null {
   const latest = latestShare(doc, "HR", "REN");
   if (!latest) return null;
   const copy = TRANSITION_COPY[lang];
@@ -196,17 +198,46 @@ export function officialSections(
   const c = copy.official.columns;
   const k = copy.compare.columns;
   const tableWord = CHART_COPY[lang].table;
-  // Faza 54-3: the overall share by year as columns, the latest marked, and the region as a ranking
-  const overall = years.map((y, i) => ({ year: y, share: history[i]?.[0] ?? null }));
-  const historyChart = shareColumns(
-    overall.map((each, index) => ({
-      label: String(each.year),
-      minor: (overall.length - 1 - index) % 2 !== 0,
-      value: each.share === null ? null : each.share.value / 100,
-      ...(index === overall.length - 1 ? { mark: "now" as const } : {}),
-    })),
-    "",
-  );
+  // the picture that opens the page: the same years as the table, every year in its place, and the target
+  const firstYear = years[0] ?? year;
+  const measured = Array.from({ length: year - firstYear + 1 }, (_, index) => ({
+    year: firstYear + index,
+    value: shareAt(doc, "HR", "REN", firstYear + index)?.value ?? null,
+  }));
+  const p = copy.path;
+  const points = (value: number): string => counted(lang, value, copy.official.points, 1);
+  const before = Math.round((measured[0]?.value ?? 0) * 10) / 10;
+  const change = Math.round((shown - before) * 10) / 10;
+  const left = RES_TARGET_YEAR - year;
+  const said = [
+    ...(measured.length > 1
+      ? [
+          p.since(
+            String(year),
+            pct(latest.value),
+            String(firstYear),
+            change === 0 ? null : { size: points(Math.abs(change)), more: change > 0 },
+          ),
+        ]
+      : []),
+    p.scope,
+    ...(gap >= 0.1 && left > 0
+      ? [p.pace(points(Math.round((gap / left) * 10) / 10), `${i18n.number(gap, 1)} : ${String(left)}`)]
+      : []),
+  ];
+  const picture =
+    `<section class="goal"><h2>${e(gap >= 0.1 ? p.short(target, points(gap)) : p.reached(target))}</h2>` +
+    `<p>${e(said.join(" "))}</p>` +
+    targetColumns(
+      measured,
+      { year: RES_TARGET_YEAR, value: RES_TARGET_2030 },
+      {
+        target: p.line(target),
+        latest: pct(latest.value),
+        gap: gap >= 0.1 ? p.gap(i18n.number(gap, 1)) : null,
+      },
+    ) +
+    `<p class="from">Eurostat. <a href="#${anchor(copy.official.heading)}">${e(p.sourceLink)}</a></p></section>`;
   const ranking = rankBars(
     compared
       .filter((area) => area.shares[0] != null)
@@ -224,13 +255,13 @@ export function officialSections(
 
   return {
     year,
+    picture,
     lead: copy.leadOfficial(String(year), pct(latest.value), target),
     sections: [
       {
         heading: copy.official.heading,
         html:
           `<p>${e(opening)}</p>` +
-          historyChart +
           tableBehind(tableWord, linkedTable([c[0], c[1], c[2], c[3], c[4]], historyRows)) +
           flagLegend(doc, lang, history.flat()) +
           `<p>${e(copy.official.electricity)}</p>` +
@@ -363,11 +394,9 @@ export function solarCapitaSection(doc: SolarCapita, lang: Lang): StaticPage["se
   };
 }
 
-/** The tiles of the transition page (Faza 54-3): each is a figure of its lead. */
+/** The tiles of the transition page (Faza 54-3), under its picture: each opens a section further down. */
 const TRANSITION_FIGURES = {
   hr: {
-    official: "Obnovljivi u potrošnji energije",
-    target: (target: string) => `Eurostat; cilj za 2030.: ${target}`,
     electricity: "Obnovljivi u proizvodnji struje",
     against: (year: string) => `prema ${year}.`,
     points: "p. b.",
@@ -375,8 +404,6 @@ const TRANSITION_FIGURES = {
     capacity: "Snaga obnovljivih izvora",
   },
   en: {
-    official: "Renewables in energy use",
-    target: (target: string) => `Eurostat; 2030 target: ${target}`,
     electricity: "Renewables in electricity",
     against: (year: string) => `vs ${year}`,
     points: "pp",
@@ -392,20 +419,18 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
   const tableWord = CHART_COPY[lang].table;
   const words = TRANSITION_FIGURES[lang];
   const tiles: KeyFigure[] = [];
-  const officialShare = site.renewables ? latestShare(site.renewables, "HR", "REN") : null;
-  if (officialShare) {
-    tiles.push({
-      label: words.official,
-      value: i18n.number(officialShare.value, 1),
-      unit: "%",
-      note: `${String(officialShare.year)} · ${words.target(i18n.percent(RES_TARGET_2030 / 100))}`,
-    });
-  }
   const official = site.renewables ? officialSections(site.renewables, lang) : null;
   // what the page shows: its description and its data set name only that (Faza 58-B)
   const covered = new Set<TransitionTopic>(official ? ["official"] : []);
   const sections: StaticPage["sections"] = [...(official?.sections ?? [])];
+  // the page opens with one sentence, the first it has; the others open their own sections
   const lead: string[] = official ? [official.lead] : [];
+  const opens = (sentence: string): string => {
+    if (lead.length > 0) return `<p>${e(sentence)}</p>`;
+    lead.push(sentence);
+    return "";
+  };
+  let shareOpening = "";
 
   // renewable share of generation
   const rows = site.energy ? (yearRows(site.energy, "HR") ?? []) : [];
@@ -413,7 +438,7 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
   const last = lastComplete(rows);
   if (last?.share != null) {
     const prev = complete.filter((row) => row.year < last.year).at(-1);
-    lead.push(
+    shareOpening = opens(
       prev?.share != null
         ? copy.leadShare(last.year, i18n.percent(last.share), prev.year, i18n.percent(prev.share))
         : copy.leadShareOnly(last.year, i18n.percent(last.share)),
@@ -443,6 +468,7 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
     sections.push({
       heading: copy.share.heading,
       html:
+        shareOpening +
         shareColumns(
           shown.map((y, index) => ({
             label: y.year,
@@ -473,7 +499,9 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
   const lastMonth = months.at(-1);
   if (lastMonth) {
     covered.add("co2");
-    lead.push(copy.leadCo2(monthName(lang, lastMonth.month), i18n.number(Math.round(lastMonth.value))));
+    const co2Opening = opens(
+      copy.leadCo2(monthName(lang, lastMonth.month), i18n.number(Math.round(lastMonth.value))),
+    );
     tiles.push({
       label: words.co2,
       value: i18n.number(Math.round(lastMonth.value)),
@@ -485,6 +513,7 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
     sections.push({
       heading: copy.co2.heading,
       html:
+        co2Opening +
         valueColumns(
           shown.map((m, index) => ({
             label: (shown.length - 1 - index) % 3 === 0 ? shortMonth(lang, m.month) : "",
@@ -526,8 +555,9 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
       return { year, mw, total };
     });
     const now = table.at(-1);
+    let capacityOpening = "";
     if (now && now.total > 0) {
-      lead.push(copy.leadCapacity(String(now.year), i18n.power(now.total)));
+      capacityOpening = opens(copy.leadCapacity(String(now.year), i18n.power(now.total)));
       const [capacity, unit] = splitUnit(i18n.power(now.total));
       tiles.push({ label: words.capacity, value: capacity, unit, note: String(now.year) });
     }
@@ -535,6 +565,7 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
     sections.push({
       heading: copy.capacity.heading,
       html:
+        capacityOpening +
         linkedTable(
           [c[0], c[1], c[2], c[3], c[4], c[5]],
           table.map(({ year, mw, total }): Row => [
@@ -545,7 +576,8 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
             i18n.power(mw.other),
             i18n.power(total),
           ]),
-        ) + `<p>${e(copy.capacity.note(i18n.number(timeline.undated.HR?.plants ?? 0)))}</p>`,
+        ) +
+        `<p>${e(copy.capacity.note(i18n.number(timeline.undated.HR?.plants ?? 0)))}</p>`,
     });
     const closed = timeline.retired
       .filter((p) => p.country === "HR" && isOneOf(FOSSIL, p.technology))
@@ -628,7 +660,7 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
     description,
     heading: copy.heading,
     lead: lead.map((sentence) => `<p>${e(sentence)}</p>`).join(""),
-    ...(tiles.length > 0 ? { figures: keyFigures(tiles, CHART_COPY[lang].figures) } : {}),
+    figures: `${official?.picture ?? ""}${keyFigures(tiles, CHART_COPY[lang].figures, true)}`,
     sections,
     jsonLd: [
       {

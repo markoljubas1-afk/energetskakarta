@@ -9,6 +9,7 @@ import {
   sourceBars,
   splitUnit,
   tableBehind,
+  targetColumns,
   valueColumns,
 } from "./charts";
 import { blocks } from "./markdown";
@@ -53,6 +54,33 @@ describe("key figures", () => {
     expect(splitUnit("879 GWh")).toEqual(["879", "GWh"]);
     expect(splitUnit("1,43 TWh")).toEqual(["1,43", "TWh"]);
     expect(splitUnit("12")).toEqual(["12", ""]);
+  });
+});
+
+describe("the way to a target", () => {
+  const words = { target: "T", latest: "L", gap: "G" };
+
+  it("keeps an empty place for a year without a value, and marks the latest measured one", () => {
+    const measured = [2022, 2023, 2024].map((year, i) => ({ year, value: [20, null, 25][i] ?? null }));
+    const svg = targetColumns(measured, { year: 2026, value: 40 }, words);
+    // five places of 20 %: 2022 starts at 0.12 of its own, 2024 at 2.12, the gap from the fourth place
+    expect([...svg.matchAll(/<rect class="([^"]+)" x="([^"]+)"/g)].map((m) => [m[1], m[2]])).toEqual([
+      ["col", "2.40%"],
+      ["col cur", "42.40%"],
+      ["gap", "60.00%"],
+    ]);
+    expect(svg.match(/<span/g)).toHaveLength(5);
+  });
+
+  it("draws nothing without a value, and no gap in or after the target's year or above the target", () => {
+    expect(targetColumns([], { year: 2030, value: 40 }, words)).toBe("");
+    expect(targetColumns([{ year: 2024, value: null }], { year: 2030, value: 40 }, words)).toBe("");
+    for (const [year, value] of [
+      [2030, 20],
+      [2031, 20],
+      [2028, 41],
+    ] as const)
+      expect(targetColumns([{ year, value }], { year: 2030, value: 40 }, words)).not.toContain('class="gap"');
   });
 });
 

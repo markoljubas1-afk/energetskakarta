@@ -15,6 +15,7 @@ export type ResIndicator = (typeof RES_INDICATORS)[number];
 export const EU_AREA = "EU27_2020";
 /** Croatia's 2030 target in the updated NECP: renewable share of gross final energy consumption, in percent. */
 export const RES_TARGET_2030 = 42.5;
+export const RES_TARGET_YEAR = 2030;
 
 export const RenewablesSchema = z.object({
   version: z.literal(1),

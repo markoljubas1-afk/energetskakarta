@@ -19,6 +19,26 @@ interface TransitionCopy {
   leadCapacity: (year: string, mw: string) => string;
   leadCo2: (month: string, value: string) => string;
   leadOfficial: (year: string, share: string, target: string) => string;
+  /** the picture that opens the page: the official share against the target (new look, part 6) */
+  path: {
+    /** the finding, as a heading */
+    short: (target: string, gap: string) => string;
+    reached: (target: string) => string;
+    /** the latest year against the first of the picture; `change` is null when they are shown as equal */
+    since: (
+      year: string,
+      share: string,
+      first: string,
+      change: { size: string; more: boolean } | null,
+    ) => string;
+    /** what is left, spread evenly over the years to the target: arithmetic, not a forecast */
+    pace: (points: string, years: string) => string;
+    /** on the target's line, over the latest column and in the gap */
+    line: (target: string) => string;
+    gap: (points: string) => string;
+    scope: string;
+    sourceLink: string;
+  };
   official: {
     heading: string;
     sentence: (year: string, share: string, eu: string | null) => string;
@@ -123,6 +143,18 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     leadCo2: (month, value) => `CO₂ intenzitet proizvodnje struje (${month}): oko ${value} g/kWh.`,
     leadOfficial: (year, share, target) =>
       `Prema Eurostatu, obnovljivi izvori činili su ${share} bruto konačne potrošnje energije u Hrvatskoj u ${year}. (cilj za 2030.: ${target}).`,
+    path: {
+      short: (target, gap) => `Do cilja od ${target} za 2030. nedostaje ${gap}`,
+      reached: (target) => `Cilj od ${target} za 2030. je dosegnut`,
+      since: (year, share, first, change) =>
+        `Udio obnovljivih izvora u ${year}. bio je ${share}, ${change ? `${change.size} ${change.more ? "više" : "manje"} nego` : "jednako kao"} ${first}.`,
+      pace: (points, years) =>
+        `Za cilj bi do 2030. trebao rasti prosječno ${points} godišnje (${years}). To je računica, a ne predviđanje.`,
+      line: (target) => `Cilj za 2030.: ${target}`,
+      gap: (points) => `još ${points} p. b.`,
+      scope: "Računa se sva energija: struja, grijanje i hlađenje te promet.",
+      sourceLink: "Brojke po godinama i izvor",
+    },
     official: {
       heading: "Službeni udio obnovljivih izvora (Eurostat)",
       sentence: (year, share, eu) =>
@@ -262,6 +294,18 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     leadCo2: (month, value) => `Carbon intensity of electricity generation (${month}): about ${value} g/kWh.`,
     leadOfficial: (year, share, target) =>
       `According to Eurostat, renewable sources made up ${share} of Croatia's gross final energy consumption in ${year} (2030 target: ${target}).`,
+    path: {
+      short: (target, gap) => `Croatia is ${gap} short of its 2030 target of ${target}`,
+      reached: (target) => `Croatia has reached its 2030 target of ${target}`,
+      since: (year, share, first, change) =>
+        `The renewable share was ${share} in ${year}, ${change ? `${change.size} ${change.more ? "more" : "less"} than` : "the same as"} in ${first}.`,
+      pace: (points, years) =>
+        `To reach the target it would have to rise by ${points} a year on average until 2030 (${years}). That is arithmetic, not a forecast.`,
+      line: (target) => `2030 target: ${target}`,
+      gap: (points) => `${points} pp to go`,
+      scope: "It counts all energy: electricity, heating and cooling, and transport.",
+      sourceLink: "The figures by year and the source",
+    },
     official: {
       heading: "Official renewable share (Eurostat)",
       sentence: (year, share, eu) =>
