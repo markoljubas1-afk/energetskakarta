@@ -14,6 +14,7 @@ import {
   localDate,
   priceBand,
   priceDays,
+  shownYears,
   yearRows,
 } from "./energyPages";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
@@ -436,5 +437,59 @@ describe("installed capacity (ENTSO-E)", () => {
       "Instalirana snaga po izvoru",
     );
     expect(page("/zemlja/hr/").figures ?? "").not.toContain("ENTSO-E");
+  });
+});
+
+describe("the year in colour on a country's page", () => {
+  const days = Array.from({ length: 365 }, (_, i) =>
+    new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10),
+  );
+  const whole = days.map(() => 1);
+  const file = (generation: Record<string, number[]>) => ({
+    version: 1 as const,
+    year: 2025,
+    unit: "MWh" as const,
+    days,
+    countries: {
+      HR: {
+        generation,
+        consumption: {},
+        load: days.map(() => null),
+        coverage: { generation: whole, load: whole },
+      },
+    },
+  });
+  const page = (site: SiteData): StaticPage | undefined =>
+    buildPages(site).find((each) => each.path === "/proizvodnja/hr/");
+  const base: SiteData = {
+    siteUrl: "https://karta.example",
+    dataBaseUrl: "https://podaci.example/",
+    current,
+    stats: { version: 1, voltageClasses: [], note: "", plants: {}, substations: {}, lineKm: {} },
+    index: { version: 1, fields: ["id", "name", "layer", "country", "lon", "lat", "detail"], rows: [] },
+    cities: null,
+    diff: null,
+    capacity: null,
+    energy,
+  };
+  const mixed = file({ hydro: days.map(() => 70), gas: days.map(() => 30) });
+
+  it("is there when the build has the days of the page's own year, and only then", () => {
+    expect(shownYears(energy)).toEqual(["2025"]);
+    expect(page({ ...base, energyDays: [mixed] })?.figures).toContain("u 365 od 365 dana");
+    expect(page({ ...base, energyDays: [{ ...mixed, year: 2024 }] })?.figures).toBeUndefined();
+    expect(page(base)?.figures).toBeUndefined();
+  });
+
+  it("is left out where the renewables are missing from the data (Kosovo)", () => {
+    const hr = energy.countries.HR;
+    if (!hr) throw new Error("no HR");
+    const generation = { ...hr.years.generation, hydro: [6_000_000, null, null] };
+    const dropped: Periods = {
+      ...energy,
+      countries: { HR: { ...hr, years: { ...hr.years, generation } } },
+    };
+    expect(page({ ...base, energy: dropped, energyDays: [mixed] })).toBeDefined();
+    expect(page({ ...base, energy: dropped, energyDays: [mixed] })?.figures).toBeUndefined();
   });
 });
