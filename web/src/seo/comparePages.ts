@@ -24,17 +24,9 @@ import {
   type YearPair,
 } from "../reports/compare";
 import { countriesFinding, monthFinding, yearsFinding, type Tile } from "../reports/compareFindings";
-import {
-  duelFigure,
-  duelHeadline,
-  duelKrsko,
-  duelSides,
-  duelSourceName,
-  resolveDuel,
-  type DuelRow,
-  type DuelValue,
-} from "../reports/duel";
+import { duelHeadline, duelKrsko, resolveDuel } from "../reports/duel";
 import { ENERGY_AREAS, LANGS, type Lang } from "../state/url";
+import { duelMarkup } from "./duelMarkup";
 import { ENERGY_COPY } from "./energyCopy";
 import { hasGenerationOverview, hasGenerationPage, largestSource, type PeriodRow } from "./energyPages";
 import { KOSOVO_NOTE } from "./kosovo";
@@ -230,26 +222,14 @@ function duelSection(site: SiteData, lang: Lang, i18n: I18n): Section | null {
     measure: "share",
   });
   const period = choice.period;
-  const pair = duel && period !== null ? duel.at(period) : null;
   const heading = duel && period !== null ? duelHeadline(duel, period, i18n) : null;
-  if (!duel || !pair || period === null || heading === null) return null;
+  if (!duel || period === null || heading === null) return null;
   const copy = COMPARE_COPY[lang].duel;
-  const [a, b] = duelSides(duel, period, i18n);
-  // one month stands here, so its own largest bar is the scale; the app's slider needs one for all months
-  const max = Math.max(...pair.rows.flatMap((row) => [row.a?.share ?? 0, row.b?.share ?? 0]));
-  const bar = (row: DuelRow, value: DuelValue | null, mirrored: boolean): string => {
-    const length = value === null ? 0 : Math.round((value.share / max) * 1000);
-    return `<svg viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="t-${row.tech ?? "other"}" x="${String(mirrored ? 1000 - length : 0)}" width="${String(length)}" height="10"/></svg>`;
-  };
-  const rows = pair.rows.map(
-    (row) =>
-      `<tr><td>${bar(row, row.a, true)}<span>${e(duelFigure(row.a, "share", i18n))}</span></td><th scope="row">${e(duelSourceName(row, i18n))}</th><td><span>${e(duelFigure(row.b, "share", i18n))}</span>${bar(row, row.b, false)}</td></tr>`,
-  );
   const note = duelKrsko(periods, duel, period, i18n);
   return {
     heading,
     html:
-      `<table class="duel"><caption>${e(copy.caption)}</caption><thead><tr><th scope="col">${e(a)}</th><td></td><th scope="col">${e(b)}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` +
+      duelMarkup(duel, period, i18n, copy.caption) +
       `<p>${e(copy.scale)}</p>` +
       (note === null ? "" : `<p>${e(note)}</p>`) +
       openHere(lang, { p: "compare", cd: `${choice.vs ?? ""},${period}` }),

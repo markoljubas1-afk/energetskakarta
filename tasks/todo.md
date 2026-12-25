@@ -11918,4 +11918,6 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
       Godina je zadnja potpuna, ista kao u ostatku stranice. Nađeno: pokrivenost broji bilo koji izvor, pa je Srbija 3. 8. 2026. „potpuna” bez
       lignita i hidra i bila bi najzeleniji dan. Dan s manje od 35 % proizvodnje okolnih dana zato ostaje prazan. Isti dan i dalje ulazi
       u mjesečne i godišnje zbrojeve te u slike dana; to je zaseban posao u cjevovodu.
-- [ ] 8 Mjesečni izvještaji
+- [ ] 8 Mjesečni izvještaji: kod gotov 2026-12-25, čeka CI i spajanje. Naslov uspoređuje udio obnovljivih s istim mjesecom godinu ranije
+      („godinu ranije”, ne „lani”, jer izvještaj ima trajnu adresu); udjeli koji se ispisuju isto zovu se jednakima. Dvoboj crta isti kod kao
+      Usporedbe (`seo/duelMarkup.ts`). Bez oba potpuna mjeseca nema ni naslova ni dvoboja. Tekst, pločice i tablice ostaju.

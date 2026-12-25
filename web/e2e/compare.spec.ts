@@ -151,6 +151,10 @@ test("the reports lead to the comparisons, the list and each month", async ({ pa
   const picture = await page.request.get("/izvjestaji/2025-02/kartica.png");
   expect(picture.status()).toBe(200);
   expect(picture.headers()["content-type"]).toBe("image/png");
+  // the report opens with the month against the same month a year earlier, both complete in the fixture
+  const versus = page.locator(".versus");
+  await expect(versus.getByRole("heading", { level: 2 })).toContainText("U veljači 2025. obnovljivi izvori");
+  await expect(versus.getByRole("columnheader", { name: "Veljača 2024." })).toBeVisible();
 
   // December's card is the year's, listed on the index: the fixture's 2024 is complete, its 2025 is not
   await page.goto("/izvjestaji/");

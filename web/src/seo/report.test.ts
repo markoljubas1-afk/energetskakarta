@@ -231,6 +231,44 @@ describe("monthly reports", () => {
     expect(first).not.toContain("delta");
   });
 
+  it("open with the finding and the duel against the same month a year earlier", () => {
+    const figures = plain(report("/izvjestaji/2026-09/").figures ?? "");
+    expect(figures).toContain(
+      "<h2>U rujnu 2026. obnovljivi izvori dali su veći dio struje proizvedene u Hrvatskoj nego godinu ranije: 90,0 % prema 55,0 %</h2>",
+    );
+    expect(figures).toContain('<th scope="col">Rujan 2026.</th><td></td><th scope="col">Rujan 2025.</th>');
+    // the finding comes before the tiles
+    expect(figures.indexOf('class="duel"')).toBeLessThan(figures.indexOf('class="kpis"'));
+    expect(plain(report("/en/reports/2026-09/").figures ?? "")).toContain(
+      "<h2>In September 2026, renewables made a larger part of the electricity generated in Croatia than a year earlier: 90.0% against 55.0%</h2>",
+    );
+    // no complete month a year earlier: no finding and no duel, the tiles stay
+    const first = report("/izvjestaji/2024-11/").figures ?? "";
+    expect(first).not.toContain("versus");
+    expect(first).toContain('class="kpis"');
+  });
+
+  it("call a smaller share smaller, and shares that read the same the same", () => {
+    const finding = (now: number, before: number): string => {
+      const hr = energy.countries.HR;
+      if (!hr) throw new Error("no HR");
+      const at = (month: string): number => (month === "2026-09" ? now : month === "2025-09" ? before : 50);
+      const months = block(
+        MONTHS,
+        { hydro: MONTHS.map(at), gas: MONTHS.map((month) => 100 - at(month)) },
+        MONTHS.map(() => 1),
+      );
+      const data = bareSite({ energy: { ...energy, countries: { HR: { ...hr, months } } } });
+      return plain(report("/izvjestaji/2026-09/", data).figures ?? "");
+    };
+    expect(finding(40, 60)).toContain(
+      "dali su manji dio struje proizvedene u Hrvatskoj nego godinu ranije: 40,0 % prema 60,0 %",
+    );
+    expect(finding(60.02, 60.01)).toContain(
+      "dali su jednak dio struje proizvedene u Hrvatskoj kao godinu ranije: 60,0 %</h2>",
+    );
+  });
+
   it("chart the sources and two years of the renewable share, keeping the tables behind a click", () => {
     const page = report("/izvjestaji/2026-09/");
     const sources = page.sections.find((s) => s.heading === "Proizvodnja po izvorima")?.html ?? "";
