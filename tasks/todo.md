@@ -11653,7 +11653,8 @@ nejasne), u planu za Italiju 13.059 MW manje, u pogonu bez promjene.
   `/uvoz-izvoz/hr/` 482 px. Engleski gumb „Hide filters and overview” gurao je oba donja gumba preko rubova.
 - [x] stupac oznaka ne raste s tekstom, oznaka je na sredini stupca; mjeseci u razmjeni kratko („pro 26”), kao u izvještajima
 - [x] engleski gumb: „Hide filters”
-- [x] e2e: širina triju stranica i donji gumbi na 320 px
+- [x] e2e: širina zelene tranzicije (HR i EN) i donji gumbi na 320 px; testni podaci nemaju razmjenu, pa se `/uvoz-izvoz/hr/` gleda na
+  pregledu, a kratke mjesece čuva jedinični test
 - [ ] CI, pregled, spajanje (nakon #276, uz odobrenje vlasnika)
 
 ## Snaga „u planu” po fazama — PLAN 2026-12-24 (vlasnik: „da, napiši plan i spoji #272 nakon #271 ako sve prođe”; kod tek nakon odobrenja)

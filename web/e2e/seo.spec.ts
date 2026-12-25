@@ -185,10 +185,11 @@ test("the energy transition page has its indicators, methodology and structured 
   expect(md.ok()).toBe(true);
 });
 
-/* The labels under the columns made the energy transition 343 px wide and the trade 482 (25 December 2026). */
+/* The labels under the columns made the energy transition 343 px wide and the trade, with the same
+   chart but no data in this fixture, 482 (25 December 2026). */
 test("the pages with charts are no wider than the narrowest phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const address of ["/zelena-tranzicija/", "/en/energy-transition/", "/uvoz-izvoz/hr/"]) {
+  for (const address of ["/zelena-tranzicija/", "/en/energy-transition/"]) {
     const response = await page.goto(address);
     expect(response?.status(), address).toBe(200);
     await expect(page.locator(".ticks").first(), address).toBeVisible();
