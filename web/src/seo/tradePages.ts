@@ -45,7 +45,7 @@ import {
 } from "./charts";
 import { SOURCE_TERMS } from "./license";
 import { e, list, table } from "./markup";
-import { monthName } from "./reportCopy";
+import { monthName, shortMonth } from "./reportCopy";
 import { home, other, PATHS, publisher, type Section, type SiteData, type StaticPage } from "./site";
 
 /** partners named in a sentence */
@@ -491,7 +491,7 @@ function monthColumns(ctx: Context, series: TradeSeries): string {
   const unit = series.unit === "GWh" ? "GWh" : ctx.copy.kt;
   return valueColumns(
     shown.map((period, index) => ({
-      label: index % 3 === (shown.length - 1) % 3 ? ctx.i18n.period(period) : "",
+      label: index % 3 === (shown.length - 1) % 3 ? shortMonth(ctx.lang, period) : "",
       minor: (shown.length - 1 - index) % 6 !== 0,
       value: series.total[offset + index] ?? null,
       ...(offset + index === now?.index ? { mark: "now" as const } : {}),
@@ -609,7 +609,7 @@ function flowsSection(ctx: Context, exchange: Exchange): Built | null {
   const top = roundUp(Math.max(1, ...shown.map((each) => (each.complete ? each.imported : 0))));
   const chart = valueColumns(
     shown.map((each, index) => ({
-      label: index % 3 === (shown.length - 1) % 3 ? ctx.i18n.period(each.month) : "",
+      label: index % 3 === (shown.length - 1) % 3 ? shortMonth(ctx.lang, each.month) : "",
       minor: (shown.length - 1 - index) % 6 !== 0,
       value: each.complete ? each.imported : null,
       ...(each.month === now.month ? { mark: "now" as const } : {}),

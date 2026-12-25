@@ -31,7 +31,7 @@ import {
 import { COMPLETE_COVERAGE, largestSource, periodRows, type PeriodRow } from "./energyPages";
 import type { FeedEntry } from "./feed";
 import { callout, escapeHtml as e, linkedTable, list, stationsOf } from "./markup";
-import { countOf, inMonth, monthName, REPORT_COPY } from "./reportCopy";
+import { countOf, inMonth, monthName, REPORT_COPY, shortMonth } from "./reportCopy";
 import { TRANSITION_COPY } from "./transitionCopy";
 import { gasLinks } from "./gasPages";
 import { ogImage } from "./ogImages";
@@ -248,11 +248,9 @@ function trendSection(lang: Lang, ctx: Context, month: string): Section | null {
   const months = Array.from({ length: 24 }, (_, index) => shiftMonth(month, index - 23));
   const shares = months.map((each) => croatia(ctx, each)?.share ?? null);
   if (shares.filter((share) => share !== null).length < 2) return null;
-  const short = (each: string): string =>
-    `${copy.shortMonths[Number(each.slice(5, 7)) - 1] ?? ""} ${each.slice(2, 4)}`;
   const columns = months.map((each, index) => ({
     // every third month from the report's own backwards, so the report's month is always named
-    label: (23 - index) % 3 === 0 ? short(each) : "",
+    label: (23 - index) % 3 === 0 ? shortMonth(lang, each) : "",
     minor: (23 - index) % 6 !== 0,
     value: shares[index] ?? null,
     ...(index === 23 ? { mark: "now" as const } : index === 11 ? { mark: "then" as const } : {}),

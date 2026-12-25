@@ -185,6 +185,17 @@ test("the energy transition page has its indicators, methodology and structured 
   expect(md.ok()).toBe(true);
 });
 
+/* The labels under the columns made the energy transition 343 px wide and the trade 482 (25 December 2026). */
+test("the pages with charts are no wider than the narrowest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const address of ["/zelena-tranzicija/", "/en/energy-transition/", "/uvoz-izvoz/hr/"]) {
+    const response = await page.goto(address);
+    expect(response?.status(), address).toBe(200);
+    await expect(page.locator(".ticks").first(), address).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);
+  }
+});
+
 test("the geothermal page is reached from the transition page and names a source for every site", async ({
   page,
 }) => {

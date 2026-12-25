@@ -410,7 +410,7 @@ export const en: Dictionary = {
   /** a search result's figures are shown; the full card is still on its way */
   detailsLoadingRest: "Loading the rest…",
   openSettings: "Filters and overview",
-  closeSettings: "Hide filters and overview",
+  closeSettings: "Hide filters",
   downloadTitle: "Download the database (ODbL; non-commercial as a whole, licence on every record)",
   downloadLines: "Lines and cables",
   downloadSubstations: "Substations",

@@ -50,7 +50,7 @@ import {
   type StaticPage,
 } from "./site";
 import { counted, escapeHtml as e, linkedTable, list, stationsOf } from "./markup";
-import { monthName } from "./reportCopy";
+import { monthName, shortMonth } from "./reportCopy";
 import { geothermalLinks } from "./geothermal";
 import { reportLinks } from "./report";
 import { REPORT_COPY } from "./reportCopy";
@@ -482,16 +482,12 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
     });
     const shown = months.slice(-CO2_MONTHS);
     const top = roundUp(Math.max(...shown.map((m) => m.value)));
-    const short = REPORT_COPY[lang].figures.shortMonths;
     sections.push({
       heading: copy.co2.heading,
       html:
         valueColumns(
           shown.map((m, index) => ({
-            label:
-              (shown.length - 1 - index) % 3 === 0
-                ? `${short[Number(m.month.slice(5, 7)) - 1] ?? ""} ${m.month.slice(2, 4)}`
-                : "",
+            label: (shown.length - 1 - index) % 3 === 0 ? shortMonth(lang, m.month) : "",
             minor: (shown.length - 1 - index) % 6 !== 0,
             value: m.value,
             ...(index === shown.length - 1 ? { mark: "now" as const } : {}),

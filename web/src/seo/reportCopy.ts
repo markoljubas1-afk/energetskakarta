@@ -51,6 +51,12 @@ function parts(month: string): { year: string; index: number } {
   return { year, index: Number(number) - 1 };
 }
 
+/** "2026-12" → "pro 26": a month under a chart's column. */
+export function shortMonth(lang: Lang, month: string): string {
+  const name = REPORT_COPY[lang].figures.shortMonths[Number(month.slice(5, 7)) - 1] ?? "";
+  return `${name} ${month.slice(2, 4)}`;
+}
+
 /** "2026-10" → "listopad 2026." / "October 2026". */
 export function monthName(lang: Lang, month: string): string {
   const { year, index } = parts(month);
