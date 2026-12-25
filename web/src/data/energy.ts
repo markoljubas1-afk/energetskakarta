@@ -138,6 +138,23 @@ export function series(data: Periods, area: Area, unit: Unit): EnergySeries {
   return { periods, generation, pumping, load, coverage, loadCoverage, countries: codes };
 }
 
+/** Every column of a year's file has one value per day, or the days would shift against the values. */
+export function checkYearFile(file: YearFile): YearFile {
+  for (const [code, country] of Object.entries(file.countries)) {
+    const columns = [
+      ...Object.values(country.generation),
+      ...Object.values(country.consumption),
+      country.load,
+      country.coverage.generation,
+      country.coverage.load,
+    ];
+    if (columns.some((column) => column.length !== file.days.length)) {
+      throw new DataError(`energy of ${String(file.year)}, ${code}: columns do not match the days`);
+    }
+  }
+  return file;
+}
+
 /** Technologies present in a series, largest total first. */
 export function technologiesOf(data: EnergySeries): Technology[] {
   const total = (values: (number | null)[] | undefined): number =>

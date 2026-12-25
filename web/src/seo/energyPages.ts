@@ -12,6 +12,7 @@ import { createI18n, type I18n } from "../i18n";
 import { LANGS, type Lang } from "../state/url";
 import { SOURCE_TERMS } from "./license";
 import { ENERGY_COPY } from "./energyCopy";
+import { greenYear, greenYearFigure } from "./greenDays";
 import { homeCrumb, PATHS, publisher, type SiteData, type StaticPage } from "./site";
 import { escapeHtml as e, linkedTable, list } from "./markup";
 import { installedSection } from "./installed";
@@ -120,6 +121,14 @@ export function largestSource(row: Pick<PeriodRow, "byTech">): Technology | null
 
 function generationCountries(periods: Periods): CountryCode[] {
   return SCOPE_COUNTRIES.filter((code) => periods.countries[code] !== undefined);
+}
+
+/** The latest year any country has in full: the one whose days the build loads. */
+export function latestWholeYear(periods: Periods): string | null {
+  const years = generationCountries(periods).flatMap(
+    (code) => lastComplete(yearRows(periods, code) ?? [])?.year ?? [],
+  );
+  return years.sort().at(-1) ?? null;
 }
 
 /** Whether the overview of generation is built: some country has a complete year (Faza 31: links checked it). */
@@ -292,6 +301,11 @@ function countryPage(site: SiteData, lang: Lang, periods: Periods, code: Country
         dropped.sources.map((tech) => i18n.technology(tech).toLowerCase()).join(", "),
       )
     : null;
+  // the days are of the page's own year, and only where the renewables are in the data
+  const days =
+    site.energyDays && String(site.energyDays.year) === last.year && dropped === null
+      ? greenYear(site.energyDays, code)
+      : null;
   const half = krskoHalfOfPeriod(periods, "year", last.year);
   const krsko =
     half === null
@@ -314,6 +328,9 @@ function countryPage(site: SiteData, lang: Lang, periods: Periods, code: Country
       `<p>${e(copy.countryLead(name, last.year, total, renewable, mix, last.load === null ? "" : i18n.energy(last.load)))}</p>` +
       (droppedText === null ? "" : `<p>${e(droppedText)}</p>`) +
       (krsko === null ? "" : `<p>${e(krsko)}</p>`),
+    ...(days
+      ? { figures: greenYearFigure(days, lang, where, periodRows(periods, code, "month") ?? []) }
+      : {}),
     sections: [
       { heading: copy.lastYearHeading(last.year), html: sourceTable },
       {

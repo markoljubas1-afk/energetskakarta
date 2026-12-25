@@ -11913,5 +11913,9 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
       Uvod je jedna rečenica; ostale tri otvaraju svoje odjeljke.
       Nađeno, nije dio ovoga: od oko 24. prosinca tekuća godina prelazi prag pokrivenosti od 98 % i računa se kao potpuna
       (`periodRows`, `COMPLETE_COVERAGE`), isto i mjesec na zadnji dan. Popraviti: razdoblje je potpuno tek kad završi.
-- [ ] 7 Proizvodnja po zemljama
+- [ ] 7 Proizvodnja po zemljama: kod gotov 2026-12-25, čeka CI i spajanje. Izmjereno: u 2025. devet zemalja ima 364 ili 365 dana s punom
+      pokrivenošću, Albanija nijedan (nema ni stranicu). Trake ima osam zemalja; Kosovo ne, jer mu u podacima nedostaju obnovljivi izvori.
+      Godina je zadnja potpuna, ista kao u ostatku stranice. Nađeno: pokrivenost broji bilo koji izvor, pa je Srbija 3. 8. 2026. „potpuna” bez
+      lignita i hidra i bila bi najzeleniji dan. Dan s manje od 35 % proizvodnje okolnih dana zato ostaje prazan. Isti dan i dalje ulazi
+      u mjesečne i godišnje zbrojeve te u slike dana; to je zaseban posao u cjevovodu.
 - [ ] 8 Mjesečni izvještaji

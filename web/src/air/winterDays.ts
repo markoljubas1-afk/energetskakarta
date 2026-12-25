@@ -9,6 +9,7 @@
  */
 import { episodeDay, type AirPatterns, type WinterDays } from "../data/airPatterns";
 import type { I18n } from "../i18n";
+import { stripes } from "../seo/stripes";
 import type { Table } from "../share/csv";
 import { wholeWinters } from "./story";
 
@@ -63,28 +64,9 @@ export function bandLabels(measure: DayMeasure, i18n: I18n): string[] {
   });
 }
 
-/**
- * One SVG path per band, in a space one unit wide per day and ten high: neighbouring days of a band are one
- * rectangle, so a winter is a few hundred bytes. A band without a day is an empty string.
- */
-export function stripePaths(values: readonly (number | null)[], measure: DayMeasure): string[] {
-  const paths = Array.from({ length: DAY_EDGES[measure].length + 1 }, () => "");
-  let start = 0;
-  while (start < values.length) {
-    const value = values[start] ?? null;
-    let end = start + 1;
-    if (value !== null) {
-      const band = dayBand(measure, value);
-      for (; end < values.length; end += 1) {
-        const next = values[end] ?? null;
-        if (next === null || dayBand(measure, next) !== band) break;
-      }
-      paths[band] = `${paths[band] ?? ""}M${String(start)} 0h${String(end - start)}v10H${String(start)}z`;
-    }
-    start = end;
-  }
-  return paths;
-}
+/** A winter's days as stripes, one SVG path per band (seo/stripes.ts). */
+export const stripePaths = (values: readonly (number | null)[], measure: DayMeasure): string[] =>
+  stripes(values, (value) => dayBand(measure, value), DAY_EDGES[measure].length + 1);
 
 export interface DayPlace {
   /** the winter's index, oldest first, and the day's in it */

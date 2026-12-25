@@ -16,7 +16,8 @@ import { z } from "zod";
 import { CityRegisterSchema } from "../data/cities";
 import { CurrentSchema, type Current } from "../data/current";
 import { DiffSchema } from "../data/diff";
-import { EnergyPointerSchema, PeriodsSchema } from "../data/energy";
+import { checkYearFile, EnergyPointerSchema, PeriodsSchema, YearFileSchema } from "../data/energy";
+import { latestWholeYear } from "./energyPages";
 import { PRICE_MONTHS_KEY, PriceMonthsSchema } from "../data/priceMonths";
 import { GAS_FLOWS_KEY, GasFlowsSchema } from "../data/gasFlows";
 import { GAS_STORAGE_KEY, GasStorageSchema } from "../data/gasStorage";
@@ -221,6 +222,9 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
   const energy = energyPointer ? await loadJson(options, energyPointer.periods.key, PeriodsSchema) : null;
+  const daysYear = energy ? latestWholeYear(energy) : null;
+  const daysFile = daysYear === null ? undefined : energyPointer?.years[daysYear];
+  const energyDays = daysFile ? checkYearFile(await loadJson(options, daysFile.key, YearFileSchema)) : null;
   const records = await loadRecords(options, current, index);
   const { air, missing } = await loadAirSite((key) => loadOptionalJson(options, key, z.unknown()));
   if (missing.length > 0) {
@@ -237,6 +241,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     capacity,
     capacityHistory: capacityHistory ? checkedHistory(capacityHistory) : null,
     energy,
+    energyDays,
     // the same checks as the map's own loaders (Faza 58-B): a column short of an hour or a year must not reach a page
     live: live ? checkLive(live) : null,
     timeline: timeline ? checkTimeline(timeline) : null,
