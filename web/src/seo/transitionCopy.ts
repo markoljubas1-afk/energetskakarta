@@ -97,11 +97,12 @@ interface TransitionCopy {
   closed: {
     heading: string;
     item: (name: string, from: number, to: number, mw: string) => string;
-    none: string;
   };
   grid: { heading: string; sentence: (free: string, total: string, date: string) => string; link: string };
-  geothermalHeading: string;
-  target: { heading: string; text: string; measured: string };
+  /** the last links: the monthly report and geothermal energy */
+  more: string;
+  /** only where Eurostat's share is missing: with it, the goal's picture and `official.gap` say it all */
+  target: { heading: string; text: string };
   method: { heading: string; items: string[]; official: string };
   /** the measured variable of each section, for the data set's JSON-LD */
   variables: Record<TransitionTopic, string>;
@@ -129,7 +130,7 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       official: "službeni udio obnovljivih izvora prema Eurostatu i cilj za 2030.",
       share: "udio obnovljivih izvora u proizvodnji struje",
       co2: "CO₂ intenzitet",
-      capacity: "instalirana snaga obnovljivih izvora i što se gasi",
+      capacity: "instalirana snaga obnovljivih izvora",
       pipeline: "što se gradi",
       grid: "slobodni kapacitet mreže",
     },
@@ -160,8 +161,10 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       heading: "Službeni udio obnovljivih izvora (Eurostat)",
       sentence: (year, share, eu) =>
         `U ${year}. obnovljivi izvori činili su ${share} bruto konačne potrošnje energije u Hrvatskoj${eu ? ` (EU-27: ${eu})` : ""}.`,
-      gap: (target, gap) => `Do cilja od ${target} za 2030. nedostaje ${gap}.`,
-      reached: (target) => `Cilj od ${target} za 2030. je dosegnut.`,
+      gap: (target, gap) =>
+        `Do cilja od ${target} za 2030., koji postavlja ažurirani Integrirani nacionalni energetski i klimatski plan (NECP), nedostaje ${gap}.`,
+      reached: (target) =>
+        `Dosegnut je cilj od ${target} za 2030., koji postavlja ažurirani Integrirani nacionalni energetski i klimatski plan (NECP).`,
       points: ["postotni bod", "postotna boda", "postotnih bodova"],
       columns: ["Godina", "Ukupno", "Struja", "Grijanje i hlađenje", "Promet"],
       flags: (list) => `Oznake Eurostata: ${list}.`,
@@ -238,7 +241,6 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     closed: {
       heading: "Zatvorene fosilne elektrane",
       item: (name, from, to, mw) => `${name}: ${from}.–${to}., ${mw}`,
-      none: "U podacima nema zatvorenih fosilnih elektrana s godinom zatvaranja.",
     },
     grid: {
       heading: "Slobodni kapacitet distribucijske mreže",
@@ -246,19 +248,17 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
         `Prema HEP ODS-u (${date}) slobodnog kapaciteta za priključenje ima ${free} od ${total}.`,
       link: "Kapaciteti po trafostanicama",
     },
-    geothermalHeading: "Geotermalna energija",
+    more: "Više",
     target: {
       heading: "Cilj za 2030.",
       text: "Ažurirani Integrirani nacionalni energetski i klimatski plan (NECP) postavlja cilj od 42,5 % obnovljivih izvora u bruto konačnoj potrošnji energije 2030. Taj cilj obuhvaća svu energiju (struju, grijanje i hlađenje te promet), pa ga pokazatelji za struju na ovoj stranici ne mjere izravno; službenu vrijednost objavljuje Eurostat.",
-      measured:
-        "Ažurirani Integrirani nacionalni energetski i klimatski plan (NECP) postavlja cilj od 42,5 % obnovljivih izvora u bruto konačnoj potrošnji energije 2030. Taj cilj obuhvaća svu energiju (struju, grijanje i hlađenje te promet) i mjeri se službenim udjelom Eurostata (gore), ne udjelom u proizvodnji struje.",
     },
     method: {
       heading: "Izvori i metoda",
       items: [
         "Proizvodnja po izvorima: ENTSO-E Transparency Platform (stvarna proizvodnja), zbrojevi po godinama i mjesecima.",
         "CO₂ intenzitet: emisijski faktori životnog ciklusa (IPCC AR5 WGIII, Annex III, medijani): ugljen 820, plin 490, biomasa 230, sunce 48, geotermalna 38, hidro 24, nuklearna 12, vjetar 11 g/kWh. Lignit se računa kao ugljen (stvarna vrijednost je viša), a nafta (650) i neraspoređeno (700) su pretpostavke. Skladištenje se ne broji.",
-        "Instalirana snaga i zatvorene elektrane: OpenStreetMap i Global Energy Monitor; elektrana proširena kasnije broji se cijelom snagom od prve jedinice.",
+        "Instalirana snaga i godine elektrana: OpenStreetMap i Global Energy Monitor; elektrana proširena kasnije broji se cijelom snagom od prve jedinice.",
         "U izgradnji i planirano: statusi iz OpenStreetMapa i Global Energy Monitora u ovom izdanju podataka.",
         "Slobodni kapacitet: HEP ODS (kapaciteti.hep.hr), uz dopuštenje, samo informativno.",
         "Sve brojke su iz otvorenih podataka i mogu se provjeriti; izvori i licence su na stranici „O karti”.",
@@ -281,7 +281,7 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       official: "the official renewable share (Eurostat) against the 2030 target",
       share: "the renewable share of electricity generation",
       co2: "carbon intensity",
-      capacity: "installed renewable capacity and what is being closed",
+      capacity: "installed renewable capacity",
       pipeline: "what is being built",
       grid: "free grid capacity",
     },
@@ -311,8 +311,10 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       heading: "Official renewable share (Eurostat)",
       sentence: (year, share, eu) =>
         `In ${year}, renewable sources made up ${share} of Croatia's gross final energy consumption${eu ? ` (EU-27: ${eu})` : ""}.`,
-      gap: (target, gap) => `That is ${gap} short of the 2030 target of ${target}.`,
-      reached: (target) => `The 2030 target of ${target} has been reached.`,
+      gap: (target, gap) =>
+        `That is ${gap} short of the 2030 target of ${target}, set by the updated National Energy and Climate Plan (NECP).`,
+      reached: (target) =>
+        `The 2030 target of ${target}, set by the updated National Energy and Climate Plan (NECP), has been reached.`,
       points: ["percentage point", "percentage points", "percentage points"],
       columns: ["Year", "Overall", "Electricity", "Heating and cooling", "Transport"],
       flags: (list) => `Eurostat's flags: ${list}.`,
@@ -389,7 +391,6 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     closed: {
       heading: "Closed fossil power plants",
       item: (name, from, to, mw) => `${name}: ${from}–${to}, ${mw}`,
-      none: "The data has no closed fossil power plants with a closing year.",
     },
     grid: {
       heading: "Free capacity in the distribution grid",
@@ -397,19 +398,17 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
         `According to HEP ODS (${date}), ${free} of ${total} have free capacity for new connections.`,
       link: "Capacity by substation",
     },
-    geothermalHeading: "Geothermal energy",
+    more: "More",
     target: {
       heading: "The 2030 target",
       text: "Croatia's updated National Energy and Climate Plan (NECP) sets a target of 42.5% renewable energy in gross final energy consumption by 2030. The target covers all energy (electricity, heating and cooling, and transport), so the electricity indicators on this page do not measure it directly; Eurostat publishes the official value.",
-      measured:
-        "Croatia's updated National Energy and Climate Plan (NECP) sets a target of 42.5% renewable energy in gross final energy consumption by 2030. The target covers all energy (electricity, heating and cooling, and transport) and is measured by Eurostat's official share (above), not by the share of electricity generation.",
     },
     method: {
       heading: "Sources and method",
       items: [
         "Generation by source: ENTSO-E Transparency Platform (actual generation), totals by year and month.",
         "Carbon intensity: lifecycle emission factors (IPCC AR5 WGIII, Annex III, medians): coal 820, gas 490, biomass 230, solar 48, geothermal 38, hydro 24, nuclear 12, wind 11 g/kWh. Lignite is counted as coal (its real figure is higher); oil (650) and unclassified (700) are assumptions. Storage is not counted.",
-        "Installed capacity and closed plants: OpenStreetMap and Global Energy Monitor; a plant extended later counts at its full capacity from its first unit.",
+        "Installed capacity and the plants' years: OpenStreetMap and Global Energy Monitor; a plant extended later counts at its full capacity from its first unit.",
         "Under construction and planned: statuses from OpenStreetMap and Global Energy Monitor in this data release.",
         "Free capacity: HEP ODS (kapaciteti.hep.hr), with permission, for information only.",
         "Every figure comes from open data and can be checked; sources and licences are on the About page.",

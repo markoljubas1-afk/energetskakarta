@@ -315,7 +315,11 @@ test("the path of gas on the learning page names its sources and opens the wells
   await page.route("https://api.maptiler.com/**", (route) => route.abort());
   await page.goto("/edukacija/");
   await expect(page.getByRole("heading", { name: "Put plina: od bušotine do štednjaka" })).toBeVisible();
-  await expect(page.getByText("jedina kompresorska stanica u sustavu, u Velikoj Ludini")).toBeVisible();
+  // the first fact and the map's cards are in sight; the rest of the lesson opens on a click
+  const station = page.getByText("jedina kompresorska stanica u sustavu, u Velikoj Ludini");
+  await expect(station).toBeHidden();
+  await page.getByText("Cijeli put plina, s izvorima").click();
+  await expect(station).toBeVisible();
   await expect(page.getByRole("link", { name: "Plinacro: kompresorska stanica" })).toHaveAttribute(
     "href",
     "https://www.plinacro.hr/default.aspx?id=902",

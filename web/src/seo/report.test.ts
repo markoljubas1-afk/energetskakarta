@@ -159,22 +159,37 @@ describe("monthly reports", () => {
     );
   });
 
-  it("open with a citable sentence against the month before and the same month a year earlier", () => {
-    // (600×24 + 200×11 + 100×48 + 100×490) / 1 000 = 70.4 g/kWh
-    expect(plain(report("/izvjestaji/2026-09/").lead)).toContain(
-      "U rujnu 2026. obnovljivi izvori dali su 90 % proizvodnje struje u Hrvatskoj (kolovoz 2026.: 75 %, rujan 2025.: 55 %), uz CO₂ intenzitet od oko 70 g/kWh.",
-    );
-    expect(report("/en/reports/2026-09/").lead).toContain(
-      "In September 2026, renewable sources provided 90% of Croatia&#39;s electricity (August 2026: 75%, September 2025: 55%), with a carbon intensity of about 70 g/kWh.",
-    );
-    // the first report compares with a month outside the 24, and has no year-earlier month
-    expect(plain(report("/izvjestaji/2024-11/").lead)).toContain("(listopad 2024.: 50 %)");
+  it("say the share once at the top: in the finding, or in the lead of a month with nothing to set it against", () => {
     const i18n = createI18n("hr");
-    expect(plain(report("/izvjestaji/2026-09/").lead)).toContain(
+    const now = report("/izvjestaji/2026-09/");
+    // the finding above the duel has the share and last year's: the lead says how much, not the share again
+    expect(plain(now.lead)).toContain(
       plain(
-        `Ukupna proizvodnja: ${i18n.energy(1_000)}; potrošnja (opterećenje mreže): ${i18n.energy(1_200)}.`,
+        `<p>U rujnu 2026. u Hrvatskoj je proizvedeno ${i18n.energy(1_000)} struje, a potrošeno ${i18n.energy(1_200)} (opterećenje mreže).</p>`,
       ),
     );
+    expect(now.lead).not.toContain("obnovljivi");
+    expect(plain(report("/en/reports/2026-09/").lead)).toContain(
+      plain(
+        `In September 2026, Croatia generated ${createI18n("en").energy(1_000)} of electricity and consumed ${createI18n("en").energy(1_200)} (grid load).`,
+      ),
+    );
+    const brief = plain(now.sections[0]?.html ?? "");
+    expect(brief).not.toContain("Obnovljivi izvori dali su");
+    // the note that it is a calculation stays with the CO₂
+    expect(brief).toContain(
+      "CO₂ intenzitet proizvodnje: oko 70 g/kWh (izračun iz faktora IPCC-a, ne mjerenje).",
+    );
+    // the pages' text for assistants has no pictures: there the description carries the sentence
+    expect(plain(pageMarkdown(now, site))).toContain(
+      "U rujnu 2026. obnovljivi izvori dali su 90 % proizvodnje struje u Hrvatskoj, uz CO₂ intenzitet od oko 70 g/kWh.",
+    );
+
+    // the first report has no year-earlier month, so no finding: the lead and the brief say the share themselves
+    const first = report("/izvjestaji/2024-11/");
+    expect(plain(first.lead)).toContain("obnovljivi izvori dali su");
+    expect(plain(first.lead)).toContain("(listopad 2024.: 50 %)");
+    expect(plain(first.sections[0]?.html ?? "")).toContain("Obnovljivi izvori dali su");
   });
 
   it("show the sources against the two earlier months, and the region", () => {
@@ -183,9 +198,6 @@ describe("monthly reports", () => {
     expect(page.sections[0]?.heading).toBe("Ukratko");
     const brief = plain(page.sections[0]?.html ?? "");
     expect(brief).toContain("<li>Glavni izvor struje u Hrvatskoj: Hidro (60 % proizvodnje).</li>");
-    expect(brief).toContain(
-      "<li>Obnovljivi izvori dali su 90 % proizvodnje (isti mjesec godinu ranije: 55 %).</li>",
-    );
     expect(brief).toContain("oko 70 g/kWh (izračun iz faktora IPCC-a, ne mjerenje)");
     expect(brief).toContain("<p>Slobodno dijeljenje uz navođenje izvora: gridatlas.eu.</p>");
     // the month as a picture to post: the map opens its share dialog on this month

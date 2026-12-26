@@ -183,6 +183,19 @@ describe("energy transition page", () => {
     ]);
   });
 
+  it("has no section on closed plants when the data has none, and one list of links at the end", () => {
+    const none = { ...site, timeline: { ...SAMPLE_TIMELINE, retired: [] } };
+    const headings = transitionPages(none)
+      .filter((each) => each.lang === "hr")
+      .flatMap((each) => each.sections.map((section) => section.heading));
+    expect(headings).not.toContain("Zatvorene fosilne elektrane");
+    expect(headings).toContain("Instalirana snaga obnovljivih izvora kroz godine");
+    expect(page("hr").sections.map((section) => section.heading)).toContain("Zatvorene fosilne elektrane");
+    // the description promises only what is always there
+    expect(page("hr").description).not.toContain("gasi");
+    expect(headings.slice(-2)).toEqual(["Više", "Izvori i metoda"]);
+  });
+
   it("is linked from the home page, Croatia's page and llms.txt, and converts cleanly to Markdown", () => {
     expect(homeBody(site, "hr")).toContain(`href="/zelena-tranzicija/"`);
     const croatia = buildPages(site).find((p) => p.path === PATHS.hr.country("hr"));
@@ -273,7 +286,7 @@ describe("official renewable share (Eurostat) on the transition page", () => {
     const hr = section(official("hr"), /^Službeni udio/);
     // 42.5 − 34.1 = 8.4: "postotna boda", as Croatian agrees with the last digit
     expect(hr).toContain(
-      "U 2024. obnovljivi izvori činili su 34,1 % bruto konačne potrošnje energije u Hrvatskoj (EU-27: 25 %). Do cilja od 42,5 % za 2030. nedostaje 8,4 postotna boda.",
+      "U 2024. obnovljivi izvori činili su 34,1 % bruto konačne potrošnje energije u Hrvatskoj (EU-27: 25 %). Do cilja od 42,5 % za 2030., koji postavlja ažurirani Integrirani nacionalni energetski i klimatski plan (NECP), nedostaje 8,4 postotna boda.",
     );
     expect(hr).toContain('<th scope="row">2015</th>');
     expect(hr).not.toContain('<th scope="row">2014</th>');
@@ -288,7 +301,9 @@ describe("official renewable share (Eurostat) on the transition page", () => {
       "svodi se na prosječnu godinu, a obnovljiva struja dijeli se s bruto konačnom potrošnjom struje",
     );
     const en = section(official("en"), /^Official renewable share/);
-    expect(en).toContain("That is 8.4 percentage points short of the 2030 target of 42.5%.");
+    expect(en).toContain(
+      "That is 8.4 percentage points short of the 2030 target of 42.5%, set by the updated National Energy and Climate Plan (NECP).",
+    );
     expect(en).toContain("Eurostat&#39;s flags: b – break in time series, p – provisional.");
     expect(en).toContain("updated by Eurostat on 9 January 2026.</p>");
   });
@@ -312,11 +327,11 @@ describe("official renewable share (Eurostat) on the transition page", () => {
     // 42,47 % is shown as 42,5 %: the page then says the target is reached, never "0 points short"
     const rounded = officialSections(croatia2024(42.47), "hr");
     expect(rounded && plain(rounded.sections[0]?.html ?? "")).toContain(
-      "Cilj od 42,5 % za 2030. je dosegnut.",
+      "Dosegnut je cilj od 42,5 % za 2030., koji postavlja ažurirani",
     );
     const reached = officialSections(croatia2024(45), "hr");
     expect(reached && plain(reached.sections[0]?.html ?? "")).toContain(
-      "Cilj od 42,5 % za 2030. je dosegnut.",
+      "Dosegnut je cilj od 42,5 % za 2030., koji postavlja ažurirani",
     );
     const close = officialSections(croatia2024(41.4), "hr");
     expect(close && plain(close.sections[0]?.html ?? "")).toContain("nedostaje 1,1 postotni bod.");
@@ -324,13 +339,14 @@ describe("official renewable share (Eurostat) on the transition page", () => {
 
   it("measures the target with the official share and names Eurostat in the method and the data set", () => {
     const hr = text(official("hr"));
-    expect(hr).toContain("mjeri se službenim udjelom Eurostata (gore), ne udjelom u proizvodnji struje.");
+    // told once, where it is measured: no section of its own
+    expect(hr.match(/\(NECP\)/g)).toHaveLength(1);
+    expect(official("hr").sections.some((s) => s.heading === "Cilj za 2030.")).toBe(false);
     expect(hr).toContain("skup podataka nrg_ind_ren");
     // the copy's target and the constant the gap is computed from are the same number
     for (const lang of ["hr", "en"] as const) {
       const target = plain(createI18n(lang).percent(RES_TARGET_2030 / 100));
       expect(plain(TRANSITION_COPY[lang].target.text)).toContain(target);
-      expect(plain(TRANSITION_COPY[lang].target.measured)).toContain(target);
     }
     const dataset = official("en").jsonLd[0] as { variableMeasured: unknown[]; isBasedOn: string[] };
     expect(dataset.variableMeasured).toHaveLength(6);
@@ -347,7 +363,6 @@ describe("official renewable share (Eurostat) on the transition page", () => {
     expect(official("hr", only).sections.map((s) => s.heading)).toEqual([
       "Službeni udio obnovljivih izvora (Eurostat)",
       "Usporedba sa susjedima i EU-om (2024.)",
-      "Cilj za 2030.",
       "Izvori i metoda",
     ]);
     const md = pageMarkdown(official("hr"), withShares);

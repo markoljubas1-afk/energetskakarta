@@ -12011,9 +12011,9 @@ sporijoj mobilnoj vezi.
 - [ ] CI, pregled probne objave, spajanje (odobrenje vlasnika)
 
 ### PR 2 — kraće (kod nakon PR-a 1)
-- [ ] Izvještaji: uvod i sažetak ne ponavljaju udio koji je već u naslovu i dvoboju
-- [ ] Edukacija: dulje lekcije sklopljene, vidljivi naslov i prva rečenica (danas oko 28 zaslona na mobitelu)
-- [ ] Zelena tranzicija: cilj za 2030. objašnjen jednom, bez praznog odjeljka o zatvorenim elektranama, a geotermalna energija kao poveznica u „Više”
+- [x] Izvještaji: uvod i sažetak ne ponavljaju udio koji je već u naslovu i dvoboju
+- [x] Edukacija: dulje lekcije sklopljene, vidljivi naslov i prva rečenica (danas oko 28 zaslona na mobitelu)
+- [x] Zelena tranzicija: cilj za 2030. objašnjen jednom, bez praznog odjeljka o zatvorenim elektranama, a geotermalna energija kao poveznica u „Više”
 
 **Izvan opsega:** RHE Velebit (276 MW), HE Zakučac i HE Dubrovnik već su ispravljeni u `overrides/conflation.yaml` (#262, #263) i dolaze s tjednom izgradnjom
 karte 28. 12.

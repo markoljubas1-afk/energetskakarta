@@ -55,7 +55,6 @@ import { anchor, counted, escapeHtml as e, linkedTable, list, stationsOf } from 
 import { monthName, shortMonth } from "./reportCopy";
 import { geothermalLinks } from "./geothermal";
 import { reportLinks } from "./report";
-import { REPORT_COPY } from "./reportCopy";
 import { TRANSITION_COPY, TRANSITION_TOPICS, type TransitionTopic } from "./transitionCopy";
 import { ogImage } from "./ogImages";
 
@@ -591,17 +590,16 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
     const closed = timeline.retired
       .filter((p) => p.country === "HR" && isOneOf(FOSSIL, p.technology))
       .sort((a, b) => b.retiredYear - a.retiredYear || b.capacityMw - a.capacityMw);
-    sections.push({
-      heading: copy.closed.heading,
-      html:
-        closed.length > 0
-          ? list(
-              closed.map((p) =>
-                e(copy.closed.item(p.name, p.commissioningYear, p.retiredYear, i18n.power(p.capacityMw))),
-              ),
-            )
-          : `<p>${e(copy.closed.none)}</p>`,
-    });
+    if (closed.length > 0) {
+      sections.push({
+        heading: copy.closed.heading,
+        html: list(
+          closed.map((p) =>
+            e(copy.closed.item(p.name, p.commissioningYear, p.retiredYear, i18n.power(p.capacityMw))),
+          ),
+        ),
+      });
+    }
   }
 
   // what is being built (the release's statistics)
@@ -645,14 +643,10 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
     }
   }
 
-  const reports = reportLinks(site, lang, { latest: true });
-  if (reports.length > 0) sections.push({ heading: REPORT_COPY[lang].indexTitle, html: list(reports) });
-  const geo = geothermalLinks(site, lang);
-  if (geo.length > 0) sections.push({ heading: copy.geothermalHeading, html: list(geo) });
-  sections.push({
-    heading: copy.target.heading,
-    html: `<p>${e(official ? copy.target.measured : copy.target.text)}</p>`,
-  });
+  // with Eurostat's share the target is told where it is measured; without it, it is only explained
+  if (!official) sections.push({ heading: copy.target.heading, html: `<p>${e(copy.target.text)}</p>` });
+  const more = [...reportLinks(site, lang, { latest: true }), ...geothermalLinks(site, lang)];
+  if (more.length > 0) sections.push({ heading: copy.more, html: list(more) });
   const method = [...copy.method.items, ...(official ? [copy.method.official] : [])];
   sections.push({ heading: copy.method.heading, html: list(method.map((item) => e(item))) });
 

@@ -292,8 +292,17 @@ function trendSection(lang: Lang, ctx: Context, month: string): Section | null {
   };
 }
 
-/** The month in a few points, each one a figure from the tables below, and the line that invites sharing. */
-function briefSection(site: SiteData, lang: Lang, ctx: Context, month: string): Section | null {
+/**
+ * The month in a few points, each one a figure from the tables below, and the line that invites sharing. The
+ * renewable share is left out when the report opens with it (`shareTold`).
+ */
+function briefSection(
+  site: SiteData,
+  lang: Lang,
+  ctx: Context,
+  month: string,
+  shareTold: boolean,
+): Section | null {
   const copy = REPORT_COPY[lang].brief;
   const i18n = createI18n(lang);
   const hr = ctx.byCountry.get("HR");
@@ -302,7 +311,7 @@ function briefSection(site: SiteData, lang: Lang, ctx: Context, month: string): 
   const points: string[] = [];
   const main = largestSource(row);
   if (main) points.push(copy.main(i18n.technology(main), i18n.percent((row.byTech[main] ?? 0) / row.total)));
-  if (row.share !== null) {
+  if (row.share !== null && !shareTold) {
     const yearAgo = hr?.get(shiftMonth(month, -12));
     const before = usable(yearAgo) ? yearAgo.share : null;
     points.push(copy.renewable(i18n.percent(row.share), before === null ? null : i18n.percent(before)));
@@ -544,7 +553,9 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
   const row = ctx.byCountry.get("HR")?.get(month);
   const load =
     row && row.load !== null && row.loadCoverage >= COMPLETE_COVERAGE ? i18n.energy(row.load) : null;
-  const brief = briefSection(site, lang, ctx, month);
+  // the finding says the share against a year earlier: then neither the lead nor the brief says it again
+  const versus = versusFigure(site, lang, ctx, month);
+  const brief = briefSection(site, lang, ctx, month, versus !== "");
   const trendOf = trendSection(lang, ctx, month);
   const ytd = yearToDate(ctx.byCountry.get("HR") ?? new Map(), site.priceMonths, month);
   const lines = cardText(ytd, lang);
@@ -560,7 +571,7 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
     ...(trendOf ? [trendOf] : []),
     regionSection(lang, ctx, month),
   ];
-  const figures = versusFigure(site, lang, ctx, month) + reportFigures(lang, ctx, month);
+  const figures = versus + reportFigures(lang, ctx, month);
 
   const hep = hepRelease(site, month);
   if (hep) {
@@ -604,8 +615,10 @@ function reportPage(site: SiteData, lang: Lang, ctx: Context, month: string): St
     description,
     heading: copy.title(name),
     lead:
-      `<p>${e(leadSentence(lang, ctx, month))}</p>` +
-      (row?.total != null ? `<p>${e(copy.totals(i18n.energy(row.total), load))}</p>` : "") +
+      (versus === "" ? `<p>${e(leadSentence(lang, ctx, month))}</p>` : "") +
+      (row?.total != null
+        ? `<p>${e(copy.totals(inMonth(lang, month), i18n.energy(row.total), load))}</p>`
+        : "") +
       krskoParagraph(site, lang, month, row) +
       callout(copy.compare.month(name), { href: compareLink(lang, month), label: copy.compare.label }),
     ...(figures ? { figures } : {}),

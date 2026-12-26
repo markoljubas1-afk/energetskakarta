@@ -67,6 +67,8 @@ interface LearnCopy {
   /** the door to that story */
   n1Story: [string, string];
   n1Map: [string, string];
+  /** what opens the rest of each long lesson; the first fact stands above it */
+  rest: Record<"n1" | "solar" | "gas" | "gasPath" | "pumped" | "battery", string>;
   unitsHeading: string;
   units: string[];
   solarHeading: string;
@@ -264,6 +266,14 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       "Prijenosna mreža na karti",
       "Vodovi i trafostanice od 220 kV naviše, bez ikakve ocjene njihove otpornosti",
     ],
+    rest: {
+      n1: "Četiri sheme, šest pitanja i izvori",
+      solar: "Još pet rečenica o sunčanoj energiji",
+      gas: "Još pet rečenica o plinu, s izvorima",
+      gasPath: "Cijeli put plina, s izvorima",
+      pumped: "Kako radi i što može RHE Velebit, s izvorima",
+      battery: "Još pet rečenica o baterijama, s izvorima",
+    },
     unitsHeading: "Snaga i energija: MW nije MWh",
     units: [
       "Snaga (megavat, MW) kaže koliko elektrana može proizvoditi u jednom trenutku. To je kao brzina automobila.",
@@ -684,6 +694,14 @@ export const LEARN_COPY: Record<Lang, LearnCopy> = {
       "The transmission grid on the map",
       "Lines and substations of 220 kV and up, with no rating of how resilient they are",
     ],
+    rest: {
+      n1: "Four diagrams, six questions and the sources",
+      solar: "Five more sentences about solar energy",
+      gas: "Five more sentences about gas, with sources",
+      gasPath: "The whole path of gas, with sources",
+      pumped: "How it works and what RHE Velebit can do, with sources",
+      battery: "Five more sentences about batteries, with sources",
+    },
     unitsHeading: "Power and energy: a MW is not a MWh",
     units: [
       "Power (megawatt, MW) says how much a plant can generate at one moment. It is like the speed of a car.",
@@ -1052,6 +1070,30 @@ function liveNow(now: LearnCopy["now"], dataBaseUrl: string, lang: Lang): string
   ].join("");
 }
 
+/**
+ * A long lesson: its first fact in sight and the rest behind a click. Plain `<details>`, so it works without a
+ * script and a crawler reads all of it; the class keeps it apart from the glossary's terms (markdown.ts too).
+ */
+const lesson = (first: string, summary: string, rest: string): string =>
+  `<p>${e(first)}</p><details class="lesson"><summary>${e(summary)}</summary>${rest}</details>`;
+
+/** A lesson told in facts: the first in sight, the others and the sources behind the click. */
+const factLesson = (
+  facts: readonly string[],
+  summary: string,
+  sources: { label: string; links: readonly [string, string][] } | null,
+): string =>
+  lesson(
+    facts[0] ?? "",
+    summary,
+    list(facts.slice(1).map(e), "facts") +
+      (sources
+        ? `<p>${e(sources.label)}: ${sources.links
+            .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
+            .join("; ")}.</p>`
+        : ""),
+  );
+
 /** The page's sections by chapter, in the order they stand on the page. */
 function learnChapters(copy: LearnCopy, top: string | null): Chapter[] {
   const headings: string[][] = [
@@ -1110,12 +1152,16 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
       },
       {
         heading: copy.n1Heading,
-        html: `<p>${e(copy.n1Intro)}</p>${n1Figures(copy.n1Figures, lang)}<p class="n1-key">${e(copy.n1Key)}</p>${list(
-          copy.n1Cards.map(([question, answer]) => `<b>${e(question)}</b> ${e(answer)}`),
-          "facts",
-        )}<p>${e(copy.n1Note)}</p><p>${e(copy.n1SourceLabel)}: ${[copy.n1Source, copy.n1Incident]
-          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
-          .join("; ")}.</p>${doors([
+        html: `${lesson(
+          copy.n1Intro,
+          copy.rest.n1,
+          `${n1Figures(copy.n1Figures, lang)}<p class="n1-key">${e(copy.n1Key)}</p>${list(
+            copy.n1Cards.map(([question, answer]) => `<b>${e(question)}</b> ${e(answer)}`),
+            "facts",
+          )}<p>${e(copy.n1Note)}</p><p>${e(copy.n1SourceLabel)}: ${[copy.n1Source, copy.n1Incident]
+            .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
+            .join("; ")}.</p>`,
+        )}${doors([
           {
             href: mapLink(lang, { story: "kad-ispadne-vod" }),
             title: copy.n1Story[0],
@@ -1144,7 +1190,7 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
       },
       {
         heading: copy.solarHeading,
-        html: `${list(copy.solar.map(e), "facts")}${callout(copy.roof, { href: mapLink(lang, { l: "lines,solar" }), label: copy.roofAction }, SUN_ICON)}${doors(
+        html: `${factLesson(copy.solar, copy.rest.solar, null)}${callout(copy.roof, { href: mapLink(lang, { l: "lines,solar" }), label: copy.roofAction }, SUN_ICON)}${doors(
           [
             homeDoor(lang),
             ...(site.solarCapita
@@ -1162,73 +1208,73 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
       },
       {
         heading: copy.gasHeading,
-        html: `${list(copy.gas.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.gasSources
-          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
-          .join("; ")}.</p>${doors([
-          {
-            href: mapLink(lang, GAS_MAP_PARAMS),
-            title: copy.gasMap[0],
-            text: copy.gasMap[1],
-            icon: GAS_ICON,
-          },
-          {
-            href: mapLink(lang, GAS_PICTURE_PARAMS),
-            title: copy.gasPicture[0],
-            text: copy.gasPicture[1],
-            icon: PICTURE_ICON,
-          },
-        ])}`,
+        html: `${factLesson(copy.gas, copy.rest.gas, { label: copy.gasSourcesLabel, links: copy.gasSources })}${doors(
+          [
+            {
+              href: mapLink(lang, GAS_MAP_PARAMS),
+              title: copy.gasMap[0],
+              text: copy.gasMap[1],
+              icon: GAS_ICON,
+            },
+            {
+              href: mapLink(lang, GAS_PICTURE_PARAMS),
+              title: copy.gasPicture[0],
+              text: copy.gasPicture[1],
+              icon: PICTURE_ICON,
+            },
+          ],
+        )}`,
       },
       {
         heading: copy.gasPathHeading,
-        html: `${list(copy.gasPath.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.gasPathSources
-          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
-          .join("; ")}.</p>${doors([
-          {
-            href: mapLink(lang, WELLS_PARAMS),
-            title: copy.gasPathWells[0],
-            text: copy.gasPathWells[1],
-            icon: MAP_ICON,
-          },
-          {
-            href: mapLink(lang, SEA_PARAMS),
-            title: copy.gasPathSea[0],
-            text: copy.gasPathSea[1],
-            icon: MAP_ICON,
-          },
-        ])}`,
+        html: `${factLesson(copy.gasPath, copy.rest.gasPath, { label: copy.gasSourcesLabel, links: copy.gasPathSources })}${doors(
+          [
+            {
+              href: mapLink(lang, WELLS_PARAMS),
+              title: copy.gasPathWells[0],
+              text: copy.gasPathWells[1],
+              icon: MAP_ICON,
+            },
+            {
+              href: mapLink(lang, SEA_PARAMS),
+              title: copy.gasPathSea[0],
+              text: copy.gasPathSea[1],
+              icon: MAP_ICON,
+            },
+          ],
+        )}`,
       },
       {
         heading: copy.pumpedHeading,
-        html: `${list(copy.pumped.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.pumpedSources
-          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
-          .join("; ")}.</p>${doors([
-          {
-            href: mapLink(lang, VELEBIT_PARAMS),
-            title: copy.pumpedVelebit[0],
-            text: copy.pumpedVelebit[1],
-            icon: MAP_ICON,
-          },
-          {
-            href: mapLink(lang, PUMPED_PARAMS),
-            title: copy.pumpedRegion[0],
-            text: copy.pumpedRegion[1],
-            icon: MAP_ICON,
-          },
-        ])}`,
+        html: `${factLesson(copy.pumped, copy.rest.pumped, { label: copy.gasSourcesLabel, links: copy.pumpedSources })}${doors(
+          [
+            {
+              href: mapLink(lang, VELEBIT_PARAMS),
+              title: copy.pumpedVelebit[0],
+              text: copy.pumpedVelebit[1],
+              icon: MAP_ICON,
+            },
+            {
+              href: mapLink(lang, PUMPED_PARAMS),
+              title: copy.pumpedRegion[0],
+              text: copy.pumpedRegion[1],
+              icon: MAP_ICON,
+            },
+          ],
+        )}`,
       },
       {
         heading: copy.batteryHeading,
-        html: `${list(copy.battery.map(e), "facts")}<p>${e(copy.gasSourcesLabel)}: ${copy.batterySources
-          .map(([name, url]) => `<a href="${e(url)}" rel="noopener">${e(name)}</a>`)
-          .join("; ")}.</p>${doors([
-          {
-            href: mapLink(lang, BATTERY_PARAMS),
-            title: copy.batteryMap[0],
-            text: copy.batteryMap[1],
-            icon: BATTERY_ICON,
-          },
-        ])}`,
+        html: `${factLesson(copy.battery, copy.rest.battery, { label: copy.gasSourcesLabel, links: copy.batterySources })}${doors(
+          [
+            {
+              href: mapLink(lang, BATTERY_PARAMS),
+              title: copy.batteryMap[0],
+              text: copy.batteryMap[1],
+              icon: BATTERY_ICON,
+            },
+          ],
+        )}`,
       },
       { heading: copy.storiesHeading, html: `<p>${e(copy.storiesIntro)}</p>${doors(stories)}` },
       // the ten largest plants of Croatia, when the release knows which plants are in operation
