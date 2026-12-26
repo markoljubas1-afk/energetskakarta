@@ -295,7 +295,7 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       },
     },
     method: {
-      heading: "Izvori i metodologija",
+      heading: "Izvori i metoda",
       items: [
         "Proizvodnja i potrošnja: ENTSO-E Transparency Platform (stvarna proizvodnja po izvorima i opterećenje mreže), mjesečni zbrojevi po hrvatskom vremenu.",
         "Mjesec se prikazuje kad je prijavljeno barem 98 % njegova trajanja. ENTSO-E naknadno ispravlja podatke, pa se brojke još mogu malo promijeniti.",
@@ -431,7 +431,7 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       },
     },
     method: {
-      heading: "Sources and methodology",
+      heading: "Sources and method",
       items: [
         "Generation and consumption: ENTSO-E Transparency Platform (actual generation by source and grid load), monthly totals in Croatian time.",
         "A month is shown once at least 98% of it has been reported. ENTSO-E corrects data afterwards, so the figures may still change slightly.",

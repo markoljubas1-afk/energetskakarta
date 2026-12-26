@@ -287,7 +287,7 @@ function trendSection(lang: Lang, ctx: Context, month: string): Section | null {
     heading: copy.trendHeading,
     html:
       `<p>${e(copy.trendText(monthName(lang, month), monthName(lang, shiftMonth(month, -12))))}</p>` +
-      shareColumns(columns, "") +
+      shareColumns(columns, "", i18n) +
       tableBehind(copy.table, linkedTable([c0, c1], rows)),
   };
 }
@@ -331,7 +331,7 @@ function briefSection(site: SiteData, lang: Lang, ctx: Context, month: string): 
   const stored = monthEnd(site.storageMonths, "HR", month);
   if (stored && site.storageMonths) {
     const before = monthEnd(site.storageMonths, "HR", shiftMonth(month, -12));
-    const percent = (full: number): string => `${i18n.number(full, 1)} %`;
+    const percent = (full: number): string => i18n.percent(full / 100);
     points.push(
       copy.storage(
         percent(stored.full),

@@ -8,7 +8,7 @@
  */
 import { toHit, type SearchHit } from "../data/search";
 import type { Technology } from "../domain";
-import { createI18n } from "../i18n";
+import { createI18n, type I18n } from "../i18n";
 import type { Lang } from "../state/url";
 import { pageWorthy } from "./assetPages";
 import { e, linkedTable, list } from "./markup";
@@ -90,8 +90,10 @@ export function operatingPlants(site: SiteData): Plant[] {
     .sort((a, b) => b.capacityMw - a.capacityMw || a.name.localeCompare(b.name, "hr"));
 }
 
-const nameCell = (hit: Plant, lang: Lang): string =>
-  pageWorthy(hit) ? `<a href="${PATHS[lang].asset(assetSlug(hit.id))}">${e(hit.name)}</a>` : e(hit.name);
+const nameCell = (hit: Plant, i18n: I18n): string => {
+  const name = e(i18n.plantName(hit.name, hit.nameHr));
+  return pageWorthy(hit) ? `<a href="${PATHS[i18n.lang].asset(assetSlug(hit.id))}">${name}</a>` : name;
+};
 
 /** The section, or null when the release has no plant in operation to list. */
 export function topPlantsSection(site: SiteData, lang: Lang): Section | null {
@@ -102,7 +104,7 @@ export function topPlantsSection(site: SiteData, lang: Lang): Section | null {
   const copy = COPY[lang];
   const i18n = createI18n(lang);
   const rows = top.map((hit): [string, ...string[]] => [
-    nameCell(hit, lang),
+    nameCell(hit, i18n),
     i18n.technology(hit.technology),
     i18n.power(hit.capacityMw),
     String(site.records?.get(hit.id)?.commissioningYear ?? copy.unknownYear),
@@ -113,11 +115,11 @@ export function topPlantsSection(site: SiteData, lang: Lang): Section | null {
     const first = plants.find((hit) => hit.technology === technology);
     if (!first) continue;
     const kind = KINDS[lang][technology];
-    let line = `${e(copy.scale(kind.subject))}: ${nameCell(first, lang)}, ${e(i18n.power(first.capacityMw))}.`;
+    let line = `${e(copy.scale(kind.subject))}: ${nameCell(first, i18n)}, ${e(i18n.power(first.capacityMw))}.`;
     // a comparison only where it says something: the largest plant is of another kind and clearly larger
     if (first.id !== largest.id && largest.capacityMw / first.capacityMw >= 1.5) {
       const times = i18n.number(largest.capacityMw / first.capacityMw, 1);
-      line += ` ${e(copy.ratio(largest.name, times, kind.genitive))}`;
+      line += ` ${e(copy.ratio(i18n.plantName(largest.name, largest.nameHr), times, kind.genitive))}`;
     }
     scale.push(line);
   }

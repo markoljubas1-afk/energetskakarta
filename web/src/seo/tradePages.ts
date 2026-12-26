@@ -13,6 +13,7 @@ import {
   countryMonths,
   latestComplete,
   yearEarlier,
+  type CountryMonth,
   type Exchange,
   type NeighbourFlow,
 } from "../data/exchange";
@@ -128,7 +129,7 @@ interface TradeCopy {
   mostFrom: (what: string, when: string, partner: string, share: string) => string;
   /** the lead when there are no monthly flows: Eurostat's year */
   yearNet: (inPeriod: string, country: string, amount: string, way: "import" | "export") => string;
-  figures: { electricity: string; gas: string; crude: string; against: () => string };
+  figures: { flows: string; electricity: string; gas: string; crude: string; against: () => string };
   more: { heading: string; country: string; generation: string };
   method: { heading: string; items: (updated: string) => string[] };
   variables: string[];
@@ -230,6 +231,7 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
         ? `${inPeriod} ${country} je ${pastHr(country, "uvezla")} ${amount} struje više nego što je ${pastHr(country, "izvezla")}.`
         : `${inPeriod} ${country} je ${pastHr(country, "izvezla")} ${amount} struje više nego što je ${pastHr(country, "uvezla")}.`,
     figures: {
+      flows: "Struja koja je ušla",
       electricity: "Uvoz struje",
       gas: "Uvoz plina",
       crude: "Uvoz sirove nafte",
@@ -237,7 +239,7 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
     },
     more: { heading: "Više", country: "Stranica zemlje", generation: "Proizvodnja struje" },
     method: {
-      heading: "Izvor i metoda",
+      heading: "Izvori i metoda",
       items: (updated) => [
         `Eurostat, skupovi podataka o uvozu (nrg_ti_*) i izvozu (nrg_te_*) energije po partneru: struja godišnje, plin i nafta godišnje i mjesečno. Zadnje Eurostatovo ažuriranje: ${updated}`,
         "Zbroj partnera jednak je ukupnom uvozu ili izvozu; skupine zemalja (npr. EU) izostavljene su da se ništa ne broji dvaput. „Ostale … zemlje” i „nije navedeno” su Eurostatovi ostaci.",
@@ -337,6 +339,7 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
     yearNet: (inPeriod, country, amount, way) =>
       `${inPeriod} ${country} ${way === "import" ? "imported" : "exported"} ${amount} more electricity than it ${way === "import" ? "exported" : "imported"}.`,
     figures: {
+      flows: "Electricity that came in",
       electricity: "Electricity imports",
       gas: "Gas imports",
       crude: "Crude oil imports",
@@ -344,7 +347,7 @@ export const TRADE_COPY: Record<Lang, TradeCopy> = {
     },
     more: { heading: "More", country: "Country page", generation: "Electricity generation" },
     method: {
-      heading: "Source and method",
+      heading: "Sources and method",
       items: (updated) => [
         `Eurostat, the datasets of energy imports (nrg_ti_*) and exports (nrg_te_*) by partner: electricity yearly, gas and oil yearly and monthly. Eurostat's latest update: ${updated}.`,
         'The partners add up to the total imports or exports; groups of countries (the EU …) are left out so nothing is counted twice. "Other … countries" and "not specified" are Eurostat\'s residuals.',
@@ -408,7 +411,7 @@ function named(ctx: Context, shares: readonly Share[], unit: TradeSeries["unit"]
 function percents(ctx: Context, shares: readonly Share[]): string {
   return shares
     .slice(0, NAMED)
-    .map((each) => `${name(ctx, each.partner)} ${ctx.i18n.number(Math.round(each.share * 100))} %`)
+    .map((each) => `${name(ctx, each.partner)} ${ctx.i18n.percent(Math.round(each.share * 100) / 100)}`)
     .join(", ");
 }
 
@@ -421,7 +424,7 @@ function bars(ctx: Context, shares: readonly Share[], unit: TradeSeries["unit"])
       name: e(name(ctx, each.partner)),
       value: each.value / top,
       text: amount(ctx, each.value, unit),
-      detail: `${ctx.i18n.number(Math.round(each.share * 100))} %`,
+      detail: ctx.i18n.percent(Math.round(each.share * 100) / 100),
     })),
   );
 }
@@ -464,9 +467,9 @@ function mostFrom(ctx: Context, what: string, series: TradeSeries, now: Period):
   );
 }
 
-function change(ctx: Context, now: Period, before: Period | null): KeyFigure["change"] {
-  if (!before || before.total <= 0) return undefined;
-  const ratio = now.total / before.total - 1;
+function changeOf(ctx: Context, now: number, before: number): KeyFigure["change"] {
+  if (before <= 0) return undefined;
+  const ratio = now / before - 1;
   return {
     value: ratio,
     text: ctx.i18n.percent(Math.abs(ratio)),
@@ -475,9 +478,22 @@ function change(ctx: Context, now: Period, before: Period | null): KeyFigure["ch
   };
 }
 
+/** The tile of the newest whole month of flows; it stands instead of Eurostat's year, which is older. */
+function flowFigure(ctx: Context, now: CountryMonth, before: CountryMonth | null): KeyFigure {
+  const [value = "", unit = ""] = amount(ctx, now.imported, "GWh").split(/ (.+)/);
+  const compared = changeOf(ctx, now.imported, before?.imported ?? 0);
+  return {
+    label: ctx.copy.figures.flows,
+    value,
+    unit,
+    note: ctx.copy.period(now.month),
+    ...(compared ? { change: compared } : {}),
+  };
+}
+
 function figure(ctx: Context, label: string, series: TradeSeries, now: Period): KeyFigure {
   const [value = "", unit = ""] = amount(ctx, now.total, series.unit).split(/ (.+)/);
-  const compared = change(ctx, now, yearBefore(series, now));
+  const compared = changeOf(ctx, now.total, yearBefore(series, now)?.total ?? 0);
   return {
     label,
     value,
@@ -684,7 +700,7 @@ function flowsSection(ctx: Context, exchange: Exchange): Built | null {
     question: copy.question(ctx.country),
     answer,
     finding: yearFinding(months, ctx.lang, ctx.i18n),
-    figure: null,
+    figure: flowFigure(ctx, now, before),
   };
 }
 
@@ -906,7 +922,7 @@ function tradePage(site: SiteData, doc: Trade, code: CountryCode, lang: Lang): S
     heading: copy.heading(ctx.country),
     lead: `<p>${e((findings.length > 0 ? findings : built.map((each) => each.answer)).join(" "))}</p>`,
     figures: keyFigures(
-      built.flatMap((each) => (each.figure ? [each.figure] : [])),
+      built.flatMap((each) => (each.figure && !(flows && each === yearly) ? [each.figure] : [])),
       CHART_COPY[lang].figures,
     ),
     sections,

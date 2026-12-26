@@ -136,7 +136,7 @@ export function completeDataset(
 export function breadcrumbJsonLd(page: StaticPage, site: SiteData): Record<string, unknown> | null {
   if (!site.siteUrl || page.breadcrumbs.length === 0) return null;
   const base = site.siteUrl;
-  const steps = [...page.breadcrumbs, { name: page.heading, path: page.path }];
+  const steps = [...page.breadcrumbs, { name: page.crumb ?? page.heading, path: page.path }];
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -153,7 +153,7 @@ function breadcrumbNav(page: StaticPage): string {
   if (page.breadcrumbs.length === 0) return "";
   const label = page.lang === "hr" ? "Putanja" : "Breadcrumb";
   const items = page.breadcrumbs.map((step) => `<li><a href="${e(step.path)}">${e(step.name)}</a></li>`);
-  return `<nav class="crumbs" aria-label="${label}"><ol>${items.join("")}<li aria-current="page">${e(page.heading)}</li></ol></nav>`;
+  return `<nav class="crumbs" aria-label="${label}"><ol>${items.join("")}<li aria-current="page">${e(page.crumb ?? page.heading)}</li></ol></nav>`;
 }
 
 const CITE_COPY = {

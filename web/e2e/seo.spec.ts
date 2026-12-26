@@ -217,7 +217,7 @@ test("the energy transition page has its indicators, methodology and structured 
   await page.getByRole("link", { name: "Zelena tranzicija: pokazatelji za Hrvatsku" }).click();
   await expect(page).toHaveURL(/\/zelena-tranzicija\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "Zelena tranzicija u Hrvatskoj" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Metodologija i ograničenja" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Izvori i metoda" })).toBeVisible();
   const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(jsonLd.join(" ")).toContain('"variableMeasured"');
   const md = await page.request.get("/zelena-tranzicija/index.md");

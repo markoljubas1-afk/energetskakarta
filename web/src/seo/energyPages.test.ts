@@ -17,6 +17,7 @@ import {
   shownYears,
   yearRows,
 } from "./energyPages";
+import { renderPage } from "./html";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
 import { llmsTxt } from "./sitemap";
 import { SAMPLE_CURRENT } from "./site.fixture";
@@ -149,6 +150,14 @@ describe("generation by year", () => {
     expect(hr.lead).toContain("Potrošnja (ukupno opterećenje sustava) bila je 18,5 TWh.");
     const years = hr.sections.find((section) => section.heading === "Po godinama")?.html ?? "";
     expect(years).toContain('<th scope="row">2026*</th>');
+    expect(years).toContain("<p>* 2026.: godina još traje</p>");
+    expect(years).not.toContain("nije prijavila");
+    // the same year once it is over: then it is the platform that lacks days
+    const later = buildPages({ ...site, energyUpdatedAt: "2027-02-01T06:00:00Z" });
+    const after = later.find((each) => each.path === "/proizvodnja/hr/")?.sections;
+    expect(after?.find((section) => section.heading === "Po godinama")?.html).toContain(
+      "<p>* 2026.: platforma nije prijavila sve dane</p>",
+    );
     expect(years.indexOf("2026*")).toBeLessThan(years.indexOf(">2024<"));
     expect(page("/en/electricity-generation/hr/").title).toBe(
       "Electricity generation in Croatia by source (2024–2025)",
@@ -251,9 +260,9 @@ describe("day-ahead prices", () => {
     const prices = page("/cijene-struje/");
     expect(prices.heading).toBe("Cijena struje na burzi, 8. studenoga 2026.");
     expect(prices.lead).toContain(
-      "Cijena struje na burzi dan-unaprijed za 8. studenoga 2026., Hrvatska: prosječno 81,74 €/MWh, najniža 40 €/MWh (13:00), najviša 160 €/MWh (18:00).",
+      "Cijena struje na burzi dan-unaprijed za 8. studenoga 2026., Hrvatska: prosječno 81,74 €/MWh, najniža 40,00 €/MWh (13:00), najviša 160,00 €/MWh (18:00).",
     );
-    expect(prices.lead).toContain("Za 9. studenoga 2026. prosjek je 100 €/MWh.");
+    expect(prices.lead).toContain("Za 9. studenoga 2026. prosjek je 100,00 €/MWh.");
     expect(prices.sections.map((s) => s.heading)).toContain("Po satu, 9. studenoga 2026. (€/MWh)");
     expect(page("/en/electricity-prices/").alternatePath).toBe("/cijene-struje/");
     expect(buildPages({ ...site, live: null }).some((p) => p.path === "/cijene-struje/")).toBe(false);
@@ -285,15 +294,15 @@ describe("day-ahead prices", () => {
       today.map((_, h) => (h === 13 || h === 14 ? 0 : h === 23 ? 160 : 80)),
     );
     expect(hr?.heading).toBe(
-      "Cijena struje u Hrvatskoj, 8. studenoga 2026.: najniža od 13 do 15 h, najviša od 23 do 24 h",
+      "Cijena struje u Hrvatskoj, 8. studenoga: najniža od 13 do 15\u00a0h, najviša od 23 do 24\u00a0h",
     );
     expect(en?.heading).toBe(
-      "Electricity price in Croatia, 8 November 2026: lowest 13:00–15:00, highest 23:00–24:00",
+      "Electricity price in Croatia, 8 November: lowest 13:00–15:00, highest 23:00–24:00",
     );
     const html = hr?.sections[0]?.html ?? "";
     expect(html).toContain("<h3>8. studenoga 2026.</h3>");
     expect(html.match(/class="p1 x"/g)).toHaveLength(2);
-    expect(html).toContain('<i class="p4 x" title="23:00, 160 €/MWh"></i>');
+    expect(html).toContain('<i class="p4 x" title="23:00, 160,00 €/MWh"></i>');
     expect(html).not.toMatch(/ style=|<script/);
     expect(hr?.lead).toContain("To je veleprodajna cijena, ne cijena na računu kućanstva.");
   });
@@ -302,7 +311,7 @@ describe("day-ahead prices", () => {
     const html = page("/cijene-struje/").sections[0]?.html ?? "";
     expect(html).toContain("<h3>8. studenoga 2026.</h3>");
     expect(html).not.toContain(' x"');
-    expect(html).toContain('title="02:00, 80 €/MWh"></i><i></i><i');
+    expect(html).toContain('title="02:00, 80,00 €/MWh"></i><i></i><i');
     expect(
       pagesOf(
         today,
@@ -318,7 +327,7 @@ describe("day-ahead prices", () => {
     );
     const html = hr?.sections[0]?.html ?? "";
     expect(html).toContain(
-      "<h3>9. studenoga 2026.: cijena u Hrvatskoj najniža od 4 do 5 h, najviša od 23 do 24 h</h3>",
+      "<h3>9. studenoga 2026.: cijena u Hrvatskoj najniža od 4 do 5\u00a0h, najviša od 23 do 24\u00a0h</h3>",
     );
     expect(html).toContain('class="p0 x"');
   });
@@ -338,6 +347,21 @@ describe("day-ahead prices", () => {
       if (!zone) throw new Error("no zone");
       expect(extremeHours(day, zone, "high")).toMatchObject({ from: 23, to: 24 });
     }
+  });
+
+  it("writes every price with two decimals, says whose Italy's is, and has a short name in the trail", () => {
+    const prices = page("/cijene-struje/");
+    const [, summary, hours] = prices.sections;
+    for (const table of [summary?.html ?? "", hours?.html ?? ""]) {
+      expect(table).toContain("Italija (sjever)");
+      expect(table).not.toContain("IT_NORD");
+      const cells = [...table.matchAll(/<td class="num">([^<]+)</g)].map(([, cell = ""]) => cell);
+      expect(cells.length).toBeGreaterThan(0);
+      for (const cell of cells) expect(cell).toMatch(/^−?[\d.]+,\d\d( \(\d\d:00\))?$/);
+    }
+    expect(page("/en/electricity-prices/").sections[1]?.html).toContain("Italy (north)");
+    const html = renderPage(prices, site);
+    expect(html).toContain('<li aria-current="page">Cijena struje danas</li>');
   });
 
   it("names the countries without a price from the data, not from memory", () => {

@@ -1203,3 +1203,9 @@
 - Root cause: pokrivenost broji bilo koju vrijednost. Pravilo je podešeno na dva poznata dana, a usporedba sa sedam dana ne vidi dulju rupu.
 - Rule going forward: prije plana popisati sve pojave iste vrste bez ograničenja duljine, a svako pravilo koje briše podatke provjeriti dan po dan
   na cijelom popisu (dani u tjednu, blagdani, što je bilo dan prije) prije nego što se prihvati.
+
+### L-168 — Objavljeni podaci nisu na stranici dok se stranica ne izgradi (2026-12-26)
+- What happened: trake zimskih dana spojene su 25. 12. i podaci su objavljeni za sva 22 grada, a stranica Zrak ih ni sutradan ujutro nije imala.
+- Root cause: `web.yml` se pokreće nakon popisa podatkovnih poslova, a `air-update` i `energy-daily` nisu bili na njemu. Provjeren je bio podatak, a ne stranica.
+- Rule going forward: posao čije podatke čitaju statične stranice ide na popis u `web.yml` (test ga čuva), a novi prikaz je gotov tek kad se vidi na
+  javnoj adresi.

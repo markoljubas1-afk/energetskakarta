@@ -190,12 +190,16 @@ export function listed(items: readonly string[], last: string): string {
   return `${head}${final}${items.at(-1) ?? ""}`;
 }
 
-export function table(head: string[], rows: string[][]): string {
+/** `name` says what the table is about where the columns alone do not tell it from another on the page. */
+export function table(head: string[], rows: string[][], name?: string): string {
   const numeric = numericColumns(rows, head.length);
   const body = rows
     .map(([first = "", ...rest]) => `<tr><th scope="row">${e(first)}</th>${restCells(rest, numeric)}</tr>`)
     .join("");
-  return scrollable(`<table>${headRow(head, numeric)}<tbody>${body}</tbody></table>`, head);
+  return scrollable(
+    `<table>${headRow(head, numeric)}<tbody>${body}</tbody></table>`,
+    name === undefined ? head : [name, ...head],
+  );
 }
 
 /**

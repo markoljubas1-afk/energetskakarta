@@ -85,7 +85,8 @@ interface TransitionCopy {
   co2: { heading: string; note: string; columns: [string, string] };
   capacity: {
     heading: string;
-    note: (undated: string) => string;
+    /** `now` is the capacity of all renewable plants in operation, when the last row has less */
+    note: (undated: string, now: string | null) => string;
     columns: [string, string, string, string, string, string];
   };
   pipeline: {
@@ -188,7 +189,7 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       eu: "EU-27",
       earlier: (year) => `${year}.`,
       note: (year) =>
-        `Srbija, Bosna i Hercegovina i Crna Gora nisu u EU-u, nego u Energetskoj zajednici; Eurostat objavljuje i njihove udjele, katkad godinu kasnije. Gdje za ${year}. nema podatka, u zagradi je godina zadnjeg podatka.`,
+        `Srbija, Bosna i Hercegovina i Crna Gora nisu u EU-u, nego u Energetskoj zajednici; Eurostat objavljuje i njihove udjele, katkad godinu kasnije. Gdje za ${year}. nema podatka, uz udio stoji godina zadnjeg podatka.`,
       missing: (names) => `Zemlje bez Eurostatovih udjela: ${names}.`,
     },
     share: {
@@ -223,9 +224,9 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     },
     capacity: {
       heading: "Instalirana snaga obnovljivih izvora kroz godine",
-      note: (undated) =>
+      note: (undated, now) =>
         // the count is of plants of every kind, fossil too: the table above has the renewables only (58-B)
-        `Elektrane u pogonu, od godine prve jedinice. Elektrane bez godine puštanja u pogon nisu u tablici; takvih je u pogonu, svih vrsta: ${undated}.`,
+        `Elektrane u pogonu, od godine prve jedinice. Elektrane bez godine puštanja u pogon nisu u tablici; takvih je u pogonu, svih vrsta: ${undated}.${now === null ? "" : ` Zato zadnji redak ima manje od svih obnovljivih izvora u pogonu (${now}).`}`,
       columns: ["Godina", "Hidro", "Vjetar", "Sunce", "Ostali obnovljivi", "Ukupno"],
     },
     pipeline: {
@@ -253,7 +254,7 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
         "Ažurirani Integrirani nacionalni energetski i klimatski plan (NECP) postavlja cilj od 42,5 % obnovljivih izvora u bruto konačnoj potrošnji energije 2030. Taj cilj obuhvaća svu energiju (struju, grijanje i hlađenje te promet) i mjeri se službenim udjelom Eurostata (gore), ne udjelom u proizvodnji struje.",
     },
     method: {
-      heading: "Metodologija i ograničenja",
+      heading: "Izvori i metoda",
       items: [
         "Proizvodnja po izvorima: ENTSO-E Transparency Platform (stvarna proizvodnja), zbrojevi po godinama i mjesecima.",
         "CO₂ intenzitet: emisijski faktori životnog ciklusa (IPCC AR5 WGIII, Annex III, medijani): ugljen 820, plin 490, biomasa 230, sunce 48, geotermalna 38, hidro 24, nuklearna 12, vjetar 11 g/kWh. Lignit se računa kao ugljen (stvarna vrijednost je viša), a nafta (650) i neraspoređeno (700) su pretpostavke. Skladištenje se ne broji.",
@@ -339,7 +340,7 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
       eu: "EU-27",
       earlier: (year) => year,
       note: (year) =>
-        `Serbia, Bosnia and Herzegovina and Montenegro are not in the EU but in the Energy Community; Eurostat publishes their shares too, sometimes a year later. Where ${year} has no value, the year of the latest value is in brackets.`,
+        `Serbia, Bosnia and Herzegovina and Montenegro are not in the EU but in the Energy Community; Eurostat publishes their shares too, sometimes a year later. Where ${year} has no value, the year of the latest value stands by the share.`,
       missing: (names) => `Countries without Eurostat shares: ${names}.`,
     },
     share: {
@@ -375,8 +376,8 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
     },
     capacity: {
       heading: "Installed renewable capacity over the years",
-      note: (undated) =>
-        `Plants in operation, from the year of their first unit. Plants without a commissioning year are not in the table; in operation, of every kind, there are ${undated}.`,
+      note: (undated, now) =>
+        `Plants in operation, from the year of their first unit. Plants without a commissioning year are not in the table; in operation, of every kind, there are ${undated}.${now === null ? "" : ` That is why the last row has less than all renewable plants in operation (${now}).`}`,
       columns: ["Year", "Hydro", "Wind", "Solar", "Other renewables", "Total"],
     },
     pipeline: {
@@ -404,7 +405,7 @@ export const TRANSITION_COPY: Record<Lang, TransitionCopy> = {
         "Croatia's updated National Energy and Climate Plan (NECP) sets a target of 42.5% renewable energy in gross final energy consumption by 2030. The target covers all energy (electricity, heating and cooling, and transport) and is measured by Eurostat's official share (above), not by the share of electricity generation.",
     },
     method: {
-      heading: "Methodology and limitations",
+      heading: "Sources and method",
       items: [
         "Generation by source: ENTSO-E Transparency Platform (actual generation), totals by year and month.",
         "Carbon intensity: lifecycle emission factors (IPCC AR5 WGIII, Annex III, medians): coal 820, gas 490, biomass 230, solar 48, geothermal 38, hydro 24, nuclear 12, wind 11 g/kWh. Lignite is counted as coal (its real figure is higher); oil (650) and unclassified (700) are assumptions. Storage is not counted.",

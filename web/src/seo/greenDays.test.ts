@@ -49,11 +49,11 @@ describe("the year in colour", () => {
     });
   });
 
-  it("leaves out a day in part, and one a source is plainly missing from, but not a real standstill", () => {
+  it("leaves out a day in part and a withheld one, but not a real standstill", () => {
     const found = year({
       "2025-03-01": { coverage: 0.5 },
-      // as Serbia's 3 August 2026: "whole", yet without nearly everything
-      "2025-08-03": { hydro: 7, gas: 0 },
+      // a day the pipeline withheld, as Serbia's 3 August 2026: nothing in it counts
+      "2025-08-03": { hydro: 0, gas: 0, coverage: 0 },
       // the gas plant stands still: 40 of 100
       "2025-09-14": { gas: 0 },
     });

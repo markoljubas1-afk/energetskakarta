@@ -8,11 +8,12 @@ interface Hours {
   from: number;
   to: number;
 }
-const hoursHr = ({ from, to }: Hours): string => `od ${String(from)} do ${String(to)} h`;
+const hoursHr = ({ from, to }: Hours): string => `od ${String(from)} do ${String(to)}\u00a0h`;
 const clock = (hour: number): string => `${String(hour).padStart(2, "0")}:00`;
 const hoursEn = ({ from, to }: Hours): string => `${clock(from)}–${clock(to)}`;
 
 export interface EnergyCopy {
+  sourcesHeading: string;
   generation: {
     title: string;
     description: string;
@@ -49,7 +50,9 @@ export interface EnergyCopy {
     ) => string;
     yearsHeading: string;
     lastYearHeading: (year: string) => string;
-    incomplete: string;
+    /** under the yearly table, for the years marked in it: the running one, or one with days missing */
+    running: (year: string) => string;
+    incomplete: (years: string) => string;
     /** sources the platform listed for the country in earlier complete years and no longer does */
     dropped: (since: string, sources: string) => string;
     note: string;
@@ -82,7 +85,6 @@ export interface EnergyCopy {
     hoursHeading: (date: string) => string;
     columns: {
       country: string;
-      zone: string;
       average: string;
       low: string;
       high: string;
@@ -90,11 +92,14 @@ export interface EnergyCopy {
       hour: string;
     };
     note: string;
+    /** the price zone shown for Italy, in the tables */
+    northernItaly: string;
     linkText: string;
   };
 }
 
 const hr: EnergyCopy = {
+  sourcesHeading: "Izvori i metoda",
   generation: {
     title: "Proizvodnja struje po zemljama i izvorima: Hrvatska i regija",
     description:
@@ -121,7 +126,8 @@ const hr: EnergyCopy = {
       `${country} je u ${year}. ${pastHr(country, "proizvela")} ${total} struje; obnovljivi izvori dali su ${renewable}${mix ? ` (${mix})` : ""}.${load ? ` Potrošnja (ukupno opterećenje sustava) bila je ${load}.` : ""}`,
     yearsHeading: "Po godinama",
     lastYearHeading: (year) => `Po izvorima, ${year}.`,
-    incomplete: "* nepotpuna godina: platforma nije prijavila sve dane",
+    running: (year) => `* ${year}.: godina još traje`,
+    incomplete: (years) => `* ${years}.: platforma nije prijavila sve dane`,
     dropped: (since, sources) =>
       `Od ${since}. ENTSO-E za ovu zemlju nema proizvodnje iz izvora koje je prije navodio (${sources}), pa su ukupna proizvodnja i udio obnovljivih izvora manji od stvarnih.`,
     note: "Izvor: ENTSO-E Transparency Platform (stvarna proizvodnja po vrsti izvora, ukupno opterećenje). Dan bez podatka nije nula, nego ga nema; nepotpune godine su označene. Obnovljivi izvori: hidro, vjetar, sunce, biomasa, geotermalna; reverzibilne hidroelektrane nisu uračunate jer troše struju koju zatim vraćaju.",
@@ -159,7 +165,6 @@ const hr: EnergyCopy = {
     hoursHeading: (date) => `Po satu, ${date} (€/MWh)`,
     columns: {
       country: "Zemlja",
-      zone: "Zona",
       average: "Prosjek",
       low: "Najniža",
       high: "Najviša",
@@ -167,11 +172,13 @@ const hr: EnergyCopy = {
       hour: "Sat",
     },
     note: "Izvor: ENTSO-E Transparency Platform, cijene dan-unaprijed po zoni trgovanja u €/MWh, po lokalnom satu. Cijene za sutra objavljuju se oko podneva.",
+    northernItaly: "Italija (sjever)",
     linkText: "Cijena struje danas",
   },
 };
 
 const en: EnergyCopy = {
+  sourcesHeading: "Sources and method",
   generation: {
     title: "Electricity generation by country and source: the region",
     description:
@@ -198,7 +205,8 @@ const en: EnergyCopy = {
       `In ${year}, ${country} generated ${total} of electricity; renewables provided ${renewable}${mix ? ` (${mix})` : ""}.${load ? ` Consumption (total system load) was ${load}.` : ""}`,
     yearsHeading: "By year",
     lastYearHeading: (year) => `By source, ${year}`,
-    incomplete: "* incomplete year: the platform did not report every day",
+    running: (year) => `* ${year}: the year is not over yet`,
+    incomplete: (years) => `* ${years}: the platform did not report every day`,
     dropped: (since, sources) =>
       `Since ${since}, ENTSO-E has no generation for this country from sources it listed before (${sources}), so the total and the renewable share are lower than the real ones.`,
     note: "Source: ENTSO-E Transparency Platform (actual generation per production type, total load). A day without data is missing, not zero; incomplete years are marked. Renewables: hydro, wind, solar, biomass, geothermal; pumped storage is left out because it returns electricity it consumed.",
@@ -236,7 +244,6 @@ const en: EnergyCopy = {
     hoursHeading: (date) => `By hour, ${date} (€/MWh)`,
     columns: {
       country: "Country",
-      zone: "Zone",
       average: "Average",
       low: "Lowest",
       high: "Highest",
@@ -244,6 +251,7 @@ const en: EnergyCopy = {
       hour: "Hour",
     },
     note: "Source: ENTSO-E Transparency Platform, day-ahead prices per bidding zone in €/MWh, by local hour. Tomorrow's prices are published around noon.",
+    northernItaly: "Italy (north)",
     linkText: "Electricity prices today",
   },
 };

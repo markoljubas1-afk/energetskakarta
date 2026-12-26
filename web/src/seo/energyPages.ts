@@ -195,7 +195,7 @@ function overviewPage(site: SiteData, lang: Lang, periods: Periods): StaticPage 
         ? [{ heading: ENERGY_COPY[lang].prices.linkText, html: list([pricesLink(site, lang)]) }]
         : []),
       {
-        heading: "ENTSO-E",
+        heading: ENERGY_COPY[lang].sourcesHeading,
         html: `<p>${e(copy.note)}</p>${list([`<a href="${ENTSOE_URL}" rel="noopener">ENTSO-E Transparency Platform</a>`])}`,
       },
     ],
@@ -283,6 +283,14 @@ function countryPage(site: SiteData, lang: Lang, periods: Periods, code: Country
         row.load === null ? "" : i18n.energy(row.load),
       ]),
   );
+  // a year in part is either still running or lacks days: the reader is told which
+  const thisYear = localDate(site.energyUpdatedAt ?? site.current.createdAt, "Europe/Zagreb").slice(0, 4);
+  const inPart = rows.filter((row) => row.total !== null && !row.complete).map((row) => row.year);
+  const lacking = inPart.filter((year) => year !== thisYear);
+  const marked = [
+    ...(inPart.includes(thisYear) ? [copy.running(thisYear)] : []),
+    ...(lacking.length > 0 ? [copy.incomplete(lacking.join(", "))] : []),
+  ];
   const sourceTable = linkedTable(
     [c.source, c.total, c.share],
     Object.entries(last.byTech)
@@ -333,13 +341,11 @@ function countryPage(site: SiteData, lang: Lang, periods: Periods, code: Country
       { heading: copy.lastYearHeading(last.year), html: sourceTable },
       {
         heading: copy.yearsHeading,
-        html:
-          yearTable +
-          (rows.some((row) => row.total !== null && !row.complete) ? `<p>${e(copy.incomplete)}</p>` : ""),
+        html: yearTable + marked.map((text) => `<p>${e(text)}</p>`).join(""),
       },
       ...(installed ? [installed.section] : []),
       {
-        heading: "ENTSO-E",
+        heading: ENERGY_COPY[lang].sourcesHeading,
         html:
           `<p>${e(copy.note)}</p>` +
           list([
@@ -503,7 +509,7 @@ function dayInColour(day: DayPrices, lead: CountryCode, i18n: I18n): string {
     const cells = zone.values.map((value, index) => {
       if (value === null) return "<i></i>";
       const mark = zone.country === lead && marked.has(index) ? " x" : "";
-      return `<i class="p${String(priceBand(value))}${mark}" title="${e(`${day.hours[index] ?? ""}, ${i18n.number(value, 2)} €/MWh`)}"></i>`;
+      return `<i class="p${String(priceBand(value))}${mark}" title="${e(`${day.hours[index] ?? ""}, ${i18n.fixed(value, 2)} €/MWh`)}"></i>`;
     });
     return `<div><span>${e(i18n.country(zone.country))}</span><div>${cells.join("")}</div><b>${e(zone.average === null ? "" : i18n.number(zone.average, 0))}</b></div>`;
   });
@@ -529,12 +535,21 @@ function pricesLink(site: SiteData, lang: Lang): string {
     : "";
 }
 
+/** "26. prosinca": the page is of today, and its year stands in the sentence under the heading. */
+const dayAndMonth = (date: string, i18n: I18n): string =>
+  new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(
+    new Date(`${date}T12:00:00Z`),
+  );
+
 function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
   const days = priceDays(live);
   if (!days) return null;
   const copy = ENERGY_COPY[lang].prices;
   const i18n = createI18n(lang);
-  const price = (value: number | null): string => (value === null ? "" : i18n.number(value, 2));
+  const price = (value: number | null): string => (value === null ? "" : i18n.fixed(value, 2));
+  // Italy has a price per zone: the tables say whose this is
+  const named = (zone: ZoneDay): string =>
+    zone.zone === "IT_NORD" ? copy.northernItaly : i18n.country(zone.country);
   const { today, tomorrow } = days;
   const lead = today.zones.find((zone) => zone.country === "HR") ?? today.zones[0];
   const date = i18n.date(today.date);
@@ -542,17 +557,9 @@ function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
   const tomorrowAverage = (country: CountryCode): string =>
     price(tomorrow?.zones.find((zone) => zone.country === country)?.average ?? null);
   const summary = linkedTable(
-    [
-      c.country,
-      c.zone,
-      c.average,
-      c.low,
-      c.high,
-      ...(tomorrow ? [c.tomorrow(i18n.date(tomorrow.date))] : []),
-    ],
+    [c.country, c.average, c.low, c.high, ...(tomorrow ? [c.tomorrow(i18n.date(tomorrow.date))] : [])],
     today.zones.map((zone) => [
-      e(i18n.country(zone.country)),
-      zone.zone,
+      e(named(zone)),
       price(zone.average),
       zone.low ? `${price(zone.low.value)} (${zone.low.hour})` : "",
       zone.high ? `${price(zone.high.value)} (${zone.high.hour})` : "",
@@ -561,7 +568,7 @@ function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
   );
   const hourly = (day: DayPrices): string =>
     linkedTable(
-      [c.hour, ...day.zones.map((zone) => i18n.country(zone.country))],
+      [c.hour, ...day.zones.map(named)],
       day.hours.map((hour, index) => [
         e(hour),
         ...day.zones.map((zone) => price(zone.values[index] ?? null)),
@@ -591,8 +598,9 @@ function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
     alternatePath: PATHS[other(lang)].prices,
     title: copy.title,
     description: copy.description,
+    crumb: copy.linkText,
     heading: extremes
-      ? copy.headingFinding(date, inCountry, extremes.low, extremes.high)
+      ? copy.headingFinding(dayAndMonth(today.date, i18n), inCountry, extremes.low, extremes.high)
       : copy.heading(date),
     lead:
       lead?.low && lead.high && lead.average !== null
@@ -617,7 +625,7 @@ function pricesPage(site: SiteData, lang: Lang, live: Live): StaticPage | null {
       { heading: copy.hoursHeading(date), html: hourly(today) },
       ...(tomorrow ? [{ heading: copy.hoursHeading(i18n.date(tomorrow.date)), html: hourly(tomorrow) }] : []),
       {
-        heading: "ENTSO-E",
+        heading: ENERGY_COPY[lang].sourcesHeading,
         html:
           `<p>${e(copy.note)}${without.length > 0 ? ` ${e(copy.without(without.map((country) => i18n.country(country)).join(", ")))}` : ""}</p>` +
           list([

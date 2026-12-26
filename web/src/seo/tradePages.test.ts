@@ -72,6 +72,7 @@ describe("trade pages", () => {
     expect(text(electricity?.html ?? "")).toContain("Neto uvoz: 4.358 GWh.");
     // Croatia's page says what part of the imports from Slovenia is Krško
     expect(text(electricity?.html ?? "")).toContain("Nuklearne elektrane Krško");
+    expect(text(croatia.figures ?? "")).toContain("Uvoz struje 13.010 GWh");
     expect(text(croatia.figures ?? "")).toContain("Uvoz plina 1.969 GWh");
   });
 
@@ -269,6 +270,10 @@ describe("electricity by month (ENTSO-E physical flows)", () => {
     expect(text(croatia.lead)).toContain(
       "U dvanaest mjeseci (prosinac 2024. – studeni 2025.) preko granica je u zemlju ušlo 4.200 GWh struje više nego što je izašlo.",
     );
+    // the tile is of the month the picture opens with, not of Eurostat's older year
+    expect(text(croatia.figures ?? "")).toContain("Struja koja je ušla 500 GWh");
+    expect(text(croatia.figures ?? "")).toContain("studeni 2025.");
+    expect(text(croatia.figures ?? "")).not.toContain("Uvoz struje");
     // the Markdown twin has the months' tables too
     expect(blocks(html, null)).toContain("| 300 | Slovenija | 100 |");
   });
