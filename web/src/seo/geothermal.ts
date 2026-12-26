@@ -30,6 +30,14 @@ import { SOURCE_TERMS } from "./license";
 import { homeCrumb, PATHS, publisher, type SiteData, type StaticPage } from "./site";
 import { counted, escapeHtml as e, list, listed, table, type Forms } from "./markup";
 
+/** Heat from Croatia's geothermal fields in a year, as the Croatian Hydrocarbon Agency gave it on 5 December 2026. */
+const CROATIAN_HEAT = {
+  year: 2025,
+  gwh: 39.27,
+  millionM3: 1.5,
+  url: "https://financije.hr/azu-hrvatska-ide-prema-vrhu-eu-a-u-koristenju-geotermalnog-potencijala/",
+} as const;
+
 const other = (lang: Lang): Lang => (lang === "hr" ? "en" : "hr");
 
 const COPY = {
@@ -49,6 +57,9 @@ const COPY = {
       "lokacija koje koriste geotermalnu toplinu",
     ] as Forms,
     cities: ["gradu", "grada", "gradova"] as Forms,
+    heatYear: (year: string, gwh: string, water: string) =>
+      `U ${year}. u Hrvatskoj je iz ${water} milijuna m³ geotermalne vode dobiveno ${gwh} GWh topline`,
+    agency: "Agencija za ugljikovodike",
     phase: {
       operating: "U pogonu",
       project: "Projekti",
@@ -130,6 +141,9 @@ const COPY = {
       "sites using geothermal heat",
     ] as Forms,
     cities: ["city", "cities", "cities"] as Forms,
+    heatYear: (year: string, gwh: string, water: string) =>
+      `In ${year} Croatia obtained ${gwh} GWh of heat from ${water} million m³ of geothermal water`,
+    agency: "Croatian Hydrocarbon Agency",
     phase: {
       operating: "In operation",
       project: "Projects",
@@ -351,6 +365,14 @@ function sourcesByHost(urls: readonly string[]): string[] {
   );
 }
 
+/** How much heat the sites in operation gave together, with its source. */
+function heatYear(lang: Lang): string {
+  const i18n = createI18n(lang);
+  const { year, gwh, millionM3, url } = CROATIAN_HEAT;
+  const sentence = COPY[lang].heatYear(String(year), i18n.number(gwh, 2), i18n.number(millionM3, 1));
+  return `<p>${e(sentence)} (<a href="${e(url)}" rel="noopener">${e(COPY[lang].agency)}</a>).</p>`;
+}
+
 function siteLine(site: GeoSite, lang: Lang): string {
   const i18n = createI18n(lang);
   const copy = COPY[lang];
@@ -372,7 +394,12 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
   const sections: StaticPage["sections"] = PHASES.flatMap((phase) => {
     const sites = doc.sites.filter((s) => s.status === phase);
     return sites.length > 0
-      ? [{ heading: copy.phase[phase], html: list(sites.map((s) => siteLine(s, lang))) }]
+      ? [
+          {
+            heading: copy.phase[phase],
+            html: list(sites.map((s) => siteLine(s, lang))) + (phase === "operating" ? heatYear(lang) : ""),
+          },
+        ]
       : [];
   });
   if (doc.heatFlow) {

@@ -46,6 +46,17 @@ describe("geothermal page", () => {
     );
   });
 
+  it("says under the sites in operation how much heat they gave in a year, and who counted it", () => {
+    const running = (lang: "hr" | "en"): string => plain(page(lang).sections[0]?.html ?? "");
+    expect(running("hr")).toContain(
+      "U 2025. u Hrvatskoj je iz 1,5 milijuna m³ geotermalne vode dobiveno 39,27 GWh topline (<a",
+    );
+    expect(running("en")).toContain(
+      "In 2025 Croatia obtained 39.27 GWh of heat from 1.5 million m³ of geothermal water (<a",
+    );
+    expect(running("hr")).toContain(">Agencija za ugljikovodike</a>)");
+  });
+
   it("agrees the Croatian nouns with their numbers and leaves out empty sentences", () => {
     const twice = (s: GeoSite): boolean =>
       (s.kind === "heat" && s.status === "operating") || s.status === "potential_confirmed";
