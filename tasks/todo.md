@@ -106,3 +106,43 @@ karte 28. 12.
 i dosad (tako 25. 12. u 18:49 i 23:28), pa objava pričeka sljedeću.
 
 **Provjera:** jedinični i e2e testovi, `tsc`, eslint, prettier, ruff i pravila workflowa; pregled osam stranica na 390 i 1366 px u obje teme s axe-coreom.
+
+## Geotermalna energija kroz godine — PLAN 2026-12-26 (vlasnik: „da, napiši plan za grafikon geotermalne energije kroz godine”)
+
+**Cilj:** `/geotermalna-energija/` i `/en/geothermal-energy/` pokazuju kako su se geotermalna struja i izravno korištena toplina mijenjale, a ne samo zadnju
+godinu.
+
+**Podaci (već objavljeni, `eurostat/geothermal.json`):** deset zemalja, 2015.–2024., bez rupa i bez Eurostatovih oznaka procjene. Nema novog izvora, promjene
+pipelinea ni objave podataka. GWh:
+
+| Hrvatska | 2015. | 2016. | 2017. | 2018. | 2019. | 2020. | 2021. | 2022. | 2023. | 2024. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| struja | 0 | 0 | 0 | 2 | 91,9 | 93,7 | 89,7 | 72,7 | 20,6 | 0 |
+| toplina (TJ / 3,6) | 103,6 | 105,3 | 95,9 | 88,9 | 83,6 | 84,1 | 57,7 | 55,1 | 48,4 | 48,0 |
+
+**Pristup**
+- [ ] novi odjeljak „Hrvatska kroz godine” (EN „Croatia through the years”) odmah nakon popisa lokacija, s nalazom u jednoj rečenici: struja od prve do zadnje
+      godine s proizvodnjom i najviša godina; toplina u prvoj i zadnjoj godini. Rečenica se slaže iz podataka i vrijedi i kad stigne 2025.
+- [ ] dva grafikona stupaca jedan ispod drugoga (`valueColumns`), struja i toplina, s **istom osi u GWh** da se smiju uspoređivati; ispod svakoga tablica
+      (`tableBehind`) za čitač zaslona, bez JavaScripta i u Markdownu
+- [ ] u „Geotermalna energija u zemljama karte” tablica „prva i zadnja godina” za zemlje koje koriste geotermalnu energiju: struja i toplina, s promjenom
+      topline u postocima. Zemlji koja kasni piše njezina godina, kao i danas.
+- [ ] napomena: AZU-ovih 39,27 GWh za 2025. i Eurostatova toplina nisu isti obuhvat, pa se ne crtaju u istom nizu
+- [ ] `lastModified`, `variableMeasured` i opis stranice po potrebi
+
+**Zahvaćeno:** `web/src/seo/geothermal.ts`, `web/src/data/geothermalStats.ts` (niz po godinama), njihovi testovi i `web/e2e/seo.spec.ts`. `charts.ts` i stilovi
+bez izmjene.
+
+**Razmotreno i odbačeno**
+- linije ili stupci svih zemalja na jednom grafikonu: Italija ima 5.675 GWh struje, pa se ostale ne bi vidjele
+- struja i toplina na jednom grafikonu s dvije osi: čita se pogrešno (dataviz pravilo)
+- neto snaga kroz godine: u Hrvatskoj je od 2018. stalno 10 MW, pa grafikon ne bi rekao ništa
+
+**Rizici**
+- toplina je 2021. pala za trećinu (84,1 → 57,7 GWh), a Eurostat ne kaže zašto. Stranica navodi samo brojke, bez uzroka; moguća je i promjena u prikupljanju.
+- nula je podatak, a ne rupa: 2024. ima oznaku i 0 u tablici. Niz s manje od tri godine ne crta se.
+
+**Provjera:** jedinični testovi (nalaz i kad zadnja godina ima proizvodnju, nula, kratak niz, zemlja koja kasni; HR i EN), `tsc`, eslint, prettier, e2e stranice;
+izgradnja s objavljenim podacima na 390 i 1366 px u obje teme s axe-coreom; brojke uspoređene s `geothermal.json`.
+
+**Izvan opsega:** slika za dijeljenje (stavka 9, poseban korak nakon ovoga) i grafikoni na stranicama zemalja.
