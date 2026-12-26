@@ -291,6 +291,13 @@ capacity:
     mw: 27
     year: 2026
     source: https://www.ecoportal.me/dvije-nove-vjetroelektrane-donijele-hrvatskoj-jos-72-mw-snage-iz-oie/
+  # one GEM record of 42 MW for two wind farms of 7 x 3 MW (HOPS, annex 1; each may send 20 MW to the grid)
+  - plant: osm:relation/7295011 # VE Kamensko (ST1-2), which takes GEM's 42
+    mw: 21
+    source: https://www.hops.hr/page-file/rFovhgJvQaodYQtu0CbSQ0/godisnji-izvjestaji/Godi%C5%A1nje_izvje%C5%A1%C4%87e_o_sigurnosti_opskrbe_hrvatskog_EES-a_za_2016._godinu.pdf
+  - plant: osm:relation/7295004 # VE Voštane (ST1-1); OpenStreetMap has the 20 MW
+    mw: 21
+    source: https://www.hops.hr/page-file/rFovhgJvQaodYQtu0CbSQ0/godisnji-izvjestaji/Godi%C5%A1nje_izvje%C5%A1%C4%87e_o_sigurnosti_opskrbe_hrvatskog_EES-a_za_2016._godinu.pdf
   - plant: gem:L100000915138:construction # Boraja II, 10 turbines, 45 MW, reported running in October 2026
     status: operating
     year: 2026
