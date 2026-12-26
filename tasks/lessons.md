@@ -1209,3 +1209,8 @@
 - Root cause: `web.yml` se pokreće nakon popisa podatkovnih poslova, a `air-update` i `energy-daily` nisu bili na njemu. Provjeren je bio podatak, a ne stranica.
 - Rule going forward: posao čije podatke čitaju statične stranice ide na popis u `web.yml` (test ga čuva), a novi prikaz je gotov tek kad se vidi na
   javnoj adresi.
+
+### L-169 — Adresa sadrži i ono što nije stanje karte (2026-12-26)
+- What happened: stara poveznica `?lang=en&pic=…` otvarala je englesku kartu bez slike, a `?lang=en&sun=…` bez mjesta za sunčani sloj.
+- Root cause: `canonicalUrl` je adresu slagao iznova iz stanja, a `pic` i `sun` se čitaju jednom pri otvaranju i nisu dio stanja.
+- Rule going forward: preusmjeravanje mijenja samo dio adrese zbog kojeg postoji, a sve ostalo prenosi kako je napisano.

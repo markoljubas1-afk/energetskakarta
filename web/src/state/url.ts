@@ -400,11 +400,17 @@ export function pathForLang(lang: Lang): string {
   return lang === "en" ? "/en/" : "/";
 }
 
-/** The address an old `?lang=…` link should have, or null when it is already canonical. */
+/**
+ * The address an old `?lang=…` link should have, or null when it is already canonical. Everything else in the
+ * link stays: not all of it is state (`pic` and `sun` are read once, when the page opens).
+ */
 export function canonicalUrl(pathname: string, search: string): string | null {
-  if (!new URLSearchParams(search).has("lang")) return null;
-  const state = parseState(search, langFromPath(pathname));
-  return `${pathForLang(state.lang)}${serializeState(state, state.lang)}`;
+  const params = new URLSearchParams(search);
+  if (!params.has("lang")) return null;
+  const { lang } = parseState(search, langFromPath(pathname));
+  params.delete("lang");
+  const rest = params.toString();
+  return `${pathForLang(lang)}${rest ? `?${rest}` : ""}`;
 }
 
 /** The reader's preferred language from the browser; no longer chooses the page, which the path does. */
