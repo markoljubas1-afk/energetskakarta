@@ -152,3 +152,42 @@ bez izmjene.
 izgradnja s objavljenim podacima na 390 i 1366 px u obje teme s axe-coreom; brojke uspoređene s `geothermal.json`.
 
 **Izvan opsega:** slika za dijeljenje (stavka 9, poseban korak nakon ovoga) i grafikoni na stranicama zemalja.
+
+## Slika za dijeljenje: geotermalna energija — PLAN 2026-12-26 (vlasnik: „da, napiši plan za sliku za dijeljenje o geotermalnoj energiji”)
+
+**Cilj:** u „Slici za dijeljenje” na karti postoji slika koja pokazuje kako su se geotermalna struja i izravno korištena toplina mijenjale kroz godine, a
+stranica `/geotermalna-energija/` vodi ravno na nju. Zatvara stavku 9 iz pregleda geotermalne stranice (plan-4), osim vođene priče.
+
+**Podaci:** `eurostat/geothermal.json`, već objavljen (2015.–2024.). Bez novog izvora, pipelinea i objave podataka.
+
+**Što je na slici (Hrvatska):**
+- naslov „Geotermalna energija kroz godine”, ispod „Hrvatska · 2015.–2024.”
+- dva niza stupaca s istom osi u GWh, struja i toplina, uz svaki zadnja vrijednost i jedna rečenica: vrhunac struje 93,7 GWh (2020.), toplina −54 % od 2015.
+- podnožje: „Eurostat (nrg_bal_peh, nrg_bal_c) · gridatlas.eu”
+
+**Pristup**
+- [ ] `web/src/share/geothermalCard.ts` po uzoru na `solarCapitaCard.ts`: `?pic=geothermal`, podaci slike, tekst i crtanje u oba oblika (široki i uspravni) s
+      postojećim `paintCard`, `CARD_COLOURS`, `CARD_SIZES` i `wrap`. Podaci i tekst su čiste funkcije.
+- [ ] nalaz (prva godina, vrhunac, zadnja godina, promjena topline) računa se jednom, u `data/geothermalStats.ts`; stranica i slika čitaju isto, pa se ne mogu
+      razići. `seo/geothermal.ts` prelazi na tu funkciju bez promjene teksta.
+- [ ] izbor zemlje: samo zemlje koje koriste geotermalnu energiju i imaju niz od najmanje tri godine (danas HR, SI, HU, RS, IT, AT), Hrvatska prva. Zemlja
+      bez struje (SI, RS) ima samo niz topline, preko cijele širine. Struja manja od 5 % osi (HU, AT) ne crta se nego piše brojkom, jer se stupci ne bi vidjeli.
+- [ ] `DayCardDialog.tsx` i `App.tsx`: nova vrsta slike; datoteka se čita tek kad se slike otvore, kao i sunčana struja po stanovniku
+- [ ] poveznica „Slika za dijeljenje” u odjeljku „Hrvatska kroz godine”, HR i EN
+- [ ] opis slike za čitač zaslona sadrži sve brojke; pravilo „pokvarena brojka ne ide na sliku” (`presentable`) vrijedi i ovdje
+
+**Razmotreno i odbačeno**
+- slika s tri velike brojke kao dosad: najmanje posla, ali ne pokazuje pad kroz godine, a to je ovdje vijest
+- gotov PNG pri izgradnji stranica, kao mjesečna kartica: traži drugi put crtanja i nema izbora zemlje ni uspravnog oblika
+- slika koja uspoređuje zemlje: Italija (5.675 GWh struje) zasjeni ostale
+- vođena priča na karti: poseban posao, ostaje otvorena
+
+**Rizici**
+- iste brojke na dva mjesta: zato zajednička funkcija i test koji uspoređuje tekst slike i stranice
+- dulji tekst u uspravnom obliku ili na engleskom: pregled svih šest zemalja u oba oblika i oba jezika
+- zemlja kojoj podaci kasne nosi vlastitu zadnju godinu, a ne zajedničku
+
+**Provjera:** jedinični testovi (nalaz, zemlja bez struje, mala struja, kratak niz, zemlja koja kasni, HR i EN); e2e po uzoru na `solarhead.spec.ts` (otvaranje
+s poveznice, promjena zemlje, preuzimanje PNG-a); `tsc`, eslint, prettier; 24 slike pregledane okom; axe-core na dijalogu na 390 i 1366 px.
+
+**Izvan opsega:** vođena priča o geotermalnoj energiji i nove slike za pregled poveznica (OG).
