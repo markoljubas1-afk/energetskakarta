@@ -107,7 +107,7 @@ i dosad (tako 25. 12. u 18:49 i 23:28), pa objava pričeka sljedeću.
 
 **Provjera:** jedinični i e2e testovi, `tsc`, eslint, prettier, ruff i pravila workflowa; pregled osam stranica na 390 i 1366 px u obje teme s axe-coreom.
 
-## Geotermalna energija kroz godine — PLAN 2026-12-26 (vlasnik: „da, napiši plan za grafikon geotermalne energije kroz godine”)
+## Geotermalna energija kroz godine — ODOBRENO 2026-12-26 (vlasnik: „da, odobren plan, kreni s kodom za grafikon”)
 
 **Cilj:** `/geotermalna-energija/` i `/en/geothermal-energy/` pokazuju kako su se geotermalna struja i izravno korištena toplina mijenjale, a ne samo zadnju
 godinu.
@@ -121,14 +121,20 @@ pipelinea ni objave podataka. GWh:
 | toplina (TJ / 3,6) | 103,6 | 105,3 | 95,9 | 88,9 | 83,6 | 84,1 | 57,7 | 55,1 | 48,4 | 48,0 |
 
 **Pristup**
-- [ ] novi odjeljak „Hrvatska kroz godine” (EN „Croatia through the years”) odmah nakon popisa lokacija, s nalazom u jednoj rečenici: struja od prve do zadnje
+- [x] novi odjeljak „Hrvatska kroz godine” (EN „Croatia through the years”) odmah nakon popisa lokacija, s nalazom u jednoj rečenici: struja od prve do zadnje
       godine s proizvodnjom i najviša godina; toplina u prvoj i zadnjoj godini. Rečenica se slaže iz podataka i vrijedi i kad stigne 2025.
-- [ ] dva grafikona stupaca jedan ispod drugoga (`valueColumns`), struja i toplina, s **istom osi u GWh** da se smiju uspoređivati; ispod svakoga tablica
+- [x] dva grafikona stupaca jedan ispod drugoga (`valueColumns`), struja i toplina, s **istom osi u GWh** da se smiju uspoređivati; ispod svakoga tablica
       (`tableBehind`) za čitač zaslona, bez JavaScripta i u Markdownu
-- [ ] u „Geotermalna energija u zemljama karte” tablica „prva i zadnja godina” za zemlje koje koriste geotermalnu energiju: struja i toplina, s promjenom
+- [x] u „Geotermalna energija u zemljama karte” tablica „prva i zadnja godina” za zemlje koje koriste geotermalnu energiju: struja i toplina, s promjenom
       topline u postocima. Zemlji koja kasni piše njezina godina, kao i danas.
-- [ ] napomena: AZU-ovih 39,27 GWh za 2025. i Eurostatova toplina nisu isti obuhvat, pa se ne crtaju u istom nizu
-- [ ] `lastModified`, `variableMeasured` i opis stranice po potrebi
+- [x] napomena: AZU-ovih 39,27 GWh za 2025. i Eurostatova toplina nisu isti obuhvat, pa se ne crtaju u istom nizu
+- [x] `lastModified`, `variableMeasured` i opis stranice po potrebi
+
+- [ ] CI, spajanje i provjera uživo
+
+**Odstupanja od plana:** nalaz stoji ispod podnaslova svojeg grafikona, a ne u jednoj rečenici na vrhu, jer bi inače podnaslovi u Markdownu ostali prazni;
+jedna tablica nosi oba niza. Zemlja čiji podaci završavaju ranije nije u usporedbi prve i zadnje godine. `lastModified`, `variableMeasured`, opis stranice i
+`seo.spec.ts` nisu trebali izmjenu.
 
 **Zahvaćeno:** `web/src/seo/geothermal.ts`, `web/src/data/geothermalStats.ts` (niz po godinama), njihovi testovi i `web/e2e/seo.spec.ts`. `charts.ts` i stilovi
 bez izmjene.
