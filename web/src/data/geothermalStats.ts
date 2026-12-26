@@ -13,6 +13,7 @@
  */
 import { z } from "zod";
 
+import { assetUrl, DataError } from "./current";
 import { countryList, countryRecord } from "./scope";
 
 const DatasetSchema = z.object({ dataset: z.string(), url: z.url(), updated: z.string().nullable() });
@@ -48,6 +49,14 @@ export const GeothermalStatsSchema = z.object({
 export type GeothermalStats = z.infer<typeof GeothermalStatsSchema>;
 
 export const GEOTHERMAL_STATS_KEY = "eurostat/geothermal.json";
+
+/** The figures by country and year; null when the build has none. */
+export async function loadGeothermalStats(base: URL, signal: AbortSignal): Promise<GeothermalStats | null> {
+  const response = await fetch(assetUrl(base, GEOTHERMAL_STATS_KEY), { signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new DataError(`geothermal energy by year returned HTTP ${response.status}`);
+  return GeothermalStatsSchema.parse(await response.json());
+}
 
 /** Terajoules in gigawatt-hours: 1 GWh is 3.6 TJ. */
 export const TJ_PER_GWH = 3.6;
@@ -104,6 +113,8 @@ export interface GeothermalYear {
   year: number;
   gwh: number;
   heatGwh: number;
+  /** Eurostat marks the electricity or the heat of that year */
+  flagged: boolean;
 }
 
 /** A country's electricity and heat year by year, both in GWh, oldest first; empty when it is not there. */
@@ -112,7 +123,50 @@ export const geothermalYears = (doc: GeothermalStats, country: string): Geotherm
     year: each.year,
     gwh: each.gwh,
     heatGwh: each.heatTj / TJ_PER_GWH,
+    flagged: each.generationFlag !== null || each.heatFlag !== null,
   }));
+
+/** Fewer years than this are not a series worth a chart. */
+export const LEAST_YEARS = 3;
+
+/** How a country's geothermal energy moved through the years: what the page and the picture both say. */
+export interface GeothermalTrend {
+  years: GeothermalYear[];
+  first: GeothermalYear;
+  last: GeothermalYear;
+  /** the first year with electricity, and the year with the most; null when there never was any */
+  started: GeothermalYear | null;
+  peak: GeothermalYear | null;
+  /** change in heat from the first year to the last, to a whole percent (−0.54); null without heat to start from */
+  heatChange: number | null;
+  /** the highest figure of either kind, GWh */
+  highest: number;
+  /** Eurostat marks one of the electricity or heat figures (provisional, estimated …) */
+  flagged: boolean;
+}
+
+/** A share of change to a whole percent; null when there is nothing to compare with. */
+export const changeOf = (from: number, to: number): number | null =>
+  from > 0 ? Math.round((to / from - 1) * 100) / 100 : null;
+
+/** A year of 0 GWh is a figure, not a gap. Null when the series is short or all zeros. */
+export function geothermalTrend(doc: GeothermalStats, country: string): GeothermalTrend | null {
+  const years = geothermalYears(doc, country);
+  const [first, last] = [years[0], years.at(-1)];
+  const highest = Math.max(...years.flatMap((each) => [each.gwh, each.heatGwh]));
+  if (!first || !last || years.length < LEAST_YEARS || !(highest > 0)) return null;
+  const started = years.find((each) => each.gwh > 0) ?? null;
+  return {
+    years,
+    first,
+    last,
+    started,
+    peak: started && years.reduce((best, each) => (each.gwh > best.gwh ? each : best)),
+    heatChange: changeOf(first.heatGwh, last.heatGwh),
+    highest,
+    flagged: years.some((each) => each.flagged),
+  };
+}
 
 /** One country's figures, or null when the document does not have it. */
 export const geothermalOf = (doc: GeothermalStats, country: string): CountryGeothermal | null =>

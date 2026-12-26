@@ -50,7 +50,7 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 ### Čeka odluku vlasnika
 - [ ] tokovi uživo uključeni pri prvom posjetu (danas isključeni)
 - [ ] dodatni jezici; manje fontova (oko 40 kB, uz vidljivu promjenu); sloj rizika od poplava; brojač snage u vremeplovu
-- [ ] geotermalna energija, stavke 8 i 9: grafikon kroz godine, slika za dijeljenje (plan-4)
+- [ ] vođena priča o geotermalnoj energiji na karti (ostatak stavke 9, plan-4)
 - [ ] video o reverzibilnoj hidroelektrani; promptovi su u plan-2, „ZA NASTAVAK”
 - [ ] TYNDP: bez pisane dozvole ENTSO-E-a ne ulazi u kartu (plan-3, „provjera licencija”). Projekti s popisa Unije već su na karti (#267).
 
@@ -130,7 +130,7 @@ pipelinea ni objave podataka. GWh:
 - [x] napomena: AZU-ovih 39,27 GWh za 2025. i Eurostatova toplina nisu isti obuhvat, pa se ne crtaju u istom nizu
 - [x] `lastModified`, `variableMeasured` i opis stranice po potrebi
 
-- [ ] CI, spajanje i provjera uživo
+- [x] CI, spajanje i provjera uživo (#295, 26. 12.)
 
 **Odstupanja od plana:** nalaz stoji ispod podnaslova svojeg grafikona, a ne u jednoj rečenici na vrhu, jer bi inače podnaslovi u Markdownu ostali prazni;
 jedna tablica nosi oba niza. Zemlja čiji podaci završavaju ranije nije u usporedbi prve i zadnje godine. `lastModified`, `variableMeasured`, opis stranice i
@@ -153,7 +153,7 @@ izgradnja s objavljenim podacima na 390 i 1366 px u obje teme s axe-coreom; broj
 
 **Izvan opsega:** slika za dijeljenje (stavka 9, poseban korak nakon ovoga) i grafikoni na stranicama zemalja.
 
-## Slika za dijeljenje: geotermalna energija — PLAN 2026-12-26 (vlasnik: „da, napiši plan za sliku za dijeljenje o geotermalnoj energiji”)
+## Slika za dijeljenje: geotermalna energija — ODOBRENO 2026-12-26 (vlasnik: „da, odobren plan, kreni s kodom za sliku”)
 
 **Cilj:** u „Slici za dijeljenje” na karti postoji slika koja pokazuje kako su se geotermalna struja i izravno korištena toplina mijenjale kroz godine, a
 stranica `/geotermalna-energija/` vodi ravno na nju. Zatvara stavku 9 iz pregleda geotermalne stranice (plan-4), osim vođene priče.
@@ -166,15 +166,19 @@ stranica `/geotermalna-energija/` vodi ravno na nju. Zatvara stavku 9 iz pregled
 - podnožje: „Eurostat (nrg_bal_peh, nrg_bal_c) · gridatlas.eu”
 
 **Pristup**
-- [ ] `web/src/share/geothermalCard.ts` po uzoru na `solarCapitaCard.ts`: `?pic=geothermal`, podaci slike, tekst i crtanje u oba oblika (široki i uspravni) s
+- [x] `web/src/share/geothermalCard.ts` po uzoru na `solarCapitaCard.ts`: `?pic=geothermal`, podaci slike, tekst i crtanje u oba oblika (široki i uspravni) s
       postojećim `paintCard`, `CARD_COLOURS`, `CARD_SIZES` i `wrap`. Podaci i tekst su čiste funkcije.
-- [ ] nalaz (prva godina, vrhunac, zadnja godina, promjena topline) računa se jednom, u `data/geothermalStats.ts`; stranica i slika čitaju isto, pa se ne mogu
+- [x] nalaz (prva godina, vrhunac, zadnja godina, promjena topline) računa se jednom, u `data/geothermalStats.ts`; stranica i slika čitaju isto, pa se ne mogu
       razići. `seo/geothermal.ts` prelazi na tu funkciju bez promjene teksta.
-- [ ] izbor zemlje: samo zemlje koje koriste geotermalnu energiju i imaju niz od najmanje tri godine (danas HR, SI, HU, RS, IT, AT), Hrvatska prva. Zemlja
+- [x] izbor zemlje: samo zemlje koje koriste geotermalnu energiju i imaju niz od najmanje tri godine (danas HR, SI, HU, RS, IT, AT), Hrvatska prva. Zemlja
       bez struje (SI, RS) ima samo niz topline, preko cijele širine. Struja manja od 5 % osi (HU, AT) ne crta se nego piše brojkom, jer se stupci ne bi vidjeli.
-- [ ] `DayCardDialog.tsx` i `App.tsx`: nova vrsta slike; datoteka se čita tek kad se slike otvore, kao i sunčana struja po stanovniku
-- [ ] poveznica „Slika za dijeljenje” u odjeljku „Hrvatska kroz godine”, HR i EN
-- [ ] opis slike za čitač zaslona sadrži sve brojke; pravilo „pokvarena brojka ne ide na sliku” (`presentable`) vrijedi i ovdje
+- [x] `DayCardDialog.tsx` i `App.tsx`: nova vrsta slike; datoteka se čita tek kad se slike otvore, kao i sunčana struja po stanovniku
+- [x] poveznica „Slika za dijeljenje” u odjeljku „Hrvatska kroz godine”, HR i EN
+- [x] opis slike za čitač zaslona sadrži sve brojke; pravilo „pokvarena brojka ne ide na sliku” (`presentable`) vrijedi i ovdje
+
+- [ ] CI, spajanje i provjera uživo
+
+**Nađeno pregledom slika:** podnožje se preklapalo s godinama, jer su visine bile zadane. Visina stupaca sada se računa iz prostora do podnožja, jednako za oba niza.
 
 **Razmotreno i odbačeno**
 - slika s tri velike brojke kao dosad: najmanje posla, ali ne pokazuje pad kroz godine, a to je ovdje vijest
