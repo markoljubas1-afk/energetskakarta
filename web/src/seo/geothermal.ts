@@ -19,13 +19,16 @@ import type { Stats } from "../data/stats";
 import {
   geothermalOf,
   geothermalRows,
+  geothermalYears,
   idleCapacity,
   usesGeothermal,
   type CountryGeothermal,
   type GeothermalStats,
+  type GeothermalYear,
 } from "../data/geothermalStats";
 import { createI18n } from "../i18n";
 import { LANGS, type Lang } from "../state/url";
+import { CHART_COPY, roundUp, tableBehind, valueColumns } from "./charts";
 import { SOURCE_TERMS } from "./license";
 import { homeCrumb, PATHS, publisher, type SiteData, type StaticPage } from "./site";
 import { counted, escapeHtml as e, list, listed, table, type Forms } from "./markup";
@@ -98,6 +101,27 @@ const COPY = {
     // after Croatia's own line: why the listed capacity made nothing, from the sourced site list above
     croatia: (sites: string) =>
       `Popis lokacija gore navodi ${sites} instalirane snage elektrana koje trenutačno ne rade.`,
+    yearsHeading: "Hrvatska kroz godine",
+    electricityFirst: (year: string) => `Geotermalna struja prvi se put pojavljuje ${year}.`,
+    electricityPeak: (year: string, gwh: string) => `Najviše je proizvedeno ${year}.: ${gwh}.`,
+    electricityLast: (year: string, gwh: string | null) =>
+      gwh ? `U ${year}. proizvedeno je ${gwh}.` : `U ${year}. nije bilo proizvodnje.`,
+    heatChange: (first: string, from: string, last: string, to: string, change: string) =>
+      `Izravno korištena toplina iznosila je ${from} u ${first}., a ${to} u ${last}. (${change}).`,
+    electricityChart: "Geotermalna struja",
+    heatChart: "Izravno korištena toplina",
+    yearColumns: ["Godina", "Struja (GWh)", "Toplina (GWh)"],
+    yearsNote: (year: string) =>
+      `Eurostatove brojke, a oba grafikona imaju istu os. Podatak Agencije za ugljikovodike za ${year}. dolazi iz drugog izvora i možda nema isti obuhvat, pa ne nastavlja ovaj niz.`,
+    acrossYears: (first: string, last: string) => `Usporedba ${first}. i ${last}. po zemljama`,
+    acrossColumns: (first: string, last: string) => [
+      "Zemlja",
+      `Struja ${first}. (GWh)`,
+      `Struja ${last}. (GWh)`,
+      `Toplina ${first}. (GWh)`,
+      `Toplina ${last}. (GWh)`,
+      "Promjena topline",
+    ],
     none: (countries: string, year: string) =>
       `Bez geotermalne energije u brojkama za ${year}.: ${countries}.`,
     and: " i ",
@@ -180,6 +204,27 @@ const COPY = {
       `${country}: ${mw} of net capacity listed, 0 GWh generated in ${year}.`,
     croatia: (sites: string) =>
       `The site list above gives ${sites} of installed capacity in plants not running at present.`,
+    yearsHeading: "Croatia through the years",
+    electricityFirst: (year: string) => `Geothermal electricity first appears in ${year}.`,
+    electricityPeak: (year: string, gwh: string) => `The most was generated in ${year}: ${gwh}.`,
+    electricityLast: (year: string, gwh: string | null) =>
+      gwh ? `In ${year} it was ${gwh}.` : `In ${year} there was no generation.`,
+    heatChange: (first: string, from: string, last: string, to: string, change: string) =>
+      `Heat used directly was ${from} in ${first} and ${to} in ${last} (${change}).`,
+    electricityChart: "Geothermal electricity",
+    heatChart: "Heat used directly",
+    yearColumns: ["Year", "Electricity (GWh)", "Heat (GWh)"],
+    yearsNote: (year: string) =>
+      `Eurostat's figures; both charts share one axis. The Croatian Hydrocarbon Agency's figure for ${year} comes from another source and may not cover the same uses, so it does not continue this series.`,
+    acrossYears: (first: string, last: string) => `${first} and ${last} compared by country`,
+    acrossColumns: (first: string, last: string) => [
+      "Country",
+      `Electricity ${first} (GWh)`,
+      `Electricity ${last} (GWh)`,
+      `Heat ${first} (GWh)`,
+      `Heat ${last} (GWh)`,
+      "Change in heat",
+    ],
     none: (countries: string, year: string) =>
       `No geothermal energy in the figures for ${year}: ${countries}.`,
     and: ", and ",
@@ -244,6 +289,107 @@ export function geothermalSentence(site: SiteData, lang: Lang, country: string):
   return `<p>${e(sentence)}. <a href="${e(PATHS[lang].geothermal)}">${e(COPY[lang].country.link)}</a>.</p>`;
 }
 
+/** "−54 %", "+68 %": whole percent, always signed; "–" when there is nothing to compare with. */
+function changeText(from: number, to: number, lang: Lang): string {
+  if (!(from > 0)) return "–";
+  const change = Math.round((to / from - 1) * 100) / 100;
+  const sign = change > 0 ? "+" : change < 0 ? "−" : "";
+  return `${sign}${createI18n(lang).percent(Math.abs(change))}`;
+}
+
+/** A figure for a table whose heading has the unit: "93.7", "0". */
+const bareGwh = (value: number, lang: Lang): string =>
+  value > 0 ? gwhText(value, lang).replace(/ GWh$/, "") : "0";
+
+/** Fewer years than this are not a series worth a chart. */
+const LEAST_YEARS = 3;
+
+/**
+ * Croatia's electricity and heat year by year, two charts on one axis. A year of 0 GWh is a figure, not a
+ * gap. Null when the series is short or all zeros.
+ */
+function yearsSection(doc: GeothermalStats, lang: Lang): StaticPage["sections"][number] | null {
+  const years = geothermalYears(doc, "HR");
+  const [first, last] = [years[0], years.at(-1)];
+  const highest = Math.max(...years.flatMap((each) => [each.gwh, each.heatGwh]));
+  if (!first || !last || years.length < LEAST_YEARS || !(highest > 0)) return null;
+  const copy = COPY[lang];
+  const i18n = createI18n(lang);
+  const top = roundUp(highest, "fine");
+  const chart = (value: (each: GeothermalYear) => number): string =>
+    valueColumns(
+      years.map((each, index) => ({
+        label: String(each.year),
+        minor: (years.length - 1 - index) % 3 !== 0,
+        value: value(each),
+        ...(each === last ? { mark: "now" as const } : {}),
+      })),
+      top,
+      [`${i18n.number(top)} GWh`, i18n.number(top / 2), "0"],
+      "",
+      "neutral",
+    );
+  const said: string[] = [];
+  const started = years.find((each) => each.gwh > 0);
+  // each finding stands under its own chart's heading, so neither heading is empty in Markdown
+  if (started) {
+    const peak = years.reduce((best, each) => (each.gwh > best.gwh ? each : best));
+    if (started !== first) said.push(copy.electricityFirst(String(started.year)));
+    said.push(copy.electricityPeak(String(peak.year), gwhText(peak.gwh, lang)));
+    if (peak !== last) {
+      said.push(copy.electricityLast(String(last.year), last.gwh > 0 ? gwhText(last.gwh, lang) : null));
+    }
+  }
+  const heat =
+    first.heatGwh > 0
+      ? copy.heatChange(
+          String(first.year),
+          gwhText(first.heatGwh, lang),
+          String(last.year),
+          last.heatGwh > 0 ? gwhText(last.heatGwh, lang) : "0 GWh",
+          changeText(first.heatGwh, last.heatGwh, lang),
+        )
+      : null;
+  const rows = [...years]
+    .reverse()
+    .map((each) => [String(each.year), bareGwh(each.gwh, lang), bareGwh(each.heatGwh, lang)]);
+  return {
+    heading: copy.yearsHeading,
+    html:
+      (started
+        ? `<h3>${e(copy.electricityChart)}</h3><p>${e(said.join(" "))}</p>${chart((each) => each.gwh)}`
+        : "") +
+      `<h3>${e(copy.heatChart)}</h3>${heat ? `<p>${e(heat)}</p>` : ""}${chart((each) => each.heatGwh)}` +
+      tableBehind(CHART_COPY[lang].table, table(copy.yearColumns, rows)) +
+      `<p>${e(copy.yearsNote(String(CROATIAN_HEAT.year)))}</p>`,
+  };
+}
+
+/** The first and the last year of every country that uses geothermal energy, behind a summary line. */
+function acrossYears(doc: GeothermalStats, using: readonly CountryGeothermal[], lang: Lang): string {
+  const copy = COPY[lang];
+  const first = Math.min(...using.map((row) => geothermalYears(doc, row.country)[0]?.year ?? doc.year));
+  if (!Number.isFinite(first) || doc.year - first < LEAST_YEARS - 1) return "";
+  const rows = using.flatMap((row) => {
+    const start = geothermalYears(doc, row.country).find((each) => each.year === first);
+    // a country without that year, or whose figures end earlier, has nothing to put under these headings
+    return start && !row.behind
+      ? [
+          [
+            createI18n(lang).country(row.country),
+            bareGwh(start.gwh, lang),
+            bareGwh(row.gwh, lang),
+            bareGwh(start.heatGwh, lang),
+            bareGwh(row.heatGwh, lang),
+            changeText(start.heatGwh, row.heatGwh, lang),
+          ],
+        ]
+      : [];
+  });
+  const [from, to] = [String(first), String(doc.year)];
+  return tableBehind(copy.acrossYears(from, to), table(copy.acrossColumns(from, to), rows));
+}
+
 /** The countries of the map in Eurostat's figures: a table of those that use geothermal energy, then notes. */
 function statsSection(doc: GeothermalStats, sites: Geothermal, lang: Lang): StaticPage["sections"][number] {
   const copy = COPY[lang];
@@ -278,7 +424,8 @@ function statsSection(doc: GeothermalStats, sites: Geothermal, lang: Lang): Stat
           zeroOr(row.heatGwh, gwhText),
         ]),
       ) +
-      notes.map((note) => `<p>${e(note)}</p>`).join(""),
+      notes.map((note) => `<p>${e(note)}</p>`).join("") +
+      acrossYears(doc, using, lang),
   };
 }
 
@@ -402,13 +549,18 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
         ]
       : [];
   });
+  const stats = site.geothermalStats ?? null;
+  const years = stats ? yearsSection(stats, lang) : null;
+  if (years) {
+    // right after the sites that run
+    sections.splice(doc.sites.some((s) => s.status === "operating") ? 1 : 0, 0, years);
+  }
   if (doc.heatFlow) {
     sections.push({
       heading: copy.potentialHeading,
       html: `<p>${e(copy.potential(i18n.number(doc.heatFlow.points), i18n.number(doc.heatFlow.radiusKm)))}</p>`,
     });
   }
-  const stats = site.geothermalStats ?? null;
   if (stats) sections.push(statsSection(stats, doc, lang));
   const plants = plantsSection(site.stats, lang);
   if (plants) sections.push(plants);

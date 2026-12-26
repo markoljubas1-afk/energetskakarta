@@ -192,6 +192,99 @@ describe("geothermal energy in the map's countries (Eurostat, G-1)", () => {
     expect((page("en").jsonLd[0] as { spatialCoverage: unknown[] }).spatialCoverage).toHaveLength(1);
   });
 
+  describe("through the years", () => {
+    type Entry = [year: number, gwh: number, heatTj: number];
+    const series = (entries: Entry[]) =>
+      entries.map(([year, gwh, heatTj]) => ({
+        year,
+        gwh,
+        mw: 10,
+        heatTj,
+        generationFlag: null,
+        capacityFlag: null,
+        heatFlag: null,
+      }));
+    const HR: Entry[] = [
+      [2021, 0, 360],
+      [2022, 72, 288],
+      [2023, 20.6, 216],
+      [2024, 0, 180],
+    ];
+    const HU: Entry[] = [
+      [2021, 12, 2880],
+      [2022, 4, 3240],
+      [2023, 16, 3600],
+      [2024, 12, 3744],
+    ];
+    const withYears = (hr: Entry[], more: Partial<typeof SAMPLE_GEOTHERMAL_STATS> = {}): SiteData => ({
+      ...site,
+      geothermalStats: {
+        ...SAMPLE_GEOTHERMAL_STATS,
+        countries: { HR: series(hr), HU: series(HU) },
+        ...more,
+      },
+    });
+    const sectionOf = (from: SiteData, lang: "hr" | "en", heading: string): string =>
+      plain(
+        geothermalPages(from)
+          .find((p) => p.lang === lang)
+          ?.sections.find((s) => s.heading === heading)?.html ?? "",
+      );
+    const croatia = (hr: Entry[], lang: "hr" | "en" = "hr"): string =>
+      sectionOf(withYears(hr), lang, lang === "hr" ? "Hrvatska kroz godine" : "Croatia through the years");
+
+    it("says when the electricity began, peaked and stopped, and how the heat changed", () => {
+      expect(croatia(HR)).toContain(
+        "<h3>Geotermalna struja</h3><p>Geotermalna struja prvi se put pojavljuje 2022. Najviše je proizvedeno 2022.: 72 GWh. U 2024. nije bilo proizvodnje.</p>",
+      );
+      expect(croatia(HR)).toContain(
+        "<h3>Izravno korištena toplina</h3><p>Izravno korištena toplina iznosila je 100 GWh u 2021., a 50 GWh u 2024. (−50 %).</p>",
+      );
+      expect(croatia(HR, "en")).toContain(
+        "Geothermal electricity first appears in 2022. The most was generated in 2022: 72 GWh. In 2024 there was no generation.",
+      );
+      expect(croatia(HR, "en")).toContain(
+        "Heat used directly was 100 GWh in 2021 and 50 GWh in 2024 (−50%).",
+      );
+    });
+
+    it("comes right after the sites that run and draws both charts on one axis", () => {
+      const hr = geothermalPages(withYears(HR)).find((p) => p.lang === "hr");
+      expect(hr?.sections.slice(0, 2).map((s) => s.heading)).toEqual(["U pogonu", "Hrvatska kroz godine"]);
+      const html = croatia(HR);
+      expect(html.match(/<span>100 GWh<\/span><span>50<\/span><span>0<\/span>/g)).toHaveLength(2);
+      // a year without generation is a column of 0, not a gap
+      expect(html.match(/<rect /g)).toHaveLength(8);
+      expect(html).toContain('<th scope="row">2024</th>');
+    });
+
+    it("names the last year's generation when the plants run again", () => {
+      const again: Entry[] = [...HR, [2025, 40, 180]];
+      expect(croatia(again)).toContain(
+        "Najviše je proizvedeno 2022.: 72 GWh. U 2025. proizvedeno je 40 GWh.",
+      );
+      const record: Entry[] = [...HR, [2025, 90, 180]];
+      expect(croatia(record)).toContain("Najviše je proizvedeno 2025.: 90 GWh.</p>");
+    });
+
+    it("leaves the electricity out where there was none, and the section where the series is too short", () => {
+      const heatOnly = HR.map(([year, , heat]): Entry => [year, 0, heat]);
+      expect(croatia(heatOnly)).not.toContain("<h3>Geotermalna struja</h3>");
+      expect(croatia(heatOnly)).toContain("<p>Izravno korištena toplina iznosila je");
+      expect(croatia(HR.slice(-2))).toBe("");
+      expect(croatia(HR.map(([year]): Entry => [year, 0, 0]))).toBe("");
+    });
+
+    it("compares the first and the last year by country, without one whose figures end earlier", () => {
+      const heading = "Geotermalna energija u zemljama karte";
+      const table = sectionOf(withYears(HR), "hr", heading);
+      expect(table).toContain("<summary>Usporedba 2021. i 2024. po zemljama</summary>");
+      expect(table).toMatch(/Mađarska<\/th>.*?12<.*?12<.*?800<.*?1\.040<.*?\+30 %/);
+      const late = sectionOf(withYears(HR, { behind: ["HU"] }), "hr", heading);
+      expect(late.slice(late.indexOf("<summary>"))).not.toContain("Mađarska");
+    });
+  });
+
   it("writes a sentence on the page of each country that uses geothermal energy, and only there", () => {
     const sentence = (code: string, lang: "hr" | "en" = "hr"): string =>
       plain(geothermalSentence(withStats, lang, code));

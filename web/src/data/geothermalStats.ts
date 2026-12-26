@@ -100,6 +100,20 @@ export function geothermalRows(doc: GeothermalStats): CountryGeothermal[] {
     .sort((a, b) => b.gwh - a.gwh || b.heatGwh - a.heatGwh || b.mw - a.mw);
 }
 
+export interface GeothermalYear {
+  year: number;
+  gwh: number;
+  heatGwh: number;
+}
+
+/** A country's electricity and heat year by year, both in GWh, oldest first; empty when it is not there. */
+export const geothermalYears = (doc: GeothermalStats, country: string): GeothermalYear[] =>
+  (Object.entries(doc.countries).find(([code]) => code === country)?.[1] ?? []).map((each) => ({
+    year: each.year,
+    gwh: each.gwh,
+    heatGwh: each.heatTj / TJ_PER_GWH,
+  }));
+
 /** One country's figures, or null when the document does not have it. */
 export const geothermalOf = (doc: GeothermalStats, country: string): CountryGeothermal | null =>
   geothermalRows(doc).find((row) => row.country === country) ?? null;
