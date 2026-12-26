@@ -175,6 +175,15 @@ test("an old ?lang=en link opens the English map at /en/", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
+test("an old ?lang=en link to a picture opens that picture in English", async ({ page }) => {
+  await page.route("https://api.maptiler.com/**", (route) => route.abort());
+  await page.goto("/?lang=en&pic=solarhead");
+  await expect(
+    page.getByRole("dialog").getByRole("combobox", { name: "What the picture shows" }),
+  ).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
 test("a topic page lists the country's assets of one kind and links each to its own page", async ({
   page,
 }) => {

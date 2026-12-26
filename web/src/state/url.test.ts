@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { STORY_KEYS } from "../stories/keys";
 import {
   askedSunPoint,
   browserLang,
@@ -82,6 +83,10 @@ describe("URL state", () => {
     expect(canonicalUrl("/", "?embed=1&lang=en")).toBe("/en/?embed=1");
     expect(canonicalUrl("/en/", "?lang=hr&c=HR")).toBe("/?c=HR");
     expect(canonicalUrl("/", "?lang=de")).toBe("/"); // unknown language: the path's, without the parameter
+    // what is read once and is no part of the state: a picture, a place for the solar layer; and the story
+    expect(canonicalUrl("/", "?lang=en&pic=airwinter")).toBe("/en/?pic=airwinter");
+    expect(canonicalUrl("/", "?sun=45.8150%2C15.9819&lang=en")).toBe("/en/?sun=45.8150%2C15.9819");
+    expect(canonicalUrl("/", `?lang=en&story=${STORY_KEYS[0]}`)).toBe(`/en/?story=${STORY_KEYS[0]}`);
     expect(canonicalUrl("/", "?c=HR")).toBeNull();
     expect(canonicalUrl("/en/", "")).toBeNull();
   });
