@@ -18,19 +18,23 @@ import { springsByCountry, type Springs } from "../data/springs";
 import type { Stats } from "../data/stats";
 import {
   geothermalOf,
+  changeOf,
   geothermalRows,
+  geothermalTrend,
   geothermalYears,
   idleCapacity,
+  LEAST_YEARS,
   usesGeothermal,
   type CountryGeothermal,
   type GeothermalStats,
   type GeothermalYear,
 } from "../data/geothermalStats";
 import { createI18n } from "../i18n";
+import { changeText, GEOTHERMAL_PICTURE, gwhText as gwhOf } from "../share/geothermalCard";
 import { LANGS, type Lang } from "../state/url";
 import { CHART_COPY, roundUp, tableBehind, valueColumns } from "./charts";
 import { SOURCE_TERMS } from "./license";
-import { homeCrumb, PATHS, publisher, type SiteData, type StaticPage } from "./site";
+import { homeCrumb, mapLink, PATHS, publisher, type SiteData, type StaticPage } from "./site";
 import { counted, escapeHtml as e, list, listed, table, type Forms } from "./markup";
 
 /** Heat from Croatia's geothermal fields in a year, as the Croatian Hydrocarbon Agency gave it on 5 December 2026. */
@@ -113,6 +117,7 @@ const COPY = {
     yearColumns: ["Godina", "Struja (GWh)", "Toplina (GWh)"],
     yearsNote: (year: string) =>
       `Eurostatove brojke, a oba grafikona imaju istu os. Podatak Agencije za ugljikovodike za ${year}. dolazi iz drugog izvora i možda nema isti obuhvat, pa ne nastavlja ovaj niz.`,
+    yearsPicture: "Slika za dijeljenje: geotermalna energija kroz godine",
     acrossYears: (first: string, last: string) => `Usporedba ${first}. i ${last}. po zemljama`,
     acrossColumns: (first: string, last: string) => [
       "Zemlja",
@@ -216,6 +221,7 @@ const COPY = {
     yearColumns: ["Year", "Electricity (GWh)", "Heat (GWh)"],
     yearsNote: (year: string) =>
       `Eurostat's figures; both charts share one axis. The Croatian Hydrocarbon Agency's figure for ${year} comes from another source and may not cover the same uses, so it does not continue this series.`,
+    yearsPicture: "Picture for sharing: geothermal energy through the years",
     acrossYears: (first: string, last: string) => `${first} and ${last} compared by country`,
     acrossColumns: (first: string, last: string) => [
       "Country",
@@ -254,8 +260,7 @@ const COPY = {
 };
 
 /** 5,675 GWh, 12 GWh, 48.0 → 48 GWh, 18.5 GWh: whole numbers from 100 up. */
-const gwhText = (value: number, lang: Lang): string =>
-  `${createI18n(lang).number(value, value < 100 ? 1 : 0)} GWh`;
+const gwhText = (value: number, lang: Lang): string => gwhOf(value, createI18n(lang));
 
 /** 771.8 MW, 10 MW, 0.25 MW: a fraction of a megawatt keeps two decimals. */
 const mwText = (value: number, lang: Lang): string =>
@@ -289,33 +294,21 @@ export function geothermalSentence(site: SiteData, lang: Lang, country: string):
   return `<p>${e(sentence)}. <a href="${e(PATHS[lang].geothermal)}">${e(COPY[lang].country.link)}</a>.</p>`;
 }
 
-/** "−54 %", "+68 %": whole percent, always signed; "–" when there is nothing to compare with. */
-function changeText(from: number, to: number, lang: Lang): string {
-  if (!(from > 0)) return "–";
-  const change = Math.round((to / from - 1) * 100) / 100;
-  const sign = change > 0 ? "+" : change < 0 ? "−" : "";
-  return `${sign}${createI18n(lang).percent(Math.abs(change))}`;
-}
-
 /** A figure for a table whose heading has the unit: "93.7", "0". */
 const bareGwh = (value: number, lang: Lang): string =>
   value > 0 ? gwhText(value, lang).replace(/ GWh$/, "") : "0";
-
-/** Fewer years than this are not a series worth a chart. */
-const LEAST_YEARS = 3;
 
 /**
  * Croatia's electricity and heat year by year, two charts on one axis. A year of 0 GWh is a figure, not a
  * gap. Null when the series is short or all zeros.
  */
 function yearsSection(doc: GeothermalStats, lang: Lang): StaticPage["sections"][number] | null {
-  const years = geothermalYears(doc, "HR");
-  const [first, last] = [years[0], years.at(-1)];
-  const highest = Math.max(...years.flatMap((each) => [each.gwh, each.heatGwh]));
-  if (!first || !last || years.length < LEAST_YEARS || !(highest > 0)) return null;
+  const trend = geothermalTrend(doc, "HR");
+  if (!trend) return null;
+  const { years, first, last, started, peak } = trend;
   const copy = COPY[lang];
   const i18n = createI18n(lang);
-  const top = roundUp(highest, "fine");
+  const top = roundUp(trend.highest, "fine");
   const chart = (value: (each: GeothermalYear) => number): string =>
     valueColumns(
       years.map((each, index) => ({
@@ -330,10 +323,8 @@ function yearsSection(doc: GeothermalStats, lang: Lang): StaticPage["sections"][
       "neutral",
     );
   const said: string[] = [];
-  const started = years.find((each) => each.gwh > 0);
   // each finding stands under its own chart's heading, so neither heading is empty in Markdown
-  if (started) {
-    const peak = years.reduce((best, each) => (each.gwh > best.gwh ? each : best));
+  if (started && peak) {
     if (started !== first) said.push(copy.electricityFirst(String(started.year)));
     said.push(copy.electricityPeak(String(peak.year), gwhText(peak.gwh, lang)));
     if (peak !== last) {
@@ -341,13 +332,13 @@ function yearsSection(doc: GeothermalStats, lang: Lang): StaticPage["sections"][
     }
   }
   const heat =
-    first.heatGwh > 0
+    trend.heatChange !== null
       ? copy.heatChange(
           String(first.year),
           gwhText(first.heatGwh, lang),
           String(last.year),
           last.heatGwh > 0 ? gwhText(last.heatGwh, lang) : "0 GWh",
-          changeText(first.heatGwh, last.heatGwh, lang),
+          changeText(trend.heatChange, i18n),
         )
       : null;
   const rows = [...years]
@@ -361,7 +352,8 @@ function yearsSection(doc: GeothermalStats, lang: Lang): StaticPage["sections"][
         : "") +
       `<h3>${e(copy.heatChart)}</h3>${heat ? `<p>${e(heat)}</p>` : ""}${chart((each) => each.heatGwh)}` +
       tableBehind(CHART_COPY[lang].table, table(copy.yearColumns, rows)) +
-      `<p>${e(copy.yearsNote(String(CROATIAN_HEAT.year)))}</p>`,
+      `<p>${e(copy.yearsNote(String(CROATIAN_HEAT.year)))}</p>` +
+      `<p><a href="${e(mapLink(lang, { pic: GEOTHERMAL_PICTURE }))}">${e(copy.yearsPicture)}</a></p>`,
   };
 }
 
@@ -381,7 +373,7 @@ function acrossYears(doc: GeothermalStats, using: readonly CountryGeothermal[], 
             bareGwh(row.gwh, lang),
             bareGwh(start.heatGwh, lang),
             bareGwh(row.heatGwh, lang),
-            changeText(start.heatGwh, row.heatGwh, lang),
+            changeText(changeOf(start.heatGwh, row.heatGwh), createI18n(lang)),
           ],
         ]
       : [];
