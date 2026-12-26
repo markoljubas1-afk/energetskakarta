@@ -106,11 +106,72 @@ sites:
     kind: heat
     status: operating
     temperature_c: 65
-    note_hr: Bušotine daju vodu od oko 64 do 68 °C; grijanje zgrada smanjeno je nakon rata.
-    note_en: Wells give water at about 64–68 °C; heating of buildings declined after the war.
+    note_hr: Griju se lječilište, zgrada općine, stanovi i kuće; samo na jednu bušotinu priključeno je 145 korisnika. Voda ima oko 64 do 68 °C, a grijanje zgrada smanjeno je nakon rata.
+    note_en: It heats the spa, the town hall, flats and houses; one well alone serves 145 customers. The water is at about 64–68 °C, and heating of buildings declined after the war.
     uses: [heating, spa]
     sources:
+      - https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Opuo/OPUO_2024/28_6_2024_Elaborat_EP_Topusko.pdf
       - https://mdpi.com/2071-1050/15/6/5498
+  - id: zagreb
+    name: Zagreb
+    place: Zagreb
+    lon: 15.94
+    lat: 45.78
+    kind: heat
+    status: operating
+    temperature_c: 80
+    note_hr: Griju se bazeni i objekti SRC-a Mladost, Kineziološki fakultet i prostori u Blatu. Ležište može dati 15,7 MW topline, a 2017. koristilo se samo 8,9 % raspoložive vode.
+    note_en: It heats the pools and buildings of the Mladost sports centre, the Faculty of Kinesiology and premises at Blato. The reservoir can give 15.7 MW of heat, but only 8.9% of the available water was used in 2017.
+    uses: [heating]
+    sources:
+      - https://hrcak.srce.hr/file/314023
+      - https://www.srednja.hr/srednja-zajednica/koja-je-buducnost-geotermalne-energije-u-hrvatskoj/
+      - https://financije.hr/azu-hrvatska-ide-prema-vrhu-eu-a-u-koristenju-geotermalnog-potencijala/
+  - id: bosnjaci
+    name: Bošnjaci
+    place: Bošnjaci
+    lon: 18.75
+    lat: 45.05
+    kind: heat
+    status: operating
+    thermal_mw: 3.5
+    temperature_c: 65
+    note_hr: Ruris grije staklenike s rajčicom na oko 5 ha; 3,5 MW je navod tvrtke iz 2020. Tuča ih je uništila u srpnju 2024., a u ožujku 2025. ponovno su radili.
+    note_en: Ruris heats about 5 ha of tomato greenhouses; the 3.5 MW is the company's figure from 2020. Hail destroyed them in July 2024, and by March 2025 they were working again.
+    uses: [greenhouses]
+    sources:
+      - https://zupanjac.net/rurisove-rajcice-oploduju-bumbari-a-rastu-iz-vode/
+      - https://www.tportal.hr/vijesti/clanak/led-obrao-rajcice-u-bosnjacima-sve-je-unisteno-20240702
+      - https://magazin.hrt.hr/price-iz-hrvatske/olujno-nevrijeme-unistilo-staklenik-i-utjecalo-na-posao-12074090
+      - https://financije.hr/azu-hrvatska-ide-prema-vrhu-eu-a-u-koristenju-geotermalnog-potencijala/
+  - id: sveta-nedelja
+    name: Sveta Nedelja
+    place: Sveta Nedelja
+    lon: 15.78
+    lat: 45.80
+    kind: heat
+    status: operating
+    temperature_c: 65
+    note_hr: Eko Plodovi griju staklenike; ispitivanjem bušotine potvrđeno je 25 l/s vode.
+    note_en: Eko Plodovi heats greenhouses; a test of the well confirmed 25 l/s of water.
+    uses: [greenhouses]
+    sources:
+      - https://mingo.gov.hr/UserDocsImages/ARHIVA%20DOKUMENATA/ARHIVA%20---%20OPUO/elaborat_zastite_okolisa_861.pdf
+      - https://financije.hr/azu-hrvatska-ide-prema-vrhu-eu-a-u-koristenju-geotermalnog-potencijala/
+  - id: bizovac
+    name: Bizovac
+    place: Bizovac
+    lon: 18.45
+    lat: 45.59
+    kind: heat
+    status: operating
+    temperature_c: 96
+    note_hr: Voda se koristi u toplicama, a Agencija za ugljikovodike navodi i grijanje.
+    note_en: The water is used in the spa, and the Croatian Hydrocarbon Agency lists heating too.
+    uses: [heating, spa]
+    sources:
+      - https://www.ljeciliste-bizovacke.hr/termalna-voda/
+      - https://financije.hr/azu-hrvatska-ide-prema-vrhu-eu-a-u-koristenju-geotermalnog-potencijala/
   - id: velika-gorica
     name: Velika Gorica
     place: Velika Gorica

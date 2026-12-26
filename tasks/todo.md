@@ -23,7 +23,7 @@ Svaka od 83 neoznačene stavke dotadašnjeg plana uspoređena je sa spojenim PR-
 poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 
 ### Vezano uz datum
-- [ ] **26. 12., nakon objave #288:** trake zime vide se na stranici Zrak na gridatlas.eu (L-168)
+- [x] **26. 12., nakon objave #288:** trake zime vide se na stranicama gradova u Zraku na gridatlas.eu (L-168)
 - [ ] **Pon 28. 12., tjedna izgradnja karte:** pokretanje u 03:12 UTC iz okidača, a rezerva istog dana ne ponavlja izgradnju (#265, #266, #276). Tek ta objava
       donosi podatke iz #246–#275, pa uživo provjeriti:
   - [ ] snage: RHE Velebit 276 MW, HE Zakučac, HE Dubrovnik kao dva agregata, HE Peruća, Đerdap I i II, Perućica
@@ -50,7 +50,7 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 ### Čeka odluku vlasnika
 - [ ] tokovi uživo uključeni pri prvom posjetu (danas isključeni)
 - [ ] dodatni jezici; manje fontova (oko 40 kB, uz vidljivu promjenu); sloj rizika od poplava; brojač snage u vremeplovu
-- [ ] geotermalna energija, stavke 7–9: što već radi, grafikon kroz godine, slika za dijeljenje (plan-4)
+- [ ] geotermalna energija, stavke 8 i 9: grafikon kroz godine, slika za dijeljenje (plan-4)
 - [ ] video o reverzibilnoj hidroelektrani; promptovi su u plan-2, „ZA NASTAVAK”
 - [ ] TYNDP: bez pisane dozvole ENTSO-E-a ne ulazi u kartu (plan-3, „provjera licencija”). Projekti s popisa Unije već su na karti (#267).
 
@@ -66,7 +66,7 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - **Zrak Z3b, Z4 i Z5, okidači Workera:** spojeno (#159–#201, #214); `air-hourly` radi svaki sat, `air-update` u 05:12 UTC.
 - **Slike za dijeljenje i godišnja kartica:** #160 i #191. **Usporedbe:** #227–#234. **Prvi pregled dvojnika:** #264 i #270.
 - **N-1:** kartice i sheme na izmišljenoj mreži su na Edukaciji. Prikaz ispada na stvarnoj mreži ne radi se zbog sigurnosti (plan-2).
-- **Stare engleske poveznice** zadržavaju sliku i mjesto (#291). **Četiri geotermalna projekta** imaju opis (#292). **#118 i #202** zatvoreni bez spajanja.
+- **Stare engleske poveznice** zadržavaju sliku i mjesto (#291). **Četiri geotermalna projekta** imaju opis (#292), a popis i mjesta koja već rade: Zagreb, Bošnjaci, Sveta Nedelja i Bizovac. **#118 i #202** zatvoreni bez spajanja.
 - **Četiri vjetroelektrane iz EMODneta** koje naša karta nema (istraženo 25. 12.): nema se što dodati.
 
 ## Popravci nakon završnog pregleda osam cjelina — PLAN 2026-12-26 (vlasnik: „da, napiši plan i kreni s kodom za prvi PR”)
