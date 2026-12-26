@@ -220,8 +220,14 @@ sites:
     lat: 45.41
     kind: heat
     status: local_project
-    uses: [heating]
-    sources: &local
+    thermal_mw: 3.3
+    temperature_c: 70
+    note_hr: Bušotina Lipik GT-9 iz 1990.–1991. na ispitivanju je dala 20 l/s vode od 70 °C, oko 3,3 MW topline. Izvori Lipika žele grijati toplice i budući kompleks bazena; postupak pred ministarstvom otvoren je u kolovozu 2026.
+    note_en: Well Lipik GT-9, drilled in 1990–1991, gave 20 l/s of water at 70 °C when tested, about 3.3 MW of heat. Izvori Lipika wants to heat the spa and a future pool complex; the procedure before the ministry was opened in August 2026.
+    uses: [heating, spa]
+    sources:
+      - https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Opuo/OPUO_2025/07_02_2025_Elaborat_razrada_i_eksploatacija_budu%C4%87eg_geotermalnog_EP_Lipik.pdf
+      - https://www.klikni.hr/aktualno/2026/09/06/stara-busotina-spavala-je-od-rata-sad-je-ceka-novi-zivot/
       - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: kutina
     name: Kutina
@@ -230,8 +236,13 @@ sites:
     lat: 45.48
     kind: heat
     status: local_project
+    note_hr: Grad želi ispitati staru bušotinu Batina-1 iz 1968. Procjenjuje se 86 °C u ležištu i 5,4 MW topline.
+    note_en: The town wants to test the old well Batina-1, drilled in 1968. The estimate is 86 °C in the reservoir and 5.4 MW of heat.
     uses: [heating]
-    sources: *local
+    sources:
+      - https://www.kutina.hr/grad-kutina/geotermalna-energija/
+      - https://www.radiomoslavina.hr/2025/01/geotermalni-potencijal-kutine-od-istrazivanja-do-primjene/
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: slavonski-brod
     name: Slavonski Brod
     place: Slavonski Brod
@@ -239,8 +250,12 @@ sites:
     lat: 45.16
     kind: heat
     status: local_project
+    note_hr: Planirana je istražna bušotina SBGT-1 od oko 1.400 m. Ministarstvo je 8. prosinca 2026. odlučilo da prije nje treba provesti procjenu utjecaja na okoliš.
+    note_en: An exploration well, SBGT-1, about 1,400 m deep, is planned. On 8 December 2026 the ministry decided that it first needs an environmental impact assessment.
     uses: [heating]
-    sources: *local
+    sources:
+      - https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Opuo/OPUO_2026/16_12_2026_Rjesenje_IBGT_Slavonski_Brod_GT-1.pdf
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
   - id: vukovar
     name: Vukovar
     place: Vukovar
@@ -261,5 +276,10 @@ sites:
     lat: 45.81
     kind: heat
     status: local_project
+    note_hr: Dozvola za istraživanje izdana je 19. kolovoza 2025. na pet godina. Prva bušotina planira se u Leprovici, a projektira se.
+    note_en: The exploration permit was issued on 19 August 2025 for five years. The first well is planned in Leprovica and is being designed.
     uses: [heating]
-    sources: *local
+    sources:
+      - https://dugoselska-kronika.hr/vijesti-iz-gradske-uprave/izdana-dozvola-za-istrazivanje-geotermalnih-voda-u-istraznom-prostoru-dugo-selo
+      - https://www.dugoselska-kronika.hr/dugo-selo/definirana-mikrolokacija-i-tocne-koordinate-buduce-istrazne-busotine
+      - https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801
