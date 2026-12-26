@@ -8,6 +8,7 @@
  * `<p…>` as a paragraph, and `<path>` or `<polyline>` would look like one.
  */
 import { type Technology } from "../domain";
+import type { I18n } from "../i18n";
 import { escapeHtml as e } from "./markup";
 
 /** One tile of the key figures: a label, a value with its unit and, below, what it is compared with. */
@@ -133,8 +134,8 @@ export interface Column {
 const MARK_CLASS = { now: "cur", then: "prev" } as const;
 
 /** Columns of a share (0–100 %), with grid lines at every quarter and the labels in HTML under them. */
-export function shareColumns(columns: readonly Column[], gap: string): string {
-  return valueColumns(columns, 1, ["100 %", "50 %", "0 %"], gap);
+export function shareColumns(columns: readonly Column[], gap: string, i18n: I18n): string {
+  return valueColumns(columns, 1, [i18n.percent(1), i18n.percent(0.5), i18n.percent(0)], gap);
 }
 
 /** The steps of a coarse axis (1, 2, 5) and of a fine one, whose halves stay round too (plan P-3). */

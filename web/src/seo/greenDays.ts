@@ -3,7 +3,7 @@
  * renewables in the country's generation that day. Built from ENTSO-E's daily totals the energy page uses
  * (`energy/daily/<year>-….json`), counted as the yearly table on the same page counts them.
  *
- * Only a day the platform reported whole is drawn; a country with too few of them gets no picture, and neither
+ * Only a day the platform reported whole is drawn (the pipeline has withheld those that lack a source, L-167); a country with too few of them gets no picture, and neither
  * does one whose renewables are missing from the data (energyPages.ts, `droppedSources`).
  */
 import type { YearFile } from "../data/energy";
@@ -18,14 +18,6 @@ import { stripes } from "./stripes";
 
 /** The pipeline writes 1.0 for a day with every hour (as the pictures for sharing: share/sourcesCard.ts). */
 const WHOLE_DAY = 0.999;
-/**
- * A day that made less than this share of what the days around it made (the median within a week) is a gap in
- * the data, not a quiet day: the platform's coverage counts any source, so Serbia's 3 August 2026 is "whole"
- * without its lignite and hydro (0.07) and would be its greenest day. Real standstills stay above it (Croatia
- * 0.48, Slovenia 0.48 in 2019-2026); only Montenegro's small system may lose a day of its own in a year.
- */
-const GAP = 0.35;
-const AROUND = 7;
 /** A year with fewer whole days than this share of it is not drawn. */
 const ENOUGH_DAYS = 0.9;
 /** Upper edges of the colours but the last; an edge belongs to the band under it. */
@@ -60,17 +52,6 @@ function extremes(days: readonly GreenDay[]): { most: GreenDay; least: GreenDay 
   };
 }
 
-/** Whether a day's generation is a fraction of its neighbours': some source is missing from the data. */
-function isGap(totals: readonly (number | null)[], index: number): boolean {
-  const total = totals[index] ?? null;
-  const around = totals
-    .slice(Math.max(0, index - AROUND), index + AROUND + 1)
-    .filter((each): each is number => each !== null)
-    .sort((a, b) => a - b);
-  const median = around[Math.floor(around.length / 2)];
-  return total !== null && median !== undefined && total < median * GAP;
-}
-
 const known = (days: GreenYear["days"]): GreenDay[] =>
   days.flatMap(({ date, share }) => (share === null ? [] : [{ date, share }]));
 
@@ -86,7 +67,7 @@ export function greenYear(file: YearFile, country: CountryCode): GreenYear | nul
   });
   const days = file.days.map((date, index) => {
     const total = totals[index] ?? null;
-    return { date, share: total === null || isGap(totals, index) ? null : sum(RENEWABLE, index) / total };
+    return { date, share: total === null ? null : sum(RENEWABLE, index) / total };
   });
   const whole = known(days);
   const found = extremes(whole);
@@ -126,7 +107,7 @@ const COPY: Record<Lang, GreenCopy> = {
     range: (most, mostDay, least, leastDay) =>
       `Najveći dnevni udio bio je ${most} (${mostDay}), a najmanji ${least} (${leastDay}).`,
     firstOf: (date) => `prvi put ${date}`,
-    note: "Red je mjesec, crtica je dan, a boja udio obnovljivih izvora u proizvodnji tog dana. Desno je udio za cijeli mjesec. To je udio u proizvodnji zemlje, a ne u potrošnji: uvoz se ne računa. Prazan je dan bez potpunih podataka i dan s manje od 35 % proizvodnje okolnih dana, jer mu očito nedostaje neki izvor.",
+    note: "Red je mjesec, crtica je dan, a boja udio obnovljivih izvora u proizvodnji tog dana. Desno je udio za cijeli mjesec. To je udio u proizvodnji zemlje, a ne u potrošnji: uvoz se ne računa. Prazan je dan bez potpunih podataka.",
     missing: "nema podatka",
     columns: ["Mjesec", "Udio obnovljivih", "Dan s najvećim udjelom", "Dan s najmanjim udjelom"],
   },
@@ -138,7 +119,7 @@ const COPY: Record<Lang, GreenCopy> = {
     range: (most, mostDay, least, leastDay) =>
       `The largest daily share was ${most} (${mostDay}), the smallest ${least} (${leastDay}).`,
     firstOf: (date) => `first on ${date}`,
-    note: "A row is a month, a stripe is a day, and the colour is the share of renewables in that day's generation. On the right is the share of the whole month. It is a share of the country's generation, not of its consumption: imports are not counted. A day stays empty without complete data, or when it has less than 35% of the generation of the days around it, as some source is then plainly missing.",
+    note: "A row is a month, a stripe is a day, and the colour is the share of renewables in that day's generation. On the right is the share of the whole month. It is a share of the country's generation, not of its consumption: imports are not counted. A day without complete data stays empty.",
     missing: "no data",
     columns: ["Month", "Renewable share", "Day with the largest share", "Day with the smallest share"],
   },

@@ -375,6 +375,17 @@ def test_the_deploy_guard_finds_the_merge_commit_not_the_branch_commit_it_merged
     assert git(*command[1:]) == merge_commit != branch_commit
 
 
+def test_the_pages_are_rebuilt_after_every_daily_data_workflow() -> None:
+    """The pages are made from the published data at build time. air-update and energy-daily were not on the
+    list, so the winters by city and yesterday's generation waited for the first other workflow of the day."""
+    after = set(triggers(load(WORKFLOWS / "web.yml"))["workflow_run"]["workflows"])
+    # hourly documents are read by the page in the browser, so they need no rebuild
+    daily = {"air-update", "energy-daily", "gas-daily", "hep-daily", "prices-daily"}
+    assert daily <= after
+    names = {load(path)["name"] for path in WORKFLOWS.glob("*.yml")}
+    assert after <= names  # a renamed workflow would silently stop starting the build
+
+
 def test_code_runs_and_data_runs_cannot_cancel_one_another() -> None:
     """Three concurrency groups: a push's tests are not cancelled by a data refresh, and a data workflow
     that failed or was skipped (its schedule switch is off) cancels nothing at all."""

@@ -198,10 +198,11 @@ function shown(site: SiteData): Shown | null {
 /** Whether the page is built (links to it ask first). */
 export const hasComparePage = (site: SiteData): boolean => shown(site) !== null;
 
-const tilesTable = (tiles: readonly Tile[], copy: Copy): string =>
+const tilesTable = (tiles: readonly Tile[], copy: Copy, name: string): string =>
   table(
     [...copy.tiles],
     tiles.map((tile) => [tile.label, tile.headline, tile.detail]),
+    name,
   );
 
 /** The door from one comparison into the app set to it: a link, so the lead's call is not said four times. */
@@ -261,7 +262,7 @@ function yearsSection(lang: Lang, i18n: I18n, pair: YearPair): Section {
     heading: copy.years.heading(pair[later], pair[earlier]),
     html:
       `<p>${e(finding.sentence)}</p>` +
-      tilesTable(finding.tiles, copy) +
+      tilesTable(finding.tiles, copy, copy.years.heading(pair[later], pair[earlier])) +
       `<p>${e(spanText ? t("compareYearsMonths", { months: spanText }) : t("compareYearsAll"))}</p>` +
       table([copy.years.columns[0], pair[earlier], pair[later], copy.years.columns[1]], rows) +
       openHere(lang, { p: "compare", cy: `${pair.a},${pair.b}` }),
@@ -293,7 +294,7 @@ function monthSection(site: SiteData, lang: Lang, i18n: I18n, all: Shown, month:
     heading: copy.month.heading(monthNames(i18n)[month - 1] ?? String(month)),
     html:
       `<p>${e(finding.sentence)}</p>` +
-      tilesTable(finding.tiles, copy) +
+      tilesTable(finding.tiles, copy, copy.month.heading(monthNames(i18n)[month - 1] ?? String(month))) +
       table([copy.month.year, t("energyTotal"), t("compareRenewable"), t("compareCo2")], body) +
       report +
       openHere(lang, { p: "compare", cm: String(month) }),

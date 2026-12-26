@@ -8,14 +8,17 @@ on:
     paths: ["web/**", "pipeline/**", ".github/workflows/web.yml"]
   # The static pages (o-karti, zemlja/*, objekt/*) and the sitemap are built from the published data, so
   # the site is rebuilt after every successful data build; otherwise they would lag behind the map.
-  # prices-daily succeeds once a day after the day-ahead auction: the price and generation pages follow.
+  # energy-daily (generation) and air-update (the winters by city) succeed once a day, in the early morning;
+  # prices-daily once a day after the day-ahead auction.
   # hep-daily succeeds daily and publishes a snapshot only on a new HEP release; rebuilding then is cheap.
   workflow_run:
     workflows:
       [
         osm-scheduled,
         osm-build,
+        energy-daily,
         prices-daily,
+        air-update,
         hep-daily,
         geothermal-update,
         eurostat-update,

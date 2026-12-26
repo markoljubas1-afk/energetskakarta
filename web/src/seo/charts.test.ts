@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { createI18n } from "../i18n";
+
 import {
   keyFigures,
   mixBar,
@@ -137,6 +139,7 @@ describe("charts", () => {
         { label: "lis 26", value: 0.657, mark: "now" },
       ],
       "",
+      createI18n("hr"),
     );
     expect(html.match(/<rect class="col/g)).toHaveLength(2);
     expect(html).toContain('class="col cur"');
@@ -195,7 +198,7 @@ describe("charts", () => {
     const all = [
       sources,
       mixBar([{ tech: "hydro", value: 1 }]),
-      shareColumns([{ label: "a", value: 0.3 }], ""),
+      shareColumns([{ label: "a", value: 0.3 }], "", createI18n("hr")),
       rankBars([{ name: "x", value: 0.2, text: "20 %", detail: "" }]),
       keyFigures([{ label: "a", value: "1", unit: "%" }], "x"),
     ].join("");

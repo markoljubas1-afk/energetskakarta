@@ -56,6 +56,33 @@ describe("the largest plants of Croatia", () => {
     ]);
   });
 
+  it("calls a plant by its Croatian name on the Croatian page only", () => {
+    const named: SearchIndex = {
+      version: 2,
+      fields: ["id", "name", "layer", "country", "lon", "lat", "detail", "nameHr"],
+      rows: [
+        [
+          "osm:way/1",
+          "Senj II hydroelectric plant",
+          "plants",
+          "HR",
+          16.7,
+          43.4,
+          "hydro|576",
+          "Hidroelektrana Senj II",
+        ],
+        ["osm:way/3", "Senj wind farm", "plants", "HR", 14.9, 45.0, "wind|156", "Vjetroelektrana Senj"],
+      ],
+    };
+    const html = (lang: "hr" | "en") =>
+      topPlantsSection(bareSite({ index: named, records }), lang)?.html ?? "";
+    expect(html("hr")).toContain(">Hidroelektrana Senj II</a>");
+    expect(html("hr")).toContain("(Hidroelektrana Senj II)");
+    expect(html("hr")).toContain(">Vjetroelektrana Senj</a>");
+    expect(html("hr")).not.toMatch(/hydroelectric|wind farm/);
+    expect(html("en")).toContain(">Senj II hydroelectric plant</a>");
+  });
+
   it("puts the largest solar and wind plant beside the list, compared with the largest plant", () => {
     const section = topPlantsSection(bareSite({ index, records }), "hr");
     expect(section?.heading).toBe("Deset najvećih elektrana u Hrvatskoj");

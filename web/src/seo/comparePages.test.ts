@@ -156,6 +156,26 @@ describe("the comparisons page", () => {
     expect(table).toMatch(/polovica Nuklearne elektrane Krško.*Hrvatska polovica: 2025: 2,5 GWh\./);
   });
 
+  it("names every table apart for a screen reader", () => {
+    for (const path of ["/usporedbe/", "/en/comparisons/"]) {
+      const names = [...html(page(path)).matchAll(/role="region"[^>]*aria-label="([^"]+)"/g)].map(
+        ([, n]) => n,
+      );
+      expect(names.length).toBeGreaterThan(3);
+      expect(new Set(names).size).toBe(names.length);
+    }
+  });
+
+  it("leaves out of the duel a source that reads 0,0 % on both sides", () => {
+    for (const path of ["/usporedbe/", "/en/comparisons/"]) {
+      const duel = /<table class="duel">.*?<\/table>/.exec(html(page(path)))?.[0] ?? "";
+      expect(duel).toContain("t-hydro");
+      expect(duel).not.toMatch(
+        /<span>(0[.,]0\s?%|–)<\/span><\/td><th scope="row">[^<]+<\/th><td><span>(0[.,]0\s?%|–)</,
+      );
+    }
+  });
+
   it("links each country to a page the site has", () => {
     const paths = new Set(buildPages(site).map((each) => each.path));
     for (const [path, own] of [

@@ -182,7 +182,7 @@ token s dozvolom **Account → Cloudflare Pages → Edit**.
 
 Dok `PAGES_PROJECT` nije postavljen, workflow `web` pokreće provjere i e2e testove, a objavu preskače.
 Stranica se objavljuje i nakon svakog uspješnog pokretanja podatkovnih workflowa (`osm-scheduled`,
-`osm-build`, `prices-daily`, `hep-daily`, `geothermal-update`, `eurostat-update`, `gas-daily`,
+`osm-build`, `energy-daily`, `prices-daily`, `air-update`, `hep-daily`, `geothermal-update`, `eurostat-update`, `gas-daily`,
 `capacity-monthly`; `workflow_run`), jer statične
 stranice za tražilice (`/o-karti/`, `/zemlja/*`, `/objekt/*`, izvještaji, sitemap) nastaju iz objavljenih
 podataka u trenutku builda. Neuspjelo ili preskočeno pokretanje ne gradi ništa i ne prekida objavu u tijeku.

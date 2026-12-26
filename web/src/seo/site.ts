@@ -163,6 +163,8 @@ export interface StaticPage {
   lastModified: string;
   /** the trail from the home page to this page's parent; the page itself is the last step (html.ts) */
   breadcrumbs: Crumb[];
+  /** the page's own name at the end of the trail, where its heading is too long for one */
+  crumb?: string;
   /** the picture a shared link to the page shows, as a path; absent: the site's own (seo/ogImages.ts) */
   image?: string;
   /** what the page's own picture says, for those who cannot see it; absent: the site picture's (ogImages.ts) */

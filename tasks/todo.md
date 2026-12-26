@@ -11938,7 +11938,8 @@ zaseban PR i zasebno odobrenje za spajanje; nakon svake se može stati.
 **Uzrok:** kod izvora, ne kod nas. Zbroj srpskog lignita za 2026. u anketi ENTSO-E-a od 7. 12. nije veći od našeg, a morao bi biti za oko 70 GWh da je 3. 8.
 naknadno ispravljen. Uz to su prijavljeni svi sati (nule), pa ni pokrivenost po izvoru ne bi pomogla.
 Svi ti dani preuzeti su tek 16. 11. 2026. (`energy-backfill`), mjesecima ili godinama nakon što su nastali, pa ih izvor očito nije popravio ni naknadno.
-Anketa za BiH, Mađarsku, Italiju i Crnu Goru (`series-survey`, run 51856181212) pokrenuta je kao potvrda.
+Anketa za BiH, Mađarsku, Italiju i Crnu Goru (`series-survey`, run 51856181212) pokrenuta je kao potvrda. Prekinuta je
+nakon sat vremena (ograničenje posla), bez rezultata; ponoviti zemlju po zemlju.
 
 **Pristup:** pri objavi se svaki dan usporedi sa 7 dana prije i 7 dana poslije. Dan se povlači ako vrijedi jedno od dvoga:
 1. izvor koji inače daje barem 2 % proizvodnje nema nijednu vrijednost, ili
@@ -11965,7 +11966,7 @@ ostaviti, jer isto pravilo već vrijedi za svaki drugi dan koji nedostaje. Godin
 - [x] `check_coverage` ne smije zaustaviti objavu zbog povučenih dana, ali mora i dalje zbog svakog drugog pada
 - [x] testovi: Srbija 3. 8. 2026., BiH 2. 4. 2025., Italija 27. 10. 2016. povučeni; vikend u Crnoj Gori, dan bez vjetra i remont ostaju
 - [x] BiH 17. do 22. 11. 2024.: više loših dana zaredom, pravilo hvata samo dio; provjeriti drugi prolaz bez već povučenih dana
-- [ ] slika godine (`seo/greenDays.ts`): ukloniti prag od 35 % i njegovu rečenicu, tek kad su novi podaci objavljeni
+- [x] slika godine (`seo/greenDays.ts`): ukloniti prag od 35 % i njegovu rečenicu, tek kad su novi podaci objavljeni (26. 12.)
 - [x] probno pokretanje bez objave: popis povučenih dana vlasniku na uvid prije prve objave
 
 **Datoteke:** `pipeline/src/energymap/entsoe/{release,store}.py` i novi modul, `pipeline/tests/`, kasnije `web/src/seo/greenDays.ts`.
@@ -11974,7 +11975,7 @@ ostaviti, jer isto pravilo već vrijedi za svaki drugi dan koji nedostaje. Godin
 povučeni dan ide u dnevnik posla.
 
 - [x] odobrenje plana (vlasnik 2026-12-25: „da, odobren plan, kreni s kodom bez objave podataka”)
-- [ ] spajanje = objava: `energy-daily` svaki dan u 05:30 UTC sam primijeni pravilo na sve godine, pa odobrenje za spajanje vrijedi i kao odobrenje za objavu
+- [x] spajanje = objava (#287, objavljeno 26. 12. u 06:18 UTC, 75 dana, Hrvatska nijedan): `energy-daily` svaki dan u 05:30 UTC sam primijeni pravilo na sve godine, pa odobrenje za spajanje vrijedi i kao odobrenje za objavu
 
 **Što se pri kodiranju promijenilo (2026-12-25)**
 - Prvi popis (32 dana) bio je prekratak: sedam dana prije i poslije ne vidi dulju rupu. Crnoj Gori nedostaju lignit i hidro 29. 12. 2022. do
@@ -11986,3 +11987,40 @@ povučeni dan ide u dnevnik posla.
 - 24 mjeseca više nisu potpuna, nijedan hrvatski. Nisu potpune ni dvije godine: Crna Gora 2023. (91,2 %) i BiH 2024. (96,7 %); plan je
   predviđao da godine ostaju potpune.
 - Povlačenje ide odmah nakon dohvaćanja (`fetch.update`), uz isti obrazac kao nemoguća potrošnja (`drop_implausible_load`), a ne pri objavi.
+
+## Popravci nakon završnog pregleda osam cjelina — PLAN 2026-12-26 (vlasnik: „da, napiši plan i kreni s kodom za prvi PR”)
+
+**Cilj:** ispraviti što je pregled svih osam cjelina uživo (HR i EN, 390 i 1366 px, obje teme, axe-core 4.14) pokazao kao netočno, neujednačeno ili
+nepristupačno (PR 1), a zatim skratiti ponavljanja (PR 2). Izmjereno: bez grešaka u konzoli i bočnog pomicanja, 73 do 165 KB, glavni sadržaj 1 do 2 s na
+sporijoj mobilnoj vezi.
+
+### PR 1 — točnost, pristupačnost, ujednačenost
+- [x] `web.yml`: i `air-update` i `energy-daily` pokreću izgradnju stranica. Trake na Zraku i brojke o proizvodnji inače kasne do prve druge objave.
+- [x] slika godine: ukloniti prag od 35 % i njegovu rečenicu. Provjereno na podacima od 26. 12.: 75 dana je povučeno, po zemlji i godini točno kao na
+      odobrenom popisu; u 2025. prag bi zahvatio još samo Kosovo, koje sliku nema.
+- [x] Proizvodnja: godina koja traje označava se „godina još traje”, a ne „platforma nije prijavila sve dane”
+- [x] Edukacija: hrvatska imena elektrana u popisu deset najvećih (`plantName`, kao na ostalim stranicama)
+- [x] Zelena tranzicija: snaga obnovljivih danas je zbroj svih elektrana u pogonu, isti kao u tablici „Što se gradi i planira”; tablica po godinama kaže
+      zašto joj je zadnji redak manji
+- [x] Uvoz i izvoz: pločica za struju pokazuje zadnji cijeli mjesec tokova; Eurostatova godina samo gdje mjesečnih tokova nema
+- [x] kontrast ispod 4,5: označena stavka izbornika, istaknuti redak u tamnoj temi, zelena oznaka promjene
+- [x] Usporedbe: dvije tablice s istim imenom za čitač zaslona dobivaju ime svog odjeljka
+- [x] odjeljak o izvorima svugdje „Izvori i metoda” (EN „Sources and method”)
+- [x] Cijene: uvijek dvije decimale; „Italija (sjever)” umjesto stupca s oznakom zone; kraći naslov i putanja
+- [x] engleski postoci bez razmaka; u dvoboju na stranici bez redaka u kojima bi na obje strane pisalo 0,0 %
+- [ ] CI, pregled probne objave, spajanje (odobrenje vlasnika)
+
+### PR 2 — kraće (kod nakon PR-a 1)
+- [ ] Izvještaji: uvod i sažetak ne ponavljaju udio koji je već u naslovu i dvoboju
+- [ ] Edukacija: dulje lekcije sklopljene, vidljivi naslov i prva rečenica (danas oko 28 zaslona na mobitelu)
+- [ ] Zelena tranzicija: cilj za 2030. objašnjen jednom, bez praznog odjeljka o zatvorenim elektranama, a geotermalna energija kao poveznica u „Više”
+
+**Izvan opsega:** RHE Velebit (276 MW), HE Zakučac i HE Dubrovnik već su ispravljeni u `overrides/conflation.yaml` (#262, #263) i dolaze s tjednom izgradnjom
+karte 28. 12.
+
+**Razmotreno i odbačeno:** izgradnja stranica unutar samih podatkovnih poslova (drugi put do objave, bez zaštite `web.yml`); procjena godine puštanja u pogon.
+
+**Rizici:** dvije izgradnje dnevno više. Grupa `data` ionako prekida stariju izgradnju novijom, a pokretanje dok testovi novog spajanja još traju odbija se kao
+i dosad (tako 25. 12. u 18:49 i 23:28), pa objava pričeka sljedeću.
+
+**Provjera:** jedinični i e2e testovi, `tsc`, eslint, prettier, ruff i pravila workflowa; pregled osam stranica na 390 i 1366 px u obje teme s axe-coreom.

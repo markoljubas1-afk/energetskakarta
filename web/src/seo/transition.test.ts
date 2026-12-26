@@ -147,6 +147,22 @@ describe("energy transition page", () => {
     expect(renewableCapacity(SAMPLE_TIMELINE, 1962)).toEqual({ hydro: 576, wind: 0, solar: 0, other: 0 });
   });
 
+  it("counts today's renewables with the plants that have no year, and says why the yearly table has less", () => {
+    const more = {
+      ...site,
+      stats: {
+        ...site.stats,
+        plants: { HR: { solar: { operating: { count: 90, capacityMw: 3000, withCapacity: 90 } } } },
+      },
+    };
+    const hr = transitionPages(more).find((each) => each.lang === "hr");
+    if (!hr) throw new Error("no page");
+    expect(plain(hr.figures ?? "")).toContain('<p class="big">3<small>GW</small></p>');
+    expect(text(hr)).toContain("Zato zadnji redak ima manje od svih obnovljivih izvora u pogonu (3 GW).");
+    // where the table has them all, there is nothing to explain
+    expect(text(page("hr"))).not.toContain("Zato zadnji redak");
+  });
+
   it("shows what is built, what closed, the grid and the target with its caveat", () => {
     const hr = text(page("hr"));
     expect(hr).toContain(
@@ -155,7 +171,7 @@ describe("energy transition page", () => {
     expect(hr).toContain("TE Plomin 1: 1962.–1964., 125 MW");
     expect(hr).toMatch(/slobodnog kapaciteta za priključenje ima \d+ od \d+ trafostanica/);
     expect(hr).toContain("42,5 %");
-    expect(hr).toContain("Metodologija i ograničenja");
+    expect(hr).toContain("Izvori i metoda");
     const dataset = page("en").jsonLd[0] as { "@type": string; variableMeasured: unknown[] };
     expect(dataset["@type"]).toBe("Dataset");
     expect(dataset.variableMeasured).toHaveLength(5);
@@ -277,7 +293,7 @@ describe("official renewable share (Eurostat) on the transition page", () => {
     expect(en).toContain("updated by Eurostat on 9 January 2026.</p>");
   });
 
-  it("compares the region in Croatia's latest year, with the year of an older value in brackets", () => {
+  it("compares the region in Croatia's latest year, with the year of an older value beside it", () => {
     const hr = section(official("hr"), /^Usporedba/);
     const order = ["Bosna i Hercegovina", "Hrvatska", "Slovenija", "EU-27"].map((name) => hr.indexOf(name));
     expect(order.every((at) => at >= 0)).toBe(true);
@@ -288,7 +304,7 @@ describe("official renewable share (Eurostat) on the transition page", () => {
     expect(hr).toContain(
       "Zemlje bez Eurostatovih udjela: Mađarska, Srbija, Crna Gora, Italija, Austrija, Albanija, Kosovo.",
     );
-    expect(hr).toContain("Gdje za 2024. nema podatka, u zagradi je godina zadnjeg podatka.");
+    expect(hr).toContain("Gdje za 2024. nema podatka, uz udio stoji godina zadnjeg podatka.");
     expect(section(official("en"), /^Compared/)).toContain(`<td class="num">49% (2023)</td>`);
   });
 
@@ -332,7 +348,7 @@ describe("official renewable share (Eurostat) on the transition page", () => {
       "Službeni udio obnovljivih izvora (Eurostat)",
       "Usporedba sa susjedima i EU-om (2024.)",
       "Cilj za 2030.",
-      "Metodologija i ograničenja",
+      "Izvori i metoda",
     ]);
     const md = pageMarkdown(official("hr"), withShares);
     expect(md).not.toMatch(/<[a-z][^>]*>/);

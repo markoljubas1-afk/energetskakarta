@@ -477,6 +477,7 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
             ...(index === shown.length - 1 ? { mark: "now" as const } : {}),
           })),
           "",
+          i18n,
         ) +
         tableBehind(
           tableWord,
@@ -541,6 +542,11 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
   const solar = site.solarCapita ? solarCapitaSection(site.solarCapita, lang) : null;
   if (solar) sections.push(solar);
 
+  const summary = summarize(site.stats, "HR", SCOPE_COUNTRIES);
+  const operatingRenewables = summary.technologies
+    .filter((t) => isOneOf(RENEWABLE, t.technology))
+    .reduce((sum, t) => sum + t.operatingMw, 0);
+
   // installed renewable capacity, and closed fossil plants (timeline)
   const timeline = site.timeline;
   if (timeline?.series.HR) {
@@ -555,12 +561,15 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
       return { year, mw, total };
     });
     const now = table.at(-1);
+    // today's figure counts the plants without a year too, as "what is being built" below does; the years cannot
+    const running = Math.max(operatingRenewables, now?.total ?? 0);
     let capacityOpening = "";
-    if (now && now.total > 0) {
-      capacityOpening = opens(copy.leadCapacity(String(now.year), i18n.power(now.total)));
-      const [capacity, unit] = splitUnit(i18n.power(now.total));
+    if (now && running > 0) {
+      capacityOpening = opens(copy.leadCapacity(String(now.year), i18n.power(running)));
+      const [capacity, unit] = splitUnit(i18n.power(running));
       tiles.push({ label: words.capacity, value: capacity, unit, note: String(now.year) });
     }
+    const less = now !== undefined && i18n.power(now.total) !== i18n.power(running);
     const c = copy.capacity.columns;
     sections.push({
       heading: copy.capacity.heading,
@@ -577,7 +586,7 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
             i18n.power(total),
           ]),
         ) +
-        `<p>${e(copy.capacity.note(i18n.number(timeline.undated.HR?.plants ?? 0)))}</p>`,
+        `<p>${e(copy.capacity.note(i18n.number(timeline.undated.HR?.plants ?? 0), less ? i18n.power(running) : null))}</p>`,
     });
     const closed = timeline.retired
       .filter((p) => p.country === "HR" && isOneOf(FOSSIL, p.technology))
@@ -596,7 +605,6 @@ function transitionPage(site: SiteData, lang: Lang): StaticPage | null {
   }
 
   // what is being built (the release's statistics)
-  const summary = summarize(site.stats, "HR", SCOPE_COUNTRIES);
   if (summary.pipelineMw > 0) {
     covered.add("pipeline");
     const renewable = summary.technologies
