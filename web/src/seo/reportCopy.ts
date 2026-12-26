@@ -86,7 +86,8 @@ interface ReportCopy {
   description: (name: string, lead: string) => string;
   /** "U listopadu 2026. obnovljivi izvori dali su …"; `opening` is `inMonth` */
   lead: (opening: string, share: string, comparisons: string[], co2: string | null) => string;
-  totals: (total: string, load: string | null) => string;
+  /** the month's amounts as a sentence that stands alone: `opening` is "U studenome 2026." */
+  totals: (opening: string, total: string, load: string | null) => string;
   /** the month in a few points, for a reader who wants to pass it on (Faza 40-3) */
   brief: {
     heading: string;
@@ -202,8 +203,8 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       "Proizvodnja po izvorima, usporedba s prethodnim mjesecom i istim mjesecom godinu ranije te susjedne zemlje, iz podataka ENTSO-E.",
     lead: (opening, share, comparisons, co2) =>
       `${opening} obnovljivi izvori dali su ${share} proizvodnje struje u Hrvatskoj${comparisons.length > 0 ? ` (${comparisons.join(", ")})` : ""}${co2 ? `, uz CO₂ intenzitet od oko ${co2} g/kWh` : ""}.`,
-    totals: (total, load) =>
-      `Ukupna proizvodnja: ${total}${load ? `; potrošnja (opterećenje mreže): ${load}` : ""}.`,
+    totals: (opening, total, load) =>
+      `${opening} u Hrvatskoj je proizvedeno ${total} struje${load ? `, a potrošeno ${load} (opterećenje mreže)` : ""}.`,
     brief: {
       heading: "Ukratko",
       main: (source, share) => `Glavni izvor struje u Hrvatskoj: ${source} (${share} proizvodnje).`,
@@ -340,7 +341,8 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       "Generation by source, compared with the previous month, the same month a year earlier and the neighbouring countries, from ENTSO-E data.",
     lead: (opening, share, comparisons, co2) =>
       `${opening} renewable sources provided ${share} of Croatia's electricity${comparisons.length > 0 ? ` (${comparisons.join(", ")})` : ""}${co2 ? `, with a carbon intensity of about ${co2} g/kWh` : ""}.`,
-    totals: (total, load) => `Total generation: ${total}${load ? `; consumption (grid load): ${load}` : ""}.`,
+    totals: (opening, total, load) =>
+      `${opening} Croatia generated ${total} of electricity${load ? ` and consumed ${load} (grid load)` : ""}.`,
     brief: {
       heading: "In brief",
       main: (source, share) => `Croatia's main source of electricity: ${source} (${share} of generation).`,

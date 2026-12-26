@@ -7,6 +7,7 @@ import { STORIES, STORY_KEYS } from "../stories/stories";
 import { weakDescriptions } from "./descriptions.fixture";
 import { LEARN_COPY, learnPage } from "./learnPages";
 import { renderPage } from "./html";
+import { pageMarkdown } from "./markdown";
 import { e } from "./markup";
 import { buildPages } from "./pages";
 import { PATHS } from "./site";
@@ -295,6 +296,37 @@ describe("the learning corner", () => {
     expect(html).toMatch(
       /<a href="\/\?l=lines%2Csolar&amp;v=[^"]+&amp;sun=[^"]+">Kuća s panelima: kamo ide struja<\/a>/,
     );
+  });
+
+  it("folds the six long lessons after their first fact, with the map's cards in sight and nothing lost in Markdown", () => {
+    for (const lang of LANGS) {
+      const copy = LEARN_COPY[lang];
+      const page = learnPage(bareSite(), lang);
+      const markdown = pageMarkdown(page, bareSite());
+      const folded = page.sections.filter((section) => section.html.includes('<details class="lesson">'));
+      expect(folded.map((section) => section.heading)).toEqual([
+        copy.n1Heading,
+        copy.solarHeading,
+        copy.gasHeading,
+        copy.gasPathHeading,
+        copy.pumpedHeading,
+        copy.batteryHeading,
+      ]);
+      for (const { html } of folded) {
+        expect(html).toMatch(/^<p>[^<]+<\/p><details class="lesson"><summary>[^<]+<\/summary>/);
+        expect(html.split("</details>")[1]).toContain('<ul class="doors">');
+      }
+      for (const facts of [copy.solar, copy.gas, copy.gasPath, copy.pumped, copy.battery]) {
+        for (const fact of facts) expect(markdown).toContain(fact);
+      }
+      for (const [question] of copy.n1Cards) expect(markdown).toContain(question);
+      for (const [, url] of [...copy.gasSources, ...copy.gasPathSources, ...copy.batterySources])
+        expect(markdown).toContain(url);
+      // what the diagrams are not stays with the diagrams
+      const n1 = folded[0]?.html ?? "";
+      expect(n1.indexOf(e(copy.n1Note))).toBeLessThan(n1.indexOf("</details>"));
+      expect(n1.indexOf(e(copy.n1Note))).toBeGreaterThan(0);
+    }
   });
 
   it("tells battery storage in six sentences with the same figures in both languages", () => {
