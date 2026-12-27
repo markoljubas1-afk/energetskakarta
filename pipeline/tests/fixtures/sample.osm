@@ -112,7 +112,7 @@
   </node>
   <!-- 72: EV charging station (its own prefilter pass) -->
   <node id="72" lat="45.70" lon="15.85" version="1">
-    <tag k="amenity" v="charging_station"/><tag k="name" v="Punionica Primjer"/><tag k="operator" v="Punjenje d.o.o."/><tag k="capacity" v="4"/>
+    <tag k="amenity" v="charging_station"/><tag k="name" v="Punionica Primjer"/><tag k="operator" v="Punjenje d.o.o."/><tag k="capacity" v="4"/><tag k="socket:type2" v="3"/><tag k="socket:type2_combo" v="1"/><tag k="fee" v="no"/><tag k="opening_hours" v="24/7"/><tag k="access" v="customers"/>
   </node>
   <!-- 80-86: extraction sites (their own prefilter pass) -->
   <node id="80" lat="45.55" lon="16.90" version="1">

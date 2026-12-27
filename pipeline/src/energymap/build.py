@@ -19,6 +19,7 @@ import httpx
 from energymap import config, datacenters, diff
 from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
+from energymap.charger_operators import settle_operators
 from energymap.cities import load as cities_load
 from energymap.cities.carry import CarriedCities, carry
 from energymap.conflate import Overrides, conflate, leave_out_crowded_sites, merge_same, suspected_doubles
@@ -168,6 +169,8 @@ def build(
             )
             merged.merge(extract(filtered, index, region, state.data_timestamp))
         states.append(state)
+
+    merged.stats["charger_operator_respelled"] += settle_operators(merged.chargers)
 
     built_at = now or datetime.now(UTC)
     gem_info: dict[str, Any] | None = None
@@ -447,9 +450,12 @@ def write_diff(build_dir: Path, base_url: str) -> diff.BuildDiff:
         for layer in LAYERS:
             if not (build_dir / f"{layer}.ndjson").exists():
                 continue  # an optional layer this build does not have
-            current = diff.index(iter_local_layer(build_dir, layer))
-            known = published is not None and layer in published.downloads
-            previous = diff.index(iter_layer(client, published, layer)) if known and published else {}
+            previous: dict[str, diff.Entry] = {}
+            fields: set[str] | None = None  # nothing to compare with: every property counts
+            if published is not None and layer in published.downloads:
+                fields = set()
+                previous = diff.index(diff.noting_fields(iter_layer(client, published, layer), fields))
+            current = diff.index(iter_local_layer(build_dir, layer), fields)
             layers[layer] = diff.compare(previous, current)
     result = diff.BuildDiff(build_dir.name, published.build_id if published else None, layers)
     write_json_atomic(build_dir / diff.DIFF_FILE, diff.to_json(result))

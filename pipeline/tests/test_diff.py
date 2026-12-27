@@ -134,3 +134,21 @@ def test_a_new_property_without_a_value_is_not_a_change() -> None:
     before = diff.index([old])
     assert diff.compare(before, diff.index([new])).unchanged == 1
     assert diff.compare(before, diff.index([told])).changed == ["osm:way/1"]
+
+
+def test_a_property_the_published_build_does_not_have_is_not_a_change() -> None:
+    """A release that says more about every station must not list half of them as changed."""
+    old = {
+        "type": "Feature",
+        "id": "osm:node/1",
+        "geometry": None,
+        "properties": {"points": 2, "maxKw": None},
+    }
+    more = {**old, "properties": {"points": 2, "maxKw": None, "fee": True}}
+    powered = {**old, "properties": {"points": 2, "maxKw": 50.0, "fee": True}}
+    fields: set[str] = set()
+    before = diff.index(diff.noting_fields([old], fields))
+    assert fields == {"points", "maxKw"}
+    assert diff.compare(before, diff.index([more], fields)).unchanged == 1
+    # a property it has, though empty there, still counts
+    assert diff.compare(before, diff.index([powered], fields)).changed == ["osm:node/1"]

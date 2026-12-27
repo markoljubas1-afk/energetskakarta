@@ -10,10 +10,19 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from energymap.names import has_cyrillic, latin
-from energymap.schema import ENERGY_SUBSTANCES, ExtractionKind, Medium, Status, Substance, Technology
+from energymap.schema import (
+    ENERGY_SUBSTANCES,
+    ExtractionKind,
+    Medium,
+    Socket,
+    SocketKind,
+    Status,
+    Substance,
+    Technology,
+)
 
 Tags = Mapping[str, str]
 
@@ -167,6 +176,9 @@ def data_center(tags: Tags) -> Status | None:
 
 
 def charging_station(tags: Tags) -> Status | None:
+    """A station for cars. One that says cars cannot charge there (``motorcar=no``) is for bicycles."""
+    if tags.get("motorcar", "").strip().lower() == "no":
+        return None
     return _tagged(tags, _CHARGING_STATION_TAGS)
 
 
@@ -306,6 +318,96 @@ def parse_output_kw(tags: Tags) -> float | None:
             if _OUTPUT_RANGE_KW[0] <= kw <= _OUTPUT_RANGE_KW[1] and (best is None or kw > best):
                 best = kw
     return None if best is None else round(best, 1)
+
+
+_SOCKET_KEY = re.compile(r"^socket:([^:]+)$")
+#: ``socket:<this>``; any other plug is OTHER
+_SOCKET_KINDS: dict[str, SocketKind] = {
+    "type2_combo": SocketKind.CCS,
+    "tesla_supercharger_ccs": SocketKind.CCS,
+    "chademo": SocketKind.CHADEMO,
+    "tesla_supercharger": SocketKind.TESLA,
+    "type2": SocketKind.TYPE2,
+    "type2_cable": SocketKind.TYPE2,
+    "type1": SocketKind.TYPE1,
+    "type1_cable": SocketKind.TYPE1,
+    "schuko": SocketKind.HOUSEHOLD,
+    "typee": SocketKind.HOUSEHOLD,
+}
+#: the plugs that feed the battery directly
+_DIRECT_CURRENT = frozenset({SocketKind.CCS, SocketKind.CHADEMO, SocketKind.TESLA})
+FAST_KW = 50.0
+
+
+def _socket_tags(tags: Tags) -> list[tuple[str, SocketKind, int | None]]:
+    """Every plug the station has: its OSM name, its kind, and how many (None when that is not a count)."""
+    found: list[tuple[str, SocketKind, int | None]] = []
+    for key, raw in tags.items():
+        match = _SOCKET_KEY.match(key)
+        if match is None or raw.strip().lower() in {"", "no", "0"}:
+            continue
+        name = match.group(1).lower()
+        found.append((name, _SOCKET_KINDS.get(name, SocketKind.OTHER), parse_points(raw)))
+    return found
+
+
+def sockets(tags: Tags) -> tuple[Socket, ...]:
+    """The plugs at a station by kind, in ``SocketKind``'s order.
+
+    Type 2 sockets and Type 2 cables are different places to charge, so they add up; one count that cannot
+    be read leaves the sum unknown. A Supercharger's CCS plugs are often tagged twice, under Tesla's name and
+    the general one, so for CCS the larger count stands.
+    """
+    counts: dict[SocketKind, list[int | None]] = {}
+    for _, kind, count in _socket_tags(tags):
+        counts.setdefault(kind, []).append(count)
+    result: list[Socket] = []
+    for kind in SocketKind:
+        if kind not in counts:
+            continue
+        known = [count for count in counts[kind] if count is not None]
+        if kind is SocketKind.CCS:
+            total = max(known, default=None)
+        else:
+            total = sum(known) if len(known) == len(counts[kind]) else None
+        result.append(Socket(kind=kind, count=total))
+    return tuple(result)
+
+
+def is_fast(tags: Tags) -> bool | None:
+    """Whether a car charges fast here: at ``FAST_KW`` or more or, where no power is stated, by a
+    direct-current plug. A stated power wins: a CCS plug of 25 kW is not fast. None when the tags name
+    neither a power nor a plug we know."""
+    power = parse_output_kw(tags)
+    if power is not None and power >= FAST_KW:
+        return True
+    plugs = _socket_tags(tags)
+    station_states_power = parse_output_kw(
+        {key: raw for key, raw in tags.items() if key == "charging_station:output"}
+    )
+    for name, kind, _ in plugs:
+        own = {key: raw for key, raw in tags.items() if key.lower() == f"socket:{name}:output"}
+        if kind in _DIRECT_CURRENT and station_states_power is None and parse_output_kw(own) is None:
+            return True
+    if power is not None or any(kind is not SocketKind.OTHER for _, kind, _ in plugs):
+        return False
+    return None
+
+
+def fee(tags: Tags) -> bool | None:
+    return {"yes": True, "no": False}.get(tags.get("fee", "").strip().lower())
+
+
+def always_open(tags: Tags) -> bool:
+    return tags.get("opening_hours", "").strip() == "24/7"
+
+
+def restricted_access(tags: Tags) -> Literal["customers", "private"] | None:
+    """Who may charge, where that is not everybody."""
+    value = tags.get("access", "").strip().lower()
+    if value == "customers":
+        return "customers"
+    return "private" if value in {"private", "no", "permit"} else None
 
 
 #: "Solar4Kosovo 1 PV - planned" is tagged as a plant that runs; the mapper said otherwise in the name

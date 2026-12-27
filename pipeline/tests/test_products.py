@@ -202,6 +202,7 @@ def test_the_charger_grid_adds_up_to_the_stations_in_the_build(make_build: Build
     assert stations, "the fixture has charging stations"
     cells = [(f["geometry"]["coordinates"], f["properties"]) for f in grid["features"]]
     assert sum(p["count"] for _, p in cells) == len(stations)
+    assert sum(p["fastCount"] for _, p in cells) == sum(s["properties"]["fast"] is True for s in stations)
     assert sum(p["points"] for _, p in cells) == sum(s["properties"].get("points") or 0 for s in stations)
     for (lon, lat), properties in cells:
         # a circle sits among its stations: inside the cell, and the country, they were counted in
@@ -216,10 +217,12 @@ def test_the_charger_grid_adds_up_to_the_stations_in_the_build(make_build: Build
 
 
 def test_stations_of_two_countries_in_one_cell_stay_apart() -> None:
-    def station(number: int, country: str, lon: float, points: int | None) -> ChargingStation:
+    def station(
+        number: int, country: str, lon: float, points: int | None, fast: bool | None = None
+    ) -> ChargingStation:
         return ChargingStation.model_validate(
             {
-                "id": f"osm:node/{number}", "name": None, "points": points, "country": country,
+                "id": f"osm:node/{number}", "name": None, "points": points, "country": country, "fast": fast,
                 "location": (lon, 45.51), "status": "operating", "operator": None,
                 "provenance": [{"source": "openstreetmap", "source_id": f"node/{number}",
                                 "license": "ODbL-1.0", "retrieved_at": "2026-09-16T12:00:00Z"}],
@@ -227,9 +230,9 @@ def test_stations_of_two_countries_in_one_cell_stay_apart() -> None:
         )  # fmt: skip
 
     grid = charger_grid(
-        [station(1, "HR", 15.60, 2), station(2, "HR", 15.70, None), station(3, "SI", 15.62, 4)]
+        [station(1, "HR", 15.60, 2, True), station(2, "HR", 15.70, None), station(3, "SI", 15.62, 4, False)]
     )
     assert [(f["properties"], f["geometry"]["coordinates"]) for f in grid["features"]] == [
-        ({"country": "HR", "status": "operating", "count": 2, "points": 2}, [15.65, 45.51]),
-        ({"country": "SI", "status": "operating", "count": 1, "points": 4}, [15.62, 45.51]),
+        ({"country": "HR", "status": "operating", "count": 2, "points": 2, "fastCount": 1}, [15.65, 45.51]),
+        ({"country": "SI", "status": "operating", "count": 1, "points": 4, "fastCount": 0}, [15.62, 45.51]),
     ]

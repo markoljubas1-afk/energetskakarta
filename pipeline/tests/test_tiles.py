@@ -534,3 +534,19 @@ def test_a_plant_tile_says_only_that_the_place_is_approximate() -> None:
     told = [tiles._plant({**props, "locationAccuracy": value})["locationAccuracy"] for value in values]
     # a build made before the field has none at all
     assert told == [None, None, "approximate"] and tiles._plant(props)["locationAccuracy"] is None
+
+
+def test_a_charging_station_in_a_tile_carries_its_plugs_as_text() -> None:
+    from energymap.tiles import _charger
+
+    station = {
+        "id": "osm:node/1", "name": None, "status": "operating", "points": 3, "country": "HR",
+        "operator": "ELEN", "maxKw": 50.0, "fast": True, "fee": False, "alwaysOpen": True, "access": None,
+        "sockets": [{"kind": "ccs", "count": 2}, {"kind": "type2", "count": None}],
+    }  # fmt: skip
+    tile = _charger(station)
+    assert tile["sockets"] == "ccs:2,type2:"
+    assert tile["fast"] is True and tile["fee"] is False and tile["alwaysOpen"] is True
+    # said only when true, and nothing at all for a station without plugs
+    plain = _charger({**station, "sockets": [], "alwaysOpen": False})
+    assert plain["sockets"] is None and plain["alwaysOpen"] is None

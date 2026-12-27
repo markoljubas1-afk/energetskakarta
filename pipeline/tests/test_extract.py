@@ -204,6 +204,9 @@ def test_charging_stations(result: ExtractResult) -> None:
     charger = result.chargers["osm:node/72"]
     assert charger.name == "Punionica Primjer" and charger.operator == "Punjenje d.o.o."
     assert charger.points == 4 and charger.country == "HR"
+    assert [(s.kind.value, s.count) for s in charger.sockets] == [("ccs", 1), ("type2", 3)]
+    assert charger.fast is True and charger.fee is False
+    assert charger.always_open and charger.access == "customers"
 
 
 def test_extraction_sites(result: ExtractResult) -> None:

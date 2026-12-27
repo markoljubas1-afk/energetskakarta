@@ -351,6 +351,11 @@ def _add_charger(
         name=t.name(tags),
         points=t.parse_points(tags.get("capacity")),
         max_kw=t.parse_output_kw(tags),
+        sockets=t.sockets(tags),
+        fast=t.is_fast(tags),
+        fee=t.fee(tags),
+        always_open=t.always_open(tags),
+        access=t.restricted_access(tags),
         country=country,
         location=(round(lon, 6), round(lat, 6)),
     )

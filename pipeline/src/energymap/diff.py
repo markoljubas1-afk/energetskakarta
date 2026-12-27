@@ -11,7 +11,7 @@ import hashlib
 import json
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -72,10 +72,21 @@ def representative_point(geometry: Mapping[str, Any] | None) -> Point | None:
     return round((min(lons) + max(lons)) / 2, 5), round((min(lats) + max(lats)) / 2, 5)
 
 
-def entry(feature: Mapping[str, Any]) -> Entry:
+def noting_fields(features: Iterable[Mapping[str, Any]], fields: set[str]) -> Iterator[Mapping[str, Any]]:
+    """The same features, with the names of their properties collected on the way."""
+    for feature in features:
+        fields.update(feature.get("properties") or {})
+        yield feature
+
+
+def entry(feature: Mapping[str, Any], fields: Collection[str] | None = None) -> Entry:
     props = feature.get("properties") or {}
     # an empty property says nothing: one that a release adds must not mark every feature as changed
-    stable = {k: v for k, v in props.items() if k not in VOLATILE_PROPERTIES and v is not None}
+    stable = {
+        k: v
+        for k, v in props.items()
+        if k not in VOLATILE_PROPERTIES and v is not None and (fields is None or k in fields)
+    }
     geometry = feature.get("geometry")
     payload = json.dumps([stable, geometry], sort_keys=True, separators=(",", ":"))
     countries = props.get("countries")
@@ -99,13 +110,15 @@ def _renamed(feature: Mapping[str, Any]) -> Mapping[str, Any]:
     return {**feature, "id": now, "properties": {**props, "id": now}}
 
 
-def index(features: Iterable[Mapping[str, Any]]) -> dict[str, Entry]:
+def index(features: Iterable[Mapping[str, Any]], fields: Collection[str] | None = None) -> dict[str, Entry]:
+    """The features by id. ``fields`` are the properties the other build has: one that only a release added
+    says something new about the map's data, not that the place itself changed."""
     result: dict[str, Entry] = {}
     for feature in map(_renamed, features):
         key = feature.get("id")
         if not isinstance(key, str):
             raise ValueError("feature without a string id")
-        result[key] = entry(feature)
+        result[key] = entry(feature, fields)
     return result
 
 

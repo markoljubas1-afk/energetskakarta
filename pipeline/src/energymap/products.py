@@ -154,10 +154,11 @@ def charger_grid(chargers: Iterable[ChargingStation]) -> dict[str, Any]:
     opens at the layer would show nothing. A feature is a point at the mean position of a cell's stations
     in one country and status (a circle then sits where they are, not on a grid corner). ``count`` is how
     many stations it stands for and ``points`` the sum of their stated charging points, over those that
-    state one. Country and status are kept apart so the map's filters apply to the circles as they do to
+    state one; ``fastCount`` is how many of them are known to be fast, for the map's "fast only" filter.
+    Country and status are kept apart so the map's filters apply to the circles as they do to
     the stations. Cells are the plant grid's. The counts add up to the number of stations in the build.
     """
-    cells: dict[tuple[int, int, str, str], list[float]] = defaultdict(lambda: [0.0, 0.0, 0, 0])
+    cells: dict[tuple[int, int, str, str], list[float]] = defaultdict(lambda: [0.0, 0.0, 0, 0, 0])
     for charger in chargers:
         lon, lat = charger.location
         bucket = cells[
@@ -172,6 +173,7 @@ def charger_grid(chargers: Iterable[ChargingStation]) -> dict[str, Any]:
         bucket[1] += lat
         bucket[2] += 1
         bucket[3] += charger.points or 0
+        bucket[4] += charger.fast is True
     return {
         "type": "FeatureCollection",
         "version": CHARGER_GRID_VERSION,
@@ -185,9 +187,10 @@ def charger_grid(chargers: Iterable[ChargingStation]) -> dict[str, Any]:
                     "status": status,
                     "count": int(count),
                     "points": int(points),
+                    "fastCount": int(fast),
                 },
             }
-            for (_, _, country, status), (lon, lat, count, points) in sorted(cells.items())
+            for (_, _, country, status), (lon, lat, count, points, fast) in sorted(cells.items())
         ],
     }
 
