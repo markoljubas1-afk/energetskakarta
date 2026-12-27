@@ -66,6 +66,56 @@ test("the fast-only switch goes into the link and says what it leaves out", asyn
   await expect(page).not.toHaveURL(/brze/);
 });
 
+test("the nearest fast station is found without the reader's place leaving the page", async ({
+  page,
+  context,
+}) => {
+  // about 5 km from the fixture's station, and digits that nothing else on the page has
+  const place = { latitude: 45.74317, longitude: 15.87293 };
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(place);
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(`${request.url()} ${request.postData() ?? ""}`));
+  await open(page, "l=chargers&brze=1&v=45.70,15.85,8");
+  const toggle = page.getByRole("button", { name: "Filtri i pregled" });
+  if (await toggle.isVisible()) await toggle.click();
+  await page.getByRole("button", { name: "Najbliža brza punionica" }).click();
+  expect(sent.filter((url) => url.includes("fastchargers.json"))).toEqual([]);
+  await page.getByRole("button", { name: "Koristi moju lokaciju" }).click();
+
+  const list = page.getByRole("list", { name: "Najbliže brze punionice" });
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list).toContainText("snaga nije upisana; CCS, Type 2; samo za kupce i goste; Hrvatska");
+  await expect(list.getByRole("link", { name: /Navigacija do punionice/ })).toHaveAttribute(
+    "href",
+    "https://www.google.com/maps/dir/?api=1&destination=45.7%2C15.85",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  // the map did not move to the reader
+  expect(page.url()).not.toMatch(/45\.74|15\.87/);
+
+  await list.getByRole("button").click();
+  await expect(page.getByRole("complementary", { name: "Detalji objekta" })).toContainText(
+    "Punionica Primjer",
+  );
+  expect(page.url()).not.toMatch(/45\.74|15\.87/);
+  expect(sent.filter((request) => /45\.74|15\.87/.test(request))).toEqual([]);
+});
+
+test("without a build's file there is no button for the nearest station", async ({ page }) => {
+  await page.route(/\/current\.json(\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const older = (await response.json()) as Record<string, unknown>;
+    delete older.fastChargers;
+    await route.fulfill({ response, json: older });
+  });
+  await open(page, "l=chargers&v=45.70,15.85,8");
+  const toggle = page.getByRole("button", { name: "Filtri i pregled" });
+  if (await toggle.isVisible()) await toggle.click();
+  await expect(page.getByRole("checkbox", { name: "Samo brze punionice" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Najbliža brza punionica" })).toHaveCount(0);
+});
+
 test("charging stations are not in the search index", async ({ page }) => {
   // the index is downloaded by everyone, so tens of thousands of generic names stay out of it
   await open(page, "v=45.70,15.85,12");

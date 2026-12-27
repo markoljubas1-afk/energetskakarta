@@ -255,13 +255,13 @@ preglednik.
 - [x] adresa datoteke u `current.json`, neobavezna kao `nearby`: stranica radi i s izgradnjom koja je nema
 
 *PR B, stranica*
-- [ ] gumb „Najbliža brza punionica” ispod sloja Punionice, uz „Samo brze”; nudi „Koristi moju lokaciju” i „Koristi središte karte” (to vrijedi i nakon pretrage grada)
-- [ ] do pet mjesta unutar 100 km, s udaljenošću, operaterom, snagom ili „snaga nije upisana”, priključcima, zemljom i oznakom „samo za kupce”
-- [ ] zapisi istog operatera do 100 m jedno su mjesto, s brojem punionica; dva različita operatera ostaju odvojena
-- [ ] redak „Bliže je još N punionica kojima snaga nije upisana”, s gumbom koji isključuje „Samo brze”
-- [ ] kad u krugu od 100 km nema nijedne: poruka to kaže i ne nudi onu preko mora
-- [ ] odabir retka otvara postojeću karticu punionice; „Navigacija” otvara vanjsku kartu samo s odredištem, bez polazišta, i to piše uz vezu
-- [ ] napomena: zračna udaljenost, ne cestovna; ne znamo je li punionica slobodna; pokriveno je deset zemalja
+- [x] gumb „Najbliža brza punionica” ispod sloja Punionice, uz „Samo brze”; nudi „Koristi moju lokaciju” i „Koristi središte karte” (to vrijedi i nakon pretrage grada)
+- [x] do pet mjesta unutar 100 km, s udaljenošću, operaterom, snagom ili „snaga nije upisana”, priključcima, zemljom i oznakom „samo za kupce”
+- [x] zapisi istog operatera do 100 m jedno su mjesto, s brojem punionica; dva različita operatera ostaju odvojena
+- [x] redak „Bliže je još N punionica kojima snaga nije upisana”, s gumbom koji isključuje „Samo brze”
+- [x] kad u krugu od 100 km nema nijedne: poruka to kaže i ne nudi onu preko mora
+- [x] odabir retka otvara postojeću karticu punionice; „Navigacija” otvara vanjsku kartu samo s odredištem, bez polazišta, i to piše uz vezu
+- [x] napomena: zračna udaljenost, ne cestovna; ne znamo je li punionica slobodna; pokriveno je deset zemalja
 
 **Privatnost:** lokacija se čita samo na pritisak, računa se u pregledniku, ne sprema se i ne upisuje u adresu stranice. Karta se ne pomiče na korisnika, jer bi se dijelovi
 karte za to područje tražili od MapTilera. Kad se odabere punionica, karta se pomiče na nju, pa poslužitelj karte tada vidi koje se područje gleda; tekst uz gumb ne smije

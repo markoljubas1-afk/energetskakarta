@@ -1,0 +1,111 @@
+.near {
+  margin: 0 0 8px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.button[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.body {
+  margin-top: 8px;
+}
+
+.from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.place {
+  display: block;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.place:hover strong {
+  text-decoration: underline;
+}
+
+.name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.name strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name span {
+  flex: none;
+}
+
+.about {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 12.5px;
+}
+
+@media (pointer: coarse) {
+  .button,
+  .place,
+  .go {
+    min-height: 44px;
+  }
+}
