@@ -1226,3 +1226,11 @@
 - Root cause: `freeArea` je računao samo s pločama i karticom priče (`data-map-cover`), a red gumba uz dno (`dock`) nije bio označen.
 - Rule going forward: što stoji nad kartom nosi `data-map-cover` ili `data-map-foot`. Natpis koji jedva stane na jednoj veličini prozora provjerava se na više
   visina prije spajanja, jer na drugoj ne stane.
+
+### L-172 — Novo polje označilo je sve elektrane kao izmijenjene (2026-12-27)
+- What happened: objava 20261227T143727Z u kartici „Novo” kaže da je promijenjeno 13.753 elektrana, 0 bez promjene.
+  Stvarno ih je 1.029, većinom premještaj u općinu.
+- Root cause: `diff.py` je zanemarivao samo prazna nova svojstva, a `locationAccuracy` ima vrijednost kod svake elektrane.
+  Probna izgradnja je dala iste elektrane kao objava, ali popis promjena u njoj nitko nije pogledao.
+- Rule going forward: svojstvo koje objavljena izgradnja nema ne računa se kao promjena (PR #301). Uz svaku probnu izgradnju
+  pogledati i broj promijenjenih u `diff.json`, ne samo podatke.
