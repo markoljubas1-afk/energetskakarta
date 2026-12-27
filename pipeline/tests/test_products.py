@@ -279,6 +279,7 @@ def test_the_charger_totals_say_what_is_not_known() -> None:
         "withOperator": 3,
         "sockets": {"ccs": 2, "type2": 2},
         "operators": [["ELEN", 2, 1], ["Petrol", 1, 0]],
+        "handKept": {"added": 0, "completed": 0},
     }
     assert list(totals) == ["HR", "SI"]
     assert charger_statistics([]) == {}

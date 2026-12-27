@@ -16,7 +16,7 @@ from typing import Any, Final, Literal
 
 import httpx
 
-from energymap import config, datacenters, diff
+from energymap import charger_list, config, datacenters, diff
 from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.charger_operators import settle_operators
@@ -136,6 +136,7 @@ def build(
     overrides: Path | None = None,
     marine: Path | None = None,
     datacenter_list: Path | None = None,
+    chargers_by_hand: Path | None = None,
     cities: Path | None = None,
     carried_cities: CarriedCities | None = None,
     union_projects: Path | None = None,
@@ -174,6 +175,14 @@ def build(
     merged.stats["charger_operator_respelled"] += settle_operators(merged.chargers)
 
     built_at = now or datetime.now(UTC)
+    by_hand = charger_list.apply_list(
+        merged.chargers,
+        charger_list.load_list(chargers_by_hand),
+        index=index,
+        scope=region,
+        today=built_at.date(),
+    )
+    merged.stats.update({f"charger_list_{key}": value for key, value in by_hand.items()})
     gem_info: dict[str, Any] | None = None
     extra: dict[str, Any] = {}
     retired: list[gem_normalize.RetiredUnit] = []
@@ -384,7 +393,7 @@ ATTRIBUTIONS: dict[str, str] = {
     "gem": "Global Energy Monitor, Global Integrated Power Tracker (CC BY 4.0)",
     "transitionzero": "TransitionZero, Solar Asset Mapper (CC BY-NC 4.0)",
     "emodnet": "EMODnet Human Activities",
-    "manual": "Data centres: hand-kept list (each record names its source)",
+    "manual": "Hand-kept list (each record names its source)",
     "com": "Cities: Covenant of Mayors / JRC (CC BY 4.0)",
     "geonames": "Municipalities: GeoNames (CC BY 4.0)",
     "eu": "Projects of common and mutual interest: European Commission, Union list (CC BY 4.0)",
@@ -399,6 +408,7 @@ def attribution_sources(
     cities: Mapping[str, Any] | None = None,
     *,
     union: bool = False,
+    chargers_by_hand: bool = False,
 ) -> list[str]:
     """Keys of ``ATTRIBUTIONS`` that apply to a build; the website shows them in its own language."""
     sources = ["openstreetmap"]
@@ -410,8 +420,10 @@ def attribution_sources(
             sources.append("geonames")
     if marine is not None:
         sources.append("emodnet")
-    # only when the build actually used the hand-kept list: an empty list is not a source
-    if datacenters and (datacenters.get("fromManualList") or datacenters.get("completedFromManualList")):
+    # only when the build actually used a hand-kept list: an empty list is not a source
+    if chargers_by_hand or (
+        datacenters and (datacenters.get("fromManualList") or datacenters.get("completedFromManualList"))
+    ):
         sources.append("manual")
     if cities is not None:
         sources.append("com")
@@ -598,7 +610,16 @@ def publish(
             write_json_atomic(staging / TIMELINE_FILE, timeline, compact=True)
         if union is not None:
             write_json_atomic(staging / union_list.UNION_FILE, union, compact=True)
-        sources = attribution_sources(gem, marine, datacenters, cities, union=union is not None)
+        sources = attribution_sources(
+            gem,
+            marine,
+            datacenters,
+            cities,
+            union=union is not None,
+            chargers_by_hand=any(
+                p.source == "manual" for c in result.chargers.values() for p in c.provenance
+            ),
+        )
         parts = [ATTRIBUTIONS[key] for key in sources]
         write_json_atomic(
             staging / "manifest.json",

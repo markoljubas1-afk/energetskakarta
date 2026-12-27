@@ -257,7 +257,11 @@ def test_every_build_reads_the_lists_kept_by_hand(name: str, job: str) -> None:
     # a build without one would publish the map without its layer, or with the decisions undone
     steps = load(WORKFLOWS / name)["jobs"][job]
     (index,) = steps_running(steps, "energymap osm build")
-    for option, file in (("overrides", "conflation.yaml"), ("union-projects", "union_projects.yaml")):
+    for option, file in (
+        ("overrides", "conflation.yaml"),
+        ("union-projects", "union_projects.yaml"),
+        ("chargers", "chargers.yaml"),
+    ):
         assert f"--{option} ../overrides/{file}" in steps["steps"][index]["run"]
         assert (ROOT / "overrides" / file).is_file()
 

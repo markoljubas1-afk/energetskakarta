@@ -300,17 +300,19 @@ def _datacenter(props: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _manual(props: Mapping[str, Any]) -> Mapping[str, Any]:
+    provenance = props.get("provenance") or []
+    return next((p for p in provenance if isinstance(p, dict) and p.get("source") == "manual"), {})
+
+
 def _manual_url(props: Mapping[str, Any]) -> str | None:
     """The page a hand-kept record was taken from, so the map can show where the claim comes from."""
-    provenance = props.get("provenance") or []
-    return next(
-        (
-            p.get("url")
-            for p in provenance
-            if isinstance(p, dict) and p.get("source") == "manual" and p.get("url")
-        ),
-        None,
-    )
+    return _manual(props).get("url") or None
+
+
+def _manual_day(props: Mapping[str, Any]) -> str | None:
+    """The day a person last read that page, "2026-12-27"."""
+    return str(_manual(props).get("retrievedAt") or "")[:10] or None
 
 
 def _charger(props: Mapping[str, Any]) -> dict[str, Any]:
@@ -329,6 +331,9 @@ def _charger(props: Mapping[str, Any]) -> dict[str, Any]:
         "access": props.get("access"),
         "country": props["country"],
         "operator": props["operator"],
+        # only for what the hand-kept list added or completed (charger_list.py)
+        "sourceUrl": _manual_url(props),
+        "sourceChecked": _manual_day(props),
         MINZOOM_ATTRIBUTE: CHARGER_MINZOOM,
     }
 

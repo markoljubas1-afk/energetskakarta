@@ -62,7 +62,7 @@ _SOURCE_IDS: dict[str, re.Pattern[str]] = {
     "gem": re.compile(r"^L1\d{11}(-G\d+)?(:(operating|construction|planned))?$"),
     # EMODnet layer and feature id
     "emodnet": re.compile(r"^(pipelines|windfarms|windfarmspoly)/[A-Za-z0-9_.:-]{1,80}$"),
-    # the slug of an entry in overrides/datacenters.yaml
+    # the slug of an entry in overrides/datacenters.yaml or overrides/chargers.yaml
     "manual": re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$"),
     # Covenant of Mayors organisation id (JRC GCoM release)
     "com": re.compile(r"^[A-Za-z0-9_-]{1,40}$"),
@@ -308,11 +308,12 @@ class Socket(_Model):
 class ChargingStation(_Asset):
     """A place where electric cars charge.
 
-    Only what OSM states: ``points`` is the ``capacity`` tag (how many vehicles can charge at once) and
-    ``max_kw`` the highest charging power written with its unit on the station or one of its sockets
-    (``osm/tags.parse_output_kw``). Power used to be left out altogether; since 2026-11-17 it is kept
-    where it is stated unambiguously, and is ``None`` for the majority that state none. It is a
-    station's best socket, never a size for the map: too few stations have it.
+    What OSM states, and at some motorway rest areas what ``charger_list.py`` adds: ``points`` is the
+    ``capacity`` tag (how many vehicles can charge at once) and ``max_kw`` the highest charging power
+    written with its unit on the station or one of its sockets (``osm/tags.parse_output_kw``). Power used to
+    be left out altogether; since 2026-11-17 it is kept where it is stated unambiguously, and is ``None``
+    for the majority that state none. It is a station's best socket, never a size for the map: too few
+    stations have it.
 
     ``fast`` is None when the tags name neither a power nor a plug: about half of the stations, which are
     then neither fast nor slow. ``fee`` is None when nothing is said. ``access`` is set only where not

@@ -347,3 +347,74 @@ upisanu brzu punionicu unutar 10 km, a najdalje je Dubrovnik (69 km). Stranica s
 nema i nitko na nju ne vodi. Preostaje objava podataka i pregled uživo.
 
 **Zahvaćeno:** `pipeline/src/energymap/products.py`, `web/src/data/stats.ts`, `web/src/seo/` (nova `chargerPages.ts`, `site.ts`, `prerender.ts`, `sitemap.ts`), testovi i e2e.
+
+## Ručne dopune punionica na odmorištima — ODOBRENO 2026-12-27 („da, odobren plan, kreni s kodom za PR s podacima”)
+
+**Potvrda izvora 2026-12-27, prije upisa** (mijenja tablicu niže)
+- Vrata Jadrana: ne upisuju se. OSM ondje već ima dvije Petrolove brze punionice (`node/14137899429`, `node/14023884601`).
+- Dragalić, oba smjera: potvrđuje Petrolova objava od 29. 10. 2026. (petrol.eu), bez snage po odmorištu.
+- Mosor: 200 kW stoji samo u članku koji se ne može otvoriti, pa se upisuje bez brzine (izvor je HAC-ova tablica).
+- Dobra: Bug.hr navodi 50 kW za sve Tifonove uređaje zajedno, pa se upisuje „brza” bez snage.
+- Stari Grabovac: nijedan izvor ne potvrđuje rad nakon preuređenja. OSM-ovi zapisi ostaju s nepoznatom brzinom, bez dopune.
+- Popis: 14 unosa, od toga 4 dopunjuju 6 OSM-ovih zapisa, a 10 je novih (2 brza, 8 nepoznate brzine).
+- Novi zapis povlači se kad je OSM-ova punionica unutar 80 m; ako je unutar 400 m, izgradnja samo upozori, jer su odmorišta duga i do 730 m.
+
+**Cilj:** gumb „Najbliža brza punionica”, filtar „Samo brze” i stranica o punionicama poznaju i brze punionice na odmorištima autocesta koje OpenStreetMap nema ili ih ima bez
+snage i priključka.
+
+**Izmjereno 2026-12-27** (probna izgradnja za #307, trase i odmorišta iz OSM-a, tablica odmorišta HAC-a)
+- A1: najveći razmak između upisanih brzih je 124 km (Krka – Rašćane Gornje), a HAC između njih označava punionice na Kozjaku i Mosoru. S njima bi razmak bio oko 60 km.
+- A3: 258 km bez upisane brze (Rugvica – Lipovac). HAC ondje označava Novoselec, Stari Grabovac, Dragalić, Savu, Rastovicu i Spačvansku Šumu.
+- HAC-ova tablica kaže da punionica postoji, ne i kolika joj je snaga.
+
+**Predloženi zapisi**
+
+| Odmorište | Zapisa | Vrsta | Brza | Izvor za brzinu |
+|---|---|---|---|---|
+| Mosor (A1), sjever i jug | 2 | novi | da, 200 kW | Dnevnik.hr (tekst Petrola); članak treba otvoriti prije upisa |
+| Dobra (A1), oba smjera | 2 | dopuna OSM-a | da, 50 kW | Bug.hr 2019. |
+| Dragalić (A3), sjever | 3 | dopuna OSM-a | da, bez snage | Ekovjesnik 30. 10. 2026. |
+| Dragalić (A3), jug | 1 | novi | da, bez snage | Ekovjesnik 30. 10. 2026. |
+| Stari Grabovac (A3), sjever i jug | 2 | dopuna OSM-a | tek nakon potvrde HEP-a | HEP-ov popis iz 2022.; odmorište je poslije preuređivano |
+| Ljubešćica (A4), zapad / istok | 1 / 1 | dopuna / novi | da, bez snage | eVaraždin 2020., HEP-ov popis iz 2022. |
+| Vrata Jadrana (A7), sjever i jug | 2 | novi | da, bez snage | Ekovjesnik 30. 10. 2026. |
+| Kozjak (A1), sjever i jug | 2 | novi | nepoznato | HAC, HEP-ov popis iz 2022. |
+| Sava, Rastovica, Spačvanska Šuma (A3), Tuhobić (A6) | 4 | novi | nepoznato | HAC |
+
+Novoselec je već upisan s nepoznatom brzinom i ostaje takav. Za Dragalić jug i Vrata Jadrana HAC označava samo jedan smjer, a Petrol navodi oba; prije upisa to treba razriješiti.
+
+**Pravila popisa**
+- [ ] svaki zapis ima izvor (https), datum provjere i ono što izvor doista kaže; snaga se upisuje samo ako je objavljena za to mjesto
+- [ ] „brza” samo uz izvor koji to kaže; sama HAC-ova oznaka znači „brzina nije poznata”
+- [ ] izvor stariji od dvije godine vrijedi samo ako HAC-ova tablica punionicu označava i danas
+- [ ] GoingElectric, Open Charge Map i PlugShare služe samo kao trag i ne prepisuju se
+- [ ] zapis neprovjeren dulje od godinu dana izgradnja prijavljuje kao upozorenje, ali ne pada zbog njega
+
+**Pristup**
+- [ ] *PR A, podaci:* `overrides/chargers.yaml` i `pipeline/src/energymap/charger_list.py` po uzoru na `datacenters.py`; neispravan popis ruši izgradnju, nikad se ne koristi djelomično
+- [ ] *dopuna* navodi OSM-ovu oznaku (`completes: osm:node/…`) i popunjava samo prazna polja; OSM zadržava oznaku, položaj i sve što sam navodi. Ne spaja se po blizini, jer su
+      odmorišta u dva smjera udaljena stotinjak metara
+- [ ] *novi zapis* ima oznaku `ev:<naziv>` i položaj odmorišta iz OSM-a. Povlači se čim OSM dobije punionicu na tom odmorištu (unutar 80 m), uz poruku u zapisniku izgradnje
+- [ ] ako OSM-ova punionica iz `completes` nestane, izgradnja to prijavi i preskoči dopunu
+- [ ] broj dopunjenih i novih ide u `stats.json`, a `fastchargers.json` navodi oba izvora
+- [ ] *PR B, web:* kartica pokazuje izvor i datum provjere ručnog zapisa; stranica o punionicama više ne kaže da su svi podaci iz OpenStreetMapa, nego i koliko ih je dopunjeno
+      ručno. Uz ručni zapis ne nudi se poveznica za uređivanje u OSM-u kao da ondje postoji
+
+**Razmotreno i odbačeno**
+- upis u OpenStreetMap umjesto kod nas: najbolje dugoročno, ali traži provjeru na terenu ili izvor s dopuštenom licencijom; popis je zato privremen i sam se prazni
+- automatsko čitanje HAC-ove tablice: nema snage ni operatera, a promjena izgleda stranice tiho bi pokvarila podatke
+- preuzimanje Open Charge Mapa: potrebni su račun i ključ, a podatke unose korisnici bez provjere
+
+**Rizici**
+- popis zastari jer ga održavamo ručno: zato datum provjere, upozorenje i najviše dvadesetak zapisa
+- punionica iz izvora više ne radi: kartica kaže kada je podatak provjeren, a stranica već navodi da ne znamo je li punionica u kvaru
+- položaj novog zapisa je središte odmorišta, a ne sama punionica; kartica to kaže
+
+**Provjera:** testovi za dopunu, novi zapis, povlačenje, suprotni smjer na 100 m, nestali OSM-ov zapis i neispravan popis; probna izgradnja uspoređena s prethodnom: mijenjaju se samo
+navedene punionice; ponovno mjerenje razmaka na A1 i A3; kartica i stranica na HR i EN do 320 px.
+
+**Redoslijed:** potvrda otvorenih izvora (Mosor, Stari Grabovac, Dragalić jug, Vrata Jadrana), PR A s probnom izgradnjom, PR B, pa objava podataka uz odobrenje. Ne zadržava sutrašnju objavu.
+Stranica o razmacima uz autoceste razmatra se tek nakon ovoga.
+
+**Zahvaćeno:** `overrides/chargers.yaml` (nova), `pipeline/src/energymap/` (nova `charger_list.py`, `build.py`, `cli.py`, `schema.py`, `products.py`, `fast_chargers.py`), `.github/workflows/`
+(putanja popisa), `web/src/panels/DetailsPanel.tsx`, `web/src/seo/chargerPages.ts`, `web/src/i18n/`, testovi.

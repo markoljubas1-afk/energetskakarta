@@ -1,0 +1,123 @@
+# Charging stations at motorway rest areas that OpenStreetMap lacks, or has without a power and a plug.
+#
+# Read by pipeline/src/energymap/charger_list.py. A broken entry fails the build; the list is never partly used.
+#
+# An entry is one of two kinds:
+#   * `completes` names stations OpenStreetMap has. They keep their id, place and everything OpenStreetMap says;
+#     the entry fills in only what it leaves out.
+#   * `location` is for a station OpenStreetMap lacks: the middle of that side of the rest area, as
+#     OpenStreetMap draws it. It becomes a record with the id `ev:<id>`, and is left out by itself once
+#     OpenStreetMap has a station there (within 80 m). The build reports it, and the entry can then go.
+# A station is never matched by nearness: the two sides of a rest area are about a hundred metres apart.
+#
+# Rules
+#   * `source` is a public page that says what the entry says. `checked` is the day a person last read it.
+#   * `fast` and `maxKw` only where the source says so for this place. The motorway company's table of rest
+#     areas marks where cars can charge, not how fast: such an entry has neither, and its speed is not known.
+#   * A source older than two years counts only while that table still marks the place:
+#     https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+#   * GoingElectric, Open Charge Map and PlugShare may show where to look; nothing is copied from them.
+#   * An entry not checked for a year is reported by the build.
+#
+#   - id: name-side             # our own slug: lowercase, digits, hyphens; never changes once shared
+#     name: "Odmorište …"
+#     operator: "Company"       # optional
+#     location: [15.98, 45.81]  # [longitude, latitude], WGS84; or
+#     completes: [osm:node/1]   # the stations it completes
+#     fast: true                # optional; only `true`, and only as the source says it
+#     maxKw: 200                # optional, only a published figure
+#     source: https://…
+#     checked: 2026-12-27
+
+chargers:
+  # A1. The article names Dobra, both ways, among the places that get the company's fast stations. Its 50 kW are
+  # said of all of them together, so no power is given here.
+  - id: dobra-zapad
+    name: "Odmorište Dobra"
+    operator: "MOL"
+    completes: [osm:node/10677779638]
+    fast: true
+    source: https://www.bug.hr/dogadjaji/tifon-otvorio-prve-brze-punionice-e-vozila-na-hrvatskim-autocestama-9017
+    checked: 2026-12-27
+  - id: dobra-istok
+    name: "Odmorište Dobra"
+    operator: "MOL"
+    completes: [osm:node/9921011826]
+    fast: true
+    source: https://www.bug.hr/dogadjaji/tifon-otvorio-prve-brze-punionice-e-vozila-na-hrvatskim-autocestama-9017
+    checked: 2026-12-27
+  - id: kozjak-sjever
+    name: "Odmorište Kozjak sjever"
+    location: [16.45906, 43.58748]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-27
+  - id: kozjak-jug
+    name: "Odmorište Kozjak jug"
+    location: [16.45875, 43.58652]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-27
+  # Petrol's 200 kW are known only from a page that could not be opened, so the speed is left out.
+  - id: mosor-sjever
+    name: "Odmorište Mosor sjever"
+    location: [16.78381, 43.49356]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-27
+  - id: mosor-jug
+    name: "Odmorište Mosor jug"
+    location: [16.78331, 43.49256]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-27
+
+  # A3
+  - id: dragalic-sjever
+    name: "Odmorište Dragalić sjever"
+    operator: "Petrol"
+    completes: [osm:node/14396252274, osm:node/14396252275, osm:node/14396252276]
+    fast: true
+    source: https://www.petrol.eu/hr/aktualno/2026/10/kompanija-petrol-siri-mrezu-ultrabrzog-punjenja-za-osobna-i-teretna-elektricna-vozila-na-autocestama-u-rad-pusteno-jos-18-prikljucaka.html
+    checked: 2026-12-27
+  - id: dragalic-jug
+    name: "Odmorište Dragalić jug"
+    operator: "Petrol"
+    location: [17.29093, 45.23282]
+    fast: true
+    source: https://www.petrol.eu/hr/aktualno/2026/10/kompanija-petrol-siri-mrezu-ultrabrzog-punjenja-za-osobna-i-teretna-elektricna-vozila-na-autocestama-u-rad-pusteno-jos-18-prikljucaka.html
+    checked: 2026-12-27
+  - id: sava-jug
+    name: "Odmorište Sava jug"
+    location: [18.52439, 45.10800]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-27
+  - id: rastovica-sjever
+    name: "Odmorište Rastovica sjever"
+    location: [18.68513, 45.10959]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-27
+  - id: spacvanska-suma
+    name: "Odmorište Spačvanska šuma"
+    location: [18.99824, 45.04538]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-27
+
+  # A4. OpenStreetMap draws both sides as one area; the place is the middle of its eastern half.
+  - id: ljubescica-zapad
+    name: "Odmorište Ljubešćica zapad"
+    operator: "ELEN"
+    completes: [osm:node/8941531920]
+    fast: true
+    source: https://evarazdin.hr/etv/etv-hep-u-ljubescici-pustio-u-rad-novu-punionicu-za-elektricna-vozila-388032/
+    checked: 2026-12-27
+  - id: ljubescica-istok
+    name: "Odmorište Ljubešćica istok"
+    operator: "ELEN"
+    location: [16.37560, 46.16895]
+    fast: true
+    source: https://evarazdin.hr/etv/etv-hep-u-ljubescici-pustio-u-rad-novu-punionicu-za-elektricna-vozila-388032/
+    checked: 2026-12-27
+
+  # A6
+  - id: tuhobic
+    name: "Odmorište Tuhobić"
+    location: [14.62569, 45.32162]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-27
