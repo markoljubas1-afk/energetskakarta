@@ -69,3 +69,54 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - **N-1:** kartice i sheme na izmišljenoj mreži su na Edukaciji. Prikaz ispada na stvarnoj mreži ne radi se zbog sigurnosti (plan-2).
 - **Stare engleske poveznice** zadržavaju sliku i mjesto (#291). **Četiri geotermalna projekta** imaju opis (#292), a popis i mjesta koja već rade: Zagreb, Bošnjaci, Sveta Nedelja i Bizovac. **Vođena priča „Toplina ispod nas”** (#298) je uživo. **#118 i #202** zatvoreni bez spajanja.
 - **Četiri vjetroelektrane iz EMODneta** koje naša karta nema (istraženo 25. 12.): nema se što dodati.
+
+## Elektrane koje su krivo „u pogonu” — PLAN 2026-12-27 (čeka odobrenje)
+
+**Cilj:** sloj „Elektrane” više ne prikazuje kao pogone koji rade tri elektrane koje ne rade, a spalionica u Trstu više nije sunčana elektrana.
+
+**Nalaz** (izgradnja 20261223T193440Z)
+
+| Zapis | Na karti | Što kažu izvori |
+|---|---|---|
+| Velika 1: `osm:way/773126631` + `gem:L100001042905:operating` | u pogonu, 17,5 MW | stoji od 20. 5. 2023.; 12. 1. 2026. vraćena je u posjed Geoena, a za ponovno pokretanje nema roka (tportal 21. 1. 2026.) |
+| Draškovec: `gem:L100001042906:operating` | u pogonu, 18,6 MW, od 2018. | nikad izgrađen (eMeđimurje 12. 11. 2026.); na karti je samo zbog GEM-a |
+| Termovalorizzatore TSN: `osm:way/237588774` | geotermalna, u pogonu, bez snage | toplana na drvo u Selleru (Val Camonica, ne Trentino), 3 MW struje; od ožujka 2019. na plin, vlasnik najavio gašenje 31. 12. 2019. Oznaka u OSM-u je iz 2021. |
+| Termovalorizzatore di Trieste: `osm:way/1260583615` + `gem:L100000823929:operating` | sunčana, 8,6 MW | u OSM-u spalionica otpada; tehnologija i vjerojatno snaga došle su iz spojenog GEM-ova zapisa |
+
+Hrvatskoj se tako kao snaga u pogonu broji 36,1 MW geotermalne energije (od ukupno 5.479,5 MW), a ne radi ništa od toga.
+
+**Pristup**
+- [ ] `closed` u `overrides/conflation.yaml` prima i `gem:` ključ, uz obavezan https izvor. Danas prima samo OSM, pa bi se Velika 1 vratila kao samostalan zapis GEM-a,
+      a Draškovec se uopće ne može upisati. Zapis GEM-a izostavlja se prije spajanja; neiskorišten unos prijavljuje se kao i dosad.
+- [ ] unosi: Velika 1 (OSM i GEM), Draškovec (GEM), TSN (OSM), svaki s izvorom; opis popisa: „ne radi”, a ne samo „zatvoreno zauvijek”
+- [ ] `never` za Trst: spalionica i GEM-ova elektrana postaju dva zapisa. Prije upisa u probnoj izgradnji potvrditi ime i vrstu GEM-ova zapisa.
+- [ ] test: elektrana koja u `overrides/geothermal.yaml` ima status `stopped` mora biti i u `closed`, i obratno; tko promijeni jedno, mora i drugo
+- [ ] `pipeline.yml` se pokreće i na `overrides/**`: danas se testovi pipelinea ne pokreću u PR-u koji mijenja samo te datoteke (L-170)
+- [ ] uskladiti komentar u `web/src/data/geothermal.ts`
+
+**Što korisnik vidi:** Velika 1 i Draškovec nestaju iz sloja „Elektrane” i iz zbroja snage. U sloju „Geotermalna energija” ostaju kao „ne radi”, s objašnjenjem.
+TSN nestaje. U Trstu ostaju spalionica bez poznate snage i zasebna sunčana elektrana.
+
+**Razmotreno i odbačeno**
+- novi status „ne radi” u sloju elektrana: točniji prikaz, ali mijenja shemu, filtre, boje, legendu, stranice i prijevode zbog jedne elektrane koju geotermalni sloj
+  već tako prikazuje. GEM-ove zapise `mothballed` i `retired` karta i danas izostavlja.
+- TSN prebaciti na biomasu sa 3 MW: vrijedilo bi da radi
+- `nowhere` za Draškovec: radi, ali znači nešto drugo (nepoznat položaj)
+
+**Rizici**
+- za TSN je potvrđena odluka o gašenju, a ne i stanje nakon 2019.; ako se nađe da radi, unos se briše i upisuje biomasa
+- Velika 1 može ponovno krenuti: čuvar u priči i novi test traže da se tada ukloni i unos u `closed`
+- stranice tih elektrana nestaju iz sljedeće objave: provjeriti kako se ponašaju stare adrese
+
+**Provjera:** jedinični testovi (GEM zapis u `closed`, OSM i GEM iste elektrane, neiskorišten unos, neispravan ključ), ruff, `mypy --strict`, pytest; probna izgradnja iz
+grane bez objave, s popisom promjena u kojem su samo ta četiri mjesta; nakon tjedne izgradnje pregled uživo.
+
+**Rok:** da uđe u izgradnju 28. 12. u 03:12 UTC, mora biti spojeno prije toga. Ako probna izgradnja ne završi na vrijeme, čeka sljedeću.
+
+**Zahvaćeno:** `overrides/conflation.yaml`, `pipeline/src/energymap/conflate.py`, `pipeline/tests/test_conflate.py`, `pipeline/tests/test_geothermal.py`,
+`.github/workflows/pipeline.yml`, `web/src/data/geothermal.ts` (komentar).
+
+**Izvori:** [tportal](https://www.tportal.hr/biznis/clanak/najveca-geotermalna-elektrana-u-groznom-stanju-umjesto-da-proizvodi-potrosit-ce-milijune-20260121),
+[eMeđimurje](https://emedjimurje.net.hr/vijesti/drustvo/3313175/draskovec-drzava-vratila-1474-milijuna-eura-za-elektranu-koja-nikad-nije-proradila/),
+[Gazzetta delle Valli](https://www.gazzettadellevalli.it/valle-camonica/sellero-il-caso-tsn-e-le-proteste-delle-famiglie-243466),
+[Servizi a Rete](https://serviziarete.it/energy-wood-acquisisce-il-sistema-di-teleriscaldamento-di-sellero-novelle/), oznake zapisa na openstreetmap.org.
