@@ -190,6 +190,8 @@ def test_parse_points(raw: str | None, expected: int | None) -> None:
 def test_charging_station_is_recognised_with_lifecycle_prefixes() -> None:
     assert t.charging_station({"amenity": "charging_station"}) is Status.OPERATING
     assert t.charging_station({"proposed:amenity": "charging_station"}) is Status.PLANNED
+    assert t.charging_station({"amenity": "charging_station", "motorcar": "no", "bicycle": "yes"}) is None
+    assert t.charging_station({"amenity": "charging_station", "motorcar": "designated"}) is Status.OPERATING
     assert t.charging_station({"amenity": "parking"}) is None
     assert t.charging_station({}) is None
 
@@ -300,6 +302,58 @@ def test_implausible_capacity_is_recognised(capacity: float, technology: Technol
 )
 def test_parse_output_kw(tags: dict[str, str], expected: float | None) -> None:
     assert t.parse_output_kw(tags) == expected
+
+
+@pytest.mark.parametrize(
+    ("tags", "expected"),
+    [
+        ({"socket:type2": "2", "socket:type2_combo": "1"}, [("ccs", 1), ("type2", 2)]),
+        # a socket and a cable are two places to charge; one unreadable count leaves the sum unknown
+        ({"socket:type2": "2", "socket:type2_cable": "1"}, [("type2", 3)]),
+        ({"socket:type2": "2", "socket:type2_cable": "yes"}, [("type2", None)]),
+        # the same plugs under two names
+        ({"socket:type2_combo": "8", "socket:tesla_supercharger_ccs": "8"}, [("ccs", 8)]),
+        ({"socket:chademo": "1;1", "socket:type2": "220V"}, [("chademo", None), ("type2", None)]),
+        ({"socket:schuko": "1", "socket:bosch_3pin": "4"}, [("household", 1), ("other", 4)]),
+        ({"socket:type2": "no", "socket:type1": "0", "socket:type2:output": "22 kW"}, []),
+        ({}, []),
+    ],
+)
+def test_sockets(tags: dict[str, str], expected: list[tuple[str, int | None]]) -> None:
+    assert [(s.kind.value, s.count) for s in t.sockets(tags)] == expected
+
+
+@pytest.mark.parametrize(
+    ("tags", "expected"),
+    [
+        ({"socket:type2_combo:output": "50 kW"}, True),
+        ({"charging_station:output": "150 kW"}, True),
+        ({"socket:type2:output": "43 kW"}, False),
+        # no power stated: a direct-current plug
+        ({"socket:chademo": "1"}, True),
+        ({"socket:type2_combo": "1", "socket:type2:output": "22 kW"}, True),
+        ({"socket:type2_combo": "no", "socket:type2": "2"}, False),
+        # a stated power wins over the plug
+        ({"socket:type2_combo": "1", "socket:type2_combo:output": "25 kW"}, False),
+        ({"socket:type2_combo": "1", "charging_station:output": "25 kW"}, False),
+        # nothing we can tell it by
+        ({"socket:bosch_3pin": "4"}, None),
+        ({"capacity": "2", "socket:type2_combo": "no"}, None),
+        ({}, None),
+    ],
+)
+def test_is_fast(tags: dict[str, str], expected: bool | None) -> None:
+    assert t.is_fast(tags) is expected
+
+
+def test_fee_opening_and_access_of_a_charging_station() -> None:
+    assert t.fee({"fee": "yes"}) is True and t.fee({"fee": "no"}) is False
+    assert t.fee({"fee": "Mo-Fr 08:00-18:00"}) is None and t.fee({}) is None
+    assert t.always_open({"opening_hours": "24/7"})
+    assert not t.always_open({"opening_hours": "Mo-Su 07:00-22:00"}) and not t.always_open({})
+    assert t.restricted_access({"access": "customers"}) == "customers"
+    assert t.restricted_access({"access": "no"}) == "private"
+    assert t.restricted_access({"access": "yes"}) is None and t.restricted_access({}) is None
 
 
 def test_pipeline_tags() -> None:

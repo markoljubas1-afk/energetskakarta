@@ -286,14 +286,37 @@ class DataCenter(_Asset):
         }
 
 
+class SocketKind(StrEnum):
+    """What plugs into a charging station, as a driver tells them apart (``osm/tags.sockets``)."""
+
+    CCS = "ccs"
+    CHADEMO = "chademo"
+    TESLA = "tesla"  # the Supercharger's own plug
+    TYPE2 = "type2"
+    TYPE1 = "type1"
+    HOUSEHOLD = "household"
+    OTHER = "other"
+
+
+class Socket(_Model):
+    """One kind of plug at a station; ``count`` is None when the map does not say how many there are."""
+
+    kind: SocketKind
+    count: Annotated[int, Field(ge=1, le=1000)] | None
+
+
 class ChargingStation(_Asset):
-    """A place where electric vehicles charge.
+    """A place where electric cars charge.
 
     Only what OSM states: ``points`` is the ``capacity`` tag (how many vehicles can charge at once) and
     ``max_kw`` the highest charging power written with its unit on the station or one of its sockets
     (``osm/tags.parse_output_kw``). Power used to be left out altogether; since 2026-11-17 it is kept
     where it is stated unambiguously, and is ``None`` for the majority that state none. It is a
     station's best socket, never a size for the map: too few stations have it.
+
+    ``fast`` is None when the tags name neither a power nor a plug: about half of the stations, which are
+    then neither fast nor slow. ``fee`` is None when nothing is said. ``access`` is set only where not
+    everybody may charge.
     """
 
     LAYER: ClassVar[str] = "chargers"
@@ -303,6 +326,11 @@ class ChargingStation(_Asset):
     country: CountryCode
     location: Coordinate
     max_kw: Annotated[float, Field(gt=0, le=1000)] | None = None
+    sockets: tuple[Socket, ...] = ()
+    fast: bool | None = None
+    fee: bool | None = None
+    always_open: bool = False
+    access: Literal["customers", "private"] | None = None
 
     def to_feature(self) -> dict[str, Any]:
         return {

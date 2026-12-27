@@ -321,6 +321,12 @@ def _charger(props: Mapping[str, Any]) -> dict[str, Any]:
         "points": props["points"],
         # absent from builds made before the field existed
         "maxKw": props.get("maxKw"),
+        # a tile holds no lists: "ccs:2,type2:" is two CCS plugs and Type 2 plugs of an unknown number
+        "sockets": ",".join(f"{s['kind']}:{s['count'] or ''}" for s in props.get("sockets") or []) or None,
+        "fast": props.get("fast"),
+        "fee": props.get("fee"),
+        "alwaysOpen": props.get("alwaysOpen") or None,
+        "access": props.get("access"),
         "country": props["country"],
         "operator": props["operator"],
         MINZOOM_ATTRIBUTE: CHARGER_MINZOOM,

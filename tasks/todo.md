@@ -167,3 +167,54 @@ s popisom promjena; nakon objave pregled uživo.
 
 **Izvori:** [projekt 240 MW](https://va.mite.gov.it/it-IT/Oggetti/Documentazione/117/146), [dekret 2017.](https://va.mite.gov.it/it-IT/Oggetti/Info/996),
 [trafostanica Udine Nord Est](https://www.openstreetmap.org/way/60334030), [Courdoun](https://www.openstreetmap.org/node/3575169223)
+
+## Punionice: bogatija kartica i filtar „Samo brze” — ODOBRENO 2026-12-27 (vlasnik: „da”; podaci odmah, u zasebnoj grani)
+
+**Cilj:** kartica punionice kaže koje priključke ima, naplaćuje li se i je li otvorena 0–24, a karta može prikazati samo brze.
+Vlasnik je 2026-12-27 odobrio da PR s podacima krene odmah i da se doda veza iz točke 8.
+
+**Stanje (izmjereno 2026-12-27, svih 596 hrvatskih punionica, oznake iz OSM-a):**
+- Priključci su upisani za 47 % (Type 2, CCS, CHAdeMO, rijetko Schuko i Tesla), naplata za 45 %, radno vrijeme za 26 %
+  (150 od 154 zapisa je „24/7”), pristup za 37 %. Ništa od toga danas ne preuzimamo.
+- Brzih je 140 (23 %): 105 ima upisanih 50 kW ili više, ostale se prepoznaju po istosmjernom priključku. CCS ima 137, pa bi
+  zaseban filtar „CCS” bio gotovo isti popis. Za 314 (53 %) nema ni snage ni priključaka.
+- 12 zapisa ima `motorcar=no`: nisu za automobile (većinom punjači za bicikle), a danas su na karti kao punionice.
+- Isti operater pisan je na više načina („ELEN”, „Elen”, „elen”): u regiji 156 takvih skupina, 8.206 punionica.
+
+**Odluke:**
+1. Izvor ostaje OSM (ODbL, već naveden). Bez novih izvora u ovom planu.
+2. „Brza” = najveća upisana snaga ≥ 50 kW; kad snage nema, istosmjerni priključak (CCS, CHAdeMO, Tesla Supercharger).
+   Upisana snaga ima prednost: CCS s 25 kW nije brza. Punionica bez oba podatka nije brza ni spora, nego nepoznata.
+3. Filtar je jedan prekidač „Samo brze punionice”, vidljiv kad je sloj uključen. Uz njega piše da punionice bez podatka o
+   snazi i priključku nisu prikazane. Stanje ide u poveznicu.
+4. Zbirni krugovi na širokom prikazu moraju pratiti filtar: ćelija dobiva `fastCount`, a veličina i broj čitaju njega.
+   Odbačeno: zasebni krugovi za brze i ostale (dva kruga na istom mjestu).
+5. Kartica: „Priključci” (npr. „CCS × 2, Type 2 × 1”; bez broja kad nije čitljiv), „Naplata” (da/ne), „Otvoreno 0–24” samo
+   za `24/7`, „Pristup” samo kad je ograničen (kupci, privatno). Nepoznati red se ne prikazuje, osim operatera kao i dosad.
+6. Operateri: skupine koje se razlikuju samo velikim slovima, točkama i razmacima dobivaju najčešći zapis; kratak popis
+   u `charger_operators.py` rješava ostalo („Tesla, Inc.” → „Tesla”, „a2a” → „A2A”). HEP se ne spaja s ELEN-om: to nije isti zapis.
+7. Zapisi s `motorcar=no` izlaze iz sloja.
+8. Kartica ima vezu „Nedostaje podatak?” na taj objekt u OpenStreetMapu, gdje ga svatko s računom može dopuniti.
+
+**PR A, podaci:** `osm/tags.py` (priključci, naplata, 24/7, pristup, brza), `schema.py`, `osm/extract.py`, sređivanje operatera u
+izgradnji, `tiles.py`, `products.py` (`fastCount`), `diff.py`; testovi za svako pravilo. Probna izgradnja bez objave.
+**PR B, stranica:** `selection.ts`, `DetailsPanel.tsx`, `filters.ts`, `layers.ts`, `FiltersPanel.tsx`, `url.ts`, `hr.ts`/`en.ts`; jedinični
+testovi i e2e za karticu i filtar (široki i bliski prikaz, 320 px). Spaja se tek kad su novi podaci objavljeni, da filtar ne
+bi prikazao praznu kartu.
+
+**Rizici:**
+- Popis promjena („što je novo”) prijavio bi tisuće izmjena zbog novih polja. Riješeno u PR-u A: svojstvo koje objavljena
+  karta još nema ne računa se kao promjena objekta. Preimenovani operateri jesu promjena (oko 800 punionica, jednom).
+- Pločice i datoteka za preuzimanje narastu: izmjeriti na probnoj izgradnji.
+- Udjeli su mjereni za Hrvatsku; za ostale zemlje mjeri ih probna izgradnja.
+
+**Provjera:** broj punionica prije i poslije razlikuje se samo za zapise s `motorcar=no` i promjene u OSM-u; zbroj `fastCount` =
+broj brzih u podacima; hrvatske brojke odgovaraju gornjima; ruff, mypy, pytest, tsc, eslint, vitest, e2e; pregled uživo HR/EN.
+
+**Izvan opsega:** cijena i zauzetost uživo, službeni registri (austrijski uvjeti nisu pročitani, slovenski je CC BY-SA pa treba
+provjeriti spajanje s ODbL-om, talijanski nema izričitu licencu, hrvatski registar nema ni licencu ni preuzimanje), usporedba sa
+zagrebačkim popisom, stranica „Punionice u Hrvatskoj”, složena radna vremena.
+
+**Zagrebački popis (usporedba 2026-12-27): ne uvoziti.** Otvorena dozvola, ali samo 40 punionica (datoteka iz lipnja 2025.), bez
+snage i operatera, s vrstom „AC” ili „AC, DC” umjesto priključka. Mi na širem području Zagreba imamo 104. Unutar 50 m od naše je
+15, dalje od 300 m je 11 (npr. Tomislavov dom, Slavonska avenija 100, Maslenička 1); jesu li ondje još, popis ne kaže.
