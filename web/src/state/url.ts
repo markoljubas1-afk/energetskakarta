@@ -109,6 +109,8 @@ export interface AppState {
   technologies: ReadonlySet<Technology>;
   voltages: ReadonlySet<VoltageClass>;
   minMw: number;
+  /** of the charging stations only those known to be fast ("brze=1") */
+  fastChargers: boolean;
   /** Empty means every country. */
   countries: ReadonlySet<CountryCode>;
   selected: string | null;
@@ -152,6 +154,7 @@ export function defaultState(lang: Lang): AppState {
     technologies: new Set(TECHNOLOGIES),
     voltages: new Set(VOLTAGE_CLASSES),
     minMw: 0,
+    fastChargers: false,
     countries: new Set(),
     selected: null,
     lang,
@@ -249,6 +252,7 @@ export function parseState(search: string, fallbackLang: Lang): AppState {
     technologies: parseSet(params.get("t"), TECHNOLOGIES, defaults.technologies),
     voltages: parseSet(params.get("kv"), VOLTAGE_CLASSES, defaults.voltages),
     minMw: (MIN_MW_STEPS as readonly number[]).includes(minMw) ? minMw : 0,
+    fastChargers: params.get("brze") === "1",
     countries: parseSet(params.get("c"), SCOPE_COUNTRIES, defaults.countries),
     selected: selected && ASSET_ID.test(selected) ? selected : null,
     lang: isOneOf(LANGS, lang) ? lang : fallbackLang,
@@ -350,6 +354,8 @@ export function serializeState(state: AppState, fallbackLang: Lang): string {
     if (!sameSet(value, fallback)) params.set(key, order.filter((item) => value.has(item)).join(","));
   }
   if (state.minMw !== 0) params.set("mw", String(state.minMw));
+  // the switch stands under the layer, so without the layer it says nothing
+  if (state.fastChargers && state.layers.has("chargers")) params.set("brze", "1");
   if (state.selected) params.set("sel", state.selected);
   if (state.lang !== fallbackLang) params.set("lang", state.lang);
   if (state.panel !== defaults.panel) params.set("panel", state.panel);

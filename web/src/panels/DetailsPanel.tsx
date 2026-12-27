@@ -390,6 +390,10 @@ export function DetailsPanel({
   const kv = (values: number[]): string =>
     values.length > 0 ? `${values.map((v) => i18n.number(v, 1)).join(" / ")} ${t("unitKv")}` : t("unknown");
   const link = osmUrl(id);
+  // what a driver asks first; whoever knows it can add it where the data come from
+  const chargerIncomplete =
+    selection?.kind === "charger" &&
+    (selection.maxKw === null || selection.sockets.length === 0 || selection.fee === null);
 
   // until the map finds the object: loading, then (useMissingSelection) either its details or "not found"
   let title: string = notFound ? t("detailsNotFound") : t("detailsLoading");
@@ -483,6 +487,20 @@ export function DetailsPanel({
             <Row label={t("detailsMaxKw")}>
               {t("detailsMaxKwValue", { kw: i18n.number(selection.maxKw, 1) })}
             </Row>
+          )}
+          {selection.sockets.length > 0 && (
+            <Row label={t("chargerSockets")}>
+              {selection.sockets
+                .map(({ kind, count }) => `${t(`socket_${kind}`)}${count === null ? "" : ` × ${count}`}`)
+                .join(", ")}
+            </Row>
+          )}
+          {selection.fee !== null && (
+            <Row label={t("chargerFee")}>{t(selection.fee ? "chargerFeeYes" : "chargerFeeNo")}</Row>
+          )}
+          {selection.alwaysOpen && <Row label={t("chargerOpen")}>{t("chargerOpenAlways")}</Row>}
+          {selection.access !== null && (
+            <Row label={t("chargerAccess")}>{t(`chargerAccess_${selection.access}`)}</Row>
           )}
           <Row label={t("detailsOperator")}>{selection.operator ?? t("unknown")}</Row>
           <Row label={t("detailsCountry")}>{i18n.country(selection.country)}</Row>
@@ -658,7 +676,7 @@ export function DetailsPanel({
         {selection && t("detailsSource", { sources: i18n.sources(selection.sources) })}
         {link && (
           <a href={link} target="_blank" rel="noopener noreferrer">
-            {t("detailsEditOsm")}
+            {t(chargerIncomplete ? "chargerMissing" : "detailsEditOsm")}
             <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
           </a>
         )}

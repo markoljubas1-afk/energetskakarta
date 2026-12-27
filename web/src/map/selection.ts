@@ -21,8 +21,19 @@ import {
   type Status,
   type Substance,
   type Technology,
+  SOCKET_KINDS,
+  type SocketKind,
 } from "../domain";
 import { INTERACTIVE_LAYERS } from "./layers";
+
+const CHARGER_ACCESS = ["customers", "private"] as const;
+type ChargerAccess = (typeof CHARGER_ACCESS)[number];
+
+export interface ChargerSocket {
+  kind: SocketKind;
+  /** null: the map says it is there, not how many */
+  count: number | null;
+}
 
 interface Base {
   id: string;
@@ -106,6 +117,12 @@ export type Selection =
       points: number | null;
       /** the highest charging power the station states with its unit, in kW; most state none */
       maxKw: number | null;
+      sockets: ChargerSocket[];
+      /** null: not stated */
+      fee: boolean | null;
+      alwaysOpen: boolean;
+      /** set only where not everybody may charge */
+      access: ChargerAccess | null;
       country: string;
     })
   | (Base & {
@@ -166,6 +183,16 @@ const num = (props: Props, key: string): number | null => {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 };
 const bool = (props: Props, key: string): boolean => props[key] === true;
+
+/** "ccs:2,type2:" (tiles hold no lists; pipeline tiles._charger): two CCS plugs, and Type 2 without a number */
+function sockets(text: string | null): ChargerSocket[] {
+  return (text ?? "").split(",").flatMap((part) => {
+    const [kind, count = ""] = part.split(":");
+    return isOneOf(SOCKET_KINDS, kind)
+      ? [{ kind, count: /^[1-9]\d*$/.test(count) ? Number(count) : null }]
+      : [];
+  });
+}
 const voltages = (props: Props): number[] =>
   (str(props, "voltages") ?? "")
     .split(";")
@@ -316,6 +343,10 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
       name: str(props, "name"),
       points: num(props, "points"),
       maxKw: num(props, "maxKw"),
+      sockets: sockets(str(props, "sockets")),
+      fee: typeof props.fee === "boolean" ? props.fee : null,
+      alwaysOpen: props.alwaysOpen === true,
+      access: isOneOf(CHARGER_ACCESS, props.access) ? props.access : null,
       country: str(props, "country") ?? "",
     };
   }

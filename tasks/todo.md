@@ -208,6 +208,10 @@ bi prikazao praznu kartu.
 - Pločice i datoteka za preuzimanje narastu: izmjeriti na probnoj izgradnji.
 - Udjeli su mjereni za Hrvatsku; za ostale zemlje mjeri ih probna izgradnja.
 
+**Regija (probna izgradnja 20261227T145538Z):** 19.332 punionice, 2.852 brze, za 11.471 (59 %) nema ni snage ni priključka
+(IT 78 %, AT 42 %, HU 25 %, HR 53 %; AL, ME i XK gotovo sve). Iz sloja je izašlo 1.035 zapisa s `motorcar=no`, oko 97 % za
+bicikle, ostalo za autobuse, kamione i brod. PR s podacima (#301) spojen je 2026-12-27.
+
 **Provjera:** broj punionica prije i poslije razlikuje se samo za zapise s `motorcar=no` i promjene u OSM-u; zbroj `fastCount` =
 broj brzih u podacima; hrvatske brojke odgovaraju gornjima; ruff, mypy, pytest, tsc, eslint, vitest, e2e; pregled uživo HR/EN.
 

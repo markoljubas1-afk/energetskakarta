@@ -44,6 +44,14 @@ describe("URL state", () => {
     expect([...parsed.countries].sort()).toEqual(["HR", "SI"]);
   });
 
+  it("keeps the fast-only switch while its layer is on", () => {
+    const on = parseState("?l=chargers&brze=1", "hr");
+    expect(on.fastChargers).toBe(true);
+    expect(serializeState(on, "hr")).toBe("?l=chargers&brze=1");
+    expect(serializeState({ ...on, layers: defaultState("hr").layers }, "hr")).toBe("");
+    expect(parseState("?l=chargers&brze=da", "hr").fastChargers).toBe(false);
+  });
+
   it("keeps an explicitly empty set distinct from the default", () => {
     const state = parseState("?l=", "hr");
     expect(state.layers.size).toBe(0);

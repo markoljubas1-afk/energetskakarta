@@ -154,6 +154,10 @@ export const DATA_SOURCES = [
 ] as const;
 export type DataSource = (typeof DATA_SOURCES)[number];
 
+/** What plugs into a charging station, in the pipeline's order (schema.SocketKind). */
+export const SOCKET_KINDS = ["ccs", "chademo", "tesla", "type2", "type1", "household", "other"] as const;
+export type SocketKind = (typeof SOCKET_KINDS)[number];
+
 /** "osm:way/123" → https://www.openstreetmap.org/way/123 */
 export function osmUrl(id: string): string | null {
   const match = /^osm:(node|way|relation)\/(\d+)$/.exec(id);

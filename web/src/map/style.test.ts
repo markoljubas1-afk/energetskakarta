@@ -799,6 +799,29 @@ describe("charging stations", () => {
     const props = { id: "osm:node/72", status: "operating", country: "HR", points: 4 };
     expect(fromProperties("chargers", props)).toMatchObject({ kind: "charger", points: 4, maxKw: null });
     expect(fromProperties("chargers", { ...props, maxKw: 62.5 })).toMatchObject({ maxKw: 62.5 });
+    // a build made before the plugs were read
+    expect(fromProperties("chargers", props)).toMatchObject({
+      sockets: [],
+      fee: null,
+      alwaysOpen: false,
+      access: null,
+    });
+    const told = {
+      ...props,
+      sockets: "ccs:2,type2:,nonsense:4",
+      fee: false,
+      alwaysOpen: true,
+      access: "customers",
+    };
+    expect(fromProperties("chargers", told)).toMatchObject({
+      sockets: [
+        { kind: "ccs", count: 2 },
+        { kind: "type2", count: null },
+      ],
+      fee: false,
+      alwaysOpen: true,
+      access: "customers",
+    });
   });
 });
 
@@ -907,6 +930,29 @@ describe("charging stations on a wide view", () => {
       data: "https://podaci.test/chargergrid.json",
     });
     const composed = composeStyle(fallbackStyle(PALETTES.dark), sources, layers);
+    expect(validateStyleMin(composed).map((e) => e.message)).toEqual([]);
+  });
+
+  it("shows only fast stations, one by one and in the discs' sizes and numbers", () => {
+    const fast = parseState("?l=chargers&brze=1", "hr");
+    const layers = dataLayers({
+      state: fast,
+      ...options,
+      labels: ["Noto Sans Regular"],
+      optIn: optedIn(withOverview, fast.layers),
+      chargerOverviewBelow: 11,
+    });
+    const text = (id: string): string => JSON.stringify(layers.find((layer) => layer.id === id));
+    expect(text("energymap-chargers")).toContain('["==",["get","fast"],true]');
+    for (const id of ["energymap-chargers-overview", "energymap-chargers-overview-count"]) {
+      expect(text(id)).toContain('[">",["coalesce",["get","fastCount"],0],0]');
+      expect(text(id)).not.toContain('["get","count"]');
+    }
+    const composed = composeStyle(
+      fallbackStyle(PALETTES.dark),
+      dataSources(withOverview, {}, optedIn(withOverview, fast.layers)),
+      layers,
+    );
     expect(validateStyleMin(composed).map((e) => e.message)).toEqual([]);
   });
 

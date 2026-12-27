@@ -203,6 +203,12 @@
   line-height: 1.4;
 }
 
+/* a filter of one layer, under its row while the layer is on */
+.subFilter {
+  grid-column: 1 / -1;
+  margin: 2px 0 4px 26px;
+}
+
 /* a layer that is on but has nothing in this view: said next to its tick, in the accent colour */
 .layerHint {
   grid-column: 1 / -1;

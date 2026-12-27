@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Fixture charging station: node 72, "Punionica Primjer" at 15.85,45.70, four charging points. */
+/**
+ * Fixture charging station: node 72, "Punionica Primjer" at 15.85,45.70: four charging points, one CCS and
+ * three Type 2, free, always open, for customers; no power stated.
+ */
 const CHARGER = "osm:node/72";
 
 async function open(page: Page, query: string): Promise<void> {
@@ -38,7 +41,29 @@ test("a shared link opens a charging station with its points", async ({ page }) 
   await expect(details).toContainText("Punionica za električna vozila");
   await expect(details).toContainText("Mjesta za punjenje");
   await expect(details).toContainText("4");
-  await expect(details.getByRole("link", { name: /OpenStreetMap/ })).toBeVisible();
+  await expect(details).toContainText("CCS × 1, Type 2 × 3");
+  await expect(details).toContainText("Besplatno punjenje");
+  await expect(details).toContainText("0–24 h");
+  await expect(details).toContainText("Samo za kupce i goste");
+  // its power is not in the data, so the card asks for it where it can be added
+  await expect(details.getByRole("link", { name: /Nedostaje podatak\?.*OpenStreetMap/ })).toHaveAttribute(
+    "href",
+    "https://www.openstreetmap.org/node/72",
+  );
+});
+
+test("the fast-only switch goes into the link and says what it leaves out", async ({ page }) => {
+  await open(page, "l=chargers&v=45.70,15.85,8");
+  const toggle = page.getByRole("button", { name: "Filtri i pregled" });
+  if (await toggle.isVisible()) await toggle.click();
+  const fast = page.getByRole("checkbox", { name: "Samo brze punionice" });
+  await fast.check();
+  await expect(page).toHaveURL(/brze=1/);
+  await expect(page.getByText(/Punionice bez tih podataka tada nisu prikazane/)).toBeVisible();
+  // the fixture's only station has a CCS connector, so the layer still has something to show
+  await expect(page.getByText("Na ovom dijelu karte")).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Punionice (EV)" }).uncheck();
+  await expect(page).not.toHaveURL(/brze/);
 });
 
 test("charging stations are not in the search index", async ({ page }) => {
