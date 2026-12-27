@@ -51,6 +51,25 @@ describe("freeArea", () => {
     });
   });
 
+  it("ends above the row of buttons along the bottom, which hid a story's southernmost name", () => {
+    const side = { left: 12, top: 72, right: 352, bottom: 800 };
+    const foot = { left: 364, top: 680, right: 980, bottom: 780 };
+    expect(freeArea(map, [side], [foot])).toEqual({
+      offset: [(352 + 1280) / 2 - 640, (60 + 680) / 2 - 460],
+      width: 928,
+      height: 620,
+    });
+  });
+
+  it("takes the higher of a phone's sheet and the row, and leaves out a row in the upper half", () => {
+    const phone: Box = { left: 0, top: 56, right: 390, bottom: 790 };
+    const sheet = { left: 0, top: 520, right: 390, bottom: 790 };
+    const above = freeArea(phone, [sheet]);
+    expect(freeArea(phone, [sheet], [{ left: 0, top: 700, right: 390, bottom: 790 }])).toEqual(above);
+    expect(freeArea(phone, [sheet], [{ left: 0, top: 66, right: 390, bottom: 790 }])).toEqual(above);
+    expect(freeArea(phone, [sheet], [{ left: 0, top: 0, right: 0, bottom: 0 }])).toEqual(above);
+  });
+
   it("is the whole map when too little is left, so a fit never works on a sliver", () => {
     const phone: Box = { left: 0, top: 56, right: 390, bottom: 790 };
     expect(freeArea(phone, [{ left: 0, top: 120, right: 390, bottom: 790 }])).toEqual({

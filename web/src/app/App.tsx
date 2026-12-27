@@ -1651,6 +1651,7 @@ function Explorer({
           <div
             ref={dockRef}
             className={styles.dock}
+            data-map-foot
             data-size={dockSize}
             {...(barsFolded ? { "data-folded": "" } : {})}
           >

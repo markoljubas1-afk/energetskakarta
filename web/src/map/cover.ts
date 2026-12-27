@@ -25,8 +25,12 @@ export interface FreeArea {
   height: number;
 }
 
-/** The part of the map no cover hides; with too little left either way, the whole map (no offset). */
-export function freeArea(map: Box, covers: readonly Box[]): FreeArea {
+/**
+ * The part of the map no cover hides; with too little left either way, the whole map (no offset). `feet` are
+ * the rows of buttons and cards along the map's bottom (`data-map-foot`): however narrow, the free part ends
+ * above them. One that reaches into the upper half of the map (tall cards, or a phone's row at the top) is left out.
+ */
+export function freeArea(map: Box, covers: readonly Box[], feet: readonly Box[] = []): FreeArea {
   const { top } = map;
   let { left, right, bottom } = map;
   const width = map.right - map.left;
@@ -44,6 +48,10 @@ export function freeArea(map: Box, covers: readonly Box[]): FreeArea {
     if (cover.right - cover.left >= SHEET_SHARE * width) bottom = Math.min(bottom, cover.top);
     else if ((cover.left + cover.right) / 2 >= middle) right = Math.min(right, cover.left);
     else left = Math.max(left, cover.right);
+  }
+  for (const foot of feet) {
+    if (foot.right - foot.left <= 0 || foot.bottom - foot.top <= 0) continue;
+    if (foot.top >= (map.top + map.bottom) / 2) bottom = Math.min(bottom, foot.top);
   }
   if (right - left < MIN_VIEW_PX || bottom - top < MIN_VIEW_PX)
     return { offset: [0, 0], width, height: map.bottom - map.top };
