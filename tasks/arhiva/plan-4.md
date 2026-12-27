@@ -1,4 +1,4 @@
-<!-- Arhiva plana: Slike za dijeljenje do dana bez izvora (20. do 25. 12. 2026.). Doslovan prijepis iz tasks/todo.md, 2026-12-26; ne mijenja se. Kućice `[ ]` ovdje nisu popis otvorenog: to je tasks/todo.md. -->
+<!-- Arhiva plana: Slike za dijeljenje do geotermalne energije kroz godine (20. do 26. 12. 2026.). Doslovan prijepis iz tasks/todo.md, 2026-12-26 i 27.; ne mijenja se. Kućice `[ ]` ovdje nisu popis otvorenog: to je tasks/todo.md. -->
 
 ## Brojke i grafikoni za dijeljenje, po uzoru na Lider (nastavljeno 2026-12-20; prvi dio: mjesečna kartica, nacrt niže)
 
@@ -3687,3 +3687,87 @@ povučeni dan ide u dnevnik posla.
 - 24 mjeseca više nisu potpuna, nijedan hrvatski. Nisu potpune ni dvije godine: Crna Gora 2023. (91,2 %) i BiH 2024. (96,7 %); plan je
   predviđao da godine ostaju potpune.
 - Povlačenje ide odmah nakon dohvaćanja (`fetch.update`), uz isti obrazac kao nemoguća potrošnja (`drop_implausible_load`), a ne pri objavi.
+
+## Popravci nakon završnog pregleda osam cjelina — PLAN 2026-12-26 (vlasnik: „da, napiši plan i kreni s kodom za prvi PR”)
+
+**Cilj:** ispraviti što je pregled svih osam cjelina uživo (HR i EN, 390 i 1366 px, obje teme, axe-core 4.14) pokazao kao netočno, neujednačeno ili
+nepristupačno (PR 1), a zatim skratiti ponavljanja (PR 2). Izmjereno: bez grešaka u konzoli i bočnog pomicanja, 73 do 165 KB, glavni sadržaj 1 do 2 s na
+sporijoj mobilnoj vezi.
+
+### PR 1 — točnost, pristupačnost, ujednačenost
+- [x] `web.yml`: i `air-update` i `energy-daily` pokreću izgradnju stranica. Trake na Zraku i brojke o proizvodnji inače kasne do prve druge objave.
+- [x] slika godine: ukloniti prag od 35 % i njegovu rečenicu. Provjereno na podacima od 26. 12.: 75 dana je povučeno, po zemlji i godini točno kao na
+      odobrenom popisu; u 2025. prag bi zahvatio još samo Kosovo, koje sliku nema.
+- [x] Proizvodnja: godina koja traje označava se „godina još traje”, a ne „platforma nije prijavila sve dane”
+- [x] Edukacija: hrvatska imena elektrana u popisu deset najvećih (`plantName`, kao na ostalim stranicama)
+- [x] Zelena tranzicija: snaga obnovljivih danas je zbroj svih elektrana u pogonu, isti kao u tablici „Što se gradi i planira”; tablica po godinama kaže
+      zašto joj je zadnji redak manji
+- [x] Uvoz i izvoz: pločica za struju pokazuje zadnji cijeli mjesec tokova; Eurostatova godina samo gdje mjesečnih tokova nema
+- [x] kontrast ispod 4,5: označena stavka izbornika, istaknuti redak u tamnoj temi, zelena oznaka promjene
+- [x] Usporedbe: dvije tablice s istim imenom za čitač zaslona dobivaju ime svog odjeljka
+- [x] odjeljak o izvorima svugdje „Izvori i metoda” (EN „Sources and method”)
+- [x] Cijene: uvijek dvije decimale; „Italija (sjever)” umjesto stupca s oznakom zone; kraći naslov i putanja
+- [x] engleski postoci bez razmaka; u dvoboju na stranici bez redaka u kojima bi na obje strane pisalo 0,0 %
+- [x] CI, pregled probne objave, spajanje (#288, 26. 12.)
+
+### PR 2 — kraće (kod nakon PR-a 1)
+- [x] Izvještaji: uvod i sažetak ne ponavljaju udio koji je već u naslovu i dvoboju
+- [x] Edukacija: dulje lekcije sklopljene, vidljivi naslov i prva rečenica (danas oko 28 zaslona na mobitelu)
+- [x] Zelena tranzicija: cilj za 2030. objašnjen jednom, bez praznog odjeljka o zatvorenim elektranama, a geotermalna energija kao poveznica u „Više”
+- [x] CI i spajanje (#289, 26. 12.)
+
+**Izvan opsega:** RHE Velebit (276 MW), HE Zakučac i HE Dubrovnik već su ispravljeni u `overrides/conflation.yaml` (#262, #263) i dolaze s tjednom izgradnjom
+karte 28. 12.
+
+**Razmotreno i odbačeno:** izgradnja stranica unutar samih podatkovnih poslova (drugi put do objave, bez zaštite `web.yml`); procjena godine puštanja u pogon.
+
+**Rizici:** dvije izgradnje dnevno više. Grupa `data` ionako prekida stariju izgradnju novijom, a pokretanje dok testovi novog spajanja još traju odbija se kao
+i dosad (tako 25. 12. u 18:49 i 23:28), pa objava pričeka sljedeću.
+
+**Provjera:** jedinični i e2e testovi, `tsc`, eslint, prettier, ruff i pravila workflowa; pregled osam stranica na 390 i 1366 px u obje teme s axe-coreom.
+
+## Geotermalna energija kroz godine — ODOBRENO 2026-12-26 (vlasnik: „da, odobren plan, kreni s kodom za grafikon”)
+
+**Cilj:** `/geotermalna-energija/` i `/en/geothermal-energy/` pokazuju kako su se geotermalna struja i izravno korištena toplina mijenjale, a ne samo zadnju
+godinu.
+
+**Podaci (već objavljeni, `eurostat/geothermal.json`):** deset zemalja, 2015.–2024., bez rupa i bez Eurostatovih oznaka procjene. Nema novog izvora, promjene
+pipelinea ni objave podataka. GWh:
+
+| Hrvatska | 2015. | 2016. | 2017. | 2018. | 2019. | 2020. | 2021. | 2022. | 2023. | 2024. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| struja | 0 | 0 | 0 | 2 | 91,9 | 93,7 | 89,7 | 72,7 | 20,6 | 0 |
+| toplina (TJ / 3,6) | 103,6 | 105,3 | 95,9 | 88,9 | 83,6 | 84,1 | 57,7 | 55,1 | 48,4 | 48,0 |
+
+**Pristup**
+- [x] novi odjeljak „Hrvatska kroz godine” (EN „Croatia through the years”) odmah nakon popisa lokacija, s nalazom u jednoj rečenici: struja od prve do zadnje
+      godine s proizvodnjom i najviša godina; toplina u prvoj i zadnjoj godini. Rečenica se slaže iz podataka i vrijedi i kad stigne 2025.
+- [x] dva grafikona stupaca jedan ispod drugoga (`valueColumns`), struja i toplina, s **istom osi u GWh** da se smiju uspoređivati; ispod svakoga tablica
+      (`tableBehind`) za čitač zaslona, bez JavaScripta i u Markdownu
+- [x] u „Geotermalna energija u zemljama karte” tablica „prva i zadnja godina” za zemlje koje koriste geotermalnu energiju: struja i toplina, s promjenom
+      topline u postocima. Zemlji koja kasni piše njezina godina, kao i danas.
+- [x] napomena: AZU-ovih 39,27 GWh za 2025. i Eurostatova toplina nisu isti obuhvat, pa se ne crtaju u istom nizu
+- [x] `lastModified`, `variableMeasured` i opis stranice po potrebi
+
+- [x] CI, spajanje i provjera uživo (#295, 26. 12.)
+
+**Odstupanja od plana:** nalaz stoji ispod podnaslova svojeg grafikona, a ne u jednoj rečenici na vrhu, jer bi inače podnaslovi u Markdownu ostali prazni;
+jedna tablica nosi oba niza. Zemlja čiji podaci završavaju ranije nije u usporedbi prve i zadnje godine. `lastModified`, `variableMeasured`, opis stranice i
+`seo.spec.ts` nisu trebali izmjenu.
+
+**Zahvaćeno:** `web/src/seo/geothermal.ts`, `web/src/data/geothermalStats.ts` (niz po godinama), njihovi testovi i `web/e2e/seo.spec.ts`. `charts.ts` i stilovi
+bez izmjene.
+
+**Razmotreno i odbačeno**
+- linije ili stupci svih zemalja na jednom grafikonu: Italija ima 5.675 GWh struje, pa se ostale ne bi vidjele
+- struja i toplina na jednom grafikonu s dvije osi: čita se pogrešno (dataviz pravilo)
+- neto snaga kroz godine: u Hrvatskoj je od 2018. stalno 10 MW, pa grafikon ne bi rekao ništa
+
+**Rizici**
+- toplina je 2021. pala za trećinu (84,1 → 57,7 GWh), a Eurostat ne kaže zašto. Stranica navodi samo brojke, bez uzroka; moguća je i promjena u prikupljanju.
+- nula je podatak, a ne rupa: 2024. ima oznaku i 0 u tablici. Niz s manje od tri godine ne crta se.
+
+**Provjera:** jedinični testovi (nalaz i kad zadnja godina ima proizvodnju, nula, kratak niz, zemlja koja kasni; HR i EN), `tsc`, eslint, prettier, e2e stranice;
+izgradnja s objavljenim podacima na 390 i 1366 px u obje teme s axe-coreom; brojke uspoređene s `geothermal.json`.
+
+**Izvan opsega:** slika za dijeljenje (stavka 9, poseban korak nakon ovoga) i grafikoni na stranicama zemalja.

@@ -8,7 +8,7 @@ Ovdje su samo otvorene stavke i planovi u tijeku. Dovršeni planovi preneseni su
 | `arhiva/plan-1.md` | cilj, arhitektura, izvori, model podataka, dizajn, Faze 0–42 (do 18. 11.) |
 | `arhiva/plan-2.md` | Faza 43 do provjere stanja 7. 12. |
 | `arhiva/plan-3.md` | Albanija i Kosovo, geotermalna energija, EU projekti, Faza V, zrak (7. do 20. 12.) |
-| `arhiva/plan-4.md` | slike za dijeljenje, usporedbe, točnost podataka, dvojnici, novi izgled (20. do 25. 12.) |
+| `arhiva/plan-4.md` | slike za dijeljenje, usporedbe, točnost podataka, dvojnici, novi izgled, geotermalna energija kroz godine (20. do 26. 12.) |
 
 **Kako se vodi:** novi plan dolazi na dno. Kad je cjelina spojena i provjerena uživo, seli se u zadnju datoteku arhive, a što od nje ostane otvoreno upisuje
 se u popis ispod.
@@ -44,13 +44,13 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] potvrda dana bez izvora: `series-survey` zemlju po zemlju; run 51856181212 prekinut je nakon sat vremena (plan-4, „Dani kojima nedostaju izvori”)
 - [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
       (plan-4, „Dvojnici na udaljenim mjestima”)
-- [ ] nadogradnje paketa weba: PR #187 (12 paketa), nakon provjere 28. 12.
+- [ ] nadogradnje paketa weba: PR #297 (14 paketa, zamijenio #187), nakon provjere 28. 12.
 - [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
 
 ### Čeka odluku vlasnika
 - [ ] tokovi uživo uključeni pri prvom posjetu (danas isključeni)
 - [ ] dodatni jezici; manje fontova (oko 40 kB, uz vidljivu promjenu); sloj rizika od poplava; brojač snage u vremeplovu
-- [ ] vođena priča o geotermalnoj energiji na karti (ostatak stavke 9, plan-4)
+- [ ] vođena priča o geotermalnoj energiji na karti (ostatak stavke 9, plan-4): plan na dnu čeka odobrenje
 - [ ] video o reverzibilnoj hidroelektrani; promptovi su u plan-2, „ZA NASTAVAK”
 - [ ] TYNDP: bez pisane dozvole ENTSO-E-a ne ulazi u kartu (plan-3, „provjera licencija”). Projekti s popisa Unije već su na karti (#267).
 
@@ -68,90 +68,6 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - **N-1:** kartice i sheme na izmišljenoj mreži su na Edukaciji. Prikaz ispada na stvarnoj mreži ne radi se zbog sigurnosti (plan-2).
 - **Stare engleske poveznice** zadržavaju sliku i mjesto (#291). **Četiri geotermalna projekta** imaju opis (#292), a popis i mjesta koja već rade: Zagreb, Bošnjaci, Sveta Nedelja i Bizovac. **#118 i #202** zatvoreni bez spajanja.
 - **Četiri vjetroelektrane iz EMODneta** koje naša karta nema (istraženo 25. 12.): nema se što dodati.
-
-## Popravci nakon završnog pregleda osam cjelina — PLAN 2026-12-26 (vlasnik: „da, napiši plan i kreni s kodom za prvi PR”)
-
-**Cilj:** ispraviti što je pregled svih osam cjelina uživo (HR i EN, 390 i 1366 px, obje teme, axe-core 4.14) pokazao kao netočno, neujednačeno ili
-nepristupačno (PR 1), a zatim skratiti ponavljanja (PR 2). Izmjereno: bez grešaka u konzoli i bočnog pomicanja, 73 do 165 KB, glavni sadržaj 1 do 2 s na
-sporijoj mobilnoj vezi.
-
-### PR 1 — točnost, pristupačnost, ujednačenost
-- [x] `web.yml`: i `air-update` i `energy-daily` pokreću izgradnju stranica. Trake na Zraku i brojke o proizvodnji inače kasne do prve druge objave.
-- [x] slika godine: ukloniti prag od 35 % i njegovu rečenicu. Provjereno na podacima od 26. 12.: 75 dana je povučeno, po zemlji i godini točno kao na
-      odobrenom popisu; u 2025. prag bi zahvatio još samo Kosovo, koje sliku nema.
-- [x] Proizvodnja: godina koja traje označava se „godina još traje”, a ne „platforma nije prijavila sve dane”
-- [x] Edukacija: hrvatska imena elektrana u popisu deset najvećih (`plantName`, kao na ostalim stranicama)
-- [x] Zelena tranzicija: snaga obnovljivih danas je zbroj svih elektrana u pogonu, isti kao u tablici „Što se gradi i planira”; tablica po godinama kaže
-      zašto joj je zadnji redak manji
-- [x] Uvoz i izvoz: pločica za struju pokazuje zadnji cijeli mjesec tokova; Eurostatova godina samo gdje mjesečnih tokova nema
-- [x] kontrast ispod 4,5: označena stavka izbornika, istaknuti redak u tamnoj temi, zelena oznaka promjene
-- [x] Usporedbe: dvije tablice s istim imenom za čitač zaslona dobivaju ime svog odjeljka
-- [x] odjeljak o izvorima svugdje „Izvori i metoda” (EN „Sources and method”)
-- [x] Cijene: uvijek dvije decimale; „Italija (sjever)” umjesto stupca s oznakom zone; kraći naslov i putanja
-- [x] engleski postoci bez razmaka; u dvoboju na stranici bez redaka u kojima bi na obje strane pisalo 0,0 %
-- [x] CI, pregled probne objave, spajanje (#288, 26. 12.)
-
-### PR 2 — kraće (kod nakon PR-a 1)
-- [x] Izvještaji: uvod i sažetak ne ponavljaju udio koji je već u naslovu i dvoboju
-- [x] Edukacija: dulje lekcije sklopljene, vidljivi naslov i prva rečenica (danas oko 28 zaslona na mobitelu)
-- [x] Zelena tranzicija: cilj za 2030. objašnjen jednom, bez praznog odjeljka o zatvorenim elektranama, a geotermalna energija kao poveznica u „Više”
-- [x] CI i spajanje (#289, 26. 12.)
-
-**Izvan opsega:** RHE Velebit (276 MW), HE Zakučac i HE Dubrovnik već su ispravljeni u `overrides/conflation.yaml` (#262, #263) i dolaze s tjednom izgradnjom
-karte 28. 12.
-
-**Razmotreno i odbačeno:** izgradnja stranica unutar samih podatkovnih poslova (drugi put do objave, bez zaštite `web.yml`); procjena godine puštanja u pogon.
-
-**Rizici:** dvije izgradnje dnevno više. Grupa `data` ionako prekida stariju izgradnju novijom, a pokretanje dok testovi novog spajanja još traju odbija se kao
-i dosad (tako 25. 12. u 18:49 i 23:28), pa objava pričeka sljedeću.
-
-**Provjera:** jedinični i e2e testovi, `tsc`, eslint, prettier, ruff i pravila workflowa; pregled osam stranica na 390 i 1366 px u obje teme s axe-coreom.
-
-## Geotermalna energija kroz godine — ODOBRENO 2026-12-26 (vlasnik: „da, odobren plan, kreni s kodom za grafikon”)
-
-**Cilj:** `/geotermalna-energija/` i `/en/geothermal-energy/` pokazuju kako su se geotermalna struja i izravno korištena toplina mijenjale, a ne samo zadnju
-godinu.
-
-**Podaci (već objavljeni, `eurostat/geothermal.json`):** deset zemalja, 2015.–2024., bez rupa i bez Eurostatovih oznaka procjene. Nema novog izvora, promjene
-pipelinea ni objave podataka. GWh:
-
-| Hrvatska | 2015. | 2016. | 2017. | 2018. | 2019. | 2020. | 2021. | 2022. | 2023. | 2024. |
-|---|---|---|---|---|---|---|---|---|---|---|
-| struja | 0 | 0 | 0 | 2 | 91,9 | 93,7 | 89,7 | 72,7 | 20,6 | 0 |
-| toplina (TJ / 3,6) | 103,6 | 105,3 | 95,9 | 88,9 | 83,6 | 84,1 | 57,7 | 55,1 | 48,4 | 48,0 |
-
-**Pristup**
-- [x] novi odjeljak „Hrvatska kroz godine” (EN „Croatia through the years”) odmah nakon popisa lokacija, s nalazom u jednoj rečenici: struja od prve do zadnje
-      godine s proizvodnjom i najviša godina; toplina u prvoj i zadnjoj godini. Rečenica se slaže iz podataka i vrijedi i kad stigne 2025.
-- [x] dva grafikona stupaca jedan ispod drugoga (`valueColumns`), struja i toplina, s **istom osi u GWh** da se smiju uspoređivati; ispod svakoga tablica
-      (`tableBehind`) za čitač zaslona, bez JavaScripta i u Markdownu
-- [x] u „Geotermalna energija u zemljama karte” tablica „prva i zadnja godina” za zemlje koje koriste geotermalnu energiju: struja i toplina, s promjenom
-      topline u postocima. Zemlji koja kasni piše njezina godina, kao i danas.
-- [x] napomena: AZU-ovih 39,27 GWh za 2025. i Eurostatova toplina nisu isti obuhvat, pa se ne crtaju u istom nizu
-- [x] `lastModified`, `variableMeasured` i opis stranice po potrebi
-
-- [x] CI, spajanje i provjera uživo (#295, 26. 12.)
-
-**Odstupanja od plana:** nalaz stoji ispod podnaslova svojeg grafikona, a ne u jednoj rečenici na vrhu, jer bi inače podnaslovi u Markdownu ostali prazni;
-jedna tablica nosi oba niza. Zemlja čiji podaci završavaju ranije nije u usporedbi prve i zadnje godine. `lastModified`, `variableMeasured`, opis stranice i
-`seo.spec.ts` nisu trebali izmjenu.
-
-**Zahvaćeno:** `web/src/seo/geothermal.ts`, `web/src/data/geothermalStats.ts` (niz po godinama), njihovi testovi i `web/e2e/seo.spec.ts`. `charts.ts` i stilovi
-bez izmjene.
-
-**Razmotreno i odbačeno**
-- linije ili stupci svih zemalja na jednom grafikonu: Italija ima 5.675 GWh struje, pa se ostale ne bi vidjele
-- struja i toplina na jednom grafikonu s dvije osi: čita se pogrešno (dataviz pravilo)
-- neto snaga kroz godine: u Hrvatskoj je od 2018. stalno 10 MW, pa grafikon ne bi rekao ništa
-
-**Rizici**
-- toplina je 2021. pala za trećinu (84,1 → 57,7 GWh), a Eurostat ne kaže zašto. Stranica navodi samo brojke, bez uzroka; moguća je i promjena u prikupljanju.
-- nula je podatak, a ne rupa: 2024. ima oznaku i 0 u tablici. Niz s manje od tri godine ne crta se.
-
-**Provjera:** jedinični testovi (nalaz i kad zadnja godina ima proizvodnju, nula, kratak niz, zemlja koja kasni; HR i EN), `tsc`, eslint, prettier, e2e stranice;
-izgradnja s objavljenim podacima na 390 i 1366 px u obje teme s axe-coreom; brojke uspoređene s `geothermal.json`.
-
-**Izvan opsega:** slika za dijeljenje (stavka 9, poseban korak nakon ovoga) i grafikoni na stranicama zemalja.
 
 ## Slika za dijeljenje: geotermalna energija — ODOBRENO 2026-12-26 (vlasnik: „da, odobren plan, kreni s kodom za sliku”)
 
@@ -195,3 +111,56 @@ stranica `/geotermalna-energija/` vodi ravno na nju. Zatvara stavku 9 iz pregled
 s poveznice, promjena zemlje, preuzimanje PNG-a); `tsc`, eslint, prettier; 24 slike pregledane okom; axe-core na dijalogu na 390 i 1366 px.
 
 **Izvan opsega:** vođena priča o geotermalnoj energiji i nove slike za pregled poveznica (OG).
+
+## Vođena priča o geotermalnoj energiji — PLAN 2026-12-27 (vlasnik: „da, napiši plan za vođenu priču i preseli završene planove”; čeka odobrenje)
+
+**Cilj:** osma vođena priča, „Toplina ispod nas”: u šest koraka pokazuje gdje je tlo toplo, zašto Italija ima struju iz Zemlje, što je bilo s hrvatskom
+elektranom, gdje se toplina već koristi i što se planira. Zatvara zadnji dio stavke 9 iz pregleda geotermalne stranice (plan-4).
+
+**Podaci:** sve je već objavljeno: sloj `geothermal` (`geothermal/current.json`, 23 lokacije u Hrvatskoj i toplinski tok iz IHFC-a), geotermalne elektrane izvan
+Hrvatske iz karte i `eurostat/geothermal.json`. Bez novog izvora, pipelinea i objave podataka.
+
+**Koraci (svi pale samo sloj `geothermal`; tekst na engleskom piše se uz kod)**
+
+| # | Pogled | Naslov | Tekst |
+|---|---|---|---|
+| 1 | regija | Toplina ispod nas | Boja tla pokazuje koliko topline stiže iz dubine: što je crvenija, to je više. Procjena je iz mjerenja u bušotinama i služi za orijentaciju; gdje mjerenja nema, nema ni boje. |
+| 2 | Hrvatska | Topli sjever, hladnija obala | Na sjeveru i istoku Hrvatske toplinski tok je uglavnom iznad 80 mW/m², a uz obalu uglavnom ispod 50. Zato su sve lokacije na karti u panonskom dijelu zemlje. |
+| 3 | Toskana | Struja iz Zemlje | U Toskani je toplinski tok među najvišima na karti i ondje su talijanske geotermalne elektrane. Italija je 2024. iz njih dobila oko 5.700 GWh struje, a nijedna druga zemlja na karti ni približno toliko. |
+| 4 | Velika Ciglena | Elektrana koja je stala | Velika 1 kraj Bjelovara počela je raditi krajem 2018. i 2020. dala 93,7 GWh. Od 20. svibnja 2023. ne radi, pa je u 2024. hrvatska geotermalna struja bila nula. |
+| 5 | Topusko do Bošnjaka | Toplina se već koristi | Bez elektrane se topla voda može koristiti izravno. U Topuskom i Bizovcu grije toplice i zgrade, u Zagrebu bazene i dvorane, a u Svetoj Nedelji i Bošnjacima staklenike. |
+| 6 | Podravina i Slavonija | Što se planira | Svjetliji krugovi su projekti i istraživanja. Nove elektrane planiraju se kod Legrada, Slatine, Malog Bukovca i Babine Grede. Klik na krug otvara karticu s fazom i izvorima. |
+
+**Pristup**
+- [ ] ključ `geotermalna` u `stories/keys.ts`, priča u `stories/stories.ts`; kartice ispod karte sklopljene (`cards: "folded"`) u svim koracima osim zadnjeg, koji upućuje na karticu
+- [ ] imena mjesta na karti u koracima 4, 5 i 6. Današnje oznake priče su **crvene i pulsiraju, jer znače kvar**, pa ovdje ne odgovaraju. `StoryMark` dobiva
+      `kind?: "place"`: samo natpis uz krug koji sloj već crta, bez crvene točke i prstena. Pogled ih drži na ekranu kao i dosad (`marksInView`).
+- [ ] ikona (`StoryPicker.tsx`, `seo/learnPages.ts`) i „Osam kratkih obilazaka karte” (EN „Eight…”). Izbornik, broj na gumbu i popis na Edukaciji čitaju
+      popis priča sami.
+- [ ] poveznica „Vođena priča: toplina ispod nas” na `/geotermalna-energija/` i `/en/geothermal-energy/`, uz poveznicu na sloj
+- [ ] **čuvar zastarjelog teksta:** test čita `overrides/geothermal.yaml` i pada ako se status bilo koje lokacije koju priča imenuje promijeni (Velika 1
+      `stopped`, pet toplinskih `operating`, četiri projekta `project`). Tko promijeni status, mora popraviti i priču.
+- [ ] CI, spajanje i provjera uživo
+
+**Prije pisanja teksta provjeriti:** „krajem 2018.” prema izvorima u `overrides/geothermal.yaml` (Eurostat za 2018. ima 2 GWh) i da su sve elektrane u Italiji
+koje karta crta u koraku 3 doista u Toskani. Što se ne potvrdi, ne ulazi u tekst.
+
+**Razmotreno i odbačeno**
+- brojke koje se u tekst same upisuju iz podataka: priče imaju stalan tekst, a brojke ovdje nose godinu, pa ne zastarijevaju; Eurostat ih ipak može
+  naknadno ispraviti, pa se 93,7 i 5.700 GWh provjere uz svaku godišnju objavu
+- postojeće crvene oznake: radile bi bez izmjene, ali bi pogon koji radi izgledao kao kvar
+- otvaranje kartice lokacije iz koraka: odabrana lokacija nije u adresi, isto kao grad u priči o zraku
+- grafikon u kartici priče: već postoji na stranici i na slici za dijeljenje
+
+**Rizici**
+- zastarjeli status (Velika 1 može ponovno krenuti): čuvar iznad
+- toplinski tok je procjena na mreži od 0,1°, pa tekst govori „uglavnom” i ne obećava da se negdje isplati bušiti
+- na mobitelu kartica priče zauzima dio karte, a pet imena u koraku 5 leži blizu (Zagreb i Sveta Nedelja, 13 km): pregled na 390 px; ako se preklapaju, jedan natpis
+
+**Zahvaćeno:** `web/src/stories/{keys,stories,marks}.ts` i testovi, `web/src/map/layers.ts`, `web/src/map/MapView.tsx`, `web/src/panels/StoryPicker.tsx`,
+`web/src/seo/{learnPages,geothermal}.ts`, `web/src/i18n/{hr,en}.ts`, `web/e2e/story.spec.ts`.
+
+**Provjera:** jedinični testovi (koraci, oba jezika, čuvar statusa, oznaka mjesta bez crvene i prstena, stare priče bez promjene); e2e: priča pali sloj i na
+kraju vraća kartu; `tsc`, eslint, prettier; svih šest koraka pregledano okom na 390 i 1366 px u obje teme, s axe-coreom.
+
+**Izvan opsega:** priče o drugim izvorima i nove lokacije u sloju.
