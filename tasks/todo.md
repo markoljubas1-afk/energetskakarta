@@ -47,14 +47,7 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
       (plan-4, „Dvojnici na udaljenim mjestima”)
 - [ ] nadogradnje paketa weba: PR #297 (14 paketa, zamijenio #187), nakon provjere 28. 12.
-- [ ] elektrane s pogrešnom vrstom (pregled 27. 12., 13.864 zapisa; za 1.235 spojenih i za skupinu „ostalo” uspoređene su oznake u OSM-u), čeka odluku:
-  - [ ] `plant:source=wood` kod nas završava kao „ostalo”: osam hrvatskih elektrana na drvo, 31,4 MW (Karlovac, Brinje, Osijek, Virovitica, Županja, Hrast,
-        Energana na šumsku biomasu, Spin Valis) i jedna u Italiji; dodati `wood` u `_SOURCE_TO_TECHNOLOGY` (`osm/tags.py`), a uz to `biomethane` i `biowaste`
-  - [ ] spalionica u Parmi (`osm:way/204336404`) spojena je sa sunčanom elektranom iz GEM-a (`L100000823546:operating`, 1,7 MW), kao i Trst: `never`
-  - [ ] „UDINE N.E.” (`osm:relation/3314926`, operater Enel Distribuzione, bez vrste) spojena sa sunčanom iz GEM-a (`L100000823941:operating`, 1,5 MW): provjeriti
-  - [ ] Eni Power Taranto (`osm:way/1372480985`, 240 MW, `petrolio`) je „ostalo”: potvrditi gorivo i snagu
-  - [ ] male hidroelektrane bez oznake vrste: Crljenac, Ribbe, Tenneck; „Courdoun (dismessa)” je po imenu ugašena
-  - [ ] uzrok krivih spajanja: zapis „ostalo” spaja se s GEM-om bilo koje vrste (`conflate.evaluate`); za spalionice ne dopustiti sunce, vjetar ni vodu
+- [ ] elektrane s pogrešnom vrstom (pregled 27. 12.): plan na dnu, čeka odobrenje
 - [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
 
 ### Čeka odluku vlasnika
@@ -128,3 +121,49 @@ grane bez objave, s popisom promjena u kojem su samo ta četiri mjesta; nakon tj
 [eMeđimurje](https://emedjimurje.net.hr/vijesti/drustvo/3313175/draskovec-drzava-vratila-1474-milijuna-eura-za-elektranu-koja-nikad-nije-proradila/),
 [Gazzetta delle Valli](https://www.gazzettadellevalli.it/valle-camonica/sellero-il-caso-tsn-e-le-proteste-delle-famiglie-243466),
 [Servizi a Rete](https://serviziarete.it/energy-wood-acquisisce-il-sistema-di-teleriscaldamento-di-sellero-novelle/), oznake zapisa na openstreetmap.org.
+
+## Elektrane s pogrešnom vrstom — PLAN 2026-12-27 (čeka odobrenje)
+
+**Cilj:** vrsta elektrane na karti odgovara izvoru, a spajanje dvaju izvora više ne može spalionici ili trafostanici dati sunce.
+
+**Pregled 27. 12.** (izgradnja 20261223T193440Z, 13.864 zapisa): uspoređena su imena svih zapisa s vrstom, a oznake u OSM-u za 1.235 spojenih s GEM-om i za skupinu
+„ostalo”. Bez ikakve oznake vrste ostaje 377 malih elektrana, kod kojih ni ime ne pomaže.
+
+**Istražena tri slučaja**
+- **Eni Power Taranto** (`osm:way/1372480985`, 240 MW, „ostalo”): 240 MW je plinski projekt iz 2007., odobren 2010. (Ministarstvo okoliša). Isti pogon GEM vodi kao Taranto
+  Refinery, 48,5 MW, u pogonu (`L100000407557:operating`), a Ministarstvo je 2017. za postojeću kogeneraciju odobrilo zamjenu opreme od oko 42 + 12 MW. Isti je pogon
+  dakle na karti dvaput, a 240 MW najvjerojatnije nikad nije izgrađeno. Izravna potvrda da nije građeno nije nađena.
+- **„UDINE N.E.”** (`osm:relation/3314926`, „sunčana”, 1,5 MW): trafostanica Udine Nord Est, 132 kV. Isti obris u OSM-u postoji i kao trafostanica (`way/60334030`), a relacija je
+  pogrešno označena kao elektrana. Snaga i vrsta došle su iz GEM-ova zapisa sunčane elektrane u blizini.
+- **„Courdoun (dismessa)”** (`osm:node/3575169223`): „dismessa” znači ugašena; na karti je kao pogon koji radi. Drugi izvor nije nađen.
+
+**Pristup**
+- [ ] `osm/tags.py`: `wood`, `biomethane` i `biowaste` su biomasa. Osam hrvatskih elektrana na drvo (31,4 MW) prelazi iz „ostalo”; biomasa u pogonu u HR 32,7 → 64,1 MW
+- [ ] `conflate.evaluate`: zapis OSM-a bez poznate vrste (i spalionica) ne spaja se sam sa suncem ni vjetrom iz GEM-a, nego ide na popis za pregled. U sadašnjim podacima
+      takva su samo tri spajanja, Trst, Parma i Udine, i sva tri su kriva; ispravno se ne gubi nijedno
+- [ ] `conflation.yaml`, `closed`: Udine N.E. (nije elektrana) i Courdoun, s poveznicom na zapis u OSM-u
+- [ ] `conflation.yaml`, `force`: Taranto `osm:way/1372480985` + `L100000407557:operating`: jedan zapis, plin, 48,5 MW
+- [ ] `conflation.yaml`, `capacity` samo s vrstom: Crljenac, Ribbe i Tenneck su hidroelektrane (po imenu, snaga ostaje nepoznata)
+- [ ] unos `never` za Trst ostaje: čuva spajanje i ako OSM promijeni oznaku
+
+**Što korisnik vidi:** osam hrvatskih elektrana dobiva boju i filtar biomase. U Parmi i Udinama sunčane elektrane postaju zasebni zapisi; Udine N.E. ostaje u sloju trafostanica.
+Italija gubi 240 MW snage koja ne postoji.
+
+**Razmotreno i odbačeno**
+- samo pojedinačni unosi `never`: ispravljaju današnja tri slučaja, a sljedeći bi opet prošao
+- zabraniti svako spajanje zapisa bez vrste: izgubila bi se dva ispravna spajanja hidroelektrana (Roncovalgrande, Maso Corona)
+- pogađanje vrste iz imena: danas vrijedi za tri elektrane, a uvelo bi pravilo za više jezika
+
+**Rizici**
+- kad drvo postane biomasa, zapisi se mogu spojiti ili sudariti s GEM-ovima; popis promjena i popis mogućih dvojnika u probnoj izgradnji
+- Taranto: ako se nađe da je 240 MW izgrađeno, unos `force` se mijenja
+
+**Provjera:** jedinični testovi (nove oznake; spalionica i zapis bez vrste uz sunce, vjetar, vodu i biomasu), ruff, `mypy --strict`, pytest; probna izgradnja bez objave,
+s popisom promjena; nakon objave pregled uživo.
+
+**Redoslijed:** zaseban PR, nakon pregleda tjedne izgradnje 28. 12. Na karti je nakon sljedeće tjedne izgradnje ili ručne objave uz odobrenje.
+
+**Zahvaćeno:** `pipeline/src/energymap/osm/tags.py`, `pipeline/src/energymap/conflate.py`, `overrides/conflation.yaml` i testovi.
+
+**Izvori:** [projekt 240 MW](https://va.mite.gov.it/it-IT/Oggetti/Documentazione/117/146), [dekret 2017.](https://va.mite.gov.it/it-IT/Oggetti/Info/996),
+[trafostanica Udine Nord Est](https://www.openstreetmap.org/way/60334030), [Courdoun](https://www.openstreetmap.org/node/3575169223)
