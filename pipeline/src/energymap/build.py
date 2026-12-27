@@ -23,6 +23,7 @@ from energymap.charger_operators import settle_operators
 from energymap.cities import load as cities_load
 from energymap.cities.carry import CarriedCities, carry
 from energymap.conflate import Overrides, conflate, leave_out_crowded_sites, merge_same, suspected_doubles
+from energymap.fast_chargers import FAST_CHARGERS_FILE, fast_chargers
 from energymap.files import read_json, sha256_file, write_json_atomic, write_text_atomic
 from energymap.gem import normalize as gem_normalize
 from energymap.gem import read as gem_read
@@ -575,6 +576,11 @@ def publish(
         write_json_atomic(
             staging / CHARGER_GRID_FILE,
             charger_grid(r for _, r in sorted(result.chargers.items())),
+            compact=True,
+        )
+        write_json_atomic(
+            staging / FAST_CHARGERS_FILE,
+            fast_chargers(r for _, r in sorted(result.chargers.items())),
             compact=True,
         )
         for name, content in (extra or {}).items():

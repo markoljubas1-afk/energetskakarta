@@ -57,7 +57,7 @@ def test_publish_uploads_everything_and_pointer_last(make_build: BuildFactory) -
         base + "search.json", base + "stats.json", "current.json",
         base + "timeline.json",  # the fixture has plants with a start year, so the time machine has a file
         base + "plantgrid.json", base + "chargergrid.json", base + "nearby.json",
-        base + "outlines.json", base + "springs.json",
+        base + "outlines.json", base + "springs.json", base + "fastchargers.json",
     }  # fmt: skip
 
     pointer = json.loads(store.get_bytes("current.json") or b"")
@@ -81,6 +81,7 @@ def test_publish_uploads_everything_and_pointer_last(make_build: BuildFactory) -
         "springs": 3,
         "pipelines": 2,
     }
+    assert pointer["fastChargers"] == base + "fastchargers.json"
     assert pointer["downloads"]["lines"] == base + "lines.ndjson.gz"
     assert pointer["downloads"]["extraction"] == base + "extraction.ndjson.gz"
     assert pointer["tiles"]["extraction"]["minZoom"] == 3

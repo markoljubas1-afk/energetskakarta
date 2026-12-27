@@ -227,7 +227,7 @@ zagrebačkim popisom, stranica „Punionice u Hrvatskoj”, složena radna vreme
 snage i operatera, s vrstom „AC” ili „AC, DC” umjesto priključka. Mi na širem području Zagreba imamo 104. Unutar 50 m od naše je
 15, dalje od 300 m je 11 (npr. Tomislavov dom, Slavonska avenija 100, Maslenička 1); jesu li ondje još, popis ne kaže.
 
-## Najbliža brza punionica — ČEKA ODOBRENJE (plan 2026-12-27; vlasnik: „da, napiši plan za najbližu brzu punionicu”)
+## Najbliža brza punionica — ODOBRENO 2026-12-27 (vlasnik: „da, odobren plan, kreni s kodom za PR s podacima”)
 
 **Cilj:** vozač jednim pritiskom vidi nekoliko najbližih brzih punionica, s udaljenošću, snagom, priključcima i vezom na navigaciju, a njegova lokacija ne napušta
 preglednik.
@@ -250,9 +250,9 @@ preglednik.
 **Pristup**
 
 *PR A, podaci*
-- [ ] nova datoteka `fast-chargers.json` u izgradnji: verzija, izvor, licenca i vrijeme preuzimanja jednom na vrhu; brze u pogonu bez privatnih (id, položaj, naziv, operater,
+- [x] nova datoteka `fastchargers.json` u izgradnji: verzija, izvor, licenca i vrijeme preuzimanja jednom na vrhu; brze u pogonu bez privatnih (id, položaj, naziv, operater,
       snaga, priključci, pristup, zemlja) i samo položaji onih nepoznate brzine
-- [ ] adresa datoteke u `current.json`, neobavezna kao `nearby`: stranica radi i s izgradnjom koja je nema
+- [x] adresa datoteke u `current.json`, neobavezna kao `nearby`: stranica radi i s izgradnjom koja je nema
 
 *PR B, stranica*
 - [ ] gumb „Najbliža brza punionica” ispod sloja Punionice, uz „Samo brze”; nudi „Koristi moju lokaciju” i „Koristi središte karte” (to vrijedi i nakon pretrage grada)
