@@ -436,13 +436,13 @@ položaja.
 **Zapis:** „Reverzibilna hidroelektrana Vinodol”, `pumped_storage`, planirana, 160 MW, HEP d.d., bez godine, položaj uz jezero Tribalj [14.6674, 45.2250] (središte jezera u OSM-u), približan.
 
 **Pristup**
-- [ ] nov odjeljak `added` u `overrides/conflation.yaml`: `id`, `name`, `technology`, `status` (samo `planned` ili `construction`), `mw`, `operator`, `location`, `approximate`, `source`,
+- [x] nov odjeljak `added` u `overrides/conflation.yaml`: `id`, `name`, `technology`, `status` (samo `planned` ili `construction`), `mw`, `operator`, `location`, `approximate`, `source`,
       `checked`. Datoteku već čitaju oba posla izgradnje, pa ne treba ni nova opcija ni promjena radnih tokova
-- [ ] oznaka `plant:<naziv>`, podrijetlo `manual` s poveznicom na izvor; `ASSET_ID` na webu prihvaća novu oznaku
-- [ ] neispravan unos ruši izgradnju; unos neprovjeren dulje od godinu dana izgradnja prijavi (kao kod punionica, #309)
-- [ ] kad se u OSM-u ili GEM-u pojavi planirana elektrana iste vrste unutar 5 km, izgradnja to prijavi da se unos ukloni. Ne spaja se automatski, a postojeće elektrane se ne računaju
-- [ ] kartica elektrane pokazuje poveznicu na izvor i datum provjere; tekst izvora (`attr_manual`) već postoji
-- [ ] provjeriti sve što čita planirane elektrane: `stats.json`, stranica Hrvatske, popis crpnih elektrana, projekcije (bez godine ne smije ući u scenarije s godinom), „Novo”
+- [x] oznaka `plant:<naziv>`, podrijetlo `manual` s poveznicom na izvor; `ASSET_ID` na webu prihvaća novu oznaku
+- [x] neispravan unos ruši izgradnju; unos neprovjeren dulje od godinu dana izgradnja prijavi (kao kod punionica, #309)
+- [x] kad se u OSM-u ili GEM-u pojavi planirana elektrana iste vrste unutar 5 km, izgradnja to prijavi da se unos ukloni. Ne spaja se automatski, a postojeće elektrane se ne računaju
+- [x] kartica elektrane pokazuje poveznicu na izvor i datum provjere; tekst izvora (`attr_manual`) već postoji
+- [x] provjeriti sve što čita planirane elektrane: `stats.json`, stranica Hrvatske, popis crpnih elektrana, projekcije (bez godine ne smije ući u scenarije s godinom), „Novo”
 
 **Razmotreno i odbačeno**
 - `overrides/projects.yaml`: služi samo projekcijama i traži godinu, a nje nema
@@ -455,6 +455,10 @@ položaja.
 promjene; kartica na HR i EN do 320 px.
 
 **Opseg:** jedan PR.
+
+**Napravljeno 2026-12-27 (#311, nakon #309 i #310):** probna izgradnja 52175830829 prema izgradnji #309: jedna nova elektrana (`plant:rhe-vinodol`), svi ostali zapisi isti; planirane crpne u
+Hrvatskoj 498 → 658 MW; `unusedOverrides` prazan. Kartica i stranica pregledane na 320, 390 i 1366 px, HR i EN. Upozorenje o mogućem dvojniku gleda i isto ime u istoj zemlji, ne samo 5 km, jer
+GEM-ove točke znaju biti daleko. Ostaje: spajanje, objava podataka uz odobrenje, pregled uživo.
 
 ## Zalihe i skladišta nafte — ODOBRENO 2026-12-27 („da, odobrena oba plana, kreni s kodom za RHE Vinodol”)
 
