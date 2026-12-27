@@ -11,7 +11,14 @@ from shapely.geometry import LineString, MultiPolygon, Polygon, box
 
 from conftest import BuildFactory
 from energymap.geo.countries import CountryDataError, CountryIndex
-from energymap.products import OUTLINES_FILE, VOLTAGE_CLASSES, charger_grid, outlines, voltage_class
+from energymap.products import (
+    OUTLINES_FILE,
+    VOLTAGE_CLASSES,
+    charger_grid,
+    charger_statistics,
+    outlines,
+    voltage_class,
+)
 from energymap.schema import ChargingStation
 
 
@@ -236,3 +243,60 @@ def test_stations_of_two_countries_in_one_cell_stay_apart() -> None:
         ({"country": "HR", "status": "operating", "count": 2, "points": 2, "fastCount": 1}, [15.65, 45.51]),
         ({"country": "SI", "status": "operating", "count": 1, "points": 4, "fastCount": 0}, [15.62, 45.51]),
     ]
+
+
+def _charger(number: int, country: str = "HR", **given: object) -> ChargingStation:
+    return ChargingStation.model_validate(
+        {
+            "id": f"osm:node/{number}", "name": None, "points": None, "country": country, "operator": None,
+            "location": (15.6, 45.51), "status": "operating",
+            "provenance": [{"source": "openstreetmap", "source_id": f"node/{number}",
+                            "license": "ODbL-1.0", "retrieved_at": "2026-09-16T12:00:00Z"}],
+            **given,
+        }
+    )  # fmt: skip
+
+
+def test_the_charger_totals_say_what_is_not_known() -> None:
+    ccs = {"kind": "ccs", "count": 2}
+    totals = charger_statistics(
+        [
+            _charger(
+                1, operator="ELEN", fast=True, fee=True, sockets=[ccs, {"kind": "type2", "count": None}]
+            ),
+            _charger(2, operator="ELEN", fast=None),
+            _charger(3, operator="Petrol", fast=False, fee=False, sockets=[{"kind": "type2", "count": 1}]),
+            _charger(4, fast=True, sockets=[ccs]),
+            _charger(5, operator="ELEN", fast=True, status="construction"),
+            _charger(6, "SI", operator="Petrol"),
+        ]
+    )
+    assert totals["HR"] == {
+        "count": 4,
+        "fast": 2,
+        "unknownSpeed": 1,
+        "withFee": 2,
+        "withOperator": 3,
+        "sockets": {"ccs": 2, "type2": 2},
+        "operators": [["ELEN", 2, 1], ["Petrol", 1, 0]],
+    }
+    assert list(totals) == ["HR", "SI"]
+    assert charger_statistics([]) == {}
+
+
+def test_only_the_largest_charging_operators_are_listed() -> None:
+    chargers = [_charger(100 * n + i, operator=f"Op {n:02}") for n in range(1, 13) for i in range(n)]
+    croatia = charger_statistics(chargers)["HR"]
+    assert [name for name, _, _ in croatia["operators"]] == [f"Op {n:02}" for n in range(12, 2, -1)]
+    assert croatia["withOperator"] == croatia["count"] == len(chargers)
+
+
+def test_the_charger_totals_add_up_to_the_stations_in_the_build(make_build: BuildFactory) -> None:
+    build = make_build(datetime(2026, 9, 16, 12, tzinfo=UTC))
+    totals = json.loads((build / "stats.json").read_text(encoding="utf-8"))["chargers"]
+    lines = (build / "chargers.ndjson").read_text(encoding="utf-8").splitlines()
+    stations = [json.loads(line)["properties"] for line in lines if line.strip()]
+    running = [s for s in stations if s["status"] == "operating"]
+    assert running, "the fixture has a charging station in use"
+    assert sum(c["count"] for c in totals.values()) == len(running)
+    assert sum(c["fast"] for c in totals.values()) == sum(s["fast"] is True for s in running)
