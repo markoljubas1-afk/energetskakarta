@@ -2,9 +2,9 @@ name: pipeline
 
 on:
   push:
-    paths: ["pipeline/**", ".github/workflows/**"] # workflow rules are tested in pipeline/tests
+    paths: ["pipeline/**", "overrides/**", ".github/workflows/**"] # workflow rules are tested in pipeline/tests
   pull_request:
-    paths: ["pipeline/**", ".github/workflows/**"] # workflow rules are tested in pipeline/tests
+    paths: ["pipeline/**", "overrides/**", ".github/workflows/**"] # workflow rules are tested in pipeline/tests
 
 permissions:
   contents: read

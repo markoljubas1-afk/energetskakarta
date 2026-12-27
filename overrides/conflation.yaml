@@ -153,8 +153,22 @@ force:
   - osm: osm:way/102861659 # Centrale idroelettrica di Cadarese, Enel Green Power, 1929, 4 km
     gem: L100001023101:operating # Cadarese hydroelectric plant, Enel Green Power, 68 MW, 1929
 
-# plants OpenStreetMap still tags as running that are shut for good; delete an entry once it is retagged there
+# plants OpenStreetMap (osm) or GEM (gem) has as running that do not run; one in both needs an entry for each.
+# Delete an entry once the source has it right, or when the plant runs again
 closed:
+  # 16.5 MW, not running since 20 May 2023, with no date for a restart; the geothermal layer shows it as
+  # stopped (overrides/geothermal.yaml), and tests keep the two files in step
+  - osm: osm:way/773126631 # Geotermalna elektrana Velika 1
+    source: https://www.tportal.hr/biznis/clanak/najveca-geotermalna-elektrana-u-groznom-stanju-umjesto-da-proizvodi-potrosit-ce-milijune-20260121
+  - gem: L100001042905:operating # Velika Ciglena geothermal power plant
+    source: https://www.tportal.hr/biznis/clanak/najveca-geotermalna-elektrana-u-groznom-stanju-umjesto-da-proizvodi-potrosit-ce-milijune-20260121
+  # 18.6 MW since 2018 in GEM, never built
+  - gem: L100001042906:operating # Draškovec geothermal power plant
+    source: https://emedjimurje.net.hr/vijesti/drustvo/3313175/draskovec-drzava-vratila-1474-milijuna-eura-za-elektranu-koja-nikad-nije-proradila/
+  # tagged geothermal, but it burned wood (3 MW, https://serviziarete.it/energy-wood-acquisisce-il-sistema-di-teleriscaldamento-di-sellero-novelle/);
+  # its owner announced the end of the service for 31 December 2019, and nothing found says it runs since
+  - osm: osm:way/237588774 # Termovalorizzatore TSN, Sellero
+    source: https://www.gazzettadellevalli.it/valle-camonica/sellero-il-caso-tsn-e-le-proteste-delle-famiglie-243466
   # 455 MW: one unit demolished in the 1990s, the other's deactivation confirmed by the authority in 2021
   - osm: osm:way/20821224 # Wärmekraftwerk Korneuburg
     source: https://de.wikipedia.org/wiki/Kraftwerk_Korneuburg
@@ -267,6 +281,9 @@ nowhere:
     lon: 12.6743
 
 never:
+  # a waste incinerator (plant:source=waste) and a solar plant of GEM's, joined by the town's name
+  - osm: osm:way/1260583615 # Termovalorizzatore di Trieste
+    gem: L100000823929:operating
   # three turbines of 2023: https://www.rudis.si/en/news/rudis-built-its-first-wind-power-plant-with-rated-power-9-mw-in-serbia-1/
   - osm: osm:relation/18516388 # Alibunar I, RUDIS, 9 MW
     gem: L100000914324:operating # Alibunar wind farm, Elicio, 42 MW, 2018

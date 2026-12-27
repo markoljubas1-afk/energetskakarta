@@ -182,8 +182,8 @@ export function totals(doc: Geothermal): GeoTotals {
 }
 
 /**
- * The country whose geothermal plants the curated sites stand for (Faza G, G-2): GEM lists plants there as
- * operating that stand still (Velika 1) or were never built (Draškovec), so the map's plants are not shown.
+ * The country whose geothermal plants the curated sites stand for (Faza G, G-2): they say which plants run, stand
+ * still (Velika 1) or were never built (Draškovec), so the map's plants are not shown.
  */
 export const CURATED_COUNTRY = "HR";
 
