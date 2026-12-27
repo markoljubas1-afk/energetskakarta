@@ -7,7 +7,7 @@ All are computed from the validated records, so they can never disagree with the
 from __future__ import annotations
 
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from typing import Any
 
@@ -30,6 +30,8 @@ from energymap.schema import (
 
 SEARCH_VERSION = 2
 STATS_VERSION = 1
+#: operators listed per country; the rest are in the country's ``withOperator``
+CHARGER_OPERATORS = 10
 PLANT_GRID_VERSION = 1
 PLANT_GRID_FILE = "plantgrid.json"
 #: Side of a cell in degrees: about 28 km north-south and 20 km east-west at the region's latitudes.
@@ -239,6 +241,36 @@ def plant_grid(plants: Iterable[PowerPlant]) -> dict[str, Any]:
     }
 
 
+def charger_statistics(chargers: Iterable[ChargingStation]) -> dict[str, Any]:
+    """Charging stations in operation by country, with how much is not known.
+
+    A station whose ``fast`` is None names neither a power nor a plug: it is in ``unknownSpeed``, never among
+    the slow. ``sockets`` counts stations that have the plug, not plugs. ``operators`` are
+    [name, stations, fast ones], the largest first.
+    """
+    by_country: dict[str, list[ChargingStation]] = defaultdict(list)
+    for charger in chargers:
+        if charger.status is Status.OPERATING:
+            by_country[charger.country].append(charger)
+
+    totals: dict[str, Any] = {}
+    for country, stations in sorted(by_country.items()):
+        operators = Counter(s.operator for s in stations if s.operator)
+        fast = Counter(s.operator for s in stations if s.fast)
+        plugs = Counter(kind for s in stations for kind in {socket.kind.value for socket in s.sockets})
+        largest = sorted(operators.items(), key=lambda item: (-item[1], item[0]))[:CHARGER_OPERATORS]
+        totals[country] = {
+            "count": len(stations),
+            "fast": sum(s.fast is True for s in stations),
+            "unknownSpeed": sum(s.fast is None for s in stations),
+            "withFee": sum(s.fee is not None for s in stations),
+            "withOperator": operators.total(),
+            "sockets": dict(sorted(plugs.items())),
+            "operators": [[name, count, fast[name]] for name, count in largest],
+        }
+    return totals
+
+
 def statistics(
     plants: Iterable[PowerPlant],
     substations: Iterable[Substation],
@@ -246,6 +278,7 @@ def statistics(
     index: CountryIndex,
     scope: frozenset[str],
     datacenters: Iterable[DataCenter] = (),
+    chargers: Iterable[ChargingStation] = (),
 ) -> dict[str, Any]:
     """Per-country totals.
 
@@ -255,6 +288,7 @@ def statistics(
     substations[country][voltageClass]       = count (operating and planned together)
     lineKm[country][voltageClass][status]    = kilometres, interconnectors split by the share in each country
     datacenters[country][status]             = {count, powerMw, withPower}
+    chargers[country]                        = see ``charger_statistics``; in operation only
 
     Only the transmission grid is counted: distribution coverage in OSM is too uneven for a per-country
     total to mean anything, and a number on a page reads as a measurement.
@@ -310,6 +344,7 @@ def statistics(
         "substations": _plain(station_stats),
         "lineKm": _plain(line_stats),
         "datacenters": _plain(centre_stats),
+        "chargers": charger_statistics(chargers),
     }
 
 

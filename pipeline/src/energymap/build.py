@@ -561,7 +561,16 @@ def publish(
             compact=True,
         )
         write_json_atomic(
-            staging / "stats.json", statistics(plants, substations, lines, index, scope, centres)
+            staging / "stats.json",
+            statistics(
+                plants,
+                substations,
+                lines,
+                index,
+                scope,
+                centres,
+                [r for _, r in sorted(result.chargers.items())],
+            ),
         )
         write_json_atomic(staging / PLANT_GRID_FILE, plant_grid(plants), compact=True)
         write_json_atomic(staging / OUTLINES_FILE, outlines(index, config.REGION_BBOX, scope), compact=True)

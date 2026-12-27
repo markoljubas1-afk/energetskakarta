@@ -287,7 +287,7 @@ pregledniku: lažna lokacija, odbijena dozvola, izgradnja bez datoteke, 320 px, 
 **Zahvaćeno:** `pipeline/src/energymap/` (nova `fast_chargers.py`, `build.py`), `web/src/data/` (`current.ts`, nova `fastChargers.ts`), `web/src/panels/` (nova kartica,
 `FiltersPanel.tsx`), `web/src/app/App.tsx`, `web/src/i18n/`, testovi i `web/e2e/chargers.spec.ts`.
 
-## Stranica „Punionice u Hrvatskoj” — ČEKA ODOBRENJE (plan 2026-12-27; vlasnik: „da”)
+## Stranica „Punionice u Hrvatskoj” — ODOBRENO 2026-12-27 (vlasnik: „da, odobren plan, kreni s kodom za PR s podacima”)
 
 **Cilj:** tko u tražilici pita gdje su punionice za električna vozila u Hrvatskoj, dobiva stranicu s provjerljivim brojkama i put do karte i najbliže brze punionice.
 
@@ -318,7 +318,7 @@ pregledniku: lažna lokacija, odbijena dozvola, izgradnja bez datoteke, 320 px, 
 - [ ] poveznice na kartu (sve i samo brze) i na „Najbliža brza punionica”; opis, strukturirani podaci, karta weba i verzija u Markdownu kao na ostalim stranicama
 
 **Pristup**
-- [ ] *PR A, podaci:* `stats.json` dobiva neobavezan odjeljak `chargers`: po zemlji broj, brze, nepoznate, priključci i operateri. Datoteka već služi za zbrojeve po zemljama
+- [x] *PR A, podaci:* `stats.json` dobiva neobavezan odjeljak `chargers`: po zemlji broj, brze, nepoznate, priključci i operateri. Datoteka već služi za zbrojeve po zemljama
 - [ ] *PR B, stranica:* `web/src/seo/chargerPages.ts`; udaljenosti se računaju pri izradi stranica iz `fastchargers.json`. Bez tih podataka stranica se ne izrađuje i nitko na nju
       ne vodi
 - [ ] županijska središta: popis s položajima u repozitoriju, iz GeoNamesa (CC BY 4.0), s navođenjem izvora na stranici
