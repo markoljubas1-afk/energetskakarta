@@ -47,6 +47,7 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
       (plan-4, „Dvojnici na udaljenim mjestima”)
 - [ ] nadogradnje paketa weba: PR #297 (14 paketa, zamijenio #187), nakon provjere 28. 12.
+- [ ] elektrane s pogrešnom vrstom (pregled 27. 12.): plan na dnu, odobren; kod nakon pregleda 28. 12.
 - [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
 
 ### Čeka odluku vlasnika
@@ -69,3 +70,100 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - **N-1:** kartice i sheme na izmišljenoj mreži su na Edukaciji. Prikaz ispada na stvarnoj mreži ne radi se zbog sigurnosti (plan-2).
 - **Stare engleske poveznice** zadržavaju sliku i mjesto (#291). **Četiri geotermalna projekta** imaju opis (#292), a popis i mjesta koja već rade: Zagreb, Bošnjaci, Sveta Nedelja i Bizovac. **Vođena priča „Toplina ispod nas”** (#298) je uživo. **#118 i #202** zatvoreni bez spajanja.
 - **Četiri vjetroelektrane iz EMODneta** koje naša karta nema (istraženo 25. 12.): nema se što dodati.
+
+## Elektrane koje su krivo „u pogonu” — ODOBRENO 2026-12-27 (vlasnik: „da, odobren plan, kreni s kodom i probnom izgradnjom”)
+
+**Cilj:** sloj „Elektrane” više ne prikazuje kao pogone koji rade tri elektrane koje ne rade, a spalionica u Trstu više nije sunčana elektrana.
+
+**Nalaz** (izgradnja 20261223T193440Z)
+
+| Zapis | Na karti | Što kažu izvori |
+|---|---|---|
+| Velika 1: `osm:way/773126631` + `gem:L100001042905:operating` | u pogonu, 17,5 MW | stoji od 20. 5. 2023.; 12. 1. 2026. vraćena je u posjed Geoena, a za ponovno pokretanje nema roka (tportal 21. 1. 2026.) |
+| Draškovec: `gem:L100001042906:operating` | u pogonu, 18,6 MW, od 2018. | nikad izgrađen (eMeđimurje 12. 11. 2026.); na karti je samo zbog GEM-a |
+| Termovalorizzatore TSN: `osm:way/237588774` | geotermalna, u pogonu, bez snage | toplana na drvo u Selleru (Val Camonica, ne Trentino), 3 MW struje; od ožujka 2019. na plin, vlasnik najavio gašenje 31. 12. 2019. Oznaka u OSM-u je iz 2021. |
+| Termovalorizzatore di Trieste: `osm:way/1260583615` + `gem:L100000823929:operating` | sunčana, 8,6 MW | u OSM-u spalionica otpada; tehnologija i vjerojatno snaga došle su iz spojenog GEM-ova zapisa |
+
+Hrvatskoj se tako kao snaga u pogonu broji 36,1 MW geotermalne energije (od ukupno 5.479,5 MW), a ne radi ništa od toga.
+
+**Pristup**
+- [ ] `closed` u `overrides/conflation.yaml` prima i `gem:` ključ, uz obavezan https izvor. Danas prima samo OSM, pa bi se Velika 1 vratila kao samostalan zapis GEM-a,
+      a Draškovec se uopće ne može upisati. Zapis GEM-a izostavlja se prije spajanja; neiskorišten unos prijavljuje se kao i dosad.
+- [ ] unosi: Velika 1 (OSM i GEM), Draškovec (GEM), TSN (OSM), svaki s izvorom; opis popisa: „ne radi”, a ne samo „zatvoreno zauvijek”
+- [ ] `never` za Trst: spalionica i GEM-ova elektrana postaju dva zapisa. Prije upisa u probnoj izgradnji potvrditi ime i vrstu GEM-ova zapisa.
+- [ ] test: elektrana koja u `overrides/geothermal.yaml` ima status `stopped` mora biti i u `closed`, i obratno; tko promijeni jedno, mora i drugo
+- [ ] `pipeline.yml` se pokreće i na `overrides/**`: danas se testovi pipelinea ne pokreću u PR-u koji mijenja samo te datoteke (L-170)
+- [ ] uskladiti komentar u `web/src/data/geothermal.ts`
+
+**Što korisnik vidi:** Velika 1 i Draškovec nestaju iz sloja „Elektrane” i iz zbroja snage. U sloju „Geotermalna energija” ostaju kao „ne radi”, s objašnjenjem.
+TSN nestaje. U Trstu ostaju spalionica bez poznate snage i zasebna sunčana elektrana.
+
+**Razmotreno i odbačeno**
+- novi status „ne radi” u sloju elektrana: točniji prikaz, ali mijenja shemu, filtre, boje, legendu, stranice i prijevode zbog jedne elektrane koju geotermalni sloj
+  već tako prikazuje. GEM-ove zapise `mothballed` i `retired` karta i danas izostavlja.
+- TSN prebaciti na biomasu sa 3 MW: vrijedilo bi da radi
+- `nowhere` za Draškovec: radi, ali znači nešto drugo (nepoznat položaj)
+
+**Rizici**
+- za TSN je potvrđena odluka o gašenju, a ne i stanje nakon 2019.; ako se nađe da radi, unos se briše i upisuje biomasa
+- Velika 1 može ponovno krenuti: čuvar u priči i novi test traže da se tada ukloni i unos u `closed`
+- stranice tih elektrana nestaju iz sljedeće objave: provjeriti kako se ponašaju stare adrese
+
+**Provjera:** jedinični testovi (GEM zapis u `closed`, OSM i GEM iste elektrane, neiskorišten unos, neispravan ključ), ruff, `mypy --strict`, pytest; probna izgradnja iz
+grane bez objave, s popisom promjena u kojem su samo ta četiri mjesta; nakon tjedne izgradnje pregled uživo.
+
+**Rok:** da uđe u izgradnju 28. 12. u 03:12 UTC, mora biti spojeno prije toga. Ako probna izgradnja ne završi na vrijeme, čeka sljedeću.
+
+**Zahvaćeno:** `overrides/conflation.yaml`, `pipeline/src/energymap/conflate.py`, `pipeline/tests/test_conflate.py`, `pipeline/tests/test_geothermal.py`,
+`.github/workflows/pipeline.yml`, `web/src/data/geothermal.ts` (komentar).
+
+**Izvori:** [tportal](https://www.tportal.hr/biznis/clanak/najveca-geotermalna-elektrana-u-groznom-stanju-umjesto-da-proizvodi-potrosit-ce-milijune-20260121),
+[eMeđimurje](https://emedjimurje.net.hr/vijesti/drustvo/3313175/draskovec-drzava-vratila-1474-milijuna-eura-za-elektranu-koja-nikad-nije-proradila/),
+[Gazzetta delle Valli](https://www.gazzettadellevalli.it/valle-camonica/sellero-il-caso-tsn-e-le-proteste-delle-famiglie-243466),
+[Servizi a Rete](https://serviziarete.it/energy-wood-acquisisce-il-sistema-di-teleriscaldamento-di-sellero-novelle/), oznake zapisa na openstreetmap.org.
+
+## Elektrane s pogrešnom vrstom — ODOBRENO 2026-12-27 (vlasnik: „da, odobren plan, kreni s kodom nakon sutrašnjeg pregleda”)
+
+**Cilj:** vrsta elektrane na karti odgovara izvoru, a spajanje dvaju izvora više ne može spalionici ili trafostanici dati sunce.
+
+**Pregled 27. 12.** (izgradnja 20261223T193440Z, 13.864 zapisa): uspoređena su imena svih zapisa s vrstom, a oznake u OSM-u za 1.235 spojenih s GEM-om i za skupinu
+„ostalo”. Bez ikakve oznake vrste ostaje 377 malih elektrana, kod kojih ni ime ne pomaže.
+
+**Istražena tri slučaja**
+- **Eni Power Taranto** (`osm:way/1372480985`, 240 MW, „ostalo”): 240 MW je plinski projekt iz 2007., odobren 2010. (Ministarstvo okoliša). Isti pogon GEM vodi kao Taranto
+  Refinery, 48,5 MW, u pogonu (`L100000407557:operating`), a Ministarstvo je 2017. za postojeću kogeneraciju odobrilo zamjenu opreme od oko 42 + 12 MW. Isti je pogon
+  dakle na karti dvaput, a 240 MW najvjerojatnije nikad nije izgrađeno. Izravna potvrda da nije građeno nije nađena.
+- **„UDINE N.E.”** (`osm:relation/3314926`, „sunčana”, 1,5 MW): trafostanica Udine Nord Est, 132 kV. Isti obris u OSM-u postoji i kao trafostanica (`way/60334030`), a relacija je
+  pogrešno označena kao elektrana. Snaga i vrsta došle su iz GEM-ova zapisa sunčane elektrane u blizini.
+- **„Courdoun (dismessa)”** (`osm:node/3575169223`): „dismessa” znači ugašena; na karti je kao pogon koji radi. Drugi izvor nije nađen.
+
+**Pristup**
+- [ ] `osm/tags.py`: `wood`, `biomethane` i `biowaste` su biomasa. Osam hrvatskih elektrana na drvo (31,4 MW) prelazi iz „ostalo”; biomasa u pogonu u HR 32,7 → 64,1 MW
+- [ ] `conflate.evaluate`: zapis OSM-a bez poznate vrste (i spalionica) ne spaja se sam sa suncem ni vjetrom iz GEM-a, nego ide na popis za pregled. U sadašnjim podacima
+      takva su samo tri spajanja, Trst, Parma i Udine, i sva tri su kriva; ispravno se ne gubi nijedno
+- [ ] `conflation.yaml`, `closed`: Udine N.E. (nije elektrana) i Courdoun, s poveznicom na zapis u OSM-u
+- [ ] `conflation.yaml`, `force`: Taranto `osm:way/1372480985` + `L100000407557:operating`: jedan zapis, plin, 48,5 MW
+- [ ] `conflation.yaml`, `capacity` samo s vrstom: Crljenac, Ribbe i Tenneck su hidroelektrane (po imenu, snaga ostaje nepoznata)
+- [ ] unos `never` za Trst ostaje: čuva spajanje i ako OSM promijeni oznaku
+
+**Što korisnik vidi:** osam hrvatskih elektrana dobiva boju i filtar biomase. U Parmi i Udinama sunčane elektrane postaju zasebni zapisi; Udine N.E. ostaje u sloju trafostanica.
+Italija gubi 240 MW snage koja ne postoji.
+
+**Razmotreno i odbačeno**
+- samo pojedinačni unosi `never`: ispravljaju današnja tri slučaja, a sljedeći bi opet prošao
+- zabraniti svako spajanje zapisa bez vrste: izgubila bi se dva ispravna spajanja hidroelektrana (Roncovalgrande, Maso Corona)
+- pogađanje vrste iz imena: danas vrijedi za tri elektrane, a uvelo bi pravilo za više jezika
+
+**Rizici**
+- kad drvo postane biomasa, zapisi se mogu spojiti ili sudariti s GEM-ovima; popis promjena i popis mogućih dvojnika u probnoj izgradnji
+- Taranto: ako se nađe da je 240 MW izgrađeno, unos `force` se mijenja
+
+**Provjera:** jedinični testovi (nove oznake; spalionica i zapis bez vrste uz sunce, vjetar, vodu i biomasu), ruff, `mypy --strict`, pytest; probna izgradnja bez objave,
+s popisom promjena; nakon objave pregled uživo.
+
+**Redoslijed:** zaseban PR, nakon pregleda tjedne izgradnje 28. 12. Na karti je nakon sljedeće tjedne izgradnje ili ručne objave uz odobrenje.
+
+**Zahvaćeno:** `pipeline/src/energymap/osm/tags.py`, `pipeline/src/energymap/conflate.py`, `overrides/conflation.yaml` i testovi.
+
+**Izvori:** [projekt 240 MW](https://va.mite.gov.it/it-IT/Oggetti/Documentazione/117/146), [dekret 2017.](https://va.mite.gov.it/it-IT/Oggetti/Info/996),
+[trafostanica Udine Nord Est](https://www.openstreetmap.org/way/60334030), [Courdoun](https://www.openstreetmap.org/node/3575169223)

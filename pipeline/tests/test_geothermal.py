@@ -15,6 +15,7 @@ import pytest
 from shapely.geometry import Point, box
 
 from energymap import cli, config
+from energymap.conflate import Overrides
 from energymap.geo.countries import CountryIndex
 from energymap.geothermal import heatflow
 from energymap.geothermal import publish as geo_publish
@@ -48,6 +49,19 @@ def test_the_curated_file_is_valid_and_every_site_names_a_source() -> None:
     assert by_id["draskovec"]["status"] == "stopped" and "electricMw" not in by_id["draskovec"]
     assert [by_id[i]["electricMw"] for i in ("babina-greda", "kutnjak")] == [15, 16]
     assert {by_id[i]["status"] for i in ("babina-greda", "kutnjak")} == {"project"}
+
+
+def test_a_stopped_plant_is_off_the_plants_layer_and_a_running_one_is_not() -> None:
+    # the two layers read two files; both sources have these plants as running (2026-12-27)
+    records = {
+        "velika-1": {"osm:way/773126631", "L100001042905:operating"},
+        "draskovec": {"L100001042906:operating"},
+    }
+    overrides = Overrides.load(SITES.with_name("conflation.yaml"))
+    closed = {plant for plant, _ in overrides.closed | overrides.closed_gem}
+    status = {r["id"]: r["status"] for r in site_records(load_sites(SITES))}
+    for site, keys in records.items():
+        assert keys & closed == (keys if status[site] == "stopped" else set()), site
 
 
 @pytest.mark.parametrize(

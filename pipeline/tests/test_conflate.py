@@ -250,6 +250,10 @@ def test_overrides_file(tmp_path: Path) -> None:
         ("nowhere: 3\n", "must be a list"),
         ("nowhere:\n  - lat: 42.6384\n", "'lat' and 'lon'"),
         ("closed:\n  - osm: osm:way/1\n    source: somebody said so\n", "https link"),
+        ("closed:\n  - gem: L1:operating\n    source: somebody said so\n", "https link"),
+        ("closed:\n  - {osm: osm:way/1, gem: L1:operating, source: https://a.example}\n", "either"),
+        ("closed:\n  - osm:way/1\n", "either"),
+        ("closed: 3\n", "must be a list"),
         ("capacity: 3\n", "must be a list"),
         ("capacity:\n  - {plant: osm:way/1, mw: 5}\n", "https link"),
         ("capacity:\n  - {plant: osm:way/1, mw: 0, source: https://a.example}\n", "above 0"),
@@ -496,6 +500,25 @@ def test_a_plant_shut_for_good_leaves_the_map(index: CountryIndex) -> None:
     assert list(result.plants) == ["osm:way/2"] and result.stats["closed"] == 1
     # gone from OpenStreetMap: the entry can be deleted
     assert result.unused_overrides == [{"kind": "closed", "osm": "osm:way/9"}]
+
+
+def test_a_plant_both_sources_have_as_running_needs_an_entry_for_each(index: CountryIndex) -> None:
+    # Velika 1 stands still since 2023: without the GEM entry its GEM record would come back on its own
+    plants = {"osm:way/1": osm("osm:way/1", 16.0, 45.5, name="Velika 1", tech=Technology.GEOTHERMAL, mw=17.5)}
+    record = gem(1, 16.0, 45.5, name="Velika 1 geothermal power plant", tech=Technology.GEOTHERMAL)
+    running = gem(2, 16.5, 45.5, name="Drugi", tech=Technology.GEOTHERMAL)
+    source = "https://example.org/closed"
+
+    gems = [record, running]
+    half = Overrides(closed=frozenset({("osm:way/1", source)}))
+    result = conflate(plants, gems, index=index, scope=SCOPE, retrieved_at=NOW, overrides=half)
+    assert set(result.plants) == {f"gem:{record.key}", f"gem:{running.key}"}
+
+    both = replace(half, closed_gem=frozenset({(record.key, source), ("L9:operating", source)}))
+    result = conflate(plants, gems, index=index, scope=SCOPE, retrieved_at=NOW, overrides=both)
+    assert set(result.plants) == {f"gem:{running.key}"}
+    assert result.stats["closed_gem"] == 1
+    assert result.unused_overrides == [{"kind": "closed", "gem": "L9:operating"}]
 
 
 def test_a_capacity_known_from_the_owner_replaces_the_one_of_the_sources(

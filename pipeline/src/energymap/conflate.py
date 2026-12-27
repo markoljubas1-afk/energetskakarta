@@ -319,8 +319,10 @@ class Overrides:
     same: frozenset[tuple[str, str]] = frozenset()
     #: the same with a record of EMODnet, from the same list
     same_at_sea: frozenset[tuple[str, str]] = frozenset()
-    #: (OpenStreetMap id, public source): plants still tagged as running that are shut for good
+    #: (OpenStreetMap id, public source): plants still tagged as running that do not run
     closed: frozenset[tuple[str, str]] = frozenset()
+    #: (GEM plant key, public source): the same, for plants GEM lists as running
+    closed_gem: frozenset[tuple[str, str]] = frozenset()
     #: (lat, lon) that GEM gives to plants it knows only the country of: the middle of the country
     nowhere: frozenset[tuple[float, float]] = frozenset()
     capacity: tuple[KnownCapacity, ...] = ()
@@ -330,7 +332,8 @@ class Overrides:
     def load(cls, path: Path | None) -> Overrides:
         """YAML with ``force`` and ``never`` lists of ``{osm: <osm id>, gem: <GEM location>:<status>}`` and a
         ``same`` list of ``{keep: <record id>, double: <record id>}``, a ``closed`` list of
-        ``{osm: <osm id>, source: <https link>}``, a ``nowhere`` list of ``{lat, lon}`` and a ``capacity``
+        ``{osm: <osm id>, source: <https link>}`` (or ``gem`` in place of ``osm``), a ``nowhere`` list of
+        ``{lat, lon}`` and a ``capacity``
         list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` or ``technology`` if that
         is wrong too; an entry may also have only the ``technology`` or ``status: operating``. A ``split``
         list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>,
@@ -363,6 +366,26 @@ class Overrides:
                     )
                 result.add((item[first], item[second]))
             return frozenset(result)
+
+        def shut(name: str) -> tuple[frozenset[tuple[str, str]], frozenset[tuple[str, str]]]:
+            """(OpenStreetMap, GEM): each entry names its plant in one of the two."""
+            items = data.get(name) or []
+            if not isinstance(items, list):
+                raise OverridesError(f"{path}: '{name}' must be a list")
+            found: dict[str, set[tuple[str, str]]] = {"osm": set(), "gem": set()}
+            for item in items:
+                kinds = [kind for kind in found if isinstance(item, dict) and kind in item]
+                if (
+                    len(kinds) != 1
+                    or not isinstance(item[kinds[0]], str)
+                    or not isinstance(item.get("source"), str)
+                ):
+                    raise OverridesError(
+                        f"{path}: every '{name}' entry needs a string 'source' and "
+                        f"either 'osm' or 'gem': {item!r}"
+                    )
+                found[kinds[0]].add((item[kinds[0]], item["source"]))
+            return frozenset(found["osm"]), frozenset(found["gem"])
 
         def points(name: str) -> frozenset[tuple[float, float]]:
             items = data.get(name) or []
@@ -465,12 +488,12 @@ class Overrides:
         unknown = set(data) - {"force", "never", "same", "closed", "nowhere", "capacity", "split"}
         if unknown:
             raise OverridesError(f"{path}: unknown keys {sorted(unknown)}")
-        closed = pairs("closed", "osm", "source")
-        for osm_id, source in closed:
+        closed, closed_gem = shut("closed")
+        for plant_id, source in closed | closed_gem:
             # a plant is taken off the map on someone else's word, so the word must be there to read
             if not source.startswith("https://"):
                 raise OverridesError(
-                    f"{path}: 'closed' {osm_id} needs an https link as its source: {source!r}"
+                    f"{path}: 'closed' {plant_id} needs an https link as its source: {source!r}"
                 )
         same = pairs("same", "keep", "double")
         return cls(
@@ -479,6 +502,7 @@ class Overrides:
             same=frozenset(pair for pair in same if not _at_sea(pair)),
             same_at_sea=frozenset(filter(_at_sea, same)),
             closed=closed,
+            closed_gem=closed_gem,
             nowhere=points("nowhere"),
             capacity=capacities("capacity"),
             split=splits("split"),
@@ -800,9 +824,14 @@ def conflate(
     closed = {osm_id for osm_id, _ in overrides.closed}
     unused_closed = sorted(closed - osm_plants.keys())
     osm_plants = {osm_id: plant for osm_id, plant in osm_plants.items() if osm_id not in closed}
+    closed_gem = {key for key, _ in overrides.closed_gem}
+    unused_closed_gem = sorted(closed_gem - gems.keys())
+    gems = {key: gem for key, gem in gems.items() if key not in closed_gem}
     result = ConflationResult(plants=dict(osm_plants))
     result.unused_overrides += [{"kind": "closed", "osm": osm_id} for osm_id in unused_closed]
+    result.unused_overrides += [{"kind": "closed", "gem": key} for key in unused_closed_gem]
     result.stats["closed"] = len(closed) - len(unused_closed)
+    result.stats["closed_gem"] = len(closed_gem) - len(unused_closed_gem)
     used_osm: set[str] = set()
     used_gem: set[str] = set()
     #: GEM plant key -> id of the record it ended up in
