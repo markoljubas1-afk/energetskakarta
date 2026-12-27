@@ -16,6 +16,7 @@ export type StyleState = Pick<
   | "technologies"
   | "voltages"
   | "minMw"
+  | "fastChargers"
   | "countries"
   | "year"
   | "lang"
@@ -170,7 +171,19 @@ export function cityFilter(state: StyleState): Expr {
 
 /** Charging stations: one layer, like the distribution network, and for the same reason. */
 export function chargerFilter(state: StyleState): Expr {
-  return combine([anyStatus(state), pointCountry(state)]);
+  const fast: Expr | null = state.fastChargers ? ["==", ["get", "fast"], true] : null;
+  return combine([anyStatus(state), pointCountry(state), fast]);
+}
+
+/** The property of a wide view's disc that says how many stations it stands for under the current filter. */
+export function chargerCount(state: StyleState): "count" | "fastCount" {
+  return state.fastChargers ? "fastCount" : "count";
+}
+
+/** The discs of a wide view: with "fast only" those of areas without a fast station are left out. */
+export function chargerOverviewFilter(state: StyleState): Expr {
+  const fast: Expr | null = state.fastChargers ? [">", ["coalesce", ["get", "fastCount"], 0], 0] : null;
+  return combine([anyStatus(state), pointCountry(state), fast]);
 }
 
 /** Extraction sites: status and country, like charging stations; the substance is a colour, not a filter. */

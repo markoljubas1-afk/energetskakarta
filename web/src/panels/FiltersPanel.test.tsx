@@ -66,6 +66,18 @@ describe("FiltersPanel", () => {
     expect(latest.minMw).toBe(100);
   });
 
+  it("offers fast stations only under the charger layer, and says what is left out", async () => {
+    let latest = defaultState("hr");
+    const user = userEvent.setup();
+    renderWithI18n(<Harness initial={latest} onState={(s) => (latest = s)} />);
+    expect(screen.queryByRole("checkbox", { name: "Samo brze punionice" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Punionice (EV)" }));
+    const fast = screen.getByRole("checkbox", { name: "Samo brze punionice" });
+    expect(fast).toHaveAccessibleDescription(/Punionice bez tih podataka tada nisu prikazane/);
+    await user.click(fast);
+    expect(latest.fastChargers).toBe(true);
+  });
+
   it("disables plant-only filters when plants are hidden", () => {
     renderWithI18n(<Harness initial={parseState("?l=lines", "hr")} onState={() => undefined} />);
     expect(screen.getByRole("button", { name: "Vjetar" })).toBeDisabled();

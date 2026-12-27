@@ -505,6 +505,13 @@ describe("DetailsPanel", () => {
           name: "Punionica Primjer",
           points: 2,
           maxKw: 150,
+          sockets: [
+            { kind: "ccs", count: 2 },
+            { kind: "type2", count: null },
+          ],
+          fee: false,
+          alwaysOpen: true,
+          access: "customers",
           country: "HR",
         }}
         mix={{
@@ -522,6 +529,12 @@ describe("DetailsPanel", () => {
     expect(screen.getByText(/Hidro 46 %, Vjetar 23 %, Plin 20 %, ostalo 11 %/)).toBeInTheDocument();
     // the station's best socket, as OpenStreetMap states it
     expect(screen.getByText("do 150 kW")).toBeInTheDocument();
+    expect(screen.getByText("CCS × 2, Type 2")).toBeInTheDocument();
+    expect(screen.getByText("Besplatno punjenje")).toBeInTheDocument();
+    expect(screen.getByText("0–24 h")).toBeInTheDocument();
+    expect(screen.getByText("Samo za kupce i goste")).toBeInTheDocument();
+    // everything a driver asks for is there, so nobody is asked to add it (e2e/chargers.spec.ts has one)
+    expect(screen.queryByText(/Nedostaje podatak/)).not.toBeInTheDocument();
     expect(
       screen.getByText("Proizvodnja u zemlji (Hrvatska) u satu od 09:00: 69 % iz obnovljivih izvora.", {
         exact: false,

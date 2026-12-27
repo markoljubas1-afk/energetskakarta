@@ -5,7 +5,9 @@ import { TECHNOLOGIES, type CountryCode, type LayerKey } from "../domain";
 import { en } from "../i18n/en";
 import { hr } from "../i18n/hr";
 import {
+  chargerCount,
   chargerFilter,
+  chargerOverviewFilter,
   cityFilter,
   dataCenterFilter,
   distributionLineFilter,
@@ -429,7 +431,7 @@ export function dataLayers({
     const size: ExpressionSpecification = [
       "interpolate",
       ["linear"],
-      ["sqrt", ["get", "count"]],
+      ["sqrt", ["get", chargerCount(state)]],
       1,
       4,
       30,
@@ -440,7 +442,7 @@ export function dataLayers({
       type: "circle",
       source: CHARGER_OVERVIEW_SOURCE,
       maxzoom: chargerOverviewBelow,
-      filter: chargerFilter(state),
+      filter: chargerOverviewFilter(state),
       paint: {
         // a cell doubles in width with every zoom level; its disc grows more slowly, so it never fills it
         "circle-radius": [
@@ -469,9 +471,9 @@ export function dataLayers({
         // from the zoom at which a cell is wide enough on screen for its number
         minzoom: 8,
         maxzoom: chargerOverviewBelow,
-        filter: chargerFilter(state),
+        filter: chargerOverviewFilter(state),
         layout: {
-          "text-field": ["number-format", ["get", "count"], { locale: state.lang }],
+          "text-field": ["number-format", ["get", chargerCount(state)], { locale: state.lang }],
           "text-font": labels,
           "text-size": 11,
         },

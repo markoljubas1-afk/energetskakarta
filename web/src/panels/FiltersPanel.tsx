@@ -70,6 +70,7 @@ export function resetFilters(state: AppState): AppState {
     technologies: defaults.technologies,
     voltages: defaults.voltages,
     minMw: defaults.minMw,
+    fastChargers: defaults.fastChargers,
     countries: defaults.countries,
     year: defaults.year,
   };
@@ -238,6 +239,25 @@ export function FiltersPanel({
           <p id={`layer-note-${layer}`} className={styles.layerNote}>
             {t(note)}
           </p>
+        )}
+        {layer === "chargers" && state.layers.has("chargers") && (
+          <div className={styles.subFilter}>
+            <label className={styles.toggle}>
+              <input
+                name="fast-chargers"
+                type="checkbox"
+                checked={state.fastChargers}
+                aria-describedby="fast-chargers-hint"
+                onChange={() => {
+                  update((s) => ({ fastChargers: !s.fastChargers }));
+                }}
+              />
+              <span>{t("chargersFastOnly")}</span>
+            </label>
+            <p id="fast-chargers-hint" className={styles.hint}>
+              {t("chargersFastHint")}
+            </p>
+          </div>
         )}
         {state.layers.has(layer) && emptyLayers.has(layer) && (
           <p className={styles.layerHint} role="status">
