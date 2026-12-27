@@ -29,6 +29,7 @@ import { PROJECTIONS_KEY, ProjectionsSchema } from "../data/projections";
 import { INSTALLED_KEY, InstalledSchema, startedYears } from "../data/installed";
 import { OutlinesSchema } from "../data/outlines";
 import { SpringsSchema } from "../data/springs";
+import { FastChargersSchema } from "../data/fastChargers";
 import { UnionProjectsSchema } from "../data/unionProjects";
 import { STORAGE_MONTHS_KEY, StorageMonthsSchema } from "../data/storageMonths";
 import { checkedRenewables, RENEWABLES_KEY, RenewablesSchema } from "../data/eurostat";
@@ -189,6 +190,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     outlines,
     springs,
     union,
+    fastChargers,
   ] = await Promise.all([
     loadJson(options, current.stats, StatsSchema),
     loadJson(options, current.search, SearchIndexSchema),
@@ -218,6 +220,9 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     current.springs ? loadJson(options, current.springs, SpringsSchema) : Promise.resolve(null),
     current.unionProjects
       ? loadJson(options, current.unionProjects, UnionProjectsSchema)
+      : Promise.resolve(null),
+    current.fastChargers
+      ? loadJson(options, current.fastChargers, FastChargersSchema)
       : Promise.resolve(null),
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
@@ -266,6 +271,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     outlines,
     springs,
     union,
+    fastChargers,
     energyUpdatedAt: energyPointer?.updatedAt ?? null,
     records,
     builtAt: new Date().toISOString(),

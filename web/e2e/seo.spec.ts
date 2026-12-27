@@ -245,6 +245,20 @@ test("the pages with charts are no wider than the narrowest phone", async ({ pag
   }
 });
 
+test("the page about charging stations is reached from Croatia's page and leads to the fast ones on the map", async ({
+  page,
+}) => {
+  await page.goto("/zemlja/hr/");
+  await page.getByRole("link", { name: "Punionice za električna vozila u Hrvatskoj" }).click();
+  await expect(page).toHaveURL(/\/punionice\/$/);
+  await expect(page.locator(".lead")).toContainText("nije poznata");
+  await expect(page.getByRole("rowheader", { name: "Dubrovnik" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("link", { name: "Samo brze punionice" }).click();
+  await expect(page).toHaveURL(/chargers.*brze=1/);
+});
+
 test("the geothermal page is reached from the transition page and names a source for every site", async ({
   page,
 }) => {

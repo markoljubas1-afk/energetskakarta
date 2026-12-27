@@ -18,6 +18,7 @@ import { reportLinks } from "./report";
 import { transitionLinks } from "./transition";
 import { airLinks } from "./airPages";
 import { compareLinks } from "./comparePages";
+import { chargerLinks } from "./chargerPages";
 import { unionLinks } from "./unionPages";
 import { gasLinks } from "./gasPages";
 import { DATASET_LICENSE } from "./license";
@@ -105,6 +106,7 @@ export function homeBody(site: SiteData, lang: Lang = "hr"): string {
     ...compareLinks(site, lang),
     ...geothermalLinks(site, lang),
     ...unionLinks(site, lang, null),
+    ...chargerLinks(site, lang),
     `<a href="${PATHS[lang].api}">${e(copy.api.title)}</a>`,
   ];
   // the same countries in the other language, so both language trees are one click from either home

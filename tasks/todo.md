@@ -309,19 +309,19 @@ pregledniku: lažna lokacija, odbijena dozvola, izgradnja bez datoteke, 320 px, 
 - **Zračna udaljenost do najbliže brze:** Dubrovnik 68 km, Knin 34, Metković 26, Zadar 14, Požega 14, Split 13; od 25 provjerenih gradova 18 ima brzu unutar 10 km.
 
 **Sadržaj stranice** (`/punionice/` i `/en/charging-stations/`)
-- [ ] odgovor u prvoj rečenici: koliko je punionica i koliko brzih upisano, s datumom podataka
-- [ ] najveće mreže: ukupno i brzih, s brojem onih bez upisanog operatera
-- [ ] priključci i što je „brza” (50 kW ili više, ili istosmjerni priključak kad snaga nije upisana)
-- [ ] udaljenost do najbliže brze za županijska središta, od najveće; uz svaku broj bližih nepoznate brzine
-- [ ] deset zemalja u tablici, uvijek sa stupcem „brzina nepoznata”
-- [ ] napomena pri vrhu: ovo je što je upisano u OpenStreetMap, nije službeni registar; kako dopuniti podatak
-- [ ] poveznice na kartu (sve i samo brze) i na „Najbliža brza punionica”; opis, strukturirani podaci, karta weba i verzija u Markdownu kao na ostalim stranicama
+- [x] odgovor u prvoj rečenici: koliko je punionica i koliko brzih upisano, s datumom podataka
+- [x] najveće mreže: ukupno i brzih, s brojem onih bez upisanog operatera
+- [x] priključci i što je „brza” (50 kW ili više, ili istosmjerni priključak kad snaga nije upisana)
+- [x] udaljenost do najbliže brze za županijska središta, od najveće; uz svaku broj bližih nepoznate brzine
+- [x] deset zemalja u tablici, uvijek sa stupcem „brzina nepoznata”
+- [x] napomena pri vrhu: ovo je što je upisano u OpenStreetMap, nije službeni registar; kako dopuniti podatak
+- [x] poveznice na kartu (sve i samo brze) i na „Najbliža brza punionica”; opis, strukturirani podaci, karta weba i verzija u Markdownu kao na ostalim stranicama
 
 **Pristup**
 - [x] *PR A, podaci:* `stats.json` dobiva neobavezan odjeljak `chargers`: po zemlji broj, brze, nepoznate, priključci i operateri. Datoteka već služi za zbrojeve po zemljama
-- [ ] *PR B, stranica:* `web/src/seo/chargerPages.ts`; udaljenosti se računaju pri izradi stranica iz `fastchargers.json`. Bez tih podataka stranica se ne izrađuje i nitko na nju
+- [x] *PR B, stranica:* `web/src/seo/chargerPages.ts`; udaljenosti se računaju pri izradi stranica iz `fastchargers.json`. Bez tih podataka stranica se ne izrađuje i nitko na nju
       ne vodi
-- [ ] županijska središta: popis s položajima u repozitoriju, iz GeoNamesa (CC BY 4.0), s navođenjem izvora na stranici
+- [x] županijska središta: popis s položajima u repozitoriju, iz GeoNamesa (CC BY 4.0), s navođenjem izvora na stranici
 
 **Što stranica ne smije reći**
 - da je neka zemlja „najbolja” ili ima „najviše brzih po stanovniku”: udio nepoznatih je od 25 do 100 %, pa bi poredak mjerio upisanost, a ne punionice
@@ -341,5 +341,9 @@ pregledniku: lažna lokacija, odbijena dozvola, izgradnja bez datoteke, 320 px, 
 ispravnost strukturiranih podataka; nakon objave pregled uživo.
 
 **Redoslijed:** nakon #306. Najjednostavnije je da PR A uđe prije sljedeće objave podataka, pa jedna objava donosi oboje.
+
+**Izvedeno 2026-12-27** (PR B; provjereno lokalno s podacima probne izgradnje za #307): županijska središta su u `web/src/seo/countySeats.ts`, 20 mjesta. Njih 15 ima
+upisanu brzu punionicu unutar 10 km, a najdalje je Dubrovnik (69 km). Stranica se pojavljuje tek s prvom objavom podataka koja ima `chargers` i `fastChargers`; do tada je
+nema i nitko na nju ne vodi. Preostaje objava podataka i pregled uživo.
 
 **Zahvaćeno:** `pipeline/src/energymap/products.py`, `web/src/data/stats.ts`, `web/src/seo/` (nova `chargerPages.ts`, `site.ts`, `prerender.ts`, `sitemap.ts`), testovi i e2e.
