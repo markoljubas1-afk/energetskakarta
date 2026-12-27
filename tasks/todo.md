@@ -286,3 +286,60 @@ pregledniku: lažna lokacija, odbijena dozvola, izgradnja bez datoteke, 320 px, 
 
 **Zahvaćeno:** `pipeline/src/energymap/` (nova `fast_chargers.py`, `build.py`), `web/src/data/` (`current.ts`, nova `fastChargers.ts`), `web/src/panels/` (nova kartica,
 `FiltersPanel.tsx`), `web/src/app/App.tsx`, `web/src/i18n/`, testovi i `web/e2e/chargers.spec.ts`.
+
+## Stranica „Punionice u Hrvatskoj” — ČEKA ODOBRENJE (plan 2026-12-27; vlasnik: „da”)
+
+**Cilj:** tko u tražilici pita gdje su punionice za električna vozila u Hrvatskoj, dobiva stranicu s provjerljivim brojkama i put do karte i najbliže brze punionice.
+
+**Izmjereno** (probna izgradnja za #305, punionice u pogonu upisane u OpenStreetMap)
+
+| Zemlja | Punionica | Brzih | Brzina nepoznata |
+|---|---|---|---|
+| Hrvatska | 583 | 140 | 53 % |
+| Slovenija | 505 | 95 | 57 % |
+| Mađarska | 1.861 | 467 | 25 % |
+| Srbija | 113 | 43 | 31 % |
+| BiH | 196 | 10 | 65 % |
+| Italija | 9.505 | 767 | 78 % |
+| Austrija | 6.448 | 1.326 | 42 % |
+| Crna Gora, Albanija i Kosovo | 102 | 0 | gotovo sve |
+
+- **Operateri u HR:** ELEN 135, Qelo 41, Petrol 34, Tesla 23, Lidl 16; za 208 (36 %) nije upisan. Među brzima: ELEN 52, Tesla 15, Petrol 12.
+- **Ostalo u HR:** CCS ima 137 punionica, CHAdeMO 88, Type 2 218; o naplati se zna za 261 (45 %).
+- **Zračna udaljenost do najbliže brze:** Dubrovnik 68 km, Knin 34, Metković 26, Zadar 14, Požega 14, Split 13; od 25 provjerenih gradova 18 ima brzu unutar 10 km.
+
+**Sadržaj stranice** (`/punionice/` i `/en/charging-stations/`)
+- [ ] odgovor u prvoj rečenici: koliko je punionica i koliko brzih upisano, s datumom podataka
+- [ ] najveće mreže: ukupno i brzih, s brojem onih bez upisanog operatera
+- [ ] priključci i što je „brza” (50 kW ili više, ili istosmjerni priključak kad snaga nije upisana)
+- [ ] udaljenost do najbliže brze za županijska središta, od najveće; uz svaku broj bližih nepoznate brzine
+- [ ] deset zemalja u tablici, uvijek sa stupcem „brzina nepoznata”
+- [ ] napomena pri vrhu: ovo je što je upisano u OpenStreetMap, nije službeni registar; kako dopuniti podatak
+- [ ] poveznice na kartu (sve i samo brze) i na „Najbliža brza punionica”; opis, strukturirani podaci, karta weba i verzija u Markdownu kao na ostalim stranicama
+
+**Pristup**
+- [ ] *PR A, podaci:* `stats.json` dobiva neobavezan odjeljak `chargers`: po zemlji broj, brze, nepoznate, priključci i operateri. Datoteka već služi za zbrojeve po zemljama
+- [ ] *PR B, stranica:* `web/src/seo/chargerPages.ts`; udaljenosti se računaju pri izradi stranica iz `fastchargers.json`. Bez tih podataka stranica se ne izrađuje i nitko na nju
+      ne vodi
+- [ ] županijska središta: popis s položajima u repozitoriju, iz GeoNamesa (CC BY 4.0), s navođenjem izvora na stranici
+
+**Što stranica ne smije reći**
+- da je neka zemlja „najbolja” ili ima „najviše brzih po stanovniku”: udio nepoznatih je od 25 do 100 %, pa bi poredak mjerio upisanost, a ne punionice
+- da u Dubrovniku nema brze punionice: samo da nijedna nije upisana; ondje je bliže 7 punionica nepoznate brzine
+- kretanje kroz vrijeme: nemamo pouzdan datum puštanja u rad
+
+**Razmotreno i odbačeno**
+- stranica za svaki grad: s nekoliko punionica po gradu bile bi to prazne stranice
+- stranica za svaku zemlju: tek ako se hrvatska pokaže korisnom
+- zagrebački otvoreni popis: samo 40 punionica i drugačija pravila brojanja
+
+**Rizici**
+- operater se u OSM-u piše na više načina; `charger_operators.py` ujednačuje poznate, a mreža i vlasnik mjesta (npr. trgovina) mogu biti pomiješani, što stranica navodi
+- brojke se mijenjaju svakim tjednom; u tekst ne ide nijedna upisana rukom
+
+**Provjera:** testovi zbrojeva (zbroj po zemlji jednak je broju zapisa), udaljenosti i stranice bez podataka; HR i EN; pregled na računalu i mobitelu do 320 px, svijetlo i tamno;
+ispravnost strukturiranih podataka; nakon objave pregled uživo.
+
+**Redoslijed:** nakon #306. Najjednostavnije je da PR A uđe prije sljedeće objave podataka, pa jedna objava donosi oboje.
+
+**Zahvaćeno:** `pipeline/src/energymap/products.py`, `web/src/data/stats.ts`, `web/src/seo/` (nova `chargerPages.ts`, `site.ts`, `prerender.ts`, `sitemap.ts`), testovi i e2e.
