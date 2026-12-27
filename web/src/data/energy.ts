@@ -221,6 +221,16 @@ export function rangeDays(from: string, to: string): number | null {
   return days > MAX_RANGE_DAYS ? null : days;
 }
 
+/**
+ * The latest June to August the data cover: what the choice of a period opens on. In January the newest year
+ * has a few days only, and its own summer would be empty until June. `years` ascend, as in the pointer.
+ */
+export function latestSummer(updatedAt: string, years: readonly string[]): { from: string; to: string } {
+  const day = updatedAt.slice(0, 10);
+  const year = years.findLast((each) => day > `${each}-08-31`) ?? years.at(-1) ?? "";
+  return { from: `${year}-06-01`, to: `${year}-08-31` };
+}
+
 export function yearsInRange(from: string, to: string): number[] {
   const first = Number(from.slice(0, 4));
   const last = Number(to.slice(0, 4));

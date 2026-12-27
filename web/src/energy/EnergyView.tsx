@@ -14,6 +14,7 @@ import {
   series,
   technologiesOf,
   YearFileSchema,
+  latestSummer,
   yearsInRange,
   type EnergyPointer,
   type EnergySeries,
@@ -829,9 +830,7 @@ function RangeTotals(props: {
   const { t } = i18n;
   const years = Object.keys(pointer.years).sort();
   const lastYear = years.at(-1) ?? "";
-  const [draft, setDraft] = useState(
-    () => energy.range ?? { from: `${lastYear}-06-01`, to: `${lastYear}-08-31` },
-  );
+  const [draft, setDraft] = useState(() => energy.range ?? latestSummer(pointer.updatedAt, years));
   const days = rangeDays(draft.from, draft.to);
   const range = energy.range;
   const wanted = range ? yearsInRange(range.from, range.to).filter((y) => String(y) in pointer.years) : [];
