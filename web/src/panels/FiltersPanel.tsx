@@ -29,6 +29,7 @@ import styles from "./FiltersPanel.module.css";
 import { useAsync } from "../app/useAsync";
 import { fetchJson } from "../data/current";
 import { StatsSchema, statusTotals } from "../data/stats";
+import { NearestCharger, type NearestChargerProps } from "./NearestCharger";
 
 interface Props {
   state: AppState;
@@ -46,6 +47,8 @@ interface Props {
   unpublished?: ReadonlySet<LayerKey>;
   /** per-country totals, for the line under the status switches; without it the line is left out */
   statsUrl?: string | null;
+  /** finds the nearest fast charging station; absent when the build has no file for it */
+  nearestCharger?: NearestChargerProps;
 }
 
 export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
@@ -180,6 +183,7 @@ export function FiltersPanel({
   onZoomTo,
   unpublished = NO_LAYERS,
   statsUrl = null,
+  nearestCharger,
 }: Props) {
   const [stats] = useAsync(statsUrl, (signal) => fetchJson(statsUrl ?? "", StatsSchema, signal));
   const byStatus = stats?.status === "ready" ? statusTotals(stats.value, state.countries) : null;
@@ -257,6 +261,18 @@ export function FiltersPanel({
             <p id="fast-chargers-hint" className={styles.hint}>
               {t("chargersFastHint")}
             </p>
+            {nearestCharger && (
+              <NearestCharger
+                {...nearestCharger}
+                {...(state.fastChargers
+                  ? {
+                      onShowAll: () => {
+                        update(() => ({ fastChargers: false }));
+                      },
+                    }
+                  : {})}
+              />
+            )}
           </div>
         )}
         {state.layers.has(layer) && emptyLayers.has(layer) && (

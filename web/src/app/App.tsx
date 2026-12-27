@@ -1505,6 +1505,9 @@ function Explorer({
                   onSpotlight={setSpotlight}
                   plantGridUrl={current.plantGrid ? assetUrl(config.dataBaseUrl, current.plantGrid) : null}
                   viewBounds={seen.bounds}
+                  fastChargersUrl={
+                    current.fastChargers ? assetUrl(config.dataBaseUrl, current.fastChargers) : null
+                  }
                 />
               </ErrorBoundary>
             </aside>

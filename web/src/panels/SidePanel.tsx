@@ -34,6 +34,8 @@ interface Props {
   zoomIn?: ReadonlyMap<LayerKey, number>;
   /** brings the map to a zoom where it is now */
   onZoomTo?: (zoom: number) => void;
+  /** the build's file of fast charging stations; null in builds without it */
+  fastChargersUrl?: string | null;
 }
 
 const ICONS = { filters: SlidersHorizontal, overview: ChartColumn, changes: Sparkles } as const;
@@ -57,6 +59,7 @@ export function SidePanel({
   viewBounds = null,
   zoomIn,
   onZoomTo,
+  fastChargersUrl = null,
 }: Props) {
   const { t } = useI18n();
   const id = useId();
@@ -119,6 +122,9 @@ export function SidePanel({
             statsUrl={statsUrl}
             {...(zoomIn ? { zoomIn } : {})}
             {...(onZoomTo ? { onZoomTo } : {})}
+            {...(fastChargersUrl
+              ? { nearestCharger: { url: fastChargersUrl, mapCenter: state.view, onLocate } }
+              : {})}
           />
         )}
         {current === "overview" && (

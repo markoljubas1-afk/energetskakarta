@@ -185,7 +185,7 @@ const num = (props: Props, key: string): number | null => {
 const bool = (props: Props, key: string): boolean => props[key] === true;
 
 /** "ccs:2,type2:" (tiles hold no lists; pipeline tiles._charger): two CCS plugs, and Type 2 without a number */
-function sockets(text: string | null): ChargerSocket[] {
+export function sockets(text: string | null): ChargerSocket[] {
   return (text ?? "").split(",").flatMap((part) => {
     const [kind, count = ""] = part.split(":");
     return isOneOf(SOCKET_KINDS, kind)
