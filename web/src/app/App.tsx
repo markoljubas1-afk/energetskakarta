@@ -76,6 +76,7 @@ import { loadRoutes } from "../data/routes";
 import { loadRenewables, RENEWABLES_KEY } from "../data/eurostat";
 import { freshBands, mixNow } from "../data/greenShare";
 import { HOUSEHOLDS_KEY, loadHouseholds } from "../data/households";
+import { GEOTHERMAL_STATS_KEY, loadGeothermalStats } from "../data/geothermalStats";
 import { loadSolarCapita, SOLAR_CAPITA_KEY } from "../data/solarCapita";
 import { loadUsual, USUAL_KEY } from "../data/usual";
 import { aroundOf, loadNearby } from "../data/nearby";
@@ -91,6 +92,7 @@ import type { Locate } from "../panels/ChangesPanel";
 import { AlertBanner } from "../panels/AlertBanner";
 import { DayCardDialog, type AirWinterSource } from "../panels/DayCardDialog";
 import { askedGasPicture } from "../share/gasCard";
+import { askedGeothermalPicture } from "../share/geothermalCard";
 import { askedSolarPicture } from "../share/solarCapitaCard";
 import { borderFlowDetail, flowPointText } from "../share/gasFlowCard";
 import { askedPictureMonth } from "../share/sourcesCard";
@@ -653,14 +655,23 @@ function Explorer({
   const [gasPicture, setGasPicture] = useState(() => askedGasPicture(window.location.search));
   // "?pic=solarhead" opens it on solar electricity per inhabitant (the transition page links to it)
   const [capitaPicture, setCapitaPicture] = useState(() => askedSolarPicture(window.location.search));
+  // "?pic=geothermal" opens it on geothermal energy through the years (the geothermal page links to it)
+  const [geoPicture, setGeoPicture] = useState(() => askedGeothermalPicture(window.location.search));
   // "?pic=airwinter" opens it on a city's winter air
   const [airPicture, setAirPicture] = useState(() => askedAirWinterPicture(window.location.search));
   // the city the air page asked the picture for; without it, the address's
   const [airPictureCity, setAirPictureCity] = useState<string | null>(null);
   const [dayCardOpen, setDayCardOpen] = useState(
-    pictureMonth !== null || gasPicture !== null || capitaPicture !== null || airPicture !== null,
+    pictureMonth !== null ||
+      gasPicture !== null ||
+      capitaPicture !== null ||
+      geoPicture !== null ||
+      airPicture !== null,
   );
-  // a yearly figure for one picture: read only once the pictures are opened
+  // yearly figures for one picture each: read only once the pictures are opened
+  const [geoStats] = useAsync(dayCardOpen ? GEOTHERMAL_STATS_KEY : null, (signal) =>
+    loadGeothermalStats(config.dataBaseUrl, signal),
+  );
   const [solarCapita] = useAsync(dayCardOpen ? SOLAR_CAPITA_KEY : null, (signal) =>
     loadSolarCapita(config.dataBaseUrl, signal),
   );
@@ -1880,6 +1891,7 @@ function Explorer({
               setPictureMonth(null);
               setGasPicture(null);
               setCapitaPicture(null);
+              setGeoPicture(null);
               setAirPicture(null);
               setAirPictureCity(null);
             }}
@@ -1888,11 +1900,15 @@ function Explorer({
               ? { start: gasPicture }
               : capitaPicture
                 ? { start: capitaPicture }
-                : airPicture
-                  ? { start: airPicture }
-                  : {})}
+                : geoPicture
+                  ? { start: geoPicture }
+                  : airPicture
+                    ? { start: airPicture }
+                    : {})}
             airWinter={AIR_WINTER}
             airCity={airPictureCity ?? state.airCity}
+            geothermal={geoStats?.status === "ready" ? geoStats.value : null}
+            geothermalWaiting={geoStats === null || geoStats.status === "loading"}
             solar={solarCapita?.status === "ready" ? solarCapita.value : null}
             solarWaiting={solarCapita === null || solarCapita.status === "loading"}
             flows={

@@ -6,6 +6,7 @@ import { assetUrl, DataError } from "../data/current";
 import { PRICE_MONTHS_KEY, PriceMonthsSchema, type PriceMonths } from "../data/priceMonths";
 import { airCityName } from "../data/airCityNames";
 import { balance, flowCountries, type GasFlows } from "../data/gasFlows";
+import type { GeothermalStats } from "../data/geothermalStats";
 import type { GasStorage } from "../data/gasStorage";
 import { greenCountries } from "../data/greenShare";
 import type { Live } from "../data/live";
@@ -24,6 +25,12 @@ import {
 import { download, fileStem, pictureTheme } from "../share/download";
 import { gasCard, gasCardText, gasCountries } from "../share/gasCard";
 import { gasFlowCardText, gasUseCardText } from "../share/gasFlowCard";
+import {
+  drawGeothermalCard,
+  geothermalCardSummary,
+  geothermalCardText,
+  geothermalCountries,
+} from "../share/geothermalCard";
 import { solarCapitaCard, solarCapitaCardText } from "../share/solarCapitaCard";
 import { drawSourcesCard, latestDay, latestMonth, sourcesCountries } from "../share/sourcesCard";
 import { loadSources, periodName, sourcesSummary, sourcesText } from "../share/sourcesText";
@@ -68,6 +75,9 @@ interface Props {
   /** solar electricity per inhabitant by country and year; null while loading or when there is none */
   solar?: SolarCapita | null;
   solarWaiting?: boolean;
+  /** geothermal electricity and heat by country and year; null while loading or when there is none */
+  geothermal?: GeothermalStats | null;
+  geothermalWaiting?: boolean;
   /** the LNG terminals per gas day; null while loading or when there is none */
   lng?: Lng | null;
   lngWaiting?: boolean;
@@ -105,6 +115,7 @@ export const CARD_KINDS = [
   "gasuse",
   "lng",
   "solarhead",
+  "geothermal",
   "airwinter",
 ] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
@@ -198,6 +209,7 @@ export function DayCardDialog(props: Props) {
     lng = null,
     lngWaiting = false,
   } = props;
+  const { geothermal = null, geothermalWaiting = false } = props;
   const { solar = null, solarWaiting = false, airWinter = null, airCity = null } = props;
   // the winter air picture is offered only where its figures can be read
   const kinds = CARD_KINDS.filter((each) => each !== "airwinter" || airWinter !== null);
@@ -260,9 +272,13 @@ export function DayCardDialog(props: Props) {
                 ? solar
                   ? solarCapitaCountries(solar, SCOPE_COUNTRIES)
                   : []
-                : totals
-                  ? sourcesCountries(totals.periods, SCOPE_COUNTRIES)
-                  : [];
+                : kind === "geothermal"
+                  ? geothermal
+                    ? geothermalCountries(geothermal, SCOPE_COUNTRIES)
+                    : []
+                  : totals
+                    ? sourcesCountries(totals.periods, SCOPE_COUNTRIES)
+                    : [];
   const country = countries.includes(chosen) ? chosen : (countries[0] ?? chosen);
   let picture: Picture | null = null;
   if (kind === "figures") {
@@ -337,6 +353,17 @@ export function DayCardDialog(props: Props) {
         slug: `gridatlas-sunce-po-stanovniku-${country}-${String(card.row.year)}`,
       };
     }
+  } else if (kind === "geothermal") {
+    const text = geothermal ? geothermalCardText(geothermal, country, i18n) : null;
+    if (text) {
+      picture = {
+        summary: geothermalCardSummary(text, i18n),
+        draw: (ctx, font, shape) => {
+          drawGeothermalCard(ctx, text, font, shape);
+        },
+        slug: `gridatlas-geotermalna-${country}-${String(text.years.at(-1))}`,
+      };
+    }
   } else if (kind === "airwinter") {
     const ready = winter?.status === "ready" ? winter.value : null;
     if (ready) {
@@ -381,11 +408,13 @@ export function DayCardDialog(props: Props) {
             ? lng === null && lngWaiting
             : kind === "solarhead"
               ? solar === null && solarWaiting
-              : kind === "airwinter"
-                ? places === null ||
-                  places.status === "loading" ||
-                  (city !== null && (winter === null || winter.status === "loading"))
-                : sources === null || sources.status === "loading";
+              : kind === "geothermal"
+                ? geothermal === null && geothermalWaiting
+                : kind === "airwinter"
+                  ? places === null ||
+                    places.status === "loading" ||
+                    (city !== null && (winter === null || winter.status === "loading"))
+                  : sources === null || sources.status === "loading";
   const airFailed = kind === "airwinter" && (places?.status === "error" || winter?.status === "error");
   const failedToLoad = usesSources(kind) && sources?.status === "error";
 
@@ -578,9 +607,11 @@ export function DayCardDialog(props: Props) {
                             ? "lngCardNone"
                             : kind === "solarhead"
                               ? "solarHeadCardNone"
-                              : kind === "airwinter"
-                                ? "airWinterCardNone"
-                                : "sourcesNone",
+                              : kind === "geothermal"
+                                ? "geoCardNone"
+                                : kind === "airwinter"
+                                  ? "airWinterCardNone"
+                                  : "sourcesNone",
           )}
         </p>
       )}
