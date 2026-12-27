@@ -47,6 +47,14 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
       (plan-4, „Dvojnici na udaljenim mjestima”)
 - [ ] nadogradnje paketa weba: PR #297 (14 paketa, zamijenio #187), nakon provjere 28. 12.
+- [ ] elektrane s pogrešnom vrstom (pregled 27. 12., 13.864 zapisa; za 1.235 spojenih i za skupinu „ostalo” uspoređene su oznake u OSM-u), čeka odluku:
+  - [ ] `plant:source=wood` kod nas završava kao „ostalo”: osam hrvatskih elektrana na drvo, 31,4 MW (Karlovac, Brinje, Osijek, Virovitica, Županja, Hrast,
+        Energana na šumsku biomasu, Spin Valis) i jedna u Italiji; dodati `wood` u `_SOURCE_TO_TECHNOLOGY` (`osm/tags.py`), a uz to `biomethane` i `biowaste`
+  - [ ] spalionica u Parmi (`osm:way/204336404`) spojena je sa sunčanom elektranom iz GEM-a (`L100000823546:operating`, 1,7 MW), kao i Trst: `never`
+  - [ ] „UDINE N.E.” (`osm:relation/3314926`, operater Enel Distribuzione, bez vrste) spojena sa sunčanom iz GEM-a (`L100000823941:operating`, 1,5 MW): provjeriti
+  - [ ] Eni Power Taranto (`osm:way/1372480985`, 240 MW, `petrolio`) je „ostalo”: potvrditi gorivo i snagu
+  - [ ] male hidroelektrane bez oznake vrste: Crljenac, Ribbe, Tenneck; „Courdoun (dismessa)” je po imenu ugašena
+  - [ ] uzrok krivih spajanja: zapis „ostalo” spaja se s GEM-om bilo koje vrste (`conflate.evaluate`); za spalionice ne dopustiti sunce, vjetar ni vodu
 - [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
 
 ### Čeka odluku vlasnika
