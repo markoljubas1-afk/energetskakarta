@@ -226,3 +226,63 @@ zagrebačkim popisom, stranica „Punionice u Hrvatskoj”, složena radna vreme
 **Zagrebački popis (usporedba 2026-12-27): ne uvoziti.** Otvorena dozvola, ali samo 40 punionica (datoteka iz lipnja 2025.), bez
 snage i operatera, s vrstom „AC” ili „AC, DC” umjesto priključka. Mi na širem području Zagreba imamo 104. Unutar 50 m od naše je
 15, dalje od 300 m je 11 (npr. Tomislavov dom, Slavonska avenija 100, Maslenička 1); jesu li ondje još, popis ne kaže.
+
+## Najbliža brza punionica — ODOBRENO 2026-12-27 (vlasnik: „da, odobren plan, kreni s kodom za PR s podacima”)
+
+**Cilj:** vozač jednim pritiskom vidi nekoliko najbližih brzih punionica, s udaljenošću, snagom, priključcima i vezom na navigaciju, a njegova lokacija ne napušta
+preglednik.
+
+**Izmjereno** (probna izgradnja 20261227T145538Z; brze u pogonu bez privatnih: 2.804, nepoznate brzine: 11.191)
+
+| Mjesto | Najbliža brza | Brzih do 100 km | Nepoznatih koje su bliže |
+|---|---|---|---|
+| Zagreb | 0,5 km | 101 | 4 |
+| Split | 13,1 km | 24 | 12 |
+| Knin | 34,4 km | 30 | 3 |
+| Dubrovnik | 67,5 km | 2 | 7 |
+| Podgorica | 164,6 km | 0 | 76 |
+| Tirana | 176,4 km (Italija, preko mora) | 0 | 103 |
+
+- Popis samo s brzima zavarava: u Splitu je bliže 12 punionica kojima snaga nije upisana.
+- 417 brzih ima drugi zapis istog operatera unutar 100 m; bez grupiranja bi u Zagrebu i Kninu isto mjesto zauzelo više redaka.
+- Datoteka: brze sa svim poljima 59 KB, položaji nepoznatih 52 KB, zajedno oko 112 KB (gzip). Preuzima se samo na pritisak.
+
+**Pristup**
+
+*PR A, podaci*
+- [x] nova datoteka `fastchargers.json` u izgradnji: verzija, izvor, licenca i vrijeme preuzimanja jednom na vrhu; brze u pogonu bez privatnih (id, položaj, naziv, operater,
+      snaga, priključci, pristup, zemlja) i samo položaji onih nepoznate brzine
+- [x] adresa datoteke u `current.json`, neobavezna kao `nearby`: stranica radi i s izgradnjom koja je nema
+
+*PR B, stranica*
+- [ ] gumb „Najbliža brza punionica” ispod sloja Punionice, uz „Samo brze”; nudi „Koristi moju lokaciju” i „Koristi središte karte” (to vrijedi i nakon pretrage grada)
+- [ ] do pet mjesta unutar 100 km, s udaljenošću, operaterom, snagom ili „snaga nije upisana”, priključcima, zemljom i oznakom „samo za kupce”
+- [ ] zapisi istog operatera do 100 m jedno su mjesto, s brojem punionica; dva različita operatera ostaju odvojena
+- [ ] redak „Bliže je još N punionica kojima snaga nije upisana”, s gumbom koji isključuje „Samo brze”
+- [ ] kad u krugu od 100 km nema nijedne: poruka to kaže i ne nudi onu preko mora
+- [ ] odabir retka otvara postojeću karticu punionice; „Navigacija” otvara vanjsku kartu samo s odredištem, bez polazišta, i to piše uz vezu
+- [ ] napomena: zračna udaljenost, ne cestovna; ne znamo je li punionica slobodna; pokriveno je deset zemalja
+
+**Privatnost:** lokacija se čita samo na pritisak, računa se u pregledniku, ne sprema se i ne upisuje u adresu stranice. Karta se ne pomiče na korisnika, jer bi se dijelovi
+karte za to područje tražili od MapTilera. Kad se odabere punionica, karta se pomiče na nju, pa poslužitelj karte tada vidi koje se područje gleda; tekst uz gumb ne smije
+obećati više od toga.
+
+**Odstupanje od prvog prijedloga:** „klik na mjesto” otpada. Klik na kartu već otvara objekte, a središte karte daje isto bez novog načina rada.
+
+**Razmotreno i odbačeno**
+- u kartici „Kod mene”: ona zaokruženu lokaciju šalje servisu za vrijeme
+- računanje iz pločica karte: učitan je samo vidljivi dio, pa bi najbliža mogla nedostajati
+- preuzimanje svih punionica s punim podacima: 229 KB umjesto 112 KB, bez koristi za popis
+- cestovna udaljenost: traži vanjski servis kojem bi se slala lokacija
+
+**Rizici**
+- u OSM-u brza punionica može biti upisana, a ugašena; kartica već vodi na ispravak u OpenStreetMapu
+- 100 km je naš odabir; u Dubrovniku daje dva zapisa, u Crnoj Gori i Albaniji nijedan
+
+**Provjera:** jedinični testovi za izgradnju datoteke, udaljenost, grupiranje, granicu od 100 km i broj nepoznatih, na primjerima Zagreba, Splita, Dubrovnika i Tirane. Test u
+pregledniku: lažna lokacija, odbijena dozvola, izgradnja bez datoteke, 320 px, HR i EN, te da nijedan zahtjev ni adresa stranice ne sadrže zadanu lokaciju. Zatim pregled uživo.
+
+**Redoslijed:** PR A, probna izgradnja, objava podataka (redovito 4. 1. ili ranije uz odobrenje), pa PR B.
+
+**Zahvaćeno:** `pipeline/src/energymap/` (nova `fast_chargers.py`, `build.py`), `web/src/data/` (`current.ts`, nova `fastChargers.ts`), `web/src/panels/` (nova kartica,
+`FiltersPanel.tsx`), `web/src/app/App.tsx`, `web/src/i18n/`, testovi i `web/e2e/chargers.spec.ts`.
