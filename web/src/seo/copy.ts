@@ -195,7 +195,7 @@ export interface Copy {
     onOsm: string;
     coordinates: string;
     /** in place of the coordinates when the source knows only the area */
-    approximately: (lat: string, lon: string, municipality: string | null) => string;
+    approximately: (lat: string, lon: string, municipality: string | null, ofProject: boolean) => string;
     sources: string;
   };
   cities: {
@@ -508,10 +508,12 @@ const hr: Copy = {
     homeHere: "Kuća s panelima na ovom mjestu: kamo ide struja",
     onOsm: "Pogledaj ili ispravi u OpenStreetMapu",
     coordinates: "Položaj",
-    approximately: (lat, lon, municipality) =>
+    approximately: (lat, lon, municipality, ofProject) =>
       municipality
         ? `u općini ${municipality} (približno ${lat}, ${lon}); točno mjesto nije poznato`
-        : `približno ${lat}, ${lon}; izvor ne navodi točno mjesto, elektrana može biti i desetke kilometara dalje`,
+        : ofProject
+          ? `približno ${lat}, ${lon}; izvor ne navodi točno mjesto, točka pokazuje područje projekta`
+          : `približno ${lat}, ${lon}; izvor ne navodi točno mjesto, elektrana može biti i desetke kilometara dalje`,
     sources: "Izvori",
   },
   cities: {
@@ -883,10 +885,12 @@ const en: Copy = {
     homeHere: "A house with panels at this place: where the electricity goes",
     onOsm: "View or fix in OpenStreetMap",
     coordinates: "Location",
-    approximately: (lat, lon, municipality) =>
+    approximately: (lat, lon, municipality, ofProject) =>
       municipality
         ? `in the municipality of ${municipality} (approximately ${lat}, ${lon}); the exact place is not known`
-        : `approximately ${lat}, ${lon}; the source does not give the exact place, the plant may be tens of kilometres away`,
+        : ofProject
+          ? `approximately ${lat}, ${lon}; the source does not give the exact place, the point shows the area of the project`
+          : `approximately ${lat}, ${lon}; the source does not give the exact place, the plant may be tens of kilometres away`,
     sources: "Sources",
   },
   cities: {

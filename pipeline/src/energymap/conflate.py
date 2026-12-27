@@ -22,21 +22,26 @@ Rules (tasks/todo.md, Faza 2):
 from __future__ import annotations
 
 import difflib
+import logging
 import re
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import yaml
+from pydantic import ValidationError
 
+from energymap.added_plants import AddedPlant
 from energymap.gem.normalize import GemPlant
 from energymap.gem.towns import Town, town_of
 from energymap.geo.countries import CountryIndex, haversine_m
 from energymap.schema import LocationAccuracy, PowerPlant, Provenance, Status, Technology
+
+log = logging.getLogger(__name__)
 
 GEM_ID_PREFIX = "gem:"
 #: added after the matching with GEM, so the decisions about it are applied later (``merge_same``)
@@ -333,6 +338,8 @@ class Overrides:
     nowhere: frozenset[tuple[float, float]] = frozenset()
     capacity: tuple[KnownCapacity, ...] = ()
     split: tuple[SplitPlant, ...] = ()
+    #: plants no source has yet, added after everything else (``add_plants``)
+    added: tuple[AddedPlant, ...] = ()
 
     @classmethod
     def load(cls, path: Path | None) -> Overrides:
@@ -343,7 +350,8 @@ class Overrides:
         list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` or ``technology`` if that
         is wrong too; an entry may also have only the ``technology`` or ``status: operating``. A ``split``
         list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>,
-        parts: [{id, name, country, mw, lon, lat}, …]}``."""
+        parts: [{id, name, country, mw, lon, lat}, …]}``. The ``added`` list is described by
+        ``added_plants.AddedPlant``."""
         if path is None or not path.exists():
             return cls()
         try:
@@ -353,7 +361,7 @@ class Overrides:
         if not isinstance(data, dict):
             raise OverridesError(
                 f"{path}: expected a mapping with 'force', 'never', 'same', 'closed', 'nowhere', "
-                "'capacity' and/or 'split'"
+                "'capacity', 'split' and/or 'added'"
             )
 
         def pairs(name: str, first: str = "osm", second: str = "gem") -> frozenset[tuple[str, str]]:
@@ -491,7 +499,19 @@ class Overrides:
                 result.append(split)
             return tuple(result)
 
-        unknown = set(data) - {"force", "never", "same", "closed", "nowhere", "capacity", "split"}
+        def additions(name: str) -> tuple[AddedPlant, ...]:
+            items = data.get(name) or []
+            if not isinstance(items, list):
+                raise OverridesError(f"{path}: '{name}' must be a list")
+            try:
+                plants = tuple(AddedPlant.model_validate(item) for item in items)
+            except ValidationError as exc:
+                raise OverridesError(f"{path}: '{name}': {exc}") from exc
+            if twice := sorted(slug for slug, n in Counter(plant.id for plant in plants).items() if n > 1):
+                raise OverridesError(f"{path}: '{name}' has {twice} twice")
+            return plants
+
+        unknown = set(data) - {"force", "never", "same", "closed", "nowhere", "capacity", "split", "added"}
         if unknown:
             raise OverridesError(f"{path}: unknown keys {sorted(unknown)}")
         closed, closed_gem = shut("closed")
@@ -512,6 +532,7 @@ class Overrides:
             nowhere=points("nowhere"),
             capacity=capacities("capacity"),
             split=splits("split"),
+            added=additions("added"),
         )
 
 
@@ -599,6 +620,10 @@ SUSPECT_MIN_MW_IN_PIECES = 10.0
 NAMESAKE_CAPACITY = 0.20
 NAMESAKE_KM = 25.0
 
+#: a plant of the sources this close to a hand-kept one may be the same project (``add_plants``)
+ADDED_LOOK_KM = 5.0
+ADDED_CHECK_EVERY = timedelta(days=365)
+
 
 def _name_words(name: str | None) -> frozenset[str]:
     """``_full_name`` with "Pantaleon-Erla" as two words; empty when every word is too short for
@@ -682,6 +707,61 @@ def suspected_doubles(
             row["gem"],
         ),
     )
+
+
+def add_plants(
+    plants: dict[str, PowerPlant],
+    added: Iterable[AddedPlant],
+    *,
+    index: CountryIndex,
+    scope: frozenset[str],
+    today: date,
+) -> list[dict[str, Any]]:
+    """Put the hand-kept plants on the map, in place. Returns a row for each, with the plants of the sources
+    that may be the same project by now: of one family, not yet running, and near or with a like name. A
+    person decides then; nothing is merged or left out by itself."""
+    of_sources = tuple(plants.values())
+    rows: list[dict[str, Any]] = []
+    for entry in added:
+        country = index.country_of_point(*entry.location)
+        if country is None or country not in scope:
+            log.warning("hand-kept plant outside the region", extra={"entry": entry.id, "country": country})
+            continue
+        plant = entry.plant(country)
+        alike = sorted(
+            other.id
+            for other in of_sources
+            if other.status is not Status.OPERATING
+            and other.country == country
+            and _family(other.technology) == _family(plant.technology)
+            and (
+                haversine_m(*other.location, *plant.location) / 1000 <= ADDED_LOOK_KM
+                or name_similarity(other.name, plant.name) >= NAME_MATCH
+            )
+        )
+        if alike:
+            log.warning(
+                "a source may have the hand-kept plant by now", extra={"entry": entry.id, "plants": alike}
+            )
+        old = today - entry.checked > ADDED_CHECK_EVERY
+        if old:
+            log.warning(
+                "hand-kept plant not checked for a year",
+                extra={"entry": entry.id, "checked": entry.checked.isoformat(), "url": entry.source},
+            )
+        plants[plant.id] = plant
+        rows.append(
+            {
+                "id": plant.id,
+                "name": plant.name,
+                "country": country,
+                "mw": plant.capacity_mw,
+                "source": entry.source,
+                "maybeSameAs": alike,
+                "toCheck": old,
+            }
+        )
+    return rows
 
 
 def _gem_provenance(gem: GemPlant, retrieved_at: datetime) -> Provenance:

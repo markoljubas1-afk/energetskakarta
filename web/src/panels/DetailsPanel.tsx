@@ -462,7 +462,13 @@ export function DetailsPanel({
                 ? t("detailsPlaceTown", { town: selection.municipality })
                 : t("detailsPlaceApproximate")}
               <span className={styles.aside}>
-                {t(selection.municipality ? "detailsPlaceTownNote" : "detailsPlaceNote")}
+                {t(
+                  selection.municipality
+                    ? "detailsPlaceTownNote"
+                    : selection.sourceUrl
+                      ? "detailsPlaceAreaNote"
+                      : "detailsPlaceNote",
+                )}
               </span>
             </Row>
           )}
@@ -688,14 +694,15 @@ export function DetailsPanel({
             <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
           </a>
         )}
-        {(selection?.kind === "datacenter" || selection?.kind === "charger") && selection.sourceUrl && (
-          <a href={selection.sourceUrl} target="_blank" rel="noopener noreferrer">
-            {t("detailsPublishedSource")}
-            <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
-          </a>
-        )}
-        {selection?.kind === "charger" && selection.sourceChecked && (
-          <span>{t("chargerChecked", { date: i18n.date(selection.sourceChecked) })}</span>
+        {(selection?.kind === "datacenter" || selection?.kind === "charger" || selection?.kind === "plant") &&
+          selection.sourceUrl && (
+            <a href={selection.sourceUrl} target="_blank" rel="noopener noreferrer">
+              {t("detailsPublishedSource")}
+              <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+            </a>
+          )}
+        {(selection?.kind === "charger" || selection?.kind === "plant") && selection.sourceChecked && (
+          <span>{t("detailsChecked", { date: i18n.date(selection.sourceChecked) })}</span>
         )}
         {selection?.kind === "gas" && (
           <a href={ENTSOG_URL} target="_blank" rel="noopener noreferrer">

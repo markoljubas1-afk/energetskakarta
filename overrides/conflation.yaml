@@ -454,3 +454,22 @@ split:
     parts:
       - {id: "gem:L100000604070:operating", name: HE Dubrovnik A, country: HR, mw: 126, lon: 18.23605, lat: 42.60308}
       - {id: "gem:L100000604070-G100000604109:operating", name: HE Dubrovnik B, country: BA, mw: 126, lon: 18.23631, lat: 42.60274}
+
+# plants no source has yet, from a public document (added_plants.py): only planned ones or those being built.
+# Added after all matching. The build log and conflation.json ("added") say when a source may have one by now or
+# when an entry has not been checked for a year; then delete or update it
+added:
+  # HEP asked for the environmental impact assessment, notice of 11 August 2026: up to 160 MW, two units, the
+  # existing Tribalj reservoir below and a new one, Razromir, above. Neither the year nor the place of the
+  # underground powerhouse is published, so the point is the Tribalj reservoir. HE Vinodol (osm:way/845743853,
+  # 90 MW) is another plant and stays
+  - id: rhe-vinodol
+    name: Reverzibilna hidroelektrana Vinodol
+    technology: pumped_storage
+    status: planned
+    mw: 160
+    operator: HEP d.d.
+    location: [14.66736, 45.22499]
+    approximate: true
+    source: https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Puo/13_08_2026_Informacija_CHE_RHE_Vinodol.pdf
+    checked: 2026-12-27

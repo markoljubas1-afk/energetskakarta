@@ -167,6 +167,10 @@ export type Selection =
       municipality: string | null;
       /** how far a planned plant has come; null where no source tells */
       plannedPhase: PlannedPhase | null;
+      /** a plant added by hand (pipeline added_plants.py): the published page it was taken from */
+      sourceUrl: string | null;
+      /** the day somebody last read that page */
+      sourceChecked: string | null;
     });
 
 /** What to add to the name of a plant record that is an expansion of a running plant, or null. */
@@ -410,6 +414,8 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
       approximate: str(props, "locationAccuracy") === "approximate",
       municipality: str(props, "municipality"),
       plannedPhase: phase && isOneOf(PLANNED_PHASES, phase) ? phase : null,
+      sourceUrl: httpsUrl(props),
+      sourceChecked: day(props, "sourceChecked"),
     };
   }
   return null;

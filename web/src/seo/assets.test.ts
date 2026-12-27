@@ -136,6 +136,7 @@ const index: SearchIndex = {
     ["osm:way/3", "HE Mala", "plants", "HR", 16.21, 45.21, "hydro|40"],
     ["osm:way/4", "Baterija", "plants", "HR", 15.0, 44.0, "battery|20"],
     ["osm:node/50", "TS Blizu", "substations", "HR", 16.25, 45.2, "400"],
+    ["plant:rhe-primjer", "RHE Primjer", "plants", "HR", 14.66736, 45.22499, "pumped_storage|160"],
   ],
 };
 
@@ -199,6 +200,22 @@ const site: SiteData = {
     ["osm:way/1", { ...bare, status: "planned" }],
     ["osm:way/3", { ...bare, status: "operating" }],
     ["osm:way/4", { ...bare, status: "operating" }],
+    [
+      "plant:rhe-primjer",
+      {
+        ...bare,
+        status: "planned",
+        approximate: true,
+        sources: [
+          {
+            source: "manual",
+            sourceId: "rhe-primjer",
+            license: "manual-sourced",
+            url: "https://example.org/obavijest.pdf",
+          },
+        ],
+      },
+    ],
   ]),
 };
 const pages = buildPages(site);
@@ -219,6 +236,16 @@ describe("asset pages with the complete record", () => {
       '<dt>Izvori i licence</dt><dd>OpenStreetMap (ODbL-1.0), <a href="https://www.gem.wiki/HE_Velika" rel="noopener">Global Energy Monitor</a> (CC-BY-4.0)</dd>',
     );
     expect(facts("/objekt/osm-node-50/")).toContain("<dt>Naponi</dt><dd>400 / 220 / 110 kV</dd>");
+  });
+
+  it("link the source of a plant added by hand and say that its point shows the area", () => {
+    const plant = facts("/objekt/plant-rhe-primjer/");
+    expect(plant).toContain('<a href="https://example.org/obavijest.pdf" rel="noopener">ručni popis</a>');
+    expect(plant).toContain(
+      "približno 45.2, 14.7; izvor ne navodi točno mjesto, točka pokazuje područje projekta",
+    );
+    expect(plant).not.toContain("desetke kilometara");
+    expect(facts("/en/asset/plant-rhe-primjer/")).toContain("the point shows the area of the project");
   });
 
   it("say where the plant ranks and what share of the country it is", () => {
