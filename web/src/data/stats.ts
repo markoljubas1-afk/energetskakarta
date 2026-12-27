@@ -23,6 +23,19 @@ const PlantBucket = z.object({
   phaseMw: z.record(z.string(), z.number()).optional(),
 });
 
+const ChargerBucket = z.object({
+  count: z.number().int(),
+  fast: z.number().int(),
+  /** neither a power nor a plug is recorded: these may be fast or not */
+  unknownSpeed: z.number().int(),
+  withOperator: z.number().int(),
+  /** stations that have the plug, by its kind */
+  sockets: z.record(z.string(), z.number().int()),
+  /** the largest first: name, stations, fast ones */
+  operators: z.array(z.tuple([z.string(), z.number().int(), z.number().int()])),
+});
+export type ChargerStats = z.infer<typeof ChargerBucket>;
+
 export const StatsSchema = z.object({
   version: z.literal(1),
   voltageClasses: z.array(z.string()),
@@ -40,6 +53,8 @@ export const StatsSchema = z.object({
       ),
     )
     .optional(),
+  /** charging stations in operation by country; absent in builds made before the page about them */
+  chargers: z.record(z.string(), ChargerBucket).optional(),
 });
 export type Stats = z.infer<typeof StatsSchema>;
 

@@ -23,6 +23,8 @@ const Row = z.tuple([
 
 export const FastChargersSchema = z.object({
   version: z.literal(1),
+  /** when OpenStreetMap was read; null for a file without stations */
+  retrievedAt: z.string().nullish(),
   fields: z.tuple([
     z.literal("id"),
     z.literal("lon"),

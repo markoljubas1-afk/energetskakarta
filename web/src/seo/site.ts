@@ -24,6 +24,7 @@ import type { Renewables } from "../data/eurostat";
 import type { Geothermal } from "../data/geothermal";
 import type { GeothermalStats } from "../data/geothermalStats";
 import type { Springs } from "../data/springs";
+import type { FastChargers } from "../data/fastChargers";
 import type { UnionProjects } from "../data/unionProjects";
 import type { HepHistory, HepRelease } from "../data/hep";
 import type { Live } from "../data/live";
@@ -104,6 +105,8 @@ export interface SiteData {
   projections?: Projections | null;
   /** the Union list of PCIs and PMIs (Faza U), from a build that has it */
   union?: UnionProjects | null;
+  /** the fast charging stations, from a build that has them */
+  fastChargers?: FastChargers | null;
   /** installed capacity per source by country and year (ENTSO-E A68), when the bucket has it */
   installed?: Installed | null;
   /** simplified country outlines for the map picture of the country and topic pages (D4-B), when the build has them */
@@ -232,6 +235,8 @@ interface Paths {
   projections: (code: string) => string;
   /** the Union list's projects (seo/unionPages.ts) */
   union: string;
+  /** charging stations in Croatia (seo/chargerPages.ts) */
+  chargers: string;
   country: (code: string) => string;
   hub: (code: string, key: HubKey) => string;
   asset: (slug: string) => string;
@@ -306,6 +311,7 @@ export const PATHS: Record<Lang, Paths> = {
     reportCard: (month) => `/izvjestaji/${month}/kartica.png`,
     projections: (code) => `/projekcije/${code}/`,
     union: "/planirani-projekti/",
+    chargers: "/punionice/",
     country: (code) => `/zemlja/${code}/`,
     hub: (code, key) => `/zemlja/${code}/${HUB_SLUGS.hr[key]}/`,
     asset: (slug) => `/objekt/${slug}/`,
@@ -335,6 +341,7 @@ export const PATHS: Record<Lang, Paths> = {
     reportCard: (month) => `/en/reports/${month}/card.png`,
     projections: (code) => `/en/projections/${code}/`,
     union: "/en/planned-projects/",
+    chargers: "/en/charging-stations/",
     country: (code) => `/en/country/${code}/`,
     hub: (code, key) => `/en/country/${code}/${HUB_SLUGS.en[key]}/`,
     asset: (slug) => `/en/asset/${slug}/`,
