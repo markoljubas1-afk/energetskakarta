@@ -114,7 +114,10 @@ export function voltageClass(maxKv: number | null | undefined): VoltageClass {
   return "<60";
 }
 
-/** Map asset ids: OpenStreetMap objects, GEM plants without an OSM counterpart (pipeline conflate.py), and hand-kept data centres and charging stations. */
+/**
+ * Map asset ids: OpenStreetMap objects, GEM plants without an OSM counterpart (pipeline conflate.py), and
+ * hand-kept data centres and charging stations.
+ */
 export const ASSET_ID =
   /^(osm:(node|way|relation)\/\d+|gem:L1\d{11}(-G\d+)?:(operating|construction|planned)|emodnet:(pipelines|windfarms|windfarmspoly)\/[A-Za-z0-9_.:-]{1,80}|(dc|ev):[a-z0-9]+(-[a-z0-9]+)*|com:[A-Za-z0-9_-]{1,40}|gas:[A-Z]{2})$/;
 
@@ -157,6 +160,9 @@ export type DataSource = (typeof DATA_SOURCES)[number];
 /** What plugs into a charging station, in the pipeline's order (schema.SocketKind). */
 export const SOCKET_KINDS = ["ccs", "chademo", "tesla", "type2", "type1", "household", "other"] as const;
 export type SocketKind = (typeof SOCKET_KINDS)[number];
+
+/** A charging station OpenStreetMap does not have, put in the middle of its rest area (pipeline charger_list.py). */
+export const isHandKeptCharger = (id: string): boolean => id.startsWith("ev:");
 
 /** "osm:way/123" → https://www.openstreetmap.org/way/123 */
 export function osmUrl(id: string): string | null {

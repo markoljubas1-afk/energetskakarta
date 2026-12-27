@@ -124,6 +124,12 @@ export type Selection =
       /** set only where not everybody may charge */
       access: ChargerAccess | null;
       country: string;
+      /** null: neither a power, a plug nor a source says so */
+      fast: boolean | null;
+      /** the published page the hand-kept list has the station, or its missing details, from */
+      sourceUrl: string | null;
+      /** the day somebody last read that page */
+      sourceChecked: string | null;
     })
   | (Base & {
       kind: "extraction";
@@ -216,6 +222,18 @@ function parseSectors(raw: string | null): Partial<Record<Sector, SectorEnergy>>
     if (typeof e === "number" && typeof t === "number") result[key] = { electricityMwh: e, totalMwh: t };
   }
   return result;
+}
+
+/** The page a hand-kept record names; anything but https is no link. */
+function httpsUrl(props: Props): string | null {
+  const url = str(props, "sourceUrl");
+  return url?.startsWith("https://") ? url : null;
+}
+
+/** A plain day, "2026-12-27"; anything else is left out. */
+function day(props: Props, key: string): string | null {
+  const value = str(props, key);
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
 function parseJson(raw: string | null): unknown {
@@ -348,6 +366,9 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
       alwaysOpen: props.alwaysOpen === true,
       access: isOneOf(CHARGER_ACCESS, props.access) ? props.access : null,
       country: str(props, "country") ?? "",
+      fast: typeof props.fast === "boolean" ? props.fast : null,
+      sourceUrl: httpsUrl(props),
+      sourceChecked: day(props, "sourceChecked"),
     };
   }
   if (sourceLayer === "extraction") {
@@ -363,7 +384,6 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
     };
   }
   if (sourceLayer === "datacenters") {
-    const sourceUrl = str(props, "sourceUrl");
     return {
       ...common,
       kind: "datacenter",
@@ -371,7 +391,7 @@ export function fromProperties(sourceLayer: string, props: Props): Selection | n
       powerMw: num(props, "powerMw"),
       commissioningYear: num(props, "commissioningYear"),
       country: str(props, "country") ?? "",
-      sourceUrl: sourceUrl?.startsWith("https://") ? sourceUrl : null,
+      sourceUrl: httpsUrl(props),
     };
   }
   if (sourceLayer === "plants") {

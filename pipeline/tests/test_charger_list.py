@@ -245,8 +245,9 @@ def test_the_products_say_what_came_from_the_list(index: CountryIndex) -> None:
 
     tile = _charger(chargers["osm:node/1"].to_feature()["properties"])
     assert (tile["sourceUrl"], tile["sourceChecked"]) == (NORTH["source"], "2026-12-27")
+    assert tile["sources"] == "manual,openstreetmap"
     plain = _charger(osm(3, 45.9).to_feature()["properties"])
-    assert (plain["sourceUrl"], plain["sourceChecked"]) == (None, None)
+    assert (plain["sources"], plain["sourceUrl"], plain["sourceChecked"]) == (None, None, None)
 
 
 def test_a_build_uses_the_list_and_credits_it(make_build: Any, tmp_path: Path) -> None:

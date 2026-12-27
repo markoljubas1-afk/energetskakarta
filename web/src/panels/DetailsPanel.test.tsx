@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../i18n";
+import type { Selection } from "../map/selection";
 import { renderWithI18n } from "../test/render";
 import { DetailsPanel } from "./DetailsPanel";
 
@@ -513,6 +514,9 @@ describe("DetailsPanel", () => {
           alwaysOpen: true,
           access: "customers",
           country: "HR",
+          fast: true,
+          sourceUrl: null,
+          sourceChecked: null,
         }}
         mix={{
           green,
@@ -541,5 +545,57 @@ describe("DetailsPanel", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Bez uvoza; nije podatak o ovoj punionici/)).toBeInTheDocument();
+    // its plugs say how fast it is, and nobody checked it by hand
+    expect(screen.queryByText("Brzina punjenja")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Provjereno/)).not.toBeInTheDocument();
+  });
+
+  const byHand: Extract<Selection, { kind: "charger" }> = {
+    id: "ev:primjer-sjever",
+    sources: ["manual"],
+    gemUrl: null,
+    kind: "charger",
+    status: "operating",
+    operator: "Petrol",
+    name: "Odmorište Primjer sjever",
+    points: null,
+    maxKw: null,
+    sockets: [],
+    fee: null,
+    alwaysOpen: false,
+    access: null,
+    country: "HR",
+    fast: true,
+    sourceUrl: "https://primjer.invalid/objava",
+    sourceChecked: "2026-12-27",
+  };
+
+  it("shows where a hand-kept charging station comes from, and does not send anybody to OpenStreetMap", () => {
+    renderWithI18n(<DetailsPanel id={byHand.id} onClose={vi.fn()} selection={byHand} />);
+    expect(screen.getByText("Izvori: ručni popis", { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Izvor podatka" })).toHaveAttribute("href", byHand.sourceUrl);
+    expect(screen.getByText("Provjereno 27. prosinca 2026.")).toBeInTheDocument();
+    expect(screen.getByText("Brza, prema navedenom izvoru")).toBeInTheDocument();
+    expect(screen.getByText("Sredina odmorišta, a ne sama punionica")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /OpenStreetMap/ })).not.toBeInTheDocument();
+  });
+
+  it("says that a hand-kept station's speed is not known when its source does not give it", () => {
+    renderWithI18n(<DetailsPanel id={byHand.id} onClose={vi.fn()} selection={{ ...byHand, fast: null }} />);
+    expect(screen.getByText("Brzina punjenja").nextElementSibling).toHaveTextContent(/nepoznat|nije poznat/i);
+  });
+
+  it("keeps the way to OpenStreetMap at a station the list only completed", () => {
+    const id = "osm:node/9";
+    renderWithI18n(
+      <DetailsPanel
+        id={id}
+        onClose={vi.fn()}
+        selection={{ ...byHand, id, sources: ["manual", "openstreetmap"] }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Dopunite ga u OpenStreetMapu/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Izvor podatka" })).toBeInTheDocument();
+    expect(screen.queryByText("Sredina odmorišta, a ne sama punionica")).not.toBeInTheDocument();
   });
 });

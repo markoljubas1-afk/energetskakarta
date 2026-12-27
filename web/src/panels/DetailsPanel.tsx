@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { osmUrl, SECTORS } from "../domain";
+import { isHandKeptCharger, osmUrl, SECTORS } from "../domain";
 import { useI18n, type I18n } from "../i18n";
 import { latest } from "../data/gas";
 import type { Photo } from "../data/images";
@@ -488,6 +488,11 @@ export function DetailsPanel({
               {t("detailsMaxKwValue", { kw: i18n.number(selection.maxKw, 1) })}
             </Row>
           )}
+          {selection.maxKw === null &&
+            selection.sockets.length === 0 &&
+            (selection.fast === true || isHandKeptCharger(selection.id)) && (
+              <Row label={t("chargerSpeed")}>{t(selection.fast ? "chargerSpeedFast" : "unknown")}</Row>
+            )}
           {selection.sockets.length > 0 && (
             <Row label={t("chargerSockets")}>
               {selection.sockets
@@ -504,6 +509,9 @@ export function DetailsPanel({
           )}
           <Row label={t("detailsOperator")}>{selection.operator ?? t("unknown")}</Row>
           <Row label={t("detailsCountry")}>{i18n.country(selection.country)}</Row>
+          {isHandKeptCharger(selection.id) && (
+            <Row label={t("chargerPlace")}>{t("chargerPlaceRestArea")}</Row>
+          )}
           {mix && mix.parts.length > 0 && (
             <Row label={t("chargerMix")}>
               {[
@@ -680,11 +688,14 @@ export function DetailsPanel({
             <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
           </a>
         )}
-        {selection?.kind === "datacenter" && selection.sourceUrl && (
+        {(selection?.kind === "datacenter" || selection?.kind === "charger") && selection.sourceUrl && (
           <a href={selection.sourceUrl} target="_blank" rel="noopener noreferrer">
             {t("detailsPublishedSource")}
             <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
           </a>
+        )}
+        {selection?.kind === "charger" && selection.sourceChecked && (
+          <span>{t("chargerChecked", { date: i18n.date(selection.sourceChecked) })}</span>
         )}
         {selection?.kind === "gas" && (
           <a href={ENTSOG_URL} target="_blank" rel="noopener noreferrer">

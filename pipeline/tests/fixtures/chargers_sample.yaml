@@ -1,0 +1,11 @@
+# Invented test data for the website's fixture and its end-to-end tests (scripts/web_fixture.py). The real list
+# is overrides/chargers.yaml.
+chargers:
+  # more than 100 km from node 72 in sample.osm, so it is never among that one's nearest
+  - id: odmoriste-primjer
+    name: Odmorište Primjer
+    operator: Primjer d.o.o.
+    location: [16.95, 45.05]
+    fast: true
+    source: https://primjer.invalid/punionice
+    checked: 2026-12-27

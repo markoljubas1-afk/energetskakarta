@@ -1,6 +1,6 @@
 /**
  * "Punionice u Hrvatskoj" (plan in tasks/todo.md, 2026-12-27): how many charging stations OpenStreetMap has
- * for Croatia, how many of them are known to be fast, whose they are and how far the nearest fast one is from
+ * for Croatia, with a few at motorway rest areas kept by hand, how many of them are known to be fast, whose they are and how far the nearest fast one is from
  * each county seat. The speed of about half is unknown, so the page always says how many, ranks no countries
  * and never says that a place has no fast station, only that none is recorded.
  */
@@ -27,6 +27,8 @@ interface ChargerCopy {
   description: (stations: string, fast: string) => string;
   lead: (stations: string, fast: string, unknown: string, read: string) => string;
   caveat: string;
+  /** what the hand-kept list added and completed; said only when it did */
+  byHand: (added: string, completed: string) => string;
   figures: { label: string; stations: string; fast: string; unknown: string };
   doors: { all: [string, string]; fast: [string, string]; nearest: [string, (button: string) => string] };
   fast: { heading: string; text: string; known: (fast: string, slower: string, unknown: string) => string };
@@ -61,7 +63,9 @@ const COPY: Record<Lang, ChargerCopy> = {
     lead: (stations, fast, unknown, read) =>
       `Hrvatska ima ${stations} za električna vozila u pogonu. Brzih je ${fast}, a brzina nije poznata za njih ${unknown}. Podaci su preuzeti iz OpenStreetMapa ${read}`,
     caveat:
-      "To je broj punionica upisanih u OpenStreetMap, a ne službeni registar. Stvarni broj može biti drukčiji, a jedno mjesto može biti upisano kao više punionica.",
+      "To je broj upisanih punionica, a ne službeni registar. Stvarni broj može biti drukčiji, a jedno mjesto može biti upisano kao više punionica.",
+    byHand: (added, completed) =>
+      `Neke punionice na odmorištima autocesta OpenStreetMap nema ili im ne navodi brzinu. Zato vodimo i vlastiti popis prema objavljenim izvorima: dodanih je ${added}, a dopunjenih ${completed}. Izvor i datum provjere pišu na kartici punionice na karti.`,
     figures: {
       label: "Ključne brojke",
       stations: "Upisanih punionica",
@@ -132,7 +136,9 @@ const COPY: Record<Lang, ChargerCopy> = {
     lead: (stations, fast, unknown, read) =>
       `Croatia has ${stations} for electric vehicles in operation. Of these, ${fast} are fast, and the speed of ${unknown} is not known. The data was taken from OpenStreetMap on ${read}`,
     caveat:
-      "This is the number of stations recorded in OpenStreetMap, not an official register. The real number may differ, and one place may be recorded as several stations.",
+      "This is the number of recorded stations, not an official register. The real number may differ, and one place may be recorded as several stations.",
+    byHand: (added, completed) =>
+      `OpenStreetMap lacks some stations at motorway rest areas, or does not say how fast they are. We therefore also keep a list of our own from published sources: ${added} added and ${completed} completed. The station’s card on the map names the source and the day it was checked.`,
     figures: {
       label: "Key figures",
       stations: "Recorded stations",
@@ -257,6 +263,8 @@ function chargerPage(site: SiteData, data: ChargerSite, lang: Lang): StaticPage 
   // a Croatian date already ends in a full stop
   const lead = `${copy.lead(stations, n(croatia.fast), unknown, i18n.date(read)).replace(/\.$/, "")}.`;
   const description = copy.description(stations, n(croatia.fast));
+  const { added = 0, completed = 0 } = croatia.handKept ?? {};
+  const byHand = added + completed > 0 ? [copy.byHand(n(added), n(completed))] : [];
 
   const known = copy.fast.known(
     n(croatia.fast),
@@ -294,7 +302,7 @@ function chargerPage(site: SiteData, data: ChargerSite, lang: Lang): StaticPage 
     title: copy.title,
     description,
     heading: copy.heading,
-    lead: `<p>${e(lead)}</p><p>${e(copy.caveat)}</p>`,
+    lead: [lead, copy.caveat, ...byHand].map((text) => `<p>${e(text)}</p>`).join(""),
     figures: keyFigures(
       [
         { label: copy.figures.stations, value: n(croatia.count), unit: "" },
@@ -378,6 +386,7 @@ function chargerPage(site: SiteData, data: ChargerSite, lang: Lang): StaticPage 
         heading: copy.source.heading,
         html: list([
           `<a href="${OSM}">${e(i18n.t("attr_openstreetmap"))}</a>`,
+          ...(byHand.length > 0 ? [e(i18n.t("attr_manual"))] : []),
           `<a href="${GEONAMES}">${e(copy.source.seats)}</a>`,
           ...copy.source.items.map((item) => e(item)),
           `<a href="https://www.openstreetmap.org/">${e(copy.source.add)}</a>`,
@@ -396,7 +405,11 @@ function chargerPage(site: SiteData, data: ChargerSite, lang: Lang): StaticPage 
         spatialCoverage: { "@type": "Place", name: i18n.country("HR") },
         isBasedOn: [OSM, GEONAMES],
         license: [SOURCE_TERMS.osm, SOURCE_TERMS.ccBy],
-        creditText: `${i18n.t("attr_openstreetmap")}; ${copy.source.seats}`,
+        creditText: [
+          i18n.t("attr_openstreetmap"),
+          ...(byHand.length > 0 ? [i18n.t("attr_manual")] : []),
+          copy.source.seats,
+        ].join("; "),
         publisher: publisher(site, i18n),
         ...(site.siteUrl ? { url: site.siteUrl + path } : {}),
       },
