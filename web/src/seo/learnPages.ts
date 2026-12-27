@@ -12,6 +12,7 @@ import {
   Map as MapIcon,
   Route,
   Sun,
+  Thermometer,
   Unplug,
   Wind,
   Zap,
@@ -1025,6 +1026,7 @@ const STORY_ICONS: Record<StoryKey, string> = {
   granice: icon(ArrowLeftRight),
   "kad-ispadne-vod": icon(Unplug),
   zrak: icon(Wind),
+  geotermalna: icon(Thermometer),
 };
 const MAP_ICON = icon(MapIcon);
 const SUN_ICON = icon(Sun, 22);

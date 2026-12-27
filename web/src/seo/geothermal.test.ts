@@ -71,7 +71,11 @@ describe("geothermal page", () => {
     };
     const hr = geothermalPages(more).find((p) => p.lang === "hr");
     expect(hr && plain(hr.lead)).toBe(
-      "<p>U Hrvatskoj u pogonu: 16,5 MW geotermalne struje i 2 lokacije koje koriste geotermalnu toplinu.</p><p>Potencijal za grijanje potvrđen je u 2 grada.</p>",
+      "<p>U Hrvatskoj u pogonu: 16,5 MW geotermalne struje i 2 lokacije koje koriste geotermalnu toplinu.</p><p>Potencijal za grijanje potvrđen je u 2 grada.</p>" +
+        '<p><a href="/?story=geotermalna">Vođena priča na karti: Toplina ispod nas</a></p>',
+    );
+    expect(page("en").lead).toContain(
+      '<a href="/en/?story=geotermalna">Guided story on the map: The heat beneath us</a>',
     );
   });
 

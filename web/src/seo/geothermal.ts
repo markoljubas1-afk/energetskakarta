@@ -34,6 +34,7 @@ import { changeText, GEOTHERMAL_PICTURE, gwhText as gwhOf } from "../share/geoth
 import { LANGS, type Lang } from "../state/url";
 import { CHART_COPY, roundUp, tableBehind, valueColumns } from "./charts";
 import { SOURCE_TERMS } from "./license";
+import type { StoryKey } from "../stories/keys";
 import { homeCrumb, mapLink, PATHS, publisher, type SiteData, type StaticPage } from "./site";
 import { counted, escapeHtml as e, list, listed, table, type Forms } from "./markup";
 
@@ -94,6 +95,7 @@ const COPY = {
     reviewed: (date: string) =>
       `Popis lokacija provjeren: ${date}${date.endsWith(".") ? "" : "."} Svaka lokacija ima vlastiti izvor. Popis je dostupan pod licencom CC BY 4.0, uz navođenje GridAtlasa.`,
     mapLink: "Otvori sloj na karti",
+    story: "Vođena priča na karti: Toplina ispod nas",
     descriptionStats: " Uz to službene brojke za sve zemlje karte.",
     statsHeading: "Geotermalna energija u zemljama karte",
     statsIntro: (year: string) =>
@@ -199,6 +201,7 @@ const COPY = {
     reviewed: (date: string) =>
       `Site list reviewed: ${date}. Every site has its own source. The list is available under CC BY 4.0, crediting GridAtlas.`,
     mapLink: "Open the layer on the map",
+    story: "Guided story on the map: The heat beneath us",
     descriptionStats: " Plus the official figures for every country of the map.",
     statsHeading: "Geothermal energy in the map's countries",
     statsIntro: (year: string) =>
@@ -591,6 +594,7 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
     ...(sum.confirmed > 0 ? [copy.confirmed(counted(lang, sum.confirmed, copy.cities))] : []),
   ]
     .map((sentence) => `<p>${e(sentence)}</p>`)
+    .concat(`<p><a href="${e(mapLink(lang, { story: GEOTHERMAL_STORY }))}">${e(copy.story)}</a></p>`)
     .join("");
   const path = PATHS[lang].geothermal;
   return {
@@ -640,6 +644,9 @@ function page(site: SiteData, doc: Geothermal, lang: Lang): StaticPage {
     breadcrumbs: [homeCrumb(lang)],
   };
 }
+
+/** the guided story about this page's subject (stories/stories.ts) */
+const GEOTHERMAL_STORY: StoryKey = "geotermalna";
 
 export function geothermalPages(site: SiteData): StaticPage[] {
   const doc = site.geothermal;

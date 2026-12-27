@@ -1518,7 +1518,10 @@ export function dataLayers({
   // red dot in a white casing, so it parts from the red 400 kV lines. The mark of the step's own moment gets a
   // swelling ring from MapView (an HTML marker, CSS-animated, so the style stays still); an earlier mark keeps a
   // quiet ring here, so a step that gathers both faults still shows both clearly. Empty unless a step has marks.
+  // A named place (StoryMark.place) is no fault: its name alone, in the labels' own colour, under the disc its
+  // layer draws.
   const current: ExpressionSpecification = ["!", ["get", "past"]];
+  const place: ExpressionSpecification = ["has", "place"];
   layers.push(
     {
       id: MARK_RING_LAYER,
@@ -1537,6 +1540,7 @@ export function dataLayers({
       id: `${LAYER_PREFIX}story-mark`,
       type: "circle",
       source: MARKS_SOURCE,
+      filter: ["!", place],
       paint: {
         "circle-radius": ["case", current, 7, 6],
         "circle-color": palette.fault,
@@ -1571,7 +1575,7 @@ export function dataLayers({
         "icon-ignore-placement": false,
       },
       paint: {
-        "text-color": ["case", current, palette.fault, palette.labelText],
+        "text-color": ["case", place, palette.labelText, current, palette.fault, palette.labelText],
         "text-opacity": ["case", current, 1, 0.85],
         "text-halo-color": palette.labelHalo,
         "text-halo-width": 2,

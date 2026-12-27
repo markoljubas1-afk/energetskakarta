@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { LAYER_KEYS, SCOPE_COUNTRIES, TECHNOLOGIES, VOLTAGE_CLASSES } from "../domain";
@@ -132,6 +135,51 @@ describe("guided stories", () => {
       expect(all).toMatch(/EEA/);
       // it says what the colours mean, not why the air is bad or what it does to health
       expect(all).not.toMatch(/zdravlj|health|grijanj|heating|inverzij|inversion|promet uzrok|caused by/i);
+    }
+  });
+
+  it("names geothermal sites as overrides/geothermal.yaml has them today: their place and their phase", () => {
+    // the story's text is fixed, the file is not: a plant that runs again must not stay "stopped" here
+    const yaml = readFileSync(
+      resolve(import.meta.dirname, "../../../overrides/geothermal.yaml"),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
+    const sites = new Map(
+      yaml
+        .split(/^ {2}- id: /m)
+        .slice(1)
+        .map((block) => {
+          const field = (name: string) => new RegExp(`^ {4}${name}: (.+)$`, "m").exec(block)?.[1]?.trim();
+          return [
+            block.slice(0, block.indexOf("\n")).trim(),
+            { status: field("status"), at: [Number(field("lon")), Number(field("lat"))] },
+          ] as const;
+        }),
+    );
+    const statuses = (...ids: string[]) => ids.map((id) => sites.get(id)?.status);
+    const points = (...ids: string[]) => ids.map((id) => sites.get(id)?.at);
+    const { steps } = STORIES.geotermalna;
+    expect(steps).toHaveLength(6);
+    const marksOf = (index: number) => steps[index]?.marks?.map((mark) => [mark.lng, mark.lat]);
+    expect(statuses("velika-1")).toEqual(["stopped"]);
+    expect(marksOf(3)).toEqual(points("velika-1"));
+    // exactly the sites that run
+    const running = [...sites].filter(([, site]) => site.status === "operating").map(([id]) => id);
+    expect(running.sort()).toEqual(["bizovac", "bosnjaci", "sveta-nedelja", "topusko", "zagreb"]);
+    expect(marksOf(4)).toEqual(points("topusko", "zagreb", "bizovac", "bosnjaci"));
+    // exactly the power plants in preparation
+    const planned = [...sites].filter(([, site]) => site.status === "project").map(([id]) => id);
+    expect(planned.sort()).toEqual(["babina-greda", "kutnjak", "legrad-1", "slatina-2"]);
+    expect(marksOf(5)).toEqual(points("legrad-1", "slatina-2", "babina-greda"));
+    for (const step of steps) {
+      expect(step.layers, step.title.hr).toEqual(["geothermal"]);
+      expect(step.cards, step.title.hr).toBe("folded");
+      // places, not faults, and on a narrow phone all of them still on screen
+      for (const mark of step.marks ?? []) expect(mark.place, mark.label.hr).toBe(true);
+      const keep = marksInView(step.marks ?? []);
+      if (keep.length === 0) continue;
+      const zoom = fitZoom(step.view, step.view.zoom, keep, { width: 360, height: 340 }, MARK_MARGIN);
+      expect(zoom, step.title.hr).toBeGreaterThan(step.view.zoom - MAX_ZOOM_OUT);
     }
   });
 

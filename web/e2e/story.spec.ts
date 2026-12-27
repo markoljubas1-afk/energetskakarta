@@ -147,6 +147,30 @@ test("the air story turns the air layer on for its steps and gives the map back 
   await expect(page).toHaveURL(/l=lines%2Cplants/);
 });
 
+test("the geothermal story shows its layer and names its places without the marks of a fault", async ({
+  page,
+}) => {
+  await open(page, "l=lines,plants&story=geotermalna");
+  const card = page.getByRole("region", { name: "Toplina ispod nas" });
+  await expect(card.getByRole("heading", { name: "Koliko topline stiže iz dubine" })).toBeVisible();
+  await expect(page).toHaveURL(/l=geothermal/);
+  for (const title of [
+    "Topli sjever, hladnija obala",
+    "Toskana: struja iz Zemlje",
+    "Elektrana koja je stala",
+    "Toplina se već koristi",
+    "Što se planira",
+  ]) {
+    await card.getByRole("button", { name: "Dalje" }).click();
+    await expect(card.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.locator("[data-mark-ring]")).toHaveCount(0);
+  }
+  await card.getByRole("button", { name: "Zatvori priču" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page).not.toHaveURL(/story=/);
+  await expect(page).toHaveURL(/l=lines%2Cplants/);
+});
+
 test("without a route in the build the kilowatt-hour story is not played", async ({ page }) => {
   await open(page, "story=kilovatsat");
   await expect(page.getByRole("region", { name: "Put jednog kilovatsata" })).toHaveCount(0);

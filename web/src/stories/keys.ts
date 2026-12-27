@@ -8,5 +8,6 @@ export const STORY_KEYS = [
   "granice",
   "kad-ispadne-vod",
   "zrak",
+  "geotermalna",
 ] as const;
 export type StoryKey = (typeof STORY_KEYS)[number];

@@ -85,6 +85,26 @@ const FIRST_FAULT = {
 } as const;
 const SECOND_FAULT = { lng: 21.0, lat: 40.602, label: { hr: "Ispad 12:21", en: "Tripped 12:21" } } as const;
 
+/** A place of the geothermal layer by its name, at the point overrides/geothermal.yaml gives it. */
+const named = (lng: number, lat: number, hr: string, en = hr): StoryMark => ({
+  lng,
+  lat,
+  label: { hr, en },
+  place: true,
+});
+const VELIKA_1 = named(16.88, 45.87, "Velika 1");
+const HEAT_IN_USE: readonly StoryMark[] = [
+  named(15.97, 45.3, "Topusko"),
+  named(15.94, 45.78, "Sveta Nedelja i Zagreb", "Sveta Nedelja and Zagreb"),
+  named(18.45, 45.59, "Bizovac"),
+  named(18.75, 45.05, "Bošnjaci"),
+];
+const PLANNED_PLANTS: readonly StoryMark[] = [
+  named(16.85, 46.3, "Mali Bukovec i Legrad", "Mali Bukovec and Legrad"),
+  named(17.7, 45.7, "Slatina"),
+  named(18.54, 45.12, "Babina Greda"),
+];
+
 export const STORIES: Record<StoryKey, Story> = {
   "put-struje": {
     key: "put-struje",
@@ -541,6 +561,88 @@ export const STORIES: Record<StoryKey, Story> = {
         text: {
           hr: "Satna mjerenja dolaze od EEA-e, a za hrvatske gradove i s državnog portala iszz.azo.hr. Nisu provjerena i mogu se naknadno ispraviti. Gdje nijedan izvor ne objavljuje satne podatke, grad nema boju.",
           en: "The hourly measurements come from EEA, and for Croatian cities also from the national portal iszz.azo.hr. They are not verified and may be corrected later. Where no source publishes hourly data, a city has no colour.",
+        },
+      },
+    ],
+  },
+  /*
+   * Geothermal energy (tasks/todo.md, „Vođena priča o geotermalnoj energiji”, owner 2026-12-27). Every figure
+   * carries its year: Eurostat's generation (nrg_bal_peh, read 2026-12-21), to be looked at again when a new
+   * year comes in. The places and what is said of them are overrides/geothermal.yaml's; stories.test.ts reads
+   * that file and fails when a site named here moves or changes its phase. Where nearby names would run into
+   * each other (Zagreb and Sveta Nedelja, Legrad and Mali Bukovec), one label names both.
+   */
+  geotermalna: {
+    key: "geotermalna",
+    title: { hr: "Toplina ispod nas", en: "The heat beneath us" },
+    summary: {
+      hr: "Gdje je tlo toplo, zašto je hrvatska geotermalna elektrana stala, gdje toplina već grije i što se planira.",
+      en: "Where the ground is warm, what became of Croatia's geothermal plant, where the heat is already used and what is planned.",
+    },
+    steps: [
+      {
+        view: REGION,
+        layers: ["geothermal"],
+        cards: "folded",
+        title: { hr: "Koliko topline stiže iz dubine", en: "How much heat comes from below" },
+        text: {
+          hr: "Boja tla pokazuje koliko topline stiže iz dubine: najmanje gdje je žućkasta, najviše gdje je crvena. Ljestvica je u legendi. To je procjena iz mjerenja u bušotinama i služi za orijentaciju. Gdje mjerenja nema dovoljno, nema ni boje.",
+          en: "The colour of the ground shows how much heat comes up from below: least where it is yellowish, most where it is red. The scale is in the legend. It is an estimate from measurements in boreholes, for orientation only. Where there are too few measurements, there is no colour.",
+        },
+      },
+      {
+        // a little lower and further out than CROATIA: on a phone the card covers the south, and both the north
+        // and the coast are what the step compares
+        view: { lng: 16.6, lat: 44.1, zoom: 6.1 },
+        layers: ["geothermal"],
+        cards: "folded",
+        title: { hr: "Topli sjever, hladnija obala", en: "A warm north, a cooler coast" },
+        text: {
+          hr: "Na sjeveru i istoku Hrvatske toplinski tok je uglavnom iznad 80 milivata po četvornom metru, a uz obalu uglavnom ispod 50. Sve hrvatske lokacije na ovom sloju su u toplijem, panonskom dijelu zemlje.",
+          en: "In Croatia's north and east the heat flow is mostly above 80 milliwatts per square metre, along the coast mostly below 50. Every Croatian site on this layer lies in the warmer, Pannonian part of the country.",
+        },
+      },
+      {
+        view: { lng: 11.25, lat: 43.05, zoom: 8 },
+        layers: ["geothermal"],
+        cards: "folded",
+        title: { hr: "Toskana: struja iz Zemlje", en: "Tuscany: electricity from the Earth" },
+        text: {
+          hr: "U Toskani je toplinski tok među najvišima na karti i ondje su talijanske geotermalne elektrane. Italija je 2024. iz njih dobila oko 5.700 gigavatsati struje. Nijedna druga zemlja na karti nije ni blizu.",
+          en: "Tuscany has some of the highest heat flow on the map, and Italy's geothermal power plants stand there. In 2024 they gave Italy about 5,700 gigawatt-hours of electricity. No other country on the map comes close.",
+        },
+      },
+      {
+        view: { lng: 16.88, lat: 45.87, zoom: 9 },
+        layers: ["geothermal"],
+        cards: "folded",
+        marks: [VELIKA_1],
+        title: { hr: "Elektrana koja je stala", en: "The plant that stopped" },
+        text: {
+          hr: "Velika 1 kraj Bjelovara prva je hrvatska geotermalna elektrana. Počela je raditi krajem 2018., a najviše je dala 2020.: 93,7 gigavatsati. Od 20. svibnja 2023. ne radi, pa je hrvatska geotermalna struja u 2024. bila nula.",
+          en: "Velika 1 near Bjelovar is Croatia's first geothermal power plant. It started at the end of 2018 and gave the most in 2020: 93.7 gigawatt-hours. It has not run since 20 May 2023, so Croatia's geothermal electricity in 2024 was zero.",
+        },
+      },
+      {
+        view: { lng: 17.35, lat: 45.45, zoom: 7.4 },
+        layers: ["geothermal"],
+        cards: "folded",
+        marks: HEAT_IN_USE,
+        title: { hr: "Toplina se već koristi", en: "The heat is already used" },
+        text: {
+          hr: "Topla voda može se koristiti i izravno, bez elektrane. U Topuskom i Bizovcu služi toplicama i grijanju, u Zagrebu grije bazene i sportske objekte, a u Svetoj Nedelji i Bošnjacima staklenike.",
+          en: "Hot water can also be used directly, without a power plant. In Topusko and Bizovac it serves the spas and heating, in Zagreb it heats pools and sports buildings, and in Sveta Nedelja and Bošnjaci greenhouses.",
+        },
+      },
+      {
+        view: { lng: 17.65, lat: 45.72, zoom: 7.7 },
+        layers: ["geothermal"],
+        cards: "folded",
+        marks: PLANNED_PLANTS,
+        title: { hr: "Što se planira", en: "What is planned" },
+        text: {
+          hr: "Uz lokacije koje rade, krugovi pokazuju projekte, istraživanja i mjesta s potvrđenim potencijalom; boje su u legendi. Nove elektrane planiraju se kod Legrada, Malog Bukovca, Slatine i Babine Grede. Sve su popisane na stranici „Geotermalna energija”.",
+          en: 'Besides the sites that run, the circles show projects, exploration and places with confirmed potential; the legend has the colours. New power plants are planned near Legrad, Mali Bukovec, Slatina and Babina Greda. All are listed on the page "Geothermal energy".',
         },
       },
     ],
