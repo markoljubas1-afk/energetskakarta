@@ -16,11 +16,18 @@ export interface StoryMark {
   label: Record<Lang, string>;
   /** happened in an earlier step: drawn quiet, without the pulse */
   past?: true;
+  /**
+   * a place the step names, where nothing went wrong: only its name, under the disc a layer already draws
+   * there, with no red dot and no ring (those say "fault")
+   */
+  place?: true;
 }
 
 export interface MarkProperties {
   label: string;
   past: boolean;
+  /** present only on a named place (StoryMark.place) */
+  place?: true;
 }
 
 /** The marks of a step as map features in the reader's language; no marks, no features. */
@@ -32,7 +39,11 @@ export function marksToFeatures(
     type: "FeatureCollection",
     features: marks.map((mark): Feature<Point, MarkProperties> => ({
       type: "Feature",
-      properties: { label: mark.label[lang], past: mark.past === true },
+      properties: {
+        label: mark.label[lang],
+        past: mark.past === true,
+        ...(mark.place ? { place: true as const } : {}),
+      },
       geometry: { type: "Point", coordinates: [mark.lng, mark.lat] },
     })),
   };

@@ -4,8 +4,10 @@ on:
   push:
     branches: [main]
     paths: ["web/**", "pipeline/**", ".github/workflows/web.yml"]
+  # A guided story names geothermal sites and their phase; web/src/stories/stories.test.ts compares it with the
+  # file, so a pull request that changes only that file must run the tests too.
   pull_request:
-    paths: ["web/**", "pipeline/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "pipeline/**", "overrides/geothermal.yaml", ".github/workflows/web.yml"]
   # The static pages (o-karti, zemlja/*, objekt/*) and the sitemap are built from the published data, so
   # the site is rebuilt after every successful data build; otherwise they would lag behind the map.
   # energy-daily (generation) and air-update (the winters by city) succeed once a day, in the early morning;

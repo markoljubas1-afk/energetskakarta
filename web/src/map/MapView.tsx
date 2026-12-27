@@ -1243,12 +1243,12 @@ export function MapView(props: Props) {
   // paint property changed on every frame: that would keep the style dirty, and the map would never go idle
   // (no settle, no in-view legend, no flow dashes) for as long as the step stays open (L-119). A reader who
   // asked for less motion gets the ring at rest, by the same stylesheet. Earlier marks have no ring here: theirs
-  // is the quiet one drawn in the style.
+  // is the quiet one drawn in the style. A named place is no moment, so it has none either.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !storyMarks) return;
     const rings = storyMarks.features
-      .filter((mark) => !mark.properties.past)
+      .filter((mark) => !mark.properties.past && !mark.properties.place)
       .map((mark) => {
         const element = document.createElement("div");
         element.className = styles.markRing ?? "";

@@ -24,6 +24,21 @@ describe("story marks", () => {
     expect(marksToFeatures([second], "en").features[0]?.properties.label).toBe("Tripped 12:21");
   });
 
+  it("say when a mark is only a named place", () => {
+    const place: StoryMark = {
+      lng: 16.88,
+      lat: 45.87,
+      label: { hr: "Velika 1", en: "Velika 1" },
+      place: true,
+    };
+    expect(marksToFeatures([place], "hr").features[0]?.properties).toEqual({
+      label: "Velika 1",
+      past: false,
+      place: true,
+    });
+    expect(marksInView([place])).toEqual([place]);
+  });
+
   it("give an empty collection for a step without marks", () => {
     expect(marksToFeatures([], "hr")).toEqual({ type: "FeatureCollection", features: [] });
   });

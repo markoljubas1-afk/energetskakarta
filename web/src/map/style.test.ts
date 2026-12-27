@@ -1043,6 +1043,13 @@ describe("story marks", () => {
       });
       const ring = withLabels[ids.indexOf(MARK_RING_LAYER)];
       expect(ring && "filter" in ring ? ring.filter : null).toEqual(["get", "past"]);
+      // a named place is no fault: no red dot, and its name in the colour of every other label
+      const dot = withLabels[ids.indexOf("energymap-story-mark")];
+      expect(dot && "filter" in dot ? dot.filter : null).toEqual(["!", ["has", "place"]]);
+      const { fault, labelText } = PALETTES[theme];
+      expect(label?.paint).toMatchObject({
+        "text-color": ["case", ["has", "place"], labelText, ["!", ["get", "past"]], fault, labelText],
+      });
       const bare = dataLayers({ ...options, labels: null }).map((layer) => layer.id);
       expect(bare).toContain(MARK_RING_LAYER);
       expect(bare).not.toContain("energymap-story-mark-label");

@@ -1214,3 +1214,8 @@
 - What happened: stara poveznica `?lang=en&pic=…` otvarala je englesku kartu bez slike, a `?lang=en&sun=…` bez mjesta za sunčani sloj.
 - Root cause: `canonicalUrl` je adresu slagao iznova iz stanja, a `pic` i `sun` se čitaju jednom pri otvaranju i nisu dio stanja.
 - Rule going forward: preusmjeravanje mijenja samo dio adrese zbog kojeg postoji, a sve ostalo prenosi kako je napisano.
+
+### L-170 — Test čuva datoteku samo ako ga njezina izmjena pokreće (2026-12-27)
+- What happened: test koji uspoređuje vođenu priču s `overrides/geothermal.yaml` ne bi se pokrenuo u PR-u koji mijenja samo tu datoteku. Nađeno prije spajanja.
+- Root cause: `web.yml` se pokreće samo za `web/**` i `pipeline/**`, a test čita datoteku izvan tih mapa.
+- Rule going forward: kad test čita datoteku izvan svoje mape, ta datoteka ide i u `paths` workflowa koji ga pokreće.
