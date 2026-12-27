@@ -37,7 +37,11 @@ NORTH: dict[str, Any] = {
 }
 #: the same, for a station OpenStreetMap has without a power and a plug
 BARE = {key: value for key, value in NORTH.items() if key != "location"} | {"completes": ["osm:node/1"]}
-SOUTH = NORTH | {"id": "primjer-jug", "name": "Odmorište Primjer jug", "location": [16.0, 45.5]}
+SOUTH: dict[str, Any] = NORTH | {
+    "id": "primjer-jug",
+    "name": "Odmorište Primjer jug",
+    "location": [16.0, 45.5],
+}
 
 
 def write(tmp_path: Path, *entries: Any) -> Path:
