@@ -480,18 +480,24 @@ GEM-ove točke znaju biti daleko. Ostaje: spajanje, objava podataka uz odobrenje
 - JANAF navodi 2,1 mil. m³ za sirovu naftu i 242.000 m³ za derivate na pet terminala. OSM ima svih pet kao površine; za Omišalj se zbroj spremnika (1,4 mil. m³ i 80.000 m³) slaže s
   objavljenim, za Sisak četiri spremnika nemaju kapacitet, a u drugim zemljama to nije provjereno.
 
-**PR 1, podaci**
-- [ ] `pipeline/src/energymap/eurostat/oil_stocks.py` po uzoru na `renewables.py`: dani, najmanja količina, dnevni neto uvoz i ukupne zalihe za šest zemalja; dokument `eurostat/oil-stocks.json`
-- [ ] provjere: poznate dimenzije, dani između 0 i 400, mjeseci bez rupa, najnoviji mjesec ne stariji od šest mjeseci; loš odgovor ne mijenja objavljeni dokument. Mjesec koji zemlja još
+**PR 1, podaci** (#312)
+- [x] `pipeline/src/energymap/eurostat/oil_stocks.py` po uzoru na `renewables.py`: dani, najmanja količina, dnevni neto uvoz i ukupne zalihe za šest zemalja; dokument `eurostat/oil-stocks.json`
+- [x] provjere: poznate dimenzije, dani između 0 i 400, mjeseci bez rupa, najnoviji mjesec ne stariji od šest mjeseci; loš odgovor ne mijenja objavljeni dokument. Mjesec koji zemlja još
       nije prijavila ostaje prazan, ne nula
-- [ ] korak u postojećem poslu `eurostat-update` (ponedjeljkom 04:17 UTC). Prvo pokretanje objavljuje podatke, pa čeka odobrenje
+- [x] korak u postojećem poslu `eurostat-update` (ponedjeljkom 04:17 UTC). Prvo pokretanje objavljuje podatke, pa čeka odobrenje
 
 **PR 2, stranica „Zalihe nafte”** (`/zalihe-nafte/`, `/en/oil-stocks/`)
-- [ ] uvod s mjesecom podataka; ključne brojke za Hrvatsku: dani, najmanje 90, zalihe u tonama
-- [ ] linijski grafikon po zemljama s crtom na 90 dana, tablica zadnjeg mjeseca i Hrvatske kroz godinu; boje iz postojeće palete, provjerene alatom
-- [ ] što brojka znači: dani neto uvoza, a ne dani dok gorivo ne nestane; pad ispod 90 može biti posljedica dogovorenog puštanja zaliha. Srbija nije članica EU-a, pa se za nju ne piše da
+- [x] uvod s mjesecom podataka; ključne brojke za Hrvatsku: dani, najmanje 90, zalihe u tonama
+- [x] linijski grafikon po zemljama s crtom na 90 dana, tablica zadnjeg mjeseca i Hrvatske kroz godinu; boje iz postojeće palete, provjerene alatom
+- [x] što brojka znači: dani neto uvoza, a ne dani dok gorivo ne nestane; pad ispod 90 može biti posljedica dogovorenog puštanja zaliha. Srbija nije članica EU-a, pa se za nju ne piše da
       krši obvezu. Za četiri zemlje piše da podataka nema
-- [ ] poveznice sa stranice plina, uvoza i izvoza i Hrvatske; sitemap, llms.txt, API stranica
+- [x] poveznice sa stranice plina, uvoza i izvoza i Hrvatske; sitemap, llms.txt. API stranica opisuje samo vlastite datoteke pod `/api/` (nema ni `trade.json`), pa stranica sama
+      vodi na svoj JSON
+- [x] odstupanje: umjesto jednog grafikona sa šest boja, svaka zemlja ima svoj mali grafikon na istom mjerilu. Linije se oko 90 dana preklapaju, a ovako boja ne nosi značenje pa paletu
+      ne treba provjeravati
+- [x] dodano: zašto su se zalihe 2026. smanjile. Vlada je 1. 4. 2026. pustila 35.000 t dizela (NN 35/2026) uz akciju IEA-e od 11. 3.; obvezne zalihe od siječnja do srpnja pale su za
+      122 tisuće t, a za ostatak službeno objašnjenje nije nađeno, pa to stranica i piše
+- [ ] nakon 4. 1. 2027.: u Eurostatovu Statistics Explained (do tada nedostupan) provjeriti kako se računaju dani
 
 **PR 3, terminali na karti** (nakon PR-a 1 i 2, uz zasebno odobrenje)
 - [ ] prvo izmjeriti u probnoj izgradnji: `landuse=industrial` + `industrial=oil|refinery|depot` i `man_made=storage_tank` u deset zemalja. U Hrvatskoj oznaka `industrial=oil` obuhvaća i

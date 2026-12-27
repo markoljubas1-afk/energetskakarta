@@ -17,6 +17,7 @@ import { airPages } from "./airPages";
 import { hasGasPage } from "./gasPages";
 import { gasPlacePages } from "./gasPlaces";
 import { lngPages } from "./lngPages";
+import { oilPages } from "./oilPages";
 import { chargerPages } from "./chargerPages";
 import { unionPages } from "./unionPages";
 
@@ -177,6 +178,7 @@ export function llmsTxt(site: SiteData): string {
       ...airPages(site),
       ...unionPages(site),
       ...chargerPages(site),
+      ...oilPages(site),
     ]
       .filter((page) => page.lang === "en")
       .map((page) => `- [${page.heading}](${base}${page.path}): ${page.description}`),

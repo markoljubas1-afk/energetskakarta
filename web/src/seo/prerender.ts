@@ -24,6 +24,7 @@ import { GAS_STORAGE_KEY, GasStorageSchema } from "../data/gasStorage";
 import { LNG_KEY, LngSchema, parseLng } from "../data/lngTerminals";
 import { EXCHANGE_KEY, ExchangeSchema, parseExchange } from "../data/exchange";
 import { SOLAR_CAPITA_KEY, SolarCapitaSchema } from "../data/solarCapita";
+import { OIL_STOCKS_KEY, OilStocksSchema } from "../data/oilStocks";
 import { TRADE_KEY, TradeSchema } from "../data/trade";
 import { PROJECTIONS_KEY, ProjectionsSchema } from "../data/projections";
 import { INSTALLED_KEY, InstalledSchema, startedYears } from "../data/installed";
@@ -185,6 +186,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     lng,
     exchange,
     trade,
+    oilStocks,
     installed,
     projections,
     outlines,
@@ -212,6 +214,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     loadOptionalJson(options, LNG_KEY, LngSchema),
     loadOptionalJson(options, EXCHANGE_KEY, ExchangeSchema),
     loadOptionalJson(options, TRADE_KEY, TradeSchema),
+    loadOptionalJson(options, OIL_STOCKS_KEY, OilStocksSchema),
     loadOptionalJson(options, INSTALLED_KEY, InstalledSchema).then(
       (doc) => doc && startedYears(doc, new Date()),
     ),
@@ -272,6 +275,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     springs,
     union,
     fastChargers,
+    oilStocks,
     energyUpdatedAt: energyPointer?.updatedAt ?? null,
     records,
     builtAt: new Date().toISOString(),

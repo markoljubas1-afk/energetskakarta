@@ -10,6 +10,7 @@ import type { Exchange } from "../data/exchange";
 import type { GasStorage } from "../data/gasStorage";
 import type { Lng } from "../data/lngTerminals";
 import type { SolarCapita } from "../data/solarCapita";
+import type { OilStocks } from "../data/oilStocks";
 import type { Trade } from "../data/trade";
 import type { Projections } from "../data/projections";
 import type { Installed } from "../data/installed";
@@ -107,6 +108,8 @@ export interface SiteData {
   union?: UnionProjects | null;
   /** the fast charging stations, from a build that has them */
   fastChargers?: FastChargers | null;
+  /** oil stocks by country and month (Eurostat), when the bucket has them */
+  oilStocks?: OilStocks | null;
   /** installed capacity per source by country and year (ENTSO-E A68), when the bucket has it */
   installed?: Installed | null;
   /** simplified country outlines for the map picture of the country and topic pages (D4-B), when the build has them */
@@ -237,6 +240,8 @@ interface Paths {
   union: string;
   /** charging stations in Croatia (seo/chargerPages.ts) */
   chargers: string;
+  /** oil stocks by country (seo/oilPages.ts) */
+  oil: string;
   country: (code: string) => string;
   hub: (code: string, key: HubKey) => string;
   asset: (slug: string) => string;
@@ -312,6 +317,7 @@ export const PATHS: Record<Lang, Paths> = {
     projections: (code) => `/projekcije/${code}/`,
     union: "/planirani-projekti/",
     chargers: "/punionice/",
+    oil: "/zalihe-nafte/",
     country: (code) => `/zemlja/${code}/`,
     hub: (code, key) => `/zemlja/${code}/${HUB_SLUGS.hr[key]}/`,
     asset: (slug) => `/objekt/${slug}/`,
@@ -342,6 +348,7 @@ export const PATHS: Record<Lang, Paths> = {
     projections: (code) => `/en/projections/${code}/`,
     union: "/en/planned-projects/",
     chargers: "/en/charging-stations/",
+    oil: "/en/oil-stocks/",
     country: (code) => `/en/country/${code}/`,
     hub: (code, key) => `/en/country/${code}/${HUB_SLUGS.en[key]}/`,
     asset: (slug) => `/en/asset/${slug}/`,

@@ -49,6 +49,7 @@ import {
 import { SOURCE_TERMS } from "./license";
 import { e, list, table } from "./markup";
 import { monthName, shortMonth } from "./reportCopy";
+import { oilLinks } from "./oilPages";
 import { home, other, PATHS, publisher, type Section, type SiteData, type StaticPage } from "./site";
 
 /** partners named in a sentence */
@@ -895,6 +896,7 @@ function tradePage(site: SiteData, doc: Trade, code: CountryCode, lang: Lang): S
               `<a href="${e(PATHS[lang].generationCountry(code.toLowerCase()))}">${e(copy.more.generation)}: ${e(ctx.country)}</a>`,
             ]
           : []),
+        ...oilLinks(site, lang),
         ...SCOPE_COUNTRIES.filter((other) => other !== code && hasTradePage(site, other)).map(
           (other) =>
             `<a href="${e(PATHS[lang].trade(other.toLowerCase()))}">${e(copy.heading(i18n.country(other)))}</a>`,

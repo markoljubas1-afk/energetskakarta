@@ -20,6 +20,7 @@ import { airLinks } from "./airPages";
 import { compareLinks } from "./comparePages";
 import { chargerLinks } from "./chargerPages";
 import { unionLinks } from "./unionPages";
+import { oilLinks } from "./oilPages";
 import { gasLinks } from "./gasPages";
 import { DATASET_LICENSE } from "./license";
 import { PATHS, publisher, type SiteData } from "./site";
@@ -101,6 +102,7 @@ export function homeBody(site: SiteData, lang: Lang = "hr"): string {
     ...energyLinks(site, lang, null),
     ...transitionLinks(site, lang),
     ...gasLinks(site, lang),
+    ...oilLinks(site, lang),
     ...airLinks(site, lang),
     ...reportLinks(site, lang),
     ...compareLinks(site, lang),
