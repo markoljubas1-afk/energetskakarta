@@ -54,6 +54,7 @@ from energymap.entsoe.parse import EntsoeParseError
 from energymap.entsoe.store import EnergyDataError
 from energymap.eurostat import geothermal as eurostat_geothermal
 from energymap.eurostat import households as eurostat_households
+from energymap.eurostat import oil_stocks as eurostat_oil
 from energymap.eurostat import renewables as eurostat_renewables
 from energymap.eurostat import solar_capita as eurostat_solar
 from energymap.eurostat import trade as eurostat_trade
@@ -654,6 +655,15 @@ def parser() -> argparse.ArgumentParser:
         if name == "trade-publish-dir":
             step.add_argument("--out", type=Path, required=True)
     for name, text in (
+        ("oil-stocks-fetch", "fetch oil stocks by country and month into data/eurostat/oil-stocks.json"),
+        ("oil-stocks-publish-r2", "publish data/eurostat/oil-stocks.json to Cloudflare R2"),
+        ("oil-stocks-publish-dir", "publish data/eurostat/oil-stocks.json to a local mirror"),
+    ):
+        step = eurostat.add_parser(name, help=text)
+        _data_dir(step)
+        if name == "oil-stocks-publish-dir":
+            step.add_argument("--out", type=Path, required=True)
+    for name, text in (
         ("fetch", "fetch the shares into data/eurostat/renewables.json"),
         ("publish-r2", "publish data/eurostat/renewables.json to Cloudflare R2"),
         ("publish-dir", "publish data/eurostat/renewables.json to a local mirror"),
@@ -1245,6 +1255,24 @@ def run(args: argparse.Namespace) -> None:
                 else publish.DirectoryStore(args.out)
             )
             eurostat_trade.publish_trade(trade_store, eurostat_trade.parse(read_json(trade_file)))
+    elif args.group == "eurostat" and args.step.startswith("oil-stocks-"):
+        oil_file = paths.root / "eurostat" / "oil-stocks.json"
+        if args.step == "oil-stocks-fetch":
+            with make_client() as client:
+                oil_stocks = eurostat_oil.collect(client, datetime.now(UTC))
+            write_json_atomic(oil_file, eurostat_oil.dump(oil_stocks), compact=True)
+            print(json.dumps(eurostat_oil.summary(oil_stocks), ensure_ascii=False))
+        else:
+            if not oil_file.exists():
+                raise BuildValidationError(
+                    [f"{oil_file} not found; run `energymap eurostat oil-stocks-fetch` first"]
+                )
+            oil_store: publish.ObjectStore = (
+                publish.R2Store.from_env()
+                if args.step == "oil-stocks-publish-r2"
+                else publish.DirectoryStore(args.out)
+            )
+            eurostat_oil.publish_oil_stocks(oil_store, eurostat_oil.parse(read_json(oil_file)))
     elif args.group == "eurostat":
         shares_file = paths.root / "eurostat" / "renewables.json"
         if args.step == "fetch":
