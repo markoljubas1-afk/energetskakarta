@@ -47,7 +47,7 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
       (plan-4, „Dvojnici na udaljenim mjestima”)
 - [ ] nadogradnje paketa weba: PR #297 (14 paketa, zamijenio #187), nakon provjere 28. 12.
-- [ ] elektrane s pogrešnom vrstom (pregled 27. 12.): plan na dnu, čeka odobrenje
+- [ ] elektrane s pogrešnom vrstom (pregled 27. 12.): plan na dnu, odobren; kod nakon pregleda 28. 12.
 - [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
 
 ### Čeka odluku vlasnika
@@ -71,7 +71,7 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - **Stare engleske poveznice** zadržavaju sliku i mjesto (#291). **Četiri geotermalna projekta** imaju opis (#292), a popis i mjesta koja već rade: Zagreb, Bošnjaci, Sveta Nedelja i Bizovac. **Vođena priča „Toplina ispod nas”** (#298) je uživo. **#118 i #202** zatvoreni bez spajanja.
 - **Četiri vjetroelektrane iz EMODneta** koje naša karta nema (istraženo 25. 12.): nema se što dodati.
 
-## Elektrane koje su krivo „u pogonu” — PLAN 2026-12-27 (čeka odobrenje)
+## Elektrane koje su krivo „u pogonu” — ODOBRENO 2026-12-27 (vlasnik: „da, odobren plan, kreni s kodom i probnom izgradnjom”)
 
 **Cilj:** sloj „Elektrane” više ne prikazuje kao pogone koji rade tri elektrane koje ne rade, a spalionica u Trstu više nije sunčana elektrana.
 
@@ -122,7 +122,7 @@ grane bez objave, s popisom promjena u kojem su samo ta četiri mjesta; nakon tj
 [Gazzetta delle Valli](https://www.gazzettadellevalli.it/valle-camonica/sellero-il-caso-tsn-e-le-proteste-delle-famiglie-243466),
 [Servizi a Rete](https://serviziarete.it/energy-wood-acquisisce-il-sistema-di-teleriscaldamento-di-sellero-novelle/), oznake zapisa na openstreetmap.org.
 
-## Elektrane s pogrešnom vrstom — PLAN 2026-12-27 (čeka odobrenje)
+## Elektrane s pogrešnom vrstom — ODOBRENO 2026-12-27 (vlasnik: „da, odobren plan, kreni s kodom nakon sutrašnjeg pregleda”)
 
 **Cilj:** vrsta elektrane na karti odgovara izvoru, a spajanje dvaju izvora više ne može spalionici ili trafostanici dati sunce.
 
