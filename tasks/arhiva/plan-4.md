@@ -3814,3 +3814,66 @@ stranica `/geotermalna-energija/` vodi ravno na nju. Zatvara stavku 9 iz pregled
 s poveznice, promjena zemlje, preuzimanje PNG-a); `tsc`, eslint, prettier; 24 slike pregledane okom; axe-core na dijalogu na 390 i 1366 px.
 
 **Izvan opsega:** vođena priča o geotermalnoj energiji i nove slike za pregled poveznica (OG).
+
+## Vođena priča o geotermalnoj energiji — ODOBRENO 2026-12-27 (vlasnik: „da, odobren plan, kreni s kodom za vođenu priču”)
+
+**Cilj:** osma vođena priča, „Toplina ispod nas”: u šest koraka pokazuje gdje je tlo toplo, zašto Italija ima struju iz Zemlje, što je bilo s hrvatskom
+elektranom, gdje se toplina već koristi i što se planira. Zatvara zadnji dio stavke 9 iz pregleda geotermalne stranice (plan-4).
+
+**Podaci:** sve je već objavljeno: sloj `geothermal` (`geothermal/current.json`, 23 lokacije u Hrvatskoj i toplinski tok iz IHFC-a), geotermalne elektrane izvan
+Hrvatske iz karte i `eurostat/geothermal.json`. Bez novog izvora, pipelinea i objave podataka.
+
+**Koraci (svi pale samo sloj `geothermal`; tekst na engleskom piše se uz kod)**
+
+| # | Pogled | Naslov | Tekst |
+|---|---|---|---|
+| 1 | regija | Toplina ispod nas | Boja tla pokazuje koliko topline stiže iz dubine: što je crvenija, to je više. Procjena je iz mjerenja u bušotinama i služi za orijentaciju; gdje mjerenja nema, nema ni boje. |
+| 2 | Hrvatska | Topli sjever, hladnija obala | Na sjeveru i istoku Hrvatske toplinski tok je uglavnom iznad 80 mW/m², a uz obalu uglavnom ispod 50. Zato su sve lokacije na karti u panonskom dijelu zemlje. |
+| 3 | Toskana | Struja iz Zemlje | U Toskani je toplinski tok među najvišima na karti i ondje su talijanske geotermalne elektrane. Italija je 2024. iz njih dobila oko 5.700 GWh struje, a nijedna druga zemlja na karti ni približno toliko. |
+| 4 | Velika Ciglena | Elektrana koja je stala | Velika 1 kraj Bjelovara počela je raditi krajem 2018. i 2020. dala 93,7 GWh. Od 20. svibnja 2023. ne radi, pa je u 2024. hrvatska geotermalna struja bila nula. |
+| 5 | Topusko do Bošnjaka | Toplina se već koristi | Bez elektrane se topla voda može koristiti izravno. U Topuskom i Bizovcu grije toplice i zgrade, u Zagrebu bazene i dvorane, a u Svetoj Nedelji i Bošnjacima staklenike. |
+| 6 | Podravina i Slavonija | Što se planira | Svjetliji krugovi su projekti i istraživanja. Nove elektrane planiraju se kod Legrada, Slatine, Malog Bukovca i Babine Grede. Klik na krug otvara karticu s fazom i izvorima. |
+
+**Pristup**
+- [x] ključ `geotermalna` u `stories/keys.ts`, priča u `stories/stories.ts`; kartice ispod karte sklopljene (`cards: "folded"`) u svim koracima
+- [x] imena mjesta na karti u koracima 4, 5 i 6. Današnje oznake priče su **crvene i pulsiraju, jer znače kvar**, pa ovdje ne odgovaraju. `StoryMark` dobiva
+      `kind?: "place"`: samo natpis uz krug koji sloj već crta, bez crvene točke i prstena. Pogled ih drži na ekranu kao i dosad (`marksInView`).
+- [x] ikona (`StoryPicker.tsx`, `seo/learnPages.ts`) i „Osam kratkih obilazaka karte” (EN „Eight…”). Izbornik, broj na gumbu i popis na Edukaciji čitaju
+      popis priča sami.
+- [x] poveznica „Vođena priča: toplina ispod nas” na `/geotermalna-energija/` i `/en/geothermal-energy/`, uz poveznicu na sloj
+- [x] **čuvar zastarjelog teksta:** test čita `overrides/geothermal.yaml` i pada ako se status bilo koje lokacije koju priča imenuje promijeni (Velika 1
+      `stopped`, pet toplinskih `operating`, četiri projekta `project`). Tko promijeni status, mora popraviti i priču.
+- [x] CI, spajanje i provjera uživo: #298 spojen 27. 12., šest koraka pregledano na gridatlas.eu na oba jezika. Nađeno: red gumba uz dno karte
+      prekrivao je natpis „Babina Greda” na računalu; popravljeno odmah nakon toga (`data-map-foot`, L-171)
+
+**Što se pri kodiranju promijenilo**
+- Tekst u `stories.ts` je mjerodavan; tablica gore je nacrt. Koraci 1 i 6 više ne opisuju „crvenije” i „svjetlije” krugove, jer u tamnoj temi boje nisu takve,
+  nego upućuju na legendu. Zadnji korak upućuje na stranicu, jer kartice ispod karte na mobitelu nisu dostupne dok priča traje.
+- Blizu položena mjesta dijele natpis: „Sveta Nedelja i Zagreb”, „Mali Bukovec i Legrad”.
+- `web.yml` se za PR pokreće i na `overrides/geothermal.yaml`: inače čuvar ne bi radio baš u PR-u koji mijenja samo tu datoteku.
+- Poveznica stoji u uvodu stranice, a ne na dnu uz izvore, gdje je nitko ne bi našao.
+- Potvrđeno: Velika 1 puštena je u prosincu 2018. (Turboden 13. 12., Balkan Green Energy News 21. 12.). Elektrane u Italiji su sve u Toskani osim
+  „Termovalorizzatore TSN” (Trentino), koja je po imenu spalionica otpada, a u kartu je ušla kao geotermalna.
+
+**Prije pisanja teksta provjereno:** „krajem 2018.” prema izvorima u `overrides/geothermal.yaml` (Eurostat za 2018. ima 2 GWh) i da su sve elektrane u Italiji
+koje karta crta u koraku 3 doista u Toskani. Što se ne potvrdi, ne ulazi u tekst.
+
+**Razmotreno i odbačeno**
+- brojke koje se u tekst same upisuju iz podataka: priče imaju stalan tekst, a brojke ovdje nose godinu, pa ne zastarijevaju; Eurostat ih ipak može
+  naknadno ispraviti, pa se 93,7 i 5.700 GWh provjere uz svaku godišnju objavu
+- postojeće crvene oznake: radile bi bez izmjene, ali bi pogon koji radi izgledao kao kvar
+- otvaranje kartice lokacije iz koraka: odabrana lokacija nije u adresi, isto kao grad u priči o zraku
+- grafikon u kartici priče: već postoji na stranici i na slici za dijeljenje
+
+**Rizici**
+- zastarjeli status (Velika 1 može ponovno krenuti): čuvar iznad
+- toplinski tok je procjena na mreži od 0,1°, pa tekst govori „uglavnom” i ne obećava da se negdje isplati bušiti
+- na mobitelu kartica priče zauzima dio karte, a pet imena u koraku 5 leži blizu (Zagreb i Sveta Nedelja, 13 km): pregled na 390 px; ako se preklapaju, jedan natpis
+
+**Zahvaćeno:** `web/src/stories/{keys,stories,marks}.ts` i testovi, `web/src/map/layers.ts`, `web/src/map/MapView.tsx`, `web/src/panels/StoryPicker.tsx`,
+`web/src/seo/{learnPages,geothermal}.ts`, `web/src/i18n/{hr,en}.ts`, `web/e2e/story.spec.ts`.
+
+**Provjera:** jedinični testovi (koraci, oba jezika, čuvar statusa, oznaka mjesta bez crvene i prstena, stare priče bez promjene); e2e: priča pali sloj i na
+kraju vraća kartu; `tsc`, eslint, prettier; svih šest koraka pregledano okom na 390 i 1366 px u obje teme, s axe-coreom.
+
+**Izvan opsega:** priče o drugim izvorima i nove lokacije u sloju.

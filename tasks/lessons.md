@@ -1219,3 +1219,10 @@
 - What happened: test koji uspoređuje vođenu priču s `overrides/geothermal.yaml` ne bi se pokrenuo u PR-u koji mijenja samo tu datoteku. Nađeno prije spajanja.
 - Root cause: `web.yml` se pokreće samo za `web/**` i `pipeline/**`, a test čita datoteku izvan tih mapa.
 - Rule going forward: kad test čita datoteku izvan svoje mape, ta datoteka ide i u `paths` workflowa koji ga pokreće.
+
+### L-171 — Pogled koji čuva oznake mora znati za sve što stoji nad kartom (2026-12-27)
+- What happened: u zadnjem koraku priče o geotermalnoj energiji gumb „Preuzmi bazu” prekrio je natpis „Babina Greda” na računalu. Na probnoj objavi bio je
+  tik iznad gumba i zapisan je kao sitnica.
+- Root cause: `freeArea` je računao samo s pločama i karticom priče (`data-map-cover`), a red gumba uz dno (`dock`) nije bio označen.
+- Rule going forward: što stoji nad kartom nosi `data-map-cover` ili `data-map-foot`. Natpis koji jedva stane na jednoj veličini prozora provjerava se na više
+  visina prije spajanja, jer na drugoj ne stane.

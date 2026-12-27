@@ -767,11 +767,12 @@ export function MapView(props: Props) {
         // The step's card is drawn in the next frame: measured then, like the panels in flyTo, the places
         // land above or beside it. A phone's card is a sheet over the bottom of the map (Faza V-3).
         pendingTravel = requestAnimationFrame(() => {
+          const boxes = (selector: string): DOMRect[] =>
+            [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect());
           const free = freeArea(
             map.getContainer().getBoundingClientRect(),
-            [...document.querySelectorAll("[data-map-cover]")].map((element) =>
-              element.getBoundingClientRect(),
-            ),
+            boxes("[data-map-cover]"),
+            boxes("[data-map-foot]"),
           );
           // MapLibre places the target `offset` px from the middle at the zoom the flight ends at
           travel(fitZoom({ lng, lat }, zoom, keep, free, MARK_MARGIN), free.offset);
