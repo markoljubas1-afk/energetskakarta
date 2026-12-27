@@ -14,6 +14,7 @@ from typing import Any
 import shapely
 from shapely.geometry import LineString, Polygon, box
 
+from energymap.charger_list import ID_PREFIX
 from energymap.geo.countries import CountryDataError, CountryIndex
 from energymap.schema import (
     ChargingStation,
@@ -267,6 +268,14 @@ def charger_statistics(chargers: Iterable[ChargingStation]) -> dict[str, Any]:
             "withOperator": operators.total(),
             "sockets": dict(sorted(plugs.items())),
             "operators": [[name, count, fast[name]] for name, count in largest],
+            # from the hand-kept list (charger_list.py): stations of its own, and OpenStreetMap's it completed
+            "handKept": {
+                "added": sum(s.id.startswith(ID_PREFIX) for s in stations),
+                "completed": sum(
+                    not s.id.startswith(ID_PREFIX) and any(p.source == "manual" for p in s.provenance)
+                    for s in stations
+                ),
+            },
         }
     return totals
 

@@ -137,6 +137,9 @@ describe("asset ids in links", () => {
     ["emodnet:windfarmspoly/12", true],
     ["emodnet:cables/1", false],
     ["emodnet:pipelines/<script>", false],
+    ["dc:primjer", true],
+    ["ev:mosor-sjever", true],
+    ["ev:Mosor", false],
   ])("%s → %s", (id, valid) => {
     const state = parseState(`?sel=${encodeURIComponent(id)}`, "hr");
     expect(state.selected).toBe(valid ? id : null);

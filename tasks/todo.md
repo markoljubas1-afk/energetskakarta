@@ -348,7 +348,16 @@ nema i nitko na nju ne vodi. Preostaje objava podataka i pregled uživo.
 
 **Zahvaćeno:** `pipeline/src/energymap/products.py`, `web/src/data/stats.ts`, `web/src/seo/` (nova `chargerPages.ts`, `site.ts`, `prerender.ts`, `sitemap.ts`), testovi i e2e.
 
-## Ručne dopune punionica na odmorištima — PRIJEDLOG 2026-12-27, čeka odobrenje
+## Ručne dopune punionica na odmorištima — ODOBRENO 2026-12-27 („da, odobren plan, kreni s kodom za PR s podacima”)
+
+**Potvrda izvora 2026-12-27, prije upisa** (mijenja tablicu niže)
+- Vrata Jadrana: ne upisuju se. OSM ondje već ima dvije Petrolove brze punionice (`node/14137899429`, `node/14023884601`).
+- Dragalić, oba smjera: potvrđuje Petrolova objava od 29. 10. 2026. (petrol.eu), bez snage po odmorištu.
+- Mosor: 200 kW stoji samo u članku koji se ne može otvoriti, pa se upisuje bez brzine (izvor je HAC-ova tablica).
+- Dobra: Bug.hr navodi 50 kW za sve Tifonove uređaje zajedno, pa se upisuje „brza” bez snage.
+- Stari Grabovac: nijedan izvor ne potvrđuje rad nakon preuređenja. OSM-ovi zapisi ostaju s nepoznatom brzinom, bez dopune.
+- Popis: 14 unosa, od toga 4 dopunjuju 6 OSM-ovih zapisa, a 10 je novih (2 brza, 8 nepoznate brzine).
+- Novi zapis povlači se kad je OSM-ova punionica unutar 80 m; ako je unutar 400 m, izgradnja samo upozori, jer su odmorišta duga i do 730 m.
 
 **Cilj:** gumb „Najbliža brza punionica”, filtar „Samo brze” i stranica o punionicama poznaju i brze punionice na odmorištima autocesta koje OpenStreetMap nema ili ih ima bez
 snage i priključka.

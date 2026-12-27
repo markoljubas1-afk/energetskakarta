@@ -12,7 +12,7 @@ from collections.abc import MutableMapping
 
 from energymap.schema import ChargingStation
 
-#: by ``_key``: the names the rule cannot settle, each checked by hand
+#: by ``name_key``: the names the rule cannot settle, each checked by hand
 _SETTLED: dict[str, str] = {
     # the company writes itself in capitals; most mappers do not
     "a2a": "A2A",
@@ -28,7 +28,8 @@ _SETTLED: dict[str, str] = {
 }
 
 
-def _key(name: str) -> str:
+def name_key(name: str) -> str:
+    """What is left of a name without case, spaces and punctuation: the same for spellings of one company."""
     return "".join(letter for letter in name.casefold() if letter.isalnum())
 
 
@@ -37,7 +38,7 @@ def settle_operators(chargers: MutableMapping[str, ChargingStation]) -> int:
     spellings: defaultdict[str, Counter[str]] = defaultdict(Counter)
     for charger in chargers.values():
         if charger.operator is not None:
-            spellings[_key(charger.operator)][charger.operator] += 1
+            spellings[name_key(charger.operator)][charger.operator] += 1
     settled = {
         # of equally common spellings the first in the alphabet, so that every build picks the same one
         key: _SETTLED.get(key) or min(names, key=lambda name: (-names[name], name))
@@ -46,7 +47,7 @@ def settle_operators(chargers: MutableMapping[str, ChargingStation]) -> int:
     }
     changed = 0
     for charger_id, charger in chargers.items():
-        name = charger.operator and settled.get(_key(charger.operator))
+        name = charger.operator and settled.get(name_key(charger.operator))
         if name and name != charger.operator:
             chargers[charger_id] = charger.model_copy(update={"operator": name})
             changed += 1

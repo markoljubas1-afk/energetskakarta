@@ -49,12 +49,15 @@ def _row(station: ChargingStation) -> list[Any]:
 def fast_chargers(chargers: Iterable[ChargingStation]) -> dict[str, Any]:
     """The file's content; rows are in the order of ``FIELDS`` and of the stations given."""
     usable = [c for c in chargers if c.status is Status.OPERATING and c.access != "private"]
-    read = max((source.retrieved_at for c in usable for source in c.provenance), default=None)
+    sources = [source for c in usable for source in c.provenance]
+    # when OpenStreetMap was read; a hand-kept entry's date is the day a person checked it
+    read = max((s.retrieved_at for s in sources if s.source == "openstreetmap"), default=None)
+    by_hand = any(s.source == "manual" for s in sources)
     return {
         "version": FAST_CHARGERS_VERSION,
         "source": "openstreetmap",
         "license": "ODbL-1.0",
-        "attribution": "© OpenStreetMap contributors",
+        "attribution": "© OpenStreetMap contributors" + ("; hand-kept list" if by_hand else ""),
         "retrievedAt": read.isoformat() if read else None,
         "fields": list(FIELDS),
         "stations": [_row(c) for c in usable if c.fast],

@@ -193,6 +193,11 @@ def parser() -> argparse.ArgumentParser:
                 help="hand-kept data centre list (YAML), e.g. ../overrides/datacenters.yaml",
             )
             step.add_argument(
+                "--chargers",
+                type=Path,
+                help="hand-kept charging stations at rest areas (YAML), e.g. ../overrides/chargers.yaml",
+            )
+            step.add_argument(
                 "--cities",
                 type=Path,
                 help="Covenant of Mayors release directory (energymap cities download)",
@@ -769,6 +774,7 @@ def run(args: argparse.Namespace) -> None:
                     overrides=args.overrides,
                     marine=args.marine,
                     datacenter_list=args.datacenters,
+                    chargers_by_hand=args.chargers,
                     cities=args.cities,
                     carried_cities=(
                         pipeline.published_cities(args.baseline_url, datetime.now(UTC))
