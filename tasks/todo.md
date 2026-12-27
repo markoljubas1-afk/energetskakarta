@@ -138,13 +138,13 @@ grane bez objave, s popisom promjena u kojem su samo ta četiri mjesta; nakon tj
 - **„Courdoun (dismessa)”** (`osm:node/3575169223`): „dismessa” znači ugašena; na karti je kao pogon koji radi. Drugi izvor nije nađen.
 
 **Pristup**
-- [ ] `osm/tags.py`: `wood`, `biomethane` i `biowaste` su biomasa. Osam hrvatskih elektrana na drvo (31,4 MW) prelazi iz „ostalo”; biomasa u pogonu u HR 32,7 → 64,1 MW
-- [ ] `conflate.evaluate`: zapis OSM-a bez poznate vrste (i spalionica) ne spaja se sam sa suncem ni vjetrom iz GEM-a, nego ide na popis za pregled. U sadašnjim podacima
+- [x] `osm/tags.py`: `wood`, `biomethane` i `biowaste` su biomasa. Osam hrvatskih elektrana na drvo (31,4 MW) prelazi iz „ostalo”; biomasa u pogonu u HR 32,7 → 64,1 MW
+- [x] `conflate.evaluate`: zapis OSM-a bez poznate vrste (i spalionica) ne spaja se sam sa suncem ni vjetrom iz GEM-a, nego ide na popis za pregled. U sadašnjim podacima
       takva su samo tri spajanja, Trst, Parma i Udine, i sva tri su kriva; ispravno se ne gubi nijedno
-- [ ] `conflation.yaml`, `closed`: Udine N.E. (nije elektrana) i Courdoun, s poveznicom na zapis u OSM-u
-- [ ] `conflation.yaml`, `force`: Taranto `osm:way/1372480985` + `L100000407557:operating`: jedan zapis, plin, 48,5 MW
-- [ ] `conflation.yaml`, `capacity` samo s vrstom: Crljenac, Ribbe i Tenneck su hidroelektrane (po imenu, snaga ostaje nepoznata)
-- [ ] unos `never` za Trst ostaje: čuva spajanje i ako OSM promijeni oznaku
+- [x] `conflation.yaml`, `closed`: Udine N.E. (nije elektrana) i Courdoun, s poveznicom na zapis u OSM-u
+- [x] `conflation.yaml`, `force`: Taranto `osm:way/1372480985` + `L100000407557:operating`: jedan zapis, plin, 48,5 MW
+- [x] `conflation.yaml`, `capacity` samo s vrstom: Crljenac, Ribbe i Tenneck su hidroelektrane (po imenu, snaga ostaje nepoznata)
+- [x] unos `never` za Trst ostaje: čuva spajanje i ako OSM promijeni oznaku
 
 **Što korisnik vidi:** osam hrvatskih elektrana dobiva boju i filtar biomase. U Parmi i Udinama sunčane elektrane postaju zasebni zapisi; Udine N.E. ostaje u sloju trafostanica.
 Italija gubi 240 MW snage koja ne postoji.
@@ -167,6 +167,10 @@ s popisom promjena; nakon objave pregled uživo.
 
 **Izvori:** [projekt 240 MW](https://va.mite.gov.it/it-IT/Oggetti/Documentazione/117/146), [dekret 2017.](https://va.mite.gov.it/it-IT/Oggetti/Info/996),
 [trafostanica Udine Nord Est](https://www.openstreetmap.org/way/60334030), [Courdoun](https://www.openstreetmap.org/node/3575169223)
+
+**Mogući dvojnik kod Tivolija (2026-12-27): ostaje na popisu za pregled.** GEM-ova Acquoria (49 MW) i `osm:relation/18341564` „Centrale Arci - Tivoli”
+(5 MW, reverzibilna) stoje na istom mjestu (52 m). Dokument Ministarstva okoliša vodi Arci i Acquoriju kao dvije elektrane, pa je u OSM-u kriv ili naziv ili
+položaj. Bez potvrde se ne spaja ni ne razdvaja.
 
 ## Punionice: bogatija kartica i filtar „Samo brze” — ODOBRENO 2026-12-27 (vlasnik: „da”; podaci odmah, u zasebnoj grani)
 

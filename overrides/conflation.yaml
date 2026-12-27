@@ -29,6 +29,10 @@ force:
     gem: L100000600007:operating # Moglice hydroelectric plant, 197 MW
   - osm: osm:way/741343914 # Kavernenkrafthaus Limberg II, 480 MW
     gem: L100000600111:operating # Kaprun Limberg II, taken by the older Limberg next to it (160 MW)
+  # 240 MW was a project of 2007, approved in 2010 and, as far as can be found, never built
+  # (https://va.mite.gov.it/it-IT/Oggetti/Documentazione/117/146); what runs there is the refinery's own plant
+  - osm: osm:way/1372480985 # Stabilimento di Eni Power Taranto, 0.8 km
+    gem: L100000407557:operating # Taranto Refinery power station, 48.5 MW
 #  - osm: osm:way/123456
 #    gem: L100000123456:operating
 
@@ -175,6 +179,11 @@ closed:
   # 352 MW was the coal unit, shut in August 2019; what still runs there burns waste, capacity unknown
   - osm: osm:way/31289685 # Kraftwerk Dürnrohr
     source: https://de.wikipedia.org/wiki/Kraftwerk_D%C3%BCrnrohr
+  # a 132 kV substation, mapped a second time as a plant; the substation itself stays on the map
+  - osm: osm:relation/3314926 # UDINE N.E.
+    source: https://www.openstreetmap.org/way/60334030
+  - osm: osm:node/3575169223 # Centrale idroelettrica "Courdoun" (dismessa): shut, says its name
+    source: https://www.openstreetmap.org/node/3575169223
 
 # two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell; or one in
 # EMODnet; its wind farms go by their names, because EMODnet numbers them anew from one release to the next
@@ -323,6 +332,16 @@ capacity:
   - plant: osm:way/211199776 # HE Perućica
     technology: hydro
     source: https://www.power-technology.com/marketdata/power-plant-profile-perucica-montenegro/
+  # hydro by name; OpenStreetMap does not state the source
+  - plant: osm:node/12249817998 # Mala hidroelektrana Crljenac
+    technology: hydro
+    source: https://www.openstreetmap.org/node/12249817998
+  - plant: osm:node/3575163021 # Centrale idroelettrica "Ribbe"
+    technology: hydro
+    source: https://www.openstreetmap.org/node/3575163021
+  - plant: osm:way/155354069 # Wasserkraftwerk Tenneck
+    technology: hydro
+    source: https://www.openstreetmap.org/way/155354069
   # the new unit; TG3 and TG4 are gone, TG5 and TV2 are only a reserve and not counted
   - plant: osm:way/725941841 # Marghera Levante, GEM 1546 MW with the old units
     mw: 780

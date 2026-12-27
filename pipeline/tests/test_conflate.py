@@ -108,6 +108,25 @@ def test_unknown_technology_needs_a_stronger_name() -> None:
     assert strong is not None and strong.accepted
 
 
+@pytest.mark.parametrize(
+    ("tech", "accepted"),
+    [
+        (Technology.SOLAR, False),
+        (Technology.WIND, False),
+        (Technology.HYDRO, True),
+        (Technology.BIOMASS, True),
+    ],
+)
+def test_a_plant_of_unknown_kind_never_becomes_solar_or_wind_by_itself(
+    tech: Technology, accepted: bool
+) -> None:
+    """GEM's "Parma solar farm" and the town's incinerator share a name, not a plant."""
+    plant = osm("osm:way/5", 16.0, 45.5, name="Primjer", tech=Technology.OTHER)
+    candidate = evaluate(plant, gem(5, 16.0, 45.5, name="Primjer", tech=tech))
+    assert candidate is not None  # refused or not, it is on the list for review
+    assert candidate.accepted is accepted
+
+
 @pytest.fixture
 def index(fixtures: Path) -> CountryIndex:
     return CountryIndex.from_geojson(fixtures / "countries.geojson", bbox=None, min_segment_m=500,

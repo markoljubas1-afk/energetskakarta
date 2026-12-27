@@ -141,6 +141,10 @@ class Candidate:
     by_capacity: bool = False
 
 
+#: GEM names these after the nearest town, so an incinerator or a substation of the same town agrees by name
+_NAMED_BY_TOWN = frozenset({Technology.SOLAR, Technology.WIND})
+
+
 def evaluate(osm: PowerPlant, gem: GemPlant) -> Candidate | None:
     """None when the pair is not even worth reporting."""
     unknown_tech = Technology.OTHER in (osm.technology, gem.technology)
@@ -156,6 +160,8 @@ def evaluate(osm: PowerPlant, gem: GemPlant) -> Candidate | None:
     threshold = NAME_MATCH_UNKNOWN_TECH if unknown_tech else NAME_MATCH
     same_spot_unnamed = distance <= SAME_SPOT_KM and not unknown_tech and not normalize_name(osm.name)
     accepted = distance <= limit and (similarity >= threshold or same_spot_unnamed)
+    if osm.technology is Technology.OTHER and gem.technology in _NAMED_BY_TOWN:
+        accepted = False  # a person decides: all three such joins of December 2026 were wrong
     if (
         not accepted
         and not unknown_tech
