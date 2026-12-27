@@ -421,3 +421,82 @@ Stranica o razmacima uz autoceste razmatra se tek nakon ovoga.
 
 **Zahvaćeno:** `overrides/chargers.yaml` (nova), `pipeline/src/energymap/` (nova `charger_list.py`, `build.py`, `cli.py`, `schema.py`, `products.py`, `fast_chargers.py`), `.github/workflows/`
 (putanja popisa), `web/src/panels/DetailsPanel.tsx`, `web/src/seo/chargerPages.ts`, `web/src/i18n/`, testovi.
+
+## RHE Vinodol na karti — ODOBRENO 2026-12-27 („da, odobrena oba plana, kreni s kodom za RHE Vinodol”)
+
+**Cilj:** planirana crpna elektrana Vinodol (HEP, do 160 MW), koje nema ni u OSM-u ni u GEM-u, vidi se na karti i u popisima planiranih elektrana, s izvorom i oznakom približnog
+položaja.
+
+**Izvor:** Ministarstvo zaštite okoliša i zelene tranzicije, informacija o zahtjevu, KLASA UP/I-351-03/26-08/15 od 11. 8. 2026.
+(https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Puo/13_08_2026_Informacija_CHE_RHE_Vinodol.pdf)
+- instalirana snaga do 160 MW, dvije jedinice; donji bazen postojeći Tribalj, gornji novi Razromir; podzemna strojarnica, pristup s DC99; priključak na 110 kV
+- u tijeku je procjena utjecaja na okoliš; gradnja nije odobrena. Godina i cijena nisu objavljene, pa se ne upisuju
+- odvojeno od HE Vinodol (90 MW, `osm:way/845743853`), koja ostaje kakva jest
+
+**Zapis:** „Reverzibilna hidroelektrana Vinodol”, `pumped_storage`, planirana, 160 MW, HEP d.d., bez godine, položaj uz jezero Tribalj [14.6674, 45.2250] (središte jezera u OSM-u), približan.
+
+**Pristup**
+- [ ] nov odjeljak `added` u `overrides/conflation.yaml`: `id`, `name`, `technology`, `status` (samo `planned` ili `construction`), `mw`, `operator`, `location`, `approximate`, `source`,
+      `checked`. Datoteku već čitaju oba posla izgradnje, pa ne treba ni nova opcija ni promjena radnih tokova
+- [ ] oznaka `plant:<naziv>`, podrijetlo `manual` s poveznicom na izvor; `ASSET_ID` na webu prihvaća novu oznaku
+- [ ] neispravan unos ruši izgradnju; unos neprovjeren dulje od godinu dana izgradnja prijavi (kao kod punionica, #309)
+- [ ] kad se u OSM-u ili GEM-u pojavi planirana elektrana iste vrste unutar 5 km, izgradnja to prijavi da se unos ukloni. Ne spaja se automatski, a postojeće elektrane se ne računaju
+- [ ] kartica elektrane pokazuje poveznicu na izvor i datum provjere; tekst izvora (`attr_manual`) već postoji
+- [ ] provjeriti sve što čita planirane elektrane: `stats.json`, stranica Hrvatske, popis crpnih elektrana, projekcije (bez godine ne smije ući u scenarije s godinom), „Novo”
+
+**Razmotreno i odbačeno**
+- `overrides/projects.yaml`: služi samo projekcijama i traži godinu, a nje nema
+- upis u OpenStreetMap: planirani objekti bez ičega na terenu ondje se u pravilu ne ucrtavaju
+- dva bazena kao zasebni objekti: karta nema sloj akumulacija, a položaj Razromira nije objavljen u koordinatama
+
+**Rizici:** projekt može odustati ili promijeniti snagu (ranije se spominjalo 150 i 400 MW), zato datum provjere; čitatelj može pomisliti da je gradnja odobrena, zato status „planirano” i izvor.
+
+**Provjera:** testovi za ispravan i neispravan unos, prijavu dvojnika i zastarjelost; probna izgradnja: točno jedna nova elektrana, planirane crpne u Hrvatskoj +160 MW, u pogonu bez
+promjene; kartica na HR i EN do 320 px.
+
+**Opseg:** jedan PR.
+
+## Zalihe i skladišta nafte — ODOBRENO 2026-12-27 („da, odobrena oba plana, kreni s kodom za RHE Vinodol”)
+
+**Cilj:** čitatelj vidi za koliko dana zemlje imaju obveznih zaliha nafte i kako se to mijenja, a poslije i gdje su veći terminali i koliki su im kapaciteti.
+
+**Izmjereno 2026-12-27**
+- Eurostat `nrg_stk_oem` (Statistics API, bez ključa, CC BY 4.0): mjesečno od siječnja 2013., zaostatak oko tri mjeseca. `STK_EUE_DIR` u danima, `STK_MIN_CAL` najmanja količina i `IMP_DNC`
+  dnevni neto uvoz u tisućama tona.
+- Ima HR, SI, HU, IT, AT i RS. Nema BA, ME, AL ni XK.
+- Rujan 2026.: SI 97, HU 90, AT 89, IT 78, HR 76, RS 57 dana. HR je u siječnju imala 92. Najmanja količina je kod svih šest 90 dana neto uvoza.
+- `nrg_stk_oilm` daje i tone: na području Hrvatske krajem rujna 1.626 tisuća t svih zaliha, od toga 1.110 sirove nafte.
+- Pregled Komisije od 27. 11. 2026. za Hrvatsku navodi 85 dana, bez datuma na koji se odnosi. Prikazuje se samo Eurostat, uvijek uz mjesec.
+- Popunjenost pojedinog terminala nitko ne objavljuje.
+- JANAF navodi 2,1 mil. m³ za sirovu naftu i 242.000 m³ za derivate na pet terminala. OSM ima svih pet kao površine; za Omišalj se zbroj spremnika (1,4 mil. m³ i 80.000 m³) slaže s
+  objavljenim, za Sisak četiri spremnika nemaju kapacitet, a u drugim zemljama to nije provjereno.
+
+**PR 1, podaci**
+- [ ] `pipeline/src/energymap/eurostat/oil_stocks.py` po uzoru na `renewables.py`: dani, najmanja količina, dnevni neto uvoz i ukupne zalihe za šest zemalja; dokument `eurostat/oil-stocks.json`
+- [ ] provjere: poznate dimenzije, dani između 0 i 400, mjeseci bez rupa, najnoviji mjesec ne stariji od šest mjeseci; loš odgovor ne mijenja objavljeni dokument. Mjesec koji zemlja još
+      nije prijavila ostaje prazan, ne nula
+- [ ] korak u postojećem poslu `eurostat-update` (ponedjeljkom 04:17 UTC). Prvo pokretanje objavljuje podatke, pa čeka odobrenje
+
+**PR 2, stranica „Zalihe nafte”** (`/zalihe-nafte/`, `/en/oil-stocks/`)
+- [ ] uvod s mjesecom podataka; ključne brojke za Hrvatsku: dani, najmanje 90, zalihe u tonama
+- [ ] linijski grafikon po zemljama s crtom na 90 dana, tablica zadnjeg mjeseca i Hrvatske kroz godinu; boje iz postojeće palete, provjerene alatom
+- [ ] što brojka znači: dani neto uvoza, a ne dani dok gorivo ne nestane; pad ispod 90 može biti posljedica dogovorenog puštanja zaliha. Srbija nije članica EU-a, pa se za nju ne piše da
+      krši obvezu. Za četiri zemlje piše da podataka nema
+- [ ] poveznice sa stranice plina, uvoza i izvoza i Hrvatske; sitemap, llms.txt, API stranica
+
+**PR 3, terminali na karti** (nakon PR-a 1 i 2, uz zasebno odobrenje)
+- [ ] prvo izmjeriti u probnoj izgradnji: `landuse=industrial` + `industrial=oil|refinery|depot` i `man_made=storage_tank` u deset zemalja. U Hrvatskoj oznaka `industrial=oil` obuhvaća i
+      desetke bušotina („Mol-11”), a `depot` autobusna spremišta, pa samo po oznaci ne ide
+- [ ] ako je pokrivenost dovoljna: sloj terminala i rafinerija, s kapacitetom samo ondje gdje ga navodi izvor ili gdje ga imaju svi spremnici. Inače samo pet JANAF-ovih terminala iz ručnog
+      popisa
+
+**Razmotreno i odbačeno**
+- procjena popunjenosti iz satelitskih snimaka: nema otvorenog izvora
+- poredak zemalja po danima: način računanja razlikuje se među zemljama (`STK_EUE_MTH`)
+- grafikon na kartici plina na karti: nafta nije plin, a mjesečni podatak star tri mjeseca ne pripada među dnevne
+
+**Rizici:** Eurostat naknadno mijenja mjesece (dokument se svaki put gradi iznova); tema je osjetljiva, pa stranica ne daje ocjene ni savjete.
+
+**Provjera:** testovi čitača na pravom odgovoru, brojke za rujan 2026. usporedive s gornjima; stranica na 320, 390 i 1366 px, svijetla i tamna, HR i EN; e2e za poveznice i širinu.
+
+**Redoslijed za oba plana:** nakon #309 i #310. Vinodol prvi (mali PR), zatim PR 1 i PR 2 za naftu.
