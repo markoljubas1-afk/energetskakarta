@@ -290,7 +290,7 @@ test("the page about promised dates is reached from Croatia's page, leads to a p
   await page.getByRole("link", { name: "Obećano i izgrađeno: rokovi novih elektrana" }).click();
   await expect(page).toHaveURL(/\/obecano-i-izgradeno\/$/);
   // the fixture's two plants: one with a date that moved, one without a public date
-  const moved = page.getByRole("row", { name: /^Sunčana elektrana Primjer/ });
+  const moved = page.getByRole("row", { name: /^SE Primjer/ });
   await expect(moved).toContainText("2025.");
   await expect(moved).toContainText("2. tromjesečje 2027.");
   await expect(moved.getByRole("link", { name: "u gradnji" })).toHaveAttribute(
