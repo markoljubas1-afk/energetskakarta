@@ -147,3 +147,62 @@ Kosovo u mjerenju nema većeg objekta.
 
 **Provjera:** testovi čitača (loš unos, točka u krivoj zemlji, kapacitet bez izvora), popis usporediv s tablicom; karta i stranica na 320, 390 i 1366 px, svijetlo i tamno, HR i EN; e2e za
 uključivanje sloja i karticu.
+
+## Punionice na autocestama — ODOBRENO 2026-12-28 („da, odobren plan, kreni s kodom za PR s podacima”)
+
+**Cilj:** tko kreće na put električnim autom vidi, za svoju autocestu i svoj smjer, na kojim odmorištima može puniti, koje su punionice brze i gdje je najduža dionica bez brze.
+
+**Izmjereno 2026-12-28** kodom iz PR-a A (ceste i odmorišta iz OSM-a, punionice iz izgradnje 20261228T093434Z i tri nova ručna zapisa)
+
+| Autocesta | Odmorišta s punionicom, po smjeru | Najduža dionica bez poznate brze |
+|---|---|---|
+| A1, prema Pločama | 15, od toga 11 s brzom | 134 km, Prokljan jug – Rašćane Gornje; između su Krka zapad, Kozjak i Mosor s nepoznatom brzinom |
+| A1, prema Zagrebu | 13, od toga 11 s brzom | 126 km, Rašćane Gornje – Krka istok; između su Mosor i Kozjak s nepoznatom brzinom |
+| A3, u oba smjera | po 6, od toga po 2 s brzom | 154 km, Gradna – Dragalić; između su Novoselec i Stari Grabovac s nepoznatom brzinom |
+| A2 | samo Lepa Bukva, prema Macelju | 61 i 56 km |
+| A4 | po 2, sve brze | 45 km |
+| A6 | 2 i 3 | 29 i 46 km |
+| A7 | 1 i 2 | 26 km |
+| A8 | samo Kvarner, prema Matuljima, nepoznata brzina | 64 km |
+| A5, A9, A10, A11 | nijedno upisano | – |
+
+Prvo mjerenje istog dana bilo je pogrešno za A1 prema Zagrebu (164 km): Rašćane Gornje služe obama smjerovima, što na karti ne piše.
+Usporedba s HAC-ovom tablicom, svih 45 redaka s punionicom: strana i kilometar slažu se svugdje (do 2 km) osim kod Desinca. Ondje tablica navodi smjer Zagreb, a OSM ima Petrolov uređaj
+HR*PET0046 „Desinec sjever”, na strani prema Splitu; zadržan je OSM.
+
+**Pristup**
+- [x] *PR A, podaci:* izgradnja iz hrvatskog izvatka OSM-a čita trase s oznakom A1–A11 i odmorišta, veže punionice uz odmorište i smjer i sprema malu datoteku `motorwaychargers.json`
+      (nova `pipeline/src/energymap/motorways.py`, ključ `motorwayChargers` u `current.json`). Tako se stranica osvježava sa svakom izgradnjom i ne treba novi ručni popis
+- [x] punionica se broji ako je na odmorištu uz kolnik tog smjera; u nejasnom slučaju ne pogađa se. U oba smjera broje se četiri odmorišta za koja to kaže HAC-ova tablica (Vukova Gorica, Rašćane
+      Gornje, Spačvanska šuma, Kupjak)
+- [x] tri nova zapisa u `overrides/chargers.yaml` (Stupnik zapad, Krka zapad, Novoselec sjever): HAC ondje označava punionicu, OSM je nema; brzina nepoznata
+- [ ] *PR B, stranica:* `/punionice-na-autocestama/` i `/en/motorway-charging/`. Na vrhu nalaz (najduža dionica bez poznate brze), zatim za svaku autocestu crta trase s odmorištima u oba smjera i
+      tablica: odmorište, kilometar od početka, brza / sporija / nepoznato, operator, poveznica na kartu
+- [ ] autoceste bez upisane punionice navode se poimence, s napomenom da to ne znači da je nema
+- [ ] poveznice: sa stranice „Punionice”, sa stranice Hrvatske i iz `llms.txt`; sitemap; slika za dijeljenje kao kod ostalih stranica
+
+**Pravila teksta**
+- piše „bez punionice za koju znamo da je brza”, nikad samo „bez brze punionice”; odmorišta s nepoznatom brzinom unutar dionice navode se poimence
+- dionica od početka ili do kraja autoceste označena je kao takva, jer se ondje može puniti u gradu
+- punionice uz izlaze (Vrankovec na A2, Ivanić-Grad i Slavonski Brod na A3) ne ulaze u razmake; stranica to kaže
+- ne daje se savjet za put: ne znamo je li punionica u kvaru ni zauzeta
+
+**Razmotreno i odbačeno**
+- ručni popis svih odmorišta: zastarijevao bi, a OSM i postojećih 14 ručnih zapisa već nose podatke
+- službena stacionaža: HAC je ne objavljuje kao podatke; kilometar računamo iz trase i pišemo da je približan
+- računanje u pregledniku: trase su nekoliko MB, a rezultat nekoliko kB
+- ostale zemlje: samo za Hrvatsku imamo provjerena odmorišta. Ako se stranica pokaže korisnom, sljedeća je Slovenija
+
+**Rizici**
+- kriva strana: punionica pripisana suprotnom smjeru šalje vozača na pogrešno odmorište. Zato test s pravim parovima (Dragalić, Mosor, Prokljan, Rašćane) i ručna usporedba svih redaka s HAC-ovom tablicom
+- promjena oznaka u OSM-u može skratiti trasu: ako duljina neke autoceste odstupa više od 5 % od tablice u kodu, ta se autocesta izostavlja i izgradnja upozorava
+- naše su granice pojednostavnjene i do 2,8 km pomaknute (A10 je ispao u BiH), pa se trasa reže na upisanim krajnjim točkama, a ne na granici
+- mnogo „nepoznato” na A3: to je stvarno stanje podataka; stranica poziva na dopunu u OSM-u
+
+**Provjera:** testovi na izmišljenoj cesti s dva kolnika (strana, naplatna postaja, prekid trase, jedno odmorište za oba smjera); probna izgradnja bez objave: duljine usporedive sa službenima, ostali
+slojevi isti; stranica na 320, 390 i 1366 px, svijetla i tamna, HR i EN; e2e za poveznice i širinu.
+
+**Opseg:** dva PR-a; objava podataka između njih uz zasebno odobrenje ili s tjednom izgradnjom 4. 1.
+
+**Zahvaćeno:** `pipeline/src/energymap/` (nova `motorways.py`, `build.py`, `publish.py`), `pipeline/scripts/web_fixture.py`, `web/src/data/` (`current.ts`, nova `motorwayChargers.ts`), `web/src/seo/`
+(nova `motorwayPages.ts`, `site.ts`, `prerender.ts`, `chargerPages.ts`), testovi.

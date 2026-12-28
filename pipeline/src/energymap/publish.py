@@ -11,6 +11,7 @@ Key layout in the bucket:
     builds/<build_id>/plantgrid.json         immutable; plants added up by cell, for "what is on screen"
     builds/<build_id>/chargergrid.json       immutable; charging stations added up by cell, for wide zooms
     builds/<build_id>/fastchargers.json      immutable; the fast charging stations, to find the nearest in
+    builds/<build_id>/motorwaychargers.json  immutable; charging along Croatia's motorways, by direction
     builds/<build_id>/routes.json            immutable; routes along real lines, for the guided stories
     builds/<build_id>/nearby.json            immutable; each plant's nearest substation and its lines
     builds/<build_id>/outlines.json          immutable; simplified country outlines, for the static pages
@@ -69,6 +70,7 @@ OPTIONAL_PRODUCTS: tuple[str, ...] = (
     "springs.json",
     "union.json",
     "oilsites.json",
+    "motorwaychargers.json",
 )
 
 
@@ -383,6 +385,9 @@ def pointer_document(
         **({"springs": base + "springs.json"} if "springs.json" in present else {}),
         **({"unionProjects": base + "union.json"} if "union.json" in present else {}),
         **({"oilSites": base + "oilsites.json"} if "oilsites.json" in present else {}),
+        **(
+            {"motorwayChargers": base + "motorwaychargers.json"} if "motorwaychargers.json" in present else {}
+        ),
     }
 
 

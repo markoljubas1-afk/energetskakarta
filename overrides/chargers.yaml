@@ -46,6 +46,16 @@ chargers:
     fast: true
     source: https://www.bug.hr/dogadjaji/tifon-otvorio-prve-brze-punionice-e-vozila-na-hrvatskim-autocestama-9017
     checked: 2026-12-27
+  - id: stupnik-zapad
+    name: "Odmorište Stupnik zapad"
+    location: [15.88070, 45.74536]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-28
+  - id: krka-zapad
+    name: "Odmorište Krka zapad"
+    location: [15.91663, 43.80475]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-28
   - id: kozjak-sjever
     name: "Odmorište Kozjak sjever"
     location: [16.45906, 43.58748]
@@ -69,6 +79,11 @@ chargers:
     checked: 2026-12-27
 
   # A3
+  - id: novoselec-sjever
+    name: "Odmorište Novoselec sjever"
+    location: [16.51258, 45.63779]
+    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+    checked: 2026-12-28
   - id: dragalic-sjever
     name: "Odmorište Dragalić sjever"
     operator: "Petrol"

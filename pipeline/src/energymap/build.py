@@ -16,7 +16,7 @@ from typing import Any, Final, Literal
 
 import httpx
 
-from energymap import charger_list, config, datacenters, diff, oil_sites
+from energymap import charger_list, config, datacenters, diff, motorways, oil_sites
 from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.charger_operators import settle_operators
@@ -270,6 +270,7 @@ def build(
         )
     if problems:
         raise BuildValidationError(problems)
+    along_motorways = chargers_along_motorways(paths, countries, states, merged, index)
     return publish(
         paths.out,
         merged,
@@ -285,7 +286,28 @@ def build(
         timeline=build_timeline(merged.plants.values(), retired, region, built_at),
         union=union_list.document(union, built_at.isoformat()) if union is not None else None,
         oil=oil_sites.document(oil, region) if oil is not None else None,
+        motorway_chargers=along_motorways,
     )
+
+
+def chargers_along_motorways(
+    paths: config.Paths,
+    countries: Sequence[config.Country],
+    states: Sequence[SourceState],
+    merged: ExtractResult,
+    index: CountryIndex,
+) -> dict[str, Any] | None:
+    """The stations at Croatia's motorway rest areas; None in a build without Croatia's extract."""
+    for country, state in zip(countries, states, strict=True):
+        if country.code == motorways.COUNTRY:
+            spec = config.MOTORWAY_FILTER
+            roads = prefilter(
+                pbf_path(paths.raw, country.geofabrik_id),
+                filtered_path(paths.filtered, country.geofabrik_id, state.md5, spec),
+                spec,
+            )
+            return motorways.motorway_chargers(motorways.read_roads(roads, index), merged.chargers.values())
+    return None
 
 
 #: Records that stand at one point and name their country.
@@ -544,6 +566,7 @@ def publish(
     timeline: Mapping[str, Any] | None = None,
     union: Mapping[str, Any] | None = None,
     oil: Mapping[str, Any] | None = None,
+    motorway_chargers: Mapping[str, Any] | None = None,
 ) -> Path:
     build_id = now.strftime("%Y%m%dT%H%M%SZ")
     builds = out_dir / "builds"
@@ -637,6 +660,8 @@ def publish(
             write_json_atomic(staging / union_list.UNION_FILE, union, compact=True)
         if oil is not None:
             write_json_atomic(staging / oil_sites.OIL_SITES_FILE, oil, compact=True)
+        if motorway_chargers is not None:
+            write_json_atomic(staging / motorways.MOTORWAY_CHARGERS_FILE, motorway_chargers, compact=True)
         sources = attribution_sources(
             gem,
             marine,

@@ -121,6 +121,17 @@ EXTRACTION_FILTER = SourceFilter(
     ),
 )
 SOURCE_FILTERS: tuple[SourceFilter, ...] = (POWER_FILTER, CHARGER_FILTER, EXTRACTION_FILTER)
+# Motorways and their rest areas, for the list of chargers along them (motorways.py). Not in SOURCE_FILTERS:
+# only Croatia's extract is read for it. Some stretches of a motorway are tagged as trunk.
+MOTORWAY_FILTER = SourceFilter(
+    "motorways",
+    pairs=(
+        ("highway", "motorway"),
+        ("highway", "trunk"),
+        ("highway", "services"),
+        ("highway", "rest_area"),
+    ),
+)
 
 # A line counts as crossing into a country only if at least this much of it lies there.
 # Natural Earth 10m borders are generalised, so shorter overlaps are treated as border noise.
