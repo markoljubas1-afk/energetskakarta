@@ -176,10 +176,11 @@ HR*PET0046 „Desinec sjever”, na strani prema Splitu; zadržan je OSM.
 - [x] punionica se broji ako je na odmorištu uz kolnik tog smjera; u nejasnom slučaju ne pogađa se. U oba smjera broje se četiri odmorišta za koja to kaže HAC-ova tablica (Vukova Gorica, Rašćane
       Gornje, Spačvanska šuma, Kupjak)
 - [x] tri nova zapisa u `overrides/chargers.yaml` (Stupnik zapad, Krka zapad, Novoselec sjever): HAC ondje označava punionicu, OSM je nema; brzina nepoznata
-- [ ] *PR B, stranica:* `/punionice-na-autocestama/` i `/en/motorway-charging/`. Na vrhu nalaz (najduža dionica bez poznate brze), zatim za svaku autocestu crta trase s odmorištima u oba smjera i
+- [x] *PR B, stranica:* `/punionice-na-autocestama/` i `/en/motorway-charging/`. Na vrhu nalaz (najduža dionica bez poznate brze), zatim za svaku autocestu crta trase s odmorištima u oba smjera i
       tablica: odmorište, kilometar od početka, brza / sporija / nepoznato, operator, poveznica na kartu
-- [ ] autoceste bez upisane punionice navode se poimence, s napomenom da to ne znači da je nema
-- [ ] poveznice: sa stranice „Punionice”, sa stranice Hrvatske i iz `llms.txt`; sitemap; slika za dijeljenje kao kod ostalih stranica
+- [x] autoceste bez upisane punionice navode se poimence, s napomenom da to ne znači da je nema
+- [x] poveznice: sa stranice „Punionice”, sa stranice Hrvatske i iz `llms.txt`; sitemap; slika za dijeljenje zajednička, kao kod stranice „Punionice”
+- [ ] objava podataka (uz odobrenje ili s tjednom izgradnjom 4. 1.): do tada stranice nema i ništa na nju ne upućuje; zatim provjera uživo
 
 **Pravila teksta**
 - piše „bez punionice za koju znamo da je brza”, nikad samo „bez brze punionice”; odmorišta s nepoznatom brzinom unutar dionice navode se poimence

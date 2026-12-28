@@ -32,6 +32,7 @@ import { INSTALLED_KEY, InstalledSchema, startedYears } from "../data/installed"
 import { OutlinesSchema } from "../data/outlines";
 import { SpringsSchema } from "../data/springs";
 import { FastChargersSchema } from "../data/fastChargers";
+import { MotorwayChargersSchema } from "../data/motorwayChargers";
 import { UnionProjectsSchema } from "../data/unionProjects";
 import { STORAGE_MONTHS_KEY, StorageMonthsSchema } from "../data/storageMonths";
 import { checkedRenewables, RENEWABLES_KEY, RenewablesSchema } from "../data/eurostat";
@@ -195,6 +196,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     union,
     fastChargers,
     oilSites,
+    motorwayChargers,
   ] = await Promise.all([
     loadJson(options, current.stats, StatsSchema),
     loadJson(options, current.search, SearchIndexSchema),
@@ -230,6 +232,9 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
       ? loadJson(options, current.fastChargers, FastChargersSchema)
       : Promise.resolve(null),
     current.oilSites ? loadJson(options, current.oilSites, OilSitesSchema) : Promise.resolve(null),
+    current.motorwayChargers
+      ? loadJson(options, current.motorwayChargers, MotorwayChargersSchema)
+      : Promise.resolve(null),
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
   const energy = energyPointer ? await loadJson(options, energyPointer.periods.key, PeriodsSchema) : null;
@@ -278,6 +283,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     springs,
     union,
     fastChargers,
+    motorwayChargers,
     oilStocks,
     oilSites,
     energyUpdatedAt: energyPointer?.updatedAt ?? null,

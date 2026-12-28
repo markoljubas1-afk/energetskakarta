@@ -61,6 +61,8 @@ export const CurrentSchema = z.object({
   chargerGrid: z.string().optional(),
   /** the fast charging stations, to find the nearest in (data/fastChargers.ts); absent in older builds */
   fastChargers: z.string().optional(),
+  /** charging stations along Croatia's motorways by direction (data/motorwayChargers.ts); absent in older builds */
+  motorwayChargers: z.string().optional(),
   /** routes along real lines for the guided stories (data/routes.ts); absent when the lines make none */
   routes: z.string().optional(),
   /** each plant's nearest substation and the lines ending there (data/nearby.ts); absent in older builds */

@@ -19,6 +19,7 @@ import { gasPlacePages } from "./gasPlaces";
 import { lngPages } from "./lngPages";
 import { oilPages } from "./oilPages";
 import { chargerPages } from "./chargerPages";
+import { motorwayPages } from "./motorwayPages";
 import { unionPages } from "./unionPages";
 
 /** Sitemaps are capped at 50 000 URLs; the pages are split into files of this many, home first. */
@@ -178,6 +179,7 @@ export function llmsTxt(site: SiteData): string {
       ...airPages(site),
       ...unionPages(site),
       ...chargerPages(site),
+      ...motorwayPages(site),
       ...oilPages(site),
     ]
       .filter((page) => page.lang === "en")

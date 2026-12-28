@@ -259,6 +259,30 @@ test("the page about charging stations is reached from Croatia's page and leads 
   await expect(page).toHaveURL(/chargers.*brze=1/);
 });
 
+test("the page about motorways is reached from Croatia's page and opens a rest area's station on the map", async ({
+  page,
+}) => {
+  await page.goto("/zemlja/hr/");
+  await page.getByRole("link", { name: "Punionice na autocestama, po smjeru" }).click();
+  await expect(page).toHaveURL(/\/punionice-na-autocestama\/$/);
+  await expect(page.locator(".lead")).toContainText("za koju znamo da je brza");
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const address of ["/en/motorway-charging/", "/punionice-na-autocestama/"]) {
+    await page.goto(address);
+    await expect(page.locator(".road svg").first(), address).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);
+  }
+  // the fixture's only stop: on the A11, on the side towards Sisak
+  await expect(page.getByRole("region", { name: /^A11, smjer Sisak/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: /^A11, smjer Zagreb/ })).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route("https://api.maptiler.com/**", (route) => route.abort());
+  await page.getByRole("link", { name: "Primjer zapad" }).click();
+  await expect(page.getByRole("complementary", { name: "Detalji objekta" })).toContainText(
+    "Odmorište Primjer zapad",
+  );
+});
+
 test("the page about oil stocks is reached from Croatia's page and fits the narrowest phone", async ({
   page,
 }) => {

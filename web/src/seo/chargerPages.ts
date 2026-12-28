@@ -16,6 +16,7 @@ import { COUNTY_SEATS } from "./countySeats";
 import { KOSOVO_NOTE } from "./kosovo";
 import { SOURCE_TERMS } from "./license";
 import { counted, e, linkedTable, list, table, type Forms } from "./markup";
+import { motorwayTeaser } from "./motorwayPages";
 import { icon } from "./pageDoors";
 import { croatiaCrumb, home, mapLink, other, PATHS, publisher, type SiteData, type StaticPage } from "./site";
 
@@ -366,6 +367,7 @@ function chargerPage(site: SiteData, data: ChargerSite, lang: Lang): StaticPage 
           ) +
           `<p>${e(copy.seats.note)}</p>`,
       },
+      ...motorwayTeaser(site, lang),
       {
         heading: copy.countries.heading,
         html:
