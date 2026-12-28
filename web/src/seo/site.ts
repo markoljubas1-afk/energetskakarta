@@ -10,6 +10,7 @@ import type { Exchange } from "../data/exchange";
 import type { GasStorage } from "../data/gasStorage";
 import type { Lng } from "../data/lngTerminals";
 import type { SolarCapita } from "../data/solarCapita";
+import type { OilSites } from "../data/oilSites";
 import type { OilStocks } from "../data/oilStocks";
 import type { Trade } from "../data/trade";
 import type { Projections } from "../data/projections";
@@ -110,6 +111,8 @@ export interface SiteData {
   fastChargers?: FastChargers | null;
   /** oil stocks by country and month (Eurostat), when the bucket has them */
   oilStocks?: OilStocks | null;
+  /** oil terminals and refineries; null in builds made before the list */
+  oilSites?: OilSites | null;
   /** installed capacity per source by country and year (ENTSO-E A68), when the bucket has it */
   installed?: Installed | null;
   /** simplified country outlines for the map picture of the country and topic pages (D4-B), when the build has them */

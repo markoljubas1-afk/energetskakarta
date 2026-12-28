@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Building2,
   Cable,
+  Cylinder,
   Factory,
   Flame,
   Fuel,
@@ -86,7 +87,7 @@ export function resetFilters(state: AppState): AppState {
  * watches or day by day: the live electricity flows (a switch of their own, first), then gas, renewed daily.
  */
 export const LAYER_GROUPS: readonly { key: "grid" | "energy" | "fresh"; layers: readonly LayerKey[] }[] = [
-  { key: "grid", layers: ["lines", "substations", "capacity", "pipelines", "distribution", "union"] },
+  { key: "grid", layers: ["lines", "substations", "capacity", "pipelines", "distribution", "union", "oil"] },
   {
     key: "energy",
     layers: ["plants", "solar", "geothermal", "extraction", "cities", "datacenters", "chargers"],
@@ -108,6 +109,7 @@ const LAYER_NOTES: Partial<
     | "layer_capacity_note"
     | "layer_solar_note"
     | "layer_union_note"
+    | "layer_oil_note"
   >
 > = {
   datacenters: "layer_datacenters_note",
@@ -120,6 +122,7 @@ const LAYER_NOTES: Partial<
   capacity: "layer_capacity_note",
   solar: "layer_solar_note",
   union: "layer_union_note",
+  oil: "layer_oil_note",
 };
 
 const LAYER_ICONS: Record<LayerKey, typeof Cable> = {
@@ -137,6 +140,7 @@ const LAYER_ICONS: Record<LayerKey, typeof Cable> = {
   capacity: Gauge,
   solar: SunMedium,
   union: Landmark,
+  oil: Cylinder,
 };
 
 function Section({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {

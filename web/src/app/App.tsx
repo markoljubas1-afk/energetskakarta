@@ -44,6 +44,7 @@ import { SCOPE_COUNTRIES, type CountryCode, type LayerKey, type Technology } fro
 import { PATHS } from "../seo/pages";
 import { assetUrl, fetchJson, loadCurrent, regionBounds, type Current } from "../data/current";
 import { SpringsSchema, withSprings } from "../data/springs";
+import { OilSitesSchema } from "../data/oilSites";
 import { hasCroatianNames, unionCounts, unionFeatures, UnionProjectsSchema } from "../data/unionProjects";
 import { loadSearchIndex, placeOf, type SearchHit } from "../data/search";
 import { I18nProvider, useI18n } from "../i18n";
@@ -97,6 +98,7 @@ import { askedSolarPicture } from "../share/solarCapitaCard";
 import { borderFlowDetail, flowPointText } from "../share/gasFlowCard";
 import { askedPictureMonth } from "../share/sourcesCard";
 import { DetailsPanel } from "../panels/DetailsPanel";
+import { OilSiteCard } from "../panels/OilSiteCard";
 import { ShortcutsHelp } from "../panels/ShortcutsHelp";
 import { Header } from "../panels/Header";
 import { Legend } from "../panels/Legend";
@@ -793,9 +795,25 @@ function Explorer({
     [unionDoc, state.lang],
   );
   const unpublished = useMemo<ReadonlySet<LayerKey>>(
-    () => new Set(current.unionProjects ? [] : ["union"]),
-    [current.unionProjects],
+    () =>
+      new Set<LayerKey>([
+        ...(current.unionProjects ? [] : (["union"] as const)),
+        ...(current.oilSites ? [] : (["oil"] as const)),
+      ]),
+    [current.unionProjects, current.oilSites],
   );
+  // oil terminals and refineries: as the Union list, only while the layer is on and from a build that has them
+  const oilUrl =
+    state.layers.has("oil") && current.oilSites ? assetUrl(config.dataBaseUrl, current.oilSites) : null;
+  const [oilData] = useAsync(oilUrl, (signal) => fetchJson(oilUrl ?? "", OilSitesSchema, signal));
+  const oilDoc = oilData?.status === "ready" ? oilData.value : null;
+  const oilLegend = useMemo(
+    () => (oilDoc ? { pageHref: PATHS[state.lang].oil } : null),
+    [oilDoc, state.lang],
+  );
+  // a site clicked on the map: a moment, not a view, so it is not in the link
+  const [oilPick, setOilPick] = useState<string | null>(null);
+  const oilSite = oilDoc && state.selected === null ? oilPick : null;
   const [geoSite, setGeoSite] = useState<string | null>(null);
   // a place clicked on the map while the geothermal layer is on: the bar reads its heat flow; a moment, not a view
   const [geoPoint, setGeoPoint] = useState<{ lng: number; lat: number } | null>(null);
@@ -1016,9 +1034,18 @@ function Explorer({
   );
   const missing = useMissingSelection(state.selected, locateSelected, flyToSelected);
 
+  const pickOilSite = useCallback(
+    (id: string) => {
+      setOilPick(id);
+      setStoryPickerOpen(false);
+      setState((s) => ({ ...s, selected: null }));
+    },
+    [setState],
+  );
   const onSelect = useCallback(
     (selection: Selection | null) => {
       setDetails(selection);
+      setOilPick(null);
       // a link to an object whose layer is off (most are, by default) switches that layer on: the details
       // of something that is not on the map would read as a mistake
       const layer = selection ? LAYER_OF_SELECTION[selection.kind] : null;
@@ -1354,6 +1381,8 @@ function Explorer({
               timeline={timelineFeatures}
               geothermal={geoMapFeatures}
               union={unionMap}
+              oil={oilDoc}
+              onOilSite={pickOilSite}
               capacity={capOn ? capFeatures : null}
               onCapacityStation={pickCapStation}
               gasStorage={gasOn ? storagePoints : null}
@@ -1576,7 +1605,7 @@ function Explorer({
             </div>
           )}
 
-          {welcomeShown && !story && !storyPickerOpen && (
+          {welcomeShown && !story && !storyPickerOpen && oilSite === null && (
             <aside className={`${styles.details} ${styles.welcome}`}>
               <Welcome entries={welcomeEntries} onClose={dismissWelcome} support={config.support} />
             </aside>
@@ -1622,13 +1651,28 @@ function Explorer({
             </aside>
           )}
 
+          {oilDoc && oilSite !== null && (
+            <aside className={styles.details} aria-label={t("detailsLabel")} data-map-cover>
+              <ErrorBoundary area="oil site" fallback={panelFallback}>
+                <OilSiteCard
+                  doc={oilDoc}
+                  id={oilSite}
+                  onClose={() => {
+                    setOilPick(null);
+                  }}
+                />
+              </ErrorBoundary>
+            </aside>
+          )}
+
           <div id="map-legend" className={styles.legend} data-open={legendSheet}>
             <Legend
               // a phone's legend sheet opens spread out, whatever was chosen for the folded legend before
               key={legendSheet ? "sheet" : "map"}
               theme={theme}
               compact={
-                !legendSheet && (state.selected !== null || state.embed || welcomeShown || narrowWindow)
+                !legendSheet &&
+                (state.selected !== null || oilSite !== null || state.embed || welcomeShown || narrowWindow)
               }
               distribution={state.layers.has("distribution")}
               chargers={state.layers.has("chargers")}
@@ -1636,6 +1680,7 @@ function Explorer({
               extraction={state.layers.has("extraction")}
               geothermal={state.layers.has("geothermal")}
               union={state.layers.has("union") ? unionLegend : null}
+              oil={state.layers.has("oil") ? oilLegend : null}
               gas={state.layers.has("gas")}
               cities={state.layers.has("cities")}
               inView={seen}

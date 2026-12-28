@@ -31,6 +31,7 @@ import {
   type OptInArchive,
 } from "./layers";
 import { introLayers, introStyle } from "./introStyle";
+import { oilMarkImage } from "./oilMarks";
 import { PRICE_NONE_HATCH } from "./sources";
 import { fromProperties } from "./selection";
 import { PALETTES } from "./palette";
@@ -188,7 +189,7 @@ describe("generated map style", () => {
 
   it("asks only for images that are drawn in code, so the basemap's icon sheet is never needed", () => {
     // composeStyle drops the sheet unless the basemap draws from it; a layer of ours that asked for an image
-    // nobody draws would then show nothing. The three kinds below are the ones plantIcons.ts provides
+    // nobody draws would then show nothing. The kinds below are the ones plantIcons.ts provides
     const asked = new Set<string>();
     for (const theme of ["light", "dark"] as const) {
       for (const hatched of [`?l=${LAYER_KEYS.join(",")}`, `?l=${LAYER_KEYS.join(",")}&live=1`]) {
@@ -210,7 +211,9 @@ describe("generated map style", () => {
       }
     }
     const drawn = new Set(
-      [plantSignImage, MARK_SPACE_IMAGE, PRICE_NONE_HATCH].map((image) => JSON.stringify(image)),
+      [plantSignImage, oilMarkImage, MARK_SPACE_IMAGE, PRICE_NONE_HATCH].map((image) =>
+        JSON.stringify(image),
+      ),
     );
     expect([...asked].filter((image) => !drawn.has(image))).toEqual([]);
     // and the test is not empty-handed: the plants' signs are asked for

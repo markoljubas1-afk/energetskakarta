@@ -45,6 +45,28 @@ describe("Legend", () => {
     );
   });
 
+  it("explains the oil marks while their layer is on, and that their size says nothing", () => {
+    renderWithI18n(
+      <Legend
+        theme="light"
+        compact={false}
+        distribution={false}
+        chargers={false}
+        extraction={false}
+        gas={false}
+        cities={false}
+        oil={{ pageHref: "/zalihe-nafte/" }}
+      />,
+    );
+    expect(screen.getByText("Naftni terminal")).toBeInTheDocument();
+    expect(screen.getByText("Prazan znak: ne radi ili se prenamjenjuje")).toBeInTheDocument();
+    expect(screen.getByText(/Veličina znaka ne pokazuje kapacitet/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Popis i zalihe nafte" })).toHaveAttribute(
+      "href",
+      "/zalihe-nafte/",
+    );
+  });
+
   it("is open by default and lists every voltage class and technology", () => {
     renderWithI18n(
       <Legend

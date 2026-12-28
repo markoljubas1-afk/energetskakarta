@@ -10,6 +10,7 @@
 import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl";
 
 import { TECHNOLOGIES, type Technology } from "../domain";
+import { OIL_MARKS } from "./oilMarks";
 import { PRICE_NONE_HATCH } from "./sources";
 
 /** A part of a sign: a filled outline, or a stroked line (width in grid units). */
@@ -165,9 +166,9 @@ export function distanceField(alpha: Uint8ClampedArray, size: number, radius: nu
   return out;
 }
 
-/** The sign of a technology as an SDF image, drawn on a canvas of the page; null without a 2D canvas. */
+/** A sign as an SDF image, drawn on a canvas of the page; null without a 2D canvas. */
 export function signImage(
-  technology: Technology,
+  parts: readonly SignPart[],
 ): { width: number; height: number; data: Uint8Array } | null {
   const canvas = document.createElement("canvas");
   canvas.width = SIGN_PIXELS;
@@ -180,7 +181,7 @@ export function signImage(
   ctx.strokeStyle = "#fff";
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  for (const part of SIGNS[technology]) {
+  for (const part of parts) {
     if ("fill" in part) {
       ctx.fill(new Path2D(part.fill), part.evenOdd ? "evenodd" : "nonzero");
     } else {
@@ -243,7 +244,10 @@ export function hatchImage(): { width: number; height: number; data: Uint8Array 
  * this one gives both the plants' signs and the marks' clear room. Returns the function that removes it.
  */
 export function provideImages(map: MapLibreMap): () => void {
-  const signs = new Set<string>(TECHNOLOGIES.map(signId));
+  const signs = new Map<string, readonly SignPart[]>([
+    ...TECHNOLOGIES.map((technology) => [signId(technology), SIGNS[technology]] as const),
+    ...OIL_MARKS,
+  ]);
   map.setMissingStyleImageResolver((id) => {
     if (map.hasImage(id)) return;
     if (id === MARK_SPACE_IMAGE) {
@@ -254,8 +258,9 @@ export function provideImages(map: MapLibreMap): () => void {
       map.addImage(id, hatchImage(), { pixelRatio: 2 });
       return;
     }
-    if (!signs.has(id)) return;
-    const image = signImage(id.slice(SIGN_PREFIX.length) as Technology);
+    const parts = signs.get(id);
+    if (!parts) return;
+    const image = signImage(parts);
     if (image) map.addImage(id, image, { pixelRatio: SIGN_PIXEL_RATIO, sdf: true });
   });
   return () => {
