@@ -297,7 +297,7 @@ class KnownCapacity:
     #: the year it started, when the one of the sources is another phase's
     year: int | None = None
     technology: Technology | None = None
-    #: only ``operating``: a plant that runs while GEM still has it under construction
+    #: ``operating`` or ``construction``: GEM still has the plant one step or more behind
     status: Status | None = None
 
 
@@ -434,7 +434,7 @@ class Overrides:
                     or not isinstance(mw, (int, float, type(None)))
                     or not (mw is None or 0 < mw < float("inf"))
                     or not (kind is None or kind in list(Technology))
-                    or status not in (None, Status.OPERATING.value)
+                    or status not in (None, Status.OPERATING.value, Status.CONSTRUCTION.value)
                     or not isinstance(source, str)
                     or not source.startswith("https://")
                     or not (year is None or type(year) is int)
@@ -442,8 +442,8 @@ class Overrides:
                 ):
                     raise OverridesError(
                         f"{path}: every '{name}' entry needs a 'plant', its 'mw' above 0 or a known "
-                        f"'technology' or the 'status' operating, an https link as its 'source' and at most "
-                        f"a 'year': {item!r}"
+                        f"'technology' or the 'status' operating or construction, an https link as its "
+                        f"'source' and at most a 'year': {item!r}"
                     )
                 if plant in result:
                     raise OverridesError(f"{path}: '{name}' has {plant} twice")

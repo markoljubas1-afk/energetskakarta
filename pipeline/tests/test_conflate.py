@@ -614,6 +614,23 @@ def test_a_plant_that_runs_while_gem_still_has_it_under_construction(
     assert later.unused_overrides == [{"kind": "capacity", "plant": f"gem:{boraja.key}"}]
 
 
+def test_a_plant_being_built_while_gem_still_has_it_planned(index: CountryIndex, tmp_path: Path) -> None:
+    promina = replace(
+        gem(1, 16.0, 45.5, tech=Technology.SOLAR, status=Status.PLANNED), planned_phase=PlannedPhase.ANNOUNCED
+    )
+    path = tmp_path / "overrides.yaml"
+    line = "capacity:\n  - {{plant: 'gem:{}', status: {}, source: 'https://example.org/'}}\n"
+    path.write_text(line.format(promina.key, "construction"))
+    result = conflate(
+        {}, [promina], index=index, scope=SCOPE, retrieved_at=NOW, overrides=Overrides.load(path)
+    )
+    [plant] = result.plants.values()
+    assert (plant.status, plant.planned_phase) == (Status.CONSTRUCTION, None)
+    path.write_text(line.format(promina.key, "planned"))
+    with pytest.raises(OverridesError, match="operating or construction"):
+        Overrides.load(path)
+
+
 def test_a_plant_says_when_its_place_is_approximate(index: CountryIndex) -> None:
     vague, known = gem(1, 16.0, 45.5, name="A", approximate=True), gem(2, 16.3, 45.5, name="B")
     # matched: the place is OpenStreetMap's, so it is known
