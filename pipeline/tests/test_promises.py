@@ -63,7 +63,7 @@ def on_map(*records: tuple[str, Status]) -> dict[str, PowerPlant]:
 def test_the_kept_list_follows_the_rules() -> None:
     # a hand edit that breaks a rule fails here, in the pull request, not in the weekly build
     kept = promises.load(ROOT / "overrides" / "promises.yaml")
-    assert len(kept.projects) == 21
+    assert len(kept.projects) == 28
     # a date said "within a year" stays a date; every project has a promise or says that none was found
     for project in kept.projects:
         assert project.promises or "nije nađen" in (project.note_hr or "")
