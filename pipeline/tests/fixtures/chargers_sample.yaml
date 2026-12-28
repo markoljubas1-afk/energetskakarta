@@ -9,3 +9,10 @@ chargers:
     fast: true
     source: https://primjer.invalid/punionice
     checked: 2026-12-27
+  # at the rest area by the invented A11 in sample.osm, for the page about motorways. Its speed is unknown: a fast
+  # one would be among node 72's nearest
+  - id: odmoriste-uz-a11
+    name: Odmorište Primjer zapad
+    location: [16.0155, 45.6795]
+    source: https://primjer.invalid/autocesta
+    checked: 2026-12-28

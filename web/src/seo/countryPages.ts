@@ -54,6 +54,7 @@ import { energyLinks } from "./energyPages";
 import { projectionLinks } from "./projectionPages";
 import { oilLinks } from "./oilPages";
 import { chargerLinks } from "./chargerPages";
+import { motorwayLinks } from "./motorwayPages";
 import { unionLinks } from "./unionPages";
 import { installedComparison, installedFigure } from "./installed";
 import { kosovoNote } from "./kosovo";
@@ -242,6 +243,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
               ...gasLinks(site, lang),
               ...oilLinks(site, lang),
               ...chargerLinks(site, lang),
+              ...motorwayLinks(site, lang),
             ]
           : []),
       ].length > 0
@@ -259,6 +261,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
                       ...gasLinks(site, lang),
                       ...oilLinks(site, lang),
                       ...chargerLinks(site, lang),
+                      ...motorwayLinks(site, lang),
                     ]
                   : []),
               ]),
