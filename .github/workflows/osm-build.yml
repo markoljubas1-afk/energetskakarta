@@ -263,6 +263,7 @@ jobs:
             --overrides ../overrides/conflation.yaml \
             --union-projects ../overrides/union_projects.yaml \
             --chargers ../overrides/chargers.yaml \
+            --oil-sites ../overrides/oil_sites.yaml \
             ${DATA_BASE_URL:+--baseline-url "$DATA_BASE_URL"} \
             ${GEM_FILE:+--gem "$GEM_FILE"} ${MARINE_DIR:+--marine "$MARINE_DIR"} \
             ${CITIES_DIR:+--cities "$CITIES_DIR"} \

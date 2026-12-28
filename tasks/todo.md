@@ -42,7 +42,8 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] **Prije 1. 1.:** `SCHEDULE_OSM` mora biti `true`. O njoj ovise i `projections` (1. 1. u 05:40 UTC, razdoblje 2028.–2032.),
       `eurostat-update`, `emodnet-update`, `geothermal-update` i `images-update`, ne samo tjedna izgradnja
 - [ ] **1. 1. 2027.:** instalirana snaga prelazi na 2027. (HR, HU, AT): `/zemlja/hr/` ispod sažetka
-- [ ] **3. 1.:** `capacity-monthly` (Italija 2027., Austrija plin; #249, #250) i EMODnet
+- [ ] **3. 1.:** `capacity-monthly` (Italija 2027., Austrija plin; #249, #250) i EMODnet. Isprobano lokalno 28. 12. s datumom 3. 1.: bez novih podataka ne mijenja ništa,
+      nova godina ulazi, nestala objavljena godina zaustavlja objavu. Rubni slučaj: ako jedna zemlja objavi 2028. prije nego što većina ima 2027., posao pada i ostaju stari podaci
 - [ ] **Od 4. 1.:** gradovi kad se JRC vrati; zadržani podaci vrijede do 19. 2. 2027. (#240)
 
 ### Kod, bez odluke vlasnika
@@ -499,8 +500,11 @@ GEM-ove točke znaju biti daleko. Ostaje: spajanje, objava podataka uz odobrenje
       122 tisuće t, a za ostatak službeno objašnjenje nije nađeno, pa to stranica i piše
 - [ ] nakon 4. 1. 2027.: u Eurostatovu Statistics Explained (do tada nedostupan) provjeriti kako se računaju dani
 
-**PR 3, terminali na karti** (nakon PR-a 1 i 2, uz zasebno odobrenje)
-- [ ] prvo izmjeriti u probnoj izgradnji: `landuse=industrial` + `industrial=oil|refinery|depot` i `man_made=storage_tank` u deset zemalja. U Hrvatskoj oznaka `industrial=oil` obuhvaća i
+**PR 3, terminali na karti** (nakon PR-a 1 i 2, uz zasebno odobrenje) — zamijenjen planom „Naftni terminali i rafinerije na karti” na dnu
+- [x] izmjereno 2026-12-28 (Overpass, bez izgradnje). Površina s naftnom oznakom ili nazivom, većih od 5 ha: HR 17, SI 1, HU 65, RS 44, BA 8, ME 0, IT 155, AT 27, AL 1, XK 0.
+      Od tih 318 oznaku `depot` ima 171, često autobusna, tramvajska i željeznička spremišta. Kapacitet nema nijedna. Naftnih spremnika s kapacitetom: HR 64 od 170, IT 146 od 706,
+      u ostalih osam zemalja 3 od 631. Potpun je samo Omišalj (1,4 mil. m³ i 80.000 m³); Žitnjak ima 6 od 25, Sisak 11 od 15. Zaključak: sloj po oznakama ne, prijedlog je ručni popis
+- [x] prvotna zamisao mjerenja: `landuse=industrial` + `industrial=oil|refinery|depot` i `man_made=storage_tank` u deset zemalja. U Hrvatskoj oznaka `industrial=oil` obuhvaća i
       desetke bušotina („Mol-11”), a `depot` autobusna spremišta, pa samo po oznaci ne ide
 - [ ] ako je pokrivenost dovoljna: sloj terminala i rafinerija, s kapacitetom samo ondje gdje ga navodi izvor ili gdje ga imaju svi spremnici. Inače samo pet JANAF-ovih terminala iz ručnog
       popisa
@@ -515,3 +519,69 @@ GEM-ove točke znaju biti daleko. Ostaje: spajanje, objava podataka uz odobrenje
 **Provjera:** testovi čitača na pravom odgovoru, brojke za rujan 2026. usporedive s gornjima; stranica na 320, 390 i 1366 px, svijetla i tamna, HR i EN; e2e za poveznice i širinu.
 
 **Redoslijed za oba plana:** nakon #309 i #310. Vinodol prvi (mali PR), zatim PR 1 i PR 2 za naftu.
+
+## Naftni terminali i rafinerije na karti — ODOBRENO 2026-12-28 („da, odobren plan, kreni s kodom za PR s podacima”; nasljeđuje „PR 3” iz zaliha nafte)
+
+**Cilj:** čitatelj na karti vidi gdje su veći naftni terminali i rafinerije, rade li i koliki su im kapaciteti, uz izvor za svaku brojku.
+
+**Pristup:** ručni popis `overrides/oil_sites.yaml`, isti obrazac kao `geothermal.yaml` i `chargers.yaml`. Izgradnja ga provjerava i sprema u malu datoteku
+`oilsites.json` (kao `springs.json`), a web je učitava tek kad se sloj uključi.
+
+**Pravila popisa**
+- ulazi: rafinerija koja prerađuje ili je prerađivala sirovu naftu; terminal na magistralnom naftovodu ili sa službeno navedenih 100.000 m³ ili više
+- ne ulazi: benzinske postaje, bušotine i otpremne stanice, petrokemija, biorafinerije (ne prerađuju naftu), pojedini spremnici
+- položaj je sredina površine iz OpenStreetMapa, uz njezinu oznaku (`osm`), pa vrijedi ODbL
+- kapacitet samo od operatera, državnog tijela ili strukovne udruge, uz adresu i datum provjere (`checked`). Novinska brojka ne ulazi: za Priolo jedan članak navodi 19,4, a drugi
+  16 milijuna t; za Taranto 5,2 i 6,5. Bez takvog izvora piše „kapacitet nije poznat”
+- terminal ima m³ nafte i m³ derivata, rafinerija milijune tona prerade godišnje. To dvoje se nikad ne zbraja ni ne uspoređuje veličinom kruga
+- stanje: radi, ne radi, prenamjena; ako ne radi, napomena na oba jezika od kada
+
+**Popis za prvi PR (24)**
+| Objekt | Vrsta | Kapacitet | Izvor |
+| --- | --- | --- | --- |
+| Omišalj, Sisak, Virje, Slavonski Brod, Žitnjak (JANAF) | terminal | zajedno 2,1 mil. m³ nafte i 242.000 m³ derivata; po terminalu JANAF u izvješću ne navodi | JANAF, godišnje izvješće za 2025. |
+| Rijeka (INA) | rafinerija | 4,5 mil. t samo iz starijih napisa; provjeriti nakon modernizacije 2026. | ina.hr |
+| Sisak (INA) | rafinerija, prenamjena | – | ina.hr; od kada ne prerađuje naftu treba potvrditi |
+| Sermin kraj Kopra (Petrol) | terminal | 480.000 m³, 23 spremnika | upute za luku, gov.si |
+| Trst, San Dorligo (SIOT/TAL) | terminal | više od 2 mil. m³, 32 spremnika | tal-oil.com |
+| Schwechat (OMV) | rafinerija | 10,2 mil. t; 2025. prerađeno 8,6 | WKO, izvješće 2025./2026. |
+| Lobau (OMV) | terminal | nije poznat | WKO navodi samo ulogu |
+| Százhalombatta (MOL) | rafinerija | 8,1 mil. t iz stručnih medija; naći MOL-ov izvor | – |
+| Pančevo (NIS) | rafinerija | 4,8 mil. t | nis.rs |
+| Brod (BiH) | rafinerija, ne radi od 2018. | – | Radio Slobodna Europa |
+| Priolo (ISAB), Sarroch, Milazzo, Sannazzaro, Trecate, Augusta, Taranto, Falconara, Busalla, Ravenna | rafinerija | članci se razilaze; naći UNEM ili ministarstvo | – |
+
+**Provjeriti prije unosa, ulaze samo uz izvor:** Solin (INA), Tiszaújváros i Zala (MOL), Novi Sad (NIS), Modriča i Blažuj (BiH), Bar (Crna Gora), Ballsh/Fier i terminali u Albaniji.
+Kosovo u mjerenju nema većeg objekta.
+
+**PR 1, podaci**
+- [x] izvori potvrđeni na stranicama operatera i javnih tijela 2026-12-28. Kapacitet ima 9 objekata sam za sebe i JANAF-ovih 5 zajedno; bez njega je 10: Sisak (rafinerija), Brod, Lobau,
+      Sarroch, Sannazzaro, Trecate, Augusta, Taranto, Falconara i Ravenna. Rijeka: upisano je sadašnjih „nešto više od 3 mil. t”, a u napomeni oko 4 od 2027. (INA);
+      MOL-ova stranica još ima 4,5. Priolo je u izvoru u barelima na dan (320.000) i ne preračunava se. Augusta: operater navodi oko 800 tisuća t mjesečno, ali zajedno
+      s preradom nakon destilacije, pa ne ulazi
+- [ ] otvoreno: od kada sisačka rafinerija ne prerađuje naftu (INA na stranici ne navodi datum); tko vodi Lobau (WKO ne navodi, pa je operater prazan);
+      Rijeku podići na 4 mil. t kad INA javi puni kapacitet
+- [x] iz popisa „provjeriti” ništa nije ušlo: Tiszaújváros je kod MOL-a samo petrokemija, Modriča proizvodi maziva, a za Solin, Zalu, Novi Sad, Blažuj, Bar i Albaniju nema potvrde
+      operatera ili javnog tijela. Livorno se prenamjenjuje u biorafineriju i nije na popisu
+- [x] `overrides/oil_sites.yaml` i čitač `pipeline/src/energymap/oil_sites.py`; zajednički kapacitet stoji u skupini (`groups`), nikad podijeljen po terminalima
+- [x] izgradnja javlja unos čija površina više ne postoji (traži se po broju objekta u sirovoj datoteci zemlje) i unos neprovjeren dulje od godinu dana; oba broja su u `manifest.json`
+- [x] `oilsites.json` u izgradnji, `current.json` dobiva neobavezni ključ `oilSites`
+- [ ] probna izgradnja bez objave (i koliko traje traženje površina); objava podataka uz zasebno odobrenje
+
+**PR 2, karta i stranica** (nakon objave podataka iz PR-a 1)
+- [ ] sloj „Naftni terminali i rafinerije” u skupini mreže, isključen na početku; terminal i rafinerija razlikuju se oblikom, a ne samo bojom; objekt koji ne radi je prazan
+- [ ] kartica: vrsta, stanje, operater, kapacitet ili „nije poznat”, izvor s datumom provjere. Kod JANAF-ovih pet piše zajednički kapacitet i da je zajednički
+- [ ] odjeljak s tablicom na stranici „Zalihe nafte”, HR i EN, i poveznica na kartu s uključenim slojem
+- [ ] piše da popunjenost pojedinog objekta nitko ne objavljuje i da popis nije potpun
+
+**Razmotreno i odbačeno**
+- automatski sloj po oznakama OSM-a: 171 od 318 većih površina je `depot`, a kapacitet nema nijedna (mjerenje gore)
+- zbroj spremnika iz OSM-a kao kapacitet: potpun je samo Omišalj, pa bi drugi izgledali manji nego što jesu
+- punopravni sloj u pločicama (kao podatkovni centri): za tridesetak točaka preskupo, dira preuzimanja, tražilicu i popis promjena
+- pojedinačne stranice objekata: premalo sadržaja; dovoljna je kartica i tablica
+
+**Rizici:** stanje rafinerija se mijenja (Livorno se prenamjenjuje, Százhalombatta se vraćala nakon požara), pa svaki unos ima datum provjere. Tema je osjetljiva: prikazuje se samo ono
+što operateri i javna tijela već objavljuju, bez rasporeda spremnika i sigurnosnih pojedinosti.
+
+**Provjera:** testovi čitača (loš unos, točka u krivoj zemlji, kapacitet bez izvora), popis usporediv s tablicom; karta i stranica na 320, 390 i 1366 px, svijetlo i tamno, HR i EN; e2e za
+uključivanje sloja i karticu.

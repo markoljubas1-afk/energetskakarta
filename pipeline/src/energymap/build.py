@@ -16,7 +16,7 @@ from typing import Any, Final, Literal
 
 import httpx
 
-from energymap import charger_list, config, datacenters, diff
+from energymap import charger_list, config, datacenters, diff, oil_sites
 from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.charger_operators import settle_operators
@@ -147,6 +147,7 @@ def build(
     cities: Path | None = None,
     carried_cities: CarriedCities | None = None,
     union_projects: Path | None = None,
+    oil_sites_by_hand: Path | None = None,
 ) -> Path:
     """Build from already downloaded sources and publish atomically. Returns the build directory.
 
@@ -257,6 +258,16 @@ def build(
         problems += union_list.check(
             union, index.distance_deg, region, tolerance_deg=config.OFFSHORE_TOLERANCE_DEG
         )
+    oil = oil_sites.load(oil_sites_by_hand) if oil_sites_by_hand is not None else None
+    if oil is not None:
+        problems += oil_sites.check(
+            oil, index.distance_deg, region, tolerance_deg=config.OFFSHORE_TOLERANCE_DEG
+        )
+        merged.stats["oil_sites_to_check"] = oil_sites.report_unchecked(oil, built_at.date())
+        merged.stats["oil_sites_gone_from_osm"] = sum(
+            len(oil_sites.missing_areas(oil, country.code, pbf_path(paths.raw, country.geofabrik_id)))
+            for country in countries
+        )
     if problems:
         raise BuildValidationError(problems)
     return publish(
@@ -273,6 +284,7 @@ def build(
         extra=extra,
         timeline=build_timeline(merged.plants.values(), retired, region, built_at),
         union=union_list.document(union, built_at.isoformat()) if union is not None else None,
+        oil=oil_sites.document(oil, region) if oil is not None else None,
     )
 
 
@@ -531,6 +543,7 @@ def publish(
     extra: Mapping[str, Any] | None = None,
     timeline: Mapping[str, Any] | None = None,
     union: Mapping[str, Any] | None = None,
+    oil: Mapping[str, Any] | None = None,
 ) -> Path:
     build_id = now.strftime("%Y%m%dT%H%M%SZ")
     builds = out_dir / "builds"
@@ -622,13 +635,16 @@ def publish(
             write_json_atomic(staging / TIMELINE_FILE, timeline, compact=True)
         if union is not None:
             write_json_atomic(staging / union_list.UNION_FILE, union, compact=True)
+        if oil is not None:
+            write_json_atomic(staging / oil_sites.OIL_SITES_FILE, oil, compact=True)
         sources = attribution_sources(
             gem,
             marine,
             datacenters,
             cities,
             union=union is not None,
-            by_hand=any(
+            by_hand=oil is not None
+            or any(
                 p.source == "manual"
                 for record in (*result.chargers.values(), *result.plants.values())
                 for p in record.provenance
