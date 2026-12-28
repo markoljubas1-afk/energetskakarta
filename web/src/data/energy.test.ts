@@ -4,6 +4,7 @@ import {
   ALL,
   compareYears,
   isComplete,
+  latestSummer,
   PeriodsSchema,
   rangeDays,
   rangeTotals,
@@ -142,6 +143,17 @@ describe("rangeTotals", () => {
     expect(rangeDays("2025-01-01", "2025-01-31")).toBe(31);
     expect(rangeDays("2025-02-01", "2025-01-31")).toBeNull();
     expect(rangeDays("2020-01-01", "2025-01-01")).toBeNull(); // more than three years
+  });
+
+  it("opens the choice of a period on the last summer the data cover, in January too", () => {
+    const from = (updatedAt: string, ...years: string[]): string => latestSummer(updatedAt, years).from;
+    expect(latestSummer("2027-01-01T05:40:00+00:00", ["2025", "2026", "2027"])).toEqual({
+      from: "2026-06-01",
+      to: "2026-08-31",
+    });
+    expect(from("2027-08-31T05:40:00+00:00", "2026", "2027")).toBe("2026-06-01");
+    expect(from("2027-09-01T05:40:00+00:00", "2026", "2027")).toBe("2027-06-01");
+    expect(from("2027-01-01T05:40:00+00:00", "2025")).toBe("2025-06-01");
     expect(rangeDays("yesterday", "2025-01-01")).toBeNull();
     expect(rangeDays("2026-13-01", "2026-13-02")).toBeNull(); // no 13th month
     expect(rangeDays("2026-02-30", "2026-03-02")).toBeNull(); // Date.parse would roll it into March
