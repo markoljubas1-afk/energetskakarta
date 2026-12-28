@@ -87,7 +87,8 @@ sites:
     group: janaf
     source: https://eho.zse.hr/fileadmin/issuers/JNAF/FI-JNAF-1d1cbbc0d9d8e3fd3ba6af5d69747c95.pdf
     checked: 2026-12-28
-  # INA: from just over 3 to about 4 million tonnes in 2027. MOL's page still has 4.5 for Rijeka.
+  # INA: from just over 3 million tonnes to about 4 in 2027. MOL's page has 4.5. Raise the figure, and drop
+  # the note, once INA says the new unit runs at full capacity.
   - id: rijeka
     name: Rafinerija nafte Rijeka
     kind: refinery
@@ -96,11 +97,11 @@ sites:
     country: HR
     location: [14.5394, 45.2832]
     osm: way/173780740
-    processingMt: 4
-    qualifier: about
+    processingMt: 3
+    qualifier: at_least
     capacitySource: https://www.ina.hr/en/about-ina/core-business/refining-and-marketing/rijeka-refinery-upgrade-project/
-    noteHr: Toliko će prerađivati kad novo postrojenje dosegne puni kapacitet, prema INA-i 2027. Prije modernizacije bilo je nešto više od 3 milijuna tona.
-    noteEn: This is once the new unit reaches full capacity, in 2027 according to INA. Before the upgrade it was just over 3 million tonnes.
+    noteHr: INA očekuje oko 4 milijuna tona godišnje kad novo postrojenje 2027. dosegne puni kapacitet.
+    noteEn: INA expects about 4 million tonnes a year once the new unit reaches full capacity in 2027.
     source: https://www.ina.hr/en/about-ina/core-business/refining-and-marketing/
     checked: 2026-12-28
   - id: sisak-rafinerija
@@ -111,8 +112,8 @@ sites:
     country: HR
     location: [16.3978, 45.4603]
     osm: way/101117473
-    noteHr: INA naftu prerađuje samo u Rijeci, a lokaciju u Sisku prenamjenjuje, s naglaskom na obnovljive izvore.
-    noteEn: INA processes crude oil only in Rijeka and is turning the Sisak site to other uses, with a focus on renewables.
+    noteHr: INA navodi preradu nafte u Rijeci, a lokaciju u Sisku prenamjenjuje, s naglaskom na obnovljive izvore.
+    noteEn: INA lists its refining in Rijeka and is turning the Sisak site to other uses, with a focus on renewables.
     source: https://www.ina.hr/en/about-ina/core-business/refining-and-marketing/
     checked: 2026-12-28
 
@@ -185,11 +186,11 @@ sites:
     capacitySource: https://www.wko.at/oe/industrie/energierohstoff-kraftstoff/austrian-energy-fuels-industry-2025-2026.pdf
     source: https://www.wko.at/oe/industrie/energierohstoff-kraftstoff/austrian-energy-fuels-industry-2025-2026.pdf
     checked: 2026-12-28
+  # the source has the depot and what it is for, not who runs it
   - id: lobau
     name: Tanklager Lobau
     kind: terminal
     status: operating
-    operator: OMV
     country: AT
     location: [16.518, 48.1629]
     osm: way/29290523
@@ -215,13 +216,13 @@ sites:
     name: Raffineria ISAB (Priolo)
     kind: refinery
     status: operating
-    operator: ISAB
+    operator: ISAB (Ludoil)
     country: IT
     location: [15.1845, 37.1754]
     osm: relation/12885677
     processingBarrelsPerDay: 320000
     capacitySource: https://www.isab.com/
-    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    source: https://www.isab.com/
     checked: 2026-12-28
   - id: sarroch
     name: Raffineria di Sarroch

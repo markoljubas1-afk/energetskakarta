@@ -556,9 +556,11 @@ Kosovo u mjerenju nema većeg objekta.
 
 **PR 1, podaci**
 - [x] izvori potvrđeni na stranicama operatera i javnih tijela 2026-12-28. Kapacitet ima 9 objekata sam za sebe i JANAF-ovih 5 zajedno; bez njega je 10: Sisak (rafinerija), Brod, Lobau,
-      Sarroch, Sannazzaro, Trecate, Augusta, Taranto, Falconara i Ravenna. Rijeka: INA navodi oko 4 mil. t kad novo postrojenje 2027. dosegne puni kapacitet, prije nešto više od 3;
+      Sarroch, Sannazzaro, Trecate, Augusta, Taranto, Falconara i Ravenna. Rijeka: upisano je sadašnjih „nešto više od 3 mil. t”, a u napomeni oko 4 od 2027. (INA);
       MOL-ova stranica još ima 4,5. Priolo je u izvoru u barelima na dan (320.000) i ne preračunava se. Augusta: operater navodi oko 800 tisuća t mjesečno, ali zajedno
       s preradom nakon destilacije, pa ne ulazi
+- [ ] otvoreno: od kada sisačka rafinerija ne prerađuje naftu (INA na stranici ne navodi datum); tko vodi Lobau (WKO ne navodi, pa je operater prazan);
+      Rijeku podići na 4 mil. t kad INA javi puni kapacitet
 - [x] iz popisa „provjeriti” ništa nije ušlo: Tiszaújváros je kod MOL-a samo petrokemija, Modriča proizvodi maziva, a za Solin, Zalu, Novi Sad, Blažuj, Bar i Albaniju nema potvrde
       operatera ili javnog tijela. Livorno se prenamjenjuje u biorafineriju i nije na popisu
 - [x] `overrides/oil_sites.yaml` i čitač `pipeline/src/energymap/oil_sites.py`; zajednički kapacitet stoji u skupini (`groups`), nikad podijeljen po terminalima
