@@ -86,3 +86,54 @@ Podaci iz #246–#275 objavljeni su ručno 27. i 28. 12., pa su provjereni bez t
 - **N-1:** kartice i sheme na izmišljenoj mreži su na Edukaciji. Prikaz ispada na stvarnoj mreži ne radi se zbog sigurnosti (plan-2).
 - **Stare engleske poveznice** zadržavaju sliku i mjesto (#291). **Četiri geotermalna projekta** imaju opis (#292), a popis i mjesta koja već rade: Zagreb, Bošnjaci, Sveta Nedelja i Bizovac. **Vođena priča „Toplina ispod nas”** (#298) je uživo. **#118 i #202** zatvoreni bez spajanja.
 - **Četiri vjetroelektrane iz EMODneta** koje naša karta nema (istraženo 25. 12.): nema se što dodati.
+
+---
+
+## Plan: stranica „Obećano i izgrađeno” (2026-12-28, čeka odobrenje)
+
+**Cilj:** novinarima i građanima pokazati što je najavljeno, za kada, i što od toga radi. Svaka tvrdnja ima izvor i datum.
+
+**Nalaz provjere 28. 12.** (izgradnja 20261228T143612Z; elektrane koje kod nas ne rade, a imaju godinu do 2026.: 35 s 2026. i jedna s 2024.)
+
+| Stanje prema izvorima | Projekti |
+|---|---|
+| radi ili je počeo raditi (2) | Gvozd (ME, probni rad od svibnja 2026.); Nickelsdorf Hybrid (AT, početak rada objavljen u rujnu; vlasnik i snaga se ne slažu s našim zapisom, potvrditi) |
+| rok je kraj 2026., završetak nije potvrđen (4) | Freiländeralm (AT), Ostiglia (IT), Dunaföldvár (HU), Kanalski Vrh (SI; prva faza od 2,9 MW radi od lipnja 2025.) |
+| objavljen kasniji rok (6) | Kühtai 2 (ljeto 2027.), Tauernmoos (s kraja 2025. na ljeto 2028.), Lavamünd (2027.), Monfalcone (2. tromjesečje 2027.), Košava 2 (2027.), Montečevo (ugovor o priključku: do kraja 2027.) |
+| radovi počeli, novi rok nije nađen (3) | Stolac (rok je bio godinu dana od travnja 2025.; priključni vod je 14. 12. 2026. još u postupku dozvole), Široka Draga, Gjakova (2021. najavljena za 2022.) |
+| gradnja nije potvrđena, postupci u tijeku (5) | Lički medvjed (HR; sjednica o utjecaju na okoliš prekinuta 28. 10. 2026., sada 390 MW, kod nas 425), Bijela (ME), Kula i Vetrozelena (RS), Zlatoličje-Formin (SI) |
+| nema vijesti iz 2026. (7) | Kutnjak, Brda Umovi, Katuni, Slavonia/Klakar (HR); Orlovac, Pločno, Rostovo (BA) |
+| zapis je upitan ili ništa pouzdano nije nađeno (9) | Uniper 276 MW (HU; Uniper navodi samo 61 i 90 MW, moguć dvojnik Dunaföldvára), P2X Kufstein (AT, postrojenje za vodik), Loidesthal i Halbturn Heide (AT), Agnes, Paternò, Baltex, Foggia Celone i Valentano (IT) |
+
+Dio nalaza je iz sažetaka pretraživanja. Prije upisa svaki se izvor otvara i čita.
+
+**Što iz toga slijedi**
+- Pet hrvatskih projekata s godinom 2026. ima 938 od 4.174 MW najavljenih. Ni za jedan nije nađena potvrda da radi.
+- Godinu ima samo 110 od 530 elektrana u planu i gradnji (u Hrvatskoj 10 od 53), pa se „koliko ih kasni” ne može računati za sve.
+- GEM daje samo zadnju godinu. Pomak roka iz njega se ne vidi: prvo obećanje treba naći u izvoru, a buduće pomake početi bilježiti.
+
+**Pristup**
+1. **Ručni popis** `overrides/promises.yaml`: elektrana (id), svako obećanje (rok, kada je izrečeno, tko, poveznica), današnje stanje s poveznicom i datumom provjere. Bez izvora nema retka.
+2. **Bilježenje pomaka:** izgradnja uz svaku elektranu u planu pamti godinu i datum kad je prvi put viđena te dopisuje promjenu. Prenosi se iz prethodne objave, pa povijest raste od sada.
+3. **Stranica** `/obecano-i-izgradeno/` i `/en/promised-and-built/`: nalaz u naslovu, tablica projekata s prvim i sadašnjim rokom, MW po stanju i zemlji, „kako računamo”, CSV, citat, prijava ispravka. Poveznice sa `/zemlja/*`, `/planirani-projekti/` i kartice elektrane.
+
+**Pravila teksta**
+- „rok je prošao” samo uz rok koji je javno naveo investitor ili nadležno tijelo; godina iz GEM-a sama nije obećanje
+- „nismo našli potvrdu da radi”, a ne „nije izgrađeno”; bez navođenja razloga i krivnje ako ih izvor ne navodi
+- rok „2026.” prolazi tek 1. 1. 2027.; provjera starija od 90 dana vidljivo se označava
+
+**Opseg i redoslijed**
+- [ ] PR 1, podaci: popis za Hrvatsku (svih 10 s godinom) i projekti u susjedstvu s pročitanim izvorom; bilježenje pomaka; ispravci na karti (Gvozd, Lički medvjed 390 MW, Uniper) nakon čitanja izvora; probna izgradnja
+- [ ] objava podataka, uz zasebno odobrenje
+- [ ] PR 2, stranica HR i EN s testovima; 320, 390 i 1366 px, svijetla i tamna
+- Nije u opsegu: vlasnici elektrana (iznad 10 MW operatera ima 54 od 112 hrvatskih, a neki su proizvođači turbina), dosje mjesta, stranica za novinare, sponzori i škole
+
+**Alternative:** samo automatski iz GEM-a (brzo, ali bi 2 projekta koja rade i upitne zapise prikazalo kao kašnjenje); ručno za cijelu regiju (530 projekata, neodrživo).
+
+**Rizici:** kriva tvrdnja o tvrtki (zato izvor, datum i neutralan tekst); zastarijevanje popisa (tromjesečni pregled, oznaka starosti); promjena GEM-ova id-a (izgradnja upozorava ako zapis s popisa više ne postoji).
+
+**Provjera:** testovi sheme (rok bez poveznice pada), prijenos i dopisivanje povijesti na dvije izgradnje, obje stranice iz istih brojki, svaka poveznica pročitana na dan upisa.
+
+**Zahvaćeno:** `overrides/promises.yaml`, `pipeline/src/energymap/` (nova `promises.py`, `build.py`, `publish.py`), `.github/workflows/osm-*.yml` (novi popis), `web/src/data/`, `web/src/seo/` (nova `promisePages.ts`, `site.ts`, `prerender.ts`), testovi.
+
+**Odluke vlasnika:** (1) opseg: Hrvatska u cijelosti, susjedi samo gdje je izvor pročitan (preporuka); (2) probni rad (Gvozd) na karti kao „u pogonu” uz napomenu (preporuka).
