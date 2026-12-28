@@ -289,6 +289,14 @@ describe("monthly reports", () => {
     expect(sources).toContain('<details class="data"><summary>Tablica s brojkama</summary>');
     // wind had 100 MWh in September 2025 and 200 now
     expect(plain(sources)).toContain('<span class="schg">▲ 100 %</span>');
+    // solar had nothing in September 2024: a difference in amount, with the note that says why
+    const earlier = plain(
+      report("/izvjestaji/2025-09/").sections.find((s) => s.heading === "Proizvodnja po izvorima")?.html ??
+        "",
+    );
+    expect(earlier).toContain('<span class="schg">▲ 50 MWh</span>');
+    expect(earlier).toContain("promjena je razlika u količini, a ne postotak");
+    expect(sources).not.toContain("a ne postotak");
     const trend = page.sections.find((s) => s.heading === "Udio obnovljivih kroz dvije godine");
     expect(trend?.html).toContain('class="col cur"');
     expect(trend?.html).toContain('class="col prev"');
@@ -416,6 +424,43 @@ describe("monthly reports", () => {
     // the sources' own terms: ENTSO-E's and, with the capacities, HEP ODS's impressum
     expect(dataset).toMatchObject({ license: [SOURCE_TERMS.entsoe, SOURCE_TERMS.hepOds] });
     expect(report("/izvjestaji/2026-09/").breadcrumbs.map((c) => c.path)).toContain("/izvjestaji/");
+  });
+
+  it("open the list with every month as a column, the lowest and the highest named", () => {
+    const [first] = report("/izvjestaji/").sections;
+    expect(plain(first?.heading ?? "")).toBe(
+      "Struja iz obnovljivih izvora: od 50 % u studenome 2024. do 90 % u rujnu 2026.",
+    );
+    const drawn = plain(first?.html ?? "");
+    expect(drawn.match(/<rect class="col/g)).toHaveLength(23);
+    expect(drawn.match(/<rect class="col cur"/g)).toHaveLength(1);
+    expect(drawn.match(/<rect class="col low"/g)).toHaveLength(1);
+    expect(drawn).toContain("najviši: rujan 2026., 90 %");
+    expect(plain(report("/en/reports/").sections[0]?.heading ?? "")).toBe(
+      "Electricity from renewables: from 50% in November 2024 to 90% in September 2026",
+    );
+  });
+
+  it("leave a month not reported in full as a gap, and draw nothing for a single month", () => {
+    const hr = energy.countries.HR;
+    if (!hr?.months) throw new Error("the fixture has Croatia");
+    const covered = (whole: (month: string) => boolean): SiteData => {
+      const coverage = MONTHS.map((month) => (whole(month) ? 1 : 0.5));
+      const months = { ...hr.months, coverage: { generation: coverage, load: coverage } };
+      return bareSite({
+        energy: { ...energy, countries: { ...energy.countries, HR: { ...hr, months } } },
+      });
+    };
+    const gap = report(
+      "/izvjestaji/",
+      covered((month) => month !== "2025-06" && month !== "2026-10"),
+    );
+    expect(gap.sections[0]?.html.match(/<rect class="col/g)).toHaveLength(22);
+    const single = report(
+      "/izvjestaji/",
+      covered((month) => month === "2026-09"),
+    );
+    expect(single.sections[0]?.heading).toBe("Svi izvještaji");
   });
 
   it("list every report newest first, with Eurostat's yearly share there and not on the reports", () => {
@@ -562,7 +607,10 @@ describe("the monthly cards", () => {
     const index = report("/izvjestaji/");
     const years = index.sections.find((s) => s.heading === "Godine u brojkama");
     expect(years?.html).toContain('<a href="/izvjestaji/2025-12/">2025. u brojkama</a>');
-    expect(index.sections[0]).toBe(years);
+    expect(years?.html).toMatch(
+      /2025\. u brojkama<\/a><br>[\d,]+\s%[^,]* iz obnovljivih izvora, proizvedeno 12\sGWh/,
+    );
+    expect(index.sections[1]).toBe(years);
     expect(report("/en/reports/").sections.find((s) => s.heading === "Years in figures")?.html).toContain(
       '<a href="/en/reports/2025-12/">2025 in figures</a>',
     );

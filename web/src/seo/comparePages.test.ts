@@ -97,10 +97,14 @@ describe("the comparisons page", () => {
     ] as const) {
       const link = `<a href="${path}">${COMPARE_COPY[lang].linkText}</a>`;
       expect(homeBody(site, lang)).toContain(link);
-      expect(buildPages(site).find((each) => each.path === reports)?.lead).toContain(link);
+      const list = buildPages(site).find((each) => each.path === reports);
+      if (!list) throw new Error(`no page ${reports}`);
+      // under the list, not beside the lead's door to the same comparisons in the app
+      expect(html(list)).toContain(link);
+      expect(list.lead).not.toContain(link);
     }
     // on its own the list of reports names no page built on it; a monthly report never does
-    expect(reportPages(site).some((each) => each.lead.includes("/usporedbe/"))).toBe(false);
+    expect(reportPages(site).some((each) => html(each).includes('href="/usporedbe/"'))).toBe(false);
     const monthly = buildPages(site).filter((each) => each.path.startsWith("/izvjestaji/2"));
     expect(monthly.length).toBeGreaterThan(0);
     expect(monthly.some((each) => each.lead.includes('href="/usporedbe/"'))).toBe(false);
@@ -151,9 +155,57 @@ describe("the comparisons page", () => {
     ]);
     expect(table).toContain("Kosovo*");
     expect(table).toContain("* Ovim se nazivom ne dovode u pitanje stajališta o statusu");
-    expect(table).not.toContain("Crna Gora");
+    // the ranking under the finding says the same, Croatia marked
+    const ranking = table.slice(table.indexOf('class="ranking wide"'), table.indexOf("<details"));
+    expect(ranking).toMatch(/rrow own"><span class="rname"><a[^>]*>Hrvatska</);
+    expect(ranking).toContain("210 g/kWh · Hidro · 10 GWh");
+    expect(ranking).not.toContain("Crna Gora");
+    // a country left out is named, not just missing
+    expect(table).toMatch(/Bez potpunih podataka: [^.]*Crna Gora[^.]*Albanija\./);
     // Croatia's half of Krško is Slovenia's generation here, and the page says so with the year's figure
     expect(table).toMatch(/polovica Nuklearne elektrane Krško.*Hrvatska polovica: 2025: 2,5 GWh\./);
+  });
+
+  it("draws each source with the year before under it, and the month as columns, the tables behind them", () => {
+    const text = html(page("/usporedbe/"));
+    const years = text.slice(
+      text.indexOf("Hrvatska: 2026. prema 2025."),
+      text.indexOf("Hrvatska: rujan kroz godine"),
+    );
+    expect(years).toContain('class="sources"');
+    expect(years).toContain('<i class="was"></i>2025');
+    expect(years.indexOf('class="sources"')).toBeLessThan(years.indexOf("<details"));
+    const month = text.slice(text.indexOf("Hrvatska: rujan kroz godine"), text.indexOf("Zemlje usporedno"));
+    expect(month).toContain('<span class="cur">2026</span>');
+    expect(month.match(/<rect class="col/g)).toHaveLength(3);
+  });
+
+  it("says the difference, not a percentage, for a source that gave next to nothing the year before", () => {
+    const hr = energy.countries.HR;
+    if (!hr?.months) throw new Error("the fixture has Croatia");
+    const oil = MONTHS.map((month) => (month === "2025-03" ? 1 : month === "2026-03" ? 17 : 0));
+    const geothermal = MONTHS.map((month) => (month === "2026-05" ? 3 : 0));
+    const data = bareSite({
+      energy: {
+        ...energy,
+        countries: {
+          ...energy.countries,
+          HR: {
+            ...hr,
+            months: { ...hr.months, generation: { ...hr.months.generation, oil, geothermal } },
+          },
+        },
+      },
+    });
+    const text = html(page("/usporedbe/", data));
+    // 1 MWh of about 9,000: "+1.600 %" would read as a surge, and 3 MWh from nothing is no new source
+    expect(text).toContain('<span class="schg">+16 MWh</span>');
+    expect(text).toContain('<span class="schg">+3 MWh</span>');
+    expect(text).not.toContain("1.600");
+    expect(text).toContain("promjena je razlika u količini, a ne postotak");
+    // wind, 200 MWh from 100, keeps its percentage; without a small base there is no note
+    expect(html(page("/usporedbe/"))).toContain('<span class="schg">+100,0 %</span>');
+    expect(html(page("/usporedbe/"))).not.toContain("a ne postotak");
   });
 
   it("names every table apart for a screen reader", () => {

@@ -145,3 +145,27 @@ Dio nalaza je iz sažetaka pretraživanja. Prije upisa svaki se izvor otvara i �
 - **Zapis o godinama ne može se ponoviti**, pa ga nijedna objava ne smije izgubiti: izgradnja bez GEM-a prenosi ga nepromijenjenog, a objava zadržava postojeći ako ga izgradnja nema ili je počeo kasnije.
 
 **Odluke vlasnika:** (1) opseg: Hrvatska u cijelosti, susjedi samo gdje je izvor pročitan (preporuka); (2) probni rad (Gvozd) na karti kao „u pogonu” uz napomenu (preporuka).
+
+## Plan: popravci u Usporedbama i grafikon u Izvještajima (2026-12-28, odobreno: „da, napiši plan i kreni s kodom za prvi PR”)
+
+**Cilj.** Pregled uživo 28. 12. (1366 i 390 px): `/izvjestaji/` je tablica od 25 redaka bez grafikona, a na `/usporedbe/` samo prva usporedba ima sliku, na mobitelu su
+odrezani „Promjena” i „Ukupna proizvodnja”, „Nafta +1.838,9 %” zavarava (0,9 → 16,8 GWh), a ne piše da u tablici zemalja nedostaje Albanija.
+
+**Pristup** (postojeći crteži iz `charts.ts`, bez skripte i bez novih podataka):
+- [x] **Promjena od male osnovice** (`compare.ts`, `changeOf`): izvor koji je u prvom razdoblju dao manje od 0,1 % sve proizvodnje dobiva razliku u količini („+16 GWh”), ne postotak.
+      Isto pravilo na stranici, u aplikaciji i u mjesečnim izvještajima, i ondje umjesto „novo” (geotermalna s 0 na 10 MWh nije nov izvor). Preuzeta tablica u aplikaciji ne mijenja se: ima oba stupca
+- [x] **Godina prema godini:** traka po izvoru s prošlom godinom ispod nje (`sourceBars`), promjena uvijek vidljiva; tablica iza „Tablica s brojkama”
+- [x] **Isti mjesec kroz godine:** stupci udjela obnovljivih (`shareColumns`), nepotpuna godina je praznina
+- [x] **Zemlje usporedno:** poredak s trakom (`rankBars`), Hrvatska istaknuta, uz CO₂, najveći izvor i proizvodnju; imenovane zemlje bez potpunih podataka
+- [x] **Izvještaji:** prva cjelina je nalaz u naslovu (najniži i najviši mjesec) i stupci svih mjeseci, ta dva istaknuta; „Godine u brojkama” su kartice s udjelom i proizvodnjom;
+      poveznica na Usporedbe više nije odmah ispod gumba koji vodi na isto, nego ispod popisa izvještaja
+
+**Odbačeno.** Postotak ograničen na „> 1.000 %”: i dalje zvuči kao velika promjena. Uže tablice na mobitelu (manji font ili skriven stupac): brojka se opet ne vidi.
+Grafikon u aplikaciji na `/izvjestaji/`: traži skriptu, a stranica je bez nje.
+
+**Datoteke:** `web/src/reports/compare.ts`, `CompareView.tsx`, `web/src/i18n/{hr,en}.ts`, `web/src/seo/{charts,comparePages,report,reportCopy,style}.ts` i testovi.
+
+**Rizici.** Izvještaji s izvorom male osnovice mijenjaju tekst, pa i datum izmjene u sitemapu (samo ti). `/izvjestaji/` raste za stupac mjesečno: razmak oznaka računa se iz broja stupaca.
+
+**Provjera:** testovi za prag (0, ispod, iznad, pad), jednake i nepotpune mjesece, imenovanje zemalja; izgradnja s objavljenim podacima, slike na 320, 390 i 1366 px, svijetlo i tamno, HR i EN;
+tsc, eslint, prettier, vitest, e2e u CI-ju. Spajanje traži odobrenje vlasnika.
