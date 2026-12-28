@@ -1234,3 +1234,8 @@
   Probna izgradnja je dala iste elektrane kao objava, ali popis promjena u njoj nitko nije pogledao.
 - Rule going forward: svojstvo koje objavljena izgradnja nema ne računa se kao promjena (PR #301). Uz svaku probnu izgradnju
   pogledati i broj promijenjenih u `diff.json`, ne samo podatke.
+
+### L-173 — Zaglavlje se preklapalo između širina koje je test mjerio (2026-12-28)
+- What happened: polje za pretraživanje prekrivalo je kraj logotipa, opis ili gumb „Karta” na 900–1045 i 1481–1539 px (i na 1536 px, čestoj širini prijenosnika), a gumbi stranica logotip na 480–515 px. Test „the search never covers the name” prolazio je cijelo vrijeme.
+- Root cause: test je mjerio šest širina (1100–1600), samo hrvatski i samo ime bez opisa. Preklapanje nastaje tik iznad širine na kojoj se nešto sakrije, a baš te širine nisu bile na popisu.
+- Rule going forward: kad se mijenja zaglavlje ili prag u CSS-u, izmjeriti cijeli raspon od 1700 do 320 px na oba jezika, a u test staviti širine odmah iznad i ispod svakog praga i sve susjedne dijelove, ne samo jedan par.

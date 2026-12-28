@@ -128,7 +128,7 @@ Kosovo u mjerenju nema većeg objekta.
 - [x] izgradnja javlja unos čija površina više ne postoji (traži se po broju objekta u sirovoj datoteci zemlje) i unos neprovjeren dulje od godinu dana; oba broja su u `manifest.json`
 - [x] `oilsites.json` u izgradnji, `current.json` dobiva neobavezni ključ `oilSites`
 - [x] probna izgradnja bez objave (52248560359): 24 objekta, nijedna površina ne nedostaje, ostali slojevi jednaki objavljenima; traženje površina traje oko 20 s za sve zemlje
-- [ ] objava podataka uz zasebno odobrenje
+- [x] objava podataka (odobrena 28. 12., izgradnja 20261228T093434Z): 24 objekta, ostali slojevi bez promjene broja; sloj, kartica i tablice provjereni uživo, HR i EN
 
 **PR 2, karta i stranica** (nakon objave podataka iz PR-a 1)
 - [x] sloj „Naftni terminali i rafinerije” u skupini mreže, isključen na početku; terminal i rafinerija razlikuju se oblikom, a ne samo bojom; objekt koji ne radi je prazan

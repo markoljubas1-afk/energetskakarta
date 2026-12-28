@@ -198,7 +198,8 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 
-@media (max-width: 900px) {
+/* measured from 1400 down to 320 px (2026-12-28): with the pages by name, the Croatian header needs 1046 px */
+@media (max-width: 1080px) {
   .pageLabel {
     position: absolute;
     width: 1px;
@@ -220,7 +221,8 @@
 
 /* measured (Faza 57-C1; the button labels again in Z5, when the air page added a fifth page button): below these
  * widths the search, at its 170 px, ran over the end of the name */
-@media (max-width: 1480px) {
+/* the description: in Croatian the search ran into it up to 1539 px, a common laptop's 1536 included (2026-12-28) */
+@media (max-width: 1580px) {
   .tagline {
     display: none;
   }
@@ -240,7 +242,8 @@
   }
 }
 
-@media (max-width: 480px) {
+/* all four page buttons stay until 480 px (Header.tsx), and the name lay under them from 515 px down */
+@media (max-width: 560px) {
   .actions {
     gap: 4px;
   }
