@@ -1,0 +1,322 @@
+# Larger oil terminals and refineries on the map.
+#
+# Read by pipeline/src/energymap/oil_sites.py. A broken entry fails the build; the list is never partly used.
+#
+# What belongs here
+#   * a refinery that processes crude oil, or did
+#   * a terminal on a trunk pipeline, or one with 100,000 m³ or more by a source of the kind below
+#   * not: filling stations, wells and gathering stations, petrochemical and lubricant plants, biorefineries,
+#     single tanks. The list is not complete, and the website says so.
+#
+# Rules
+#   * `location` is the middle of the area OpenStreetMap draws, [longitude, latitude]; `osm` is that area.
+#   * `source` is a public page that has the site, who runs it and whether it operates. `checked` is the day a
+#     person last read it. An entry not checked for a year is reported by the build.
+#   * A capacity needs `capacitySource`: the operator, a public body or an industry association. A newspaper's
+#     figure is not enough: for Priolo one article has 19.4 and another 16 million tonnes, for Taranto 5.2 and
+#     6.5. Without such a source the entry has no capacity and the website says it is not known.
+#   * A terminal has `crudeM3` and `productsM3`; a refinery `processingMt` (million tonnes of crude a year) or
+#     `processingBarrelsPerDay`, whichever the source uses. Nothing is converted.
+#   * `qualifier: at_least` where the source says "more than", `about` where it says "about".
+#   * One figure for several terminals together goes to `groups`, never divided among them.
+#   * Nothing about tanks, their layout or security: only what the operators publish themselves.
+version: 1
+
+groups:
+  # "Ukupni kapaciteti JANAF-a", annual report for 2025 (March 2026): no figure per terminal
+  - id: janaf
+    name: JANAF
+    crudeM3: 2100000
+    productsM3: 242000
+    capacitySource: https://eho.zse.hr/fileadmin/issuers/JNAF/FI-JNAF-1d1cbbc0d9d8e3fd3ba6af5d69747c95.pdf
+
+sites:
+  # --- Croatia
+  - id: omisalj
+    name: Terminal Omišalj
+    kind: terminal
+    status: operating
+    operator: JANAF
+    country: HR
+    location: [14.5382, 45.2174]
+    osm: way/93567090
+    group: janaf
+    source: https://eho.zse.hr/fileadmin/issuers/JNAF/FI-JNAF-1d1cbbc0d9d8e3fd3ba6af5d69747c95.pdf
+    checked: 2026-12-28
+  - id: sisak-terminal
+    name: Terminal Sisak
+    kind: terminal
+    status: operating
+    operator: JANAF
+    country: HR
+    location: [16.4103, 45.4386]
+    osm: way/155056635
+    group: janaf
+    source: https://eho.zse.hr/fileadmin/issuers/JNAF/FI-JNAF-1d1cbbc0d9d8e3fd3ba6af5d69747c95.pdf
+    checked: 2026-12-28
+  - id: virje
+    name: Terminal Virje
+    kind: terminal
+    status: operating
+    operator: JANAF
+    country: HR
+    location: [17.0158, 46.0948]
+    osm: way/147359115
+    group: janaf
+    source: https://eho.zse.hr/fileadmin/issuers/JNAF/FI-JNAF-1d1cbbc0d9d8e3fd3ba6af5d69747c95.pdf
+    checked: 2026-12-28
+  - id: slavonski-brod
+    name: Terminal Slavonski Brod
+    kind: terminal
+    status: operating
+    operator: JANAF
+    country: HR
+    location: [18.1291, 45.1668]
+    osm: way/60650062
+    group: janaf
+    source: https://eho.zse.hr/fileadmin/issuers/JNAF/FI-JNAF-1d1cbbc0d9d8e3fd3ba6af5d69747c95.pdf
+    checked: 2026-12-28
+  - id: zitnjak
+    name: Terminal Žitnjak
+    kind: terminal
+    status: operating
+    operator: JANAF
+    country: HR
+    location: [16.0732, 45.7933]
+    osm: relation/14086211
+    group: janaf
+    source: https://eho.zse.hr/fileadmin/issuers/JNAF/FI-JNAF-1d1cbbc0d9d8e3fd3ba6af5d69747c95.pdf
+    checked: 2026-12-28
+  # INA: from just over 3 to about 4 million tonnes in 2027. MOL's page still has 4.5 for Rijeka.
+  - id: rijeka
+    name: Rafinerija nafte Rijeka
+    kind: refinery
+    status: operating
+    operator: INA
+    country: HR
+    location: [14.5394, 45.2832]
+    osm: way/173780740
+    processingMt: 4
+    qualifier: about
+    capacitySource: https://www.ina.hr/en/about-ina/core-business/refining-and-marketing/rijeka-refinery-upgrade-project/
+    noteHr: Toliko će prerađivati kad novo postrojenje dosegne puni kapacitet, prema INA-i 2027. Prije modernizacije bilo je nešto više od 3 milijuna tona.
+    noteEn: This is once the new unit reaches full capacity, in 2027 according to INA. Before the upgrade it was just over 3 million tonnes.
+    source: https://www.ina.hr/en/about-ina/core-business/refining-and-marketing/
+    checked: 2026-12-28
+  - id: sisak-rafinerija
+    name: Rafinerija nafte Sisak
+    kind: refinery
+    status: converting
+    operator: INA
+    country: HR
+    location: [16.3978, 45.4603]
+    osm: way/101117473
+    noteHr: INA naftu prerađuje samo u Rijeci, a lokaciju u Sisku prenamjenjuje, s naglaskom na obnovljive izvore.
+    noteEn: INA processes crude oil only in Rijeka and is turning the Sisak site to other uses, with a focus on renewables.
+    source: https://www.ina.hr/en/about-ina/core-business/refining-and-marketing/
+    checked: 2026-12-28
+
+  # --- Slovenia. OpenStreetMap has the tanks but no area: the location is a tank in the middle.
+  - id: sermin
+    name: Terminal Instalacija Sermin
+    kind: terminal
+    status: operating
+    operator: Petrol
+    country: SI
+    location: [13.7654, 45.5589]
+    osm: way/127296820
+    productsM3: 480000
+    capacitySource: https://www.gov.si/assets/organi-v-sestavi/URSP/Dokumenti/Port-Information-Guide/PETROL-Oil-Terminal-information-v2.pdf
+    source: https://www.gov.si/assets/organi-v-sestavi/URSP/Dokumenti/Port-Information-Guide/PETROL-Oil-Terminal-information-v2.pdf
+    checked: 2026-12-28
+
+  # --- Hungary
+  - id: szazhalombatta
+    name: Dunai Finomító (Százhalombatta)
+    kind: refinery
+    status: operating
+    operator: MOL
+    country: HU
+    location: [18.8948, 47.2855]
+    osm: relation/18345432
+    processingMt: 8.1
+    capacitySource: https://molgroup.info/en/our-business/downstream/production-sites
+    source: https://molgroup.info/en/our-business/downstream/production-sites
+    checked: 2026-12-28
+
+  # --- Serbia
+  - id: pancevo
+    name: Rafinerija nafte Pančevo
+    kind: refinery
+    status: operating
+    operator: NIS
+    country: RS
+    location: [20.689, 44.8329]
+    osm: way/68321105
+    processingMt: 4.8
+    capacitySource: https://www.nis.rs/en/activity/crude-refining/
+    source: https://www.nis.rs/en/activity/crude-refining/
+    checked: 2026-12-28
+
+  # --- Bosnia and Herzegovina
+  - id: brod
+    name: Rafinerija nafte Brod
+    kind: refinery
+    status: stopped
+    operator: Optima grupa
+    country: BA
+    location: [17.9851, 45.1294]
+    osm: way/189056000
+    noteHr: Naftu ne prerađuje od 2018., kad je u jednom postrojenju bila eksplozija.
+    noteEn: It has not processed crude oil since 2018, when there was an explosion at one of its units.
+    source: https://www.slobodnaevropa.org/a/33688938.html
+    checked: 2026-12-28
+
+  # --- Austria
+  - id: schwechat
+    name: Raffinerie Schwechat
+    kind: refinery
+    status: operating
+    operator: OMV
+    country: AT
+    location: [16.4979, 48.1427]
+    osm: way/9882741
+    processingMt: 10.2
+    capacitySource: https://www.wko.at/oe/industrie/energierohstoff-kraftstoff/austrian-energy-fuels-industry-2025-2026.pdf
+    source: https://www.wko.at/oe/industrie/energierohstoff-kraftstoff/austrian-energy-fuels-industry-2025-2026.pdf
+    checked: 2026-12-28
+  - id: lobau
+    name: Tanklager Lobau
+    kind: terminal
+    status: operating
+    operator: OMV
+    country: AT
+    location: [16.518, 48.1629]
+    osm: way/29290523
+    source: https://www.wko.at/oe/industrie/energierohstoff-kraftstoff/austrian-energy-fuels-industry-2025-2026.pdf
+    checked: 2026-12-28
+
+  # --- Italy
+  - id: trieste-san-dorligo
+    name: Terminal Trieste (San Dorligo della Valle)
+    kind: terminal
+    status: operating
+    operator: SIOT (TAL)
+    country: IT
+    location: [13.8384, 45.6025]
+    osm: relation/14773085
+    crudeM3: 2000000
+    qualifier: at_least
+    capacitySource: https://www.tal-oil.com/en?p=1800
+    source: https://www.tal-oil.com/en?p=1800
+    checked: 2026-12-28
+  # two areas, north and south, run as one refinery; the location is the northern one
+  - id: priolo
+    name: Raffineria ISAB (Priolo)
+    kind: refinery
+    status: operating
+    operator: ISAB
+    country: IT
+    location: [15.1845, 37.1754]
+    osm: relation/12885677
+    processingBarrelsPerDay: 320000
+    capacitySource: https://www.isab.com/
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28
+  - id: sarroch
+    name: Raffineria di Sarroch
+    kind: refinery
+    status: operating
+    operator: Saras
+    country: IT
+    location: [9.0142, 39.0866]
+    osm: way/27771208
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28
+  - id: milazzo
+    name: Raffineria di Milazzo
+    kind: refinery
+    status: operating
+    operator: Raffineria di Milazzo (Eni, Q8)
+    country: IT
+    location: [15.2694, 38.2022]
+    osm: relation/3437793
+    processingMt: 10
+    qualifier: at_least
+    capacitySource: https://www.raffineriadimilazzo.it/
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28
+  - id: sannazzaro
+    name: Raffineria di Sannazzaro de' Burgondi
+    kind: refinery
+    status: operating
+    operator: Eni
+    country: IT
+    location: [8.8796, 45.0989]
+    osm: relation/18737323
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28
+  - id: trecate
+    name: Raffineria Sarpom (Trecate)
+    kind: refinery
+    status: operating
+    operator: Italiana Petroli (IP)
+    country: IT
+    location: [8.7877, 45.4392]
+    osm: way/59167755
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28
+  # the operator's page has about 800 thousand tonnes a month, distillation and conversion together
+  - id: augusta
+    name: Raffineria di Augusta
+    kind: refinery
+    status: operating
+    operator: Sonatrach
+    country: IT
+    location: [15.1724, 37.2155]
+    osm: relation/8271170
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28
+  - id: taranto
+    name: Raffineria di Taranto
+    kind: refinery
+    status: operating
+    operator: Eni
+    country: IT
+    location: [17.1941, 40.4855]
+    osm: relation/18902180
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28
+  - id: falconara
+    name: Raffineria di Falconara Marittima
+    kind: refinery
+    status: operating
+    operator: Italiana Petroli (IP)
+    country: IT
+    location: [13.3802, 43.6391]
+    osm: relation/17970783
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28
+  - id: busalla
+    name: Raffineria di Busalla
+    kind: refinery
+    status: operating
+    operator: Iplom
+    country: IT
+    location: [8.949, 44.5775]
+    osm: way/59221426
+    processingMt: 2.19
+    capacitySource: https://www.iplom.it/azienda.php
+    source: https://www.iplom.it/azienda.php
+    checked: 2026-12-28
+  # makes bitumen
+  - id: ravenna
+    name: Raffineria di Ravenna
+    kind: refinery
+    status: operating
+    operator: Alma Petroli
+    country: IT
+    location: [12.259, 44.4792]
+    osm: way/681248983
+    source: https://en.startmag.it/energia/who-owns-the-oil-refineries-in-italy/
+    checked: 2026-12-28

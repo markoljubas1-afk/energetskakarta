@@ -520,7 +520,7 @@ GEM-ove točke znaju biti daleko. Ostaje: spajanje, objava podataka uz odobrenje
 
 **Redoslijed za oba plana:** nakon #309 i #310. Vinodol prvi (mali PR), zatim PR 1 i PR 2 za naftu.
 
-## Naftni terminali i rafinerije na karti — PLAN 2026-12-28, ČEKA ODOBRENJE (nasljeđuje „PR 3” iz zaliha nafte)
+## Naftni terminali i rafinerije na karti — ODOBRENO 2026-12-28 („da, odobren plan, kreni s kodom za PR s podacima”; nasljeđuje „PR 3” iz zaliha nafte)
 
 **Cilj:** čitatelj na karti vidi gdje su veći naftni terminali i rafinerije, rade li i koliki su im kapaciteti, uz izvor za svaku brojku.
 
@@ -555,11 +555,16 @@ GEM-ove točke znaju biti daleko. Ostaje: spajanje, objava podataka uz odobrenje
 Kosovo u mjerenju nema većeg objekta.
 
 **PR 1, podaci**
-- [ ] potvrditi izvore iz tablice i popis „provjeriti”; što ostane bez izvora ide bez kapaciteta ili ne ulazi
-- [ ] `overrides/oil_sites.yaml` i čitač `pipeline/src/energymap/oil_sites.py`: pydantic, jedan loš unos odbija cijeli popis, točka mora biti u navedenoj zemlji, `id` je stalan
-- [ ] izgradnja javlja unos čija OSM površina više ne postoji i unos neprovjeren dulje od godinu dana
-- [ ] `oilsites.json` u izgradnji, `current.json` dobiva neobavezni ključ, web bez njega radi kao danas
-- [ ] probna izgradnja bez objave; objava podataka uz zasebno odobrenje
+- [x] izvori potvrđeni na stranicama operatera i javnih tijela 2026-12-28. Kapacitet ima 9 objekata sam za sebe i JANAF-ovih 5 zajedno; bez njega je 10: Sisak (rafinerija), Brod, Lobau,
+      Sarroch, Sannazzaro, Trecate, Augusta, Taranto, Falconara i Ravenna. Rijeka: INA navodi oko 4 mil. t kad novo postrojenje 2027. dosegne puni kapacitet, prije nešto više od 3;
+      MOL-ova stranica još ima 4,5. Priolo je u izvoru u barelima na dan (320.000) i ne preračunava se. Augusta: operater navodi oko 800 tisuća t mjesečno, ali zajedno
+      s preradom nakon destilacije, pa ne ulazi
+- [x] iz popisa „provjeriti” ništa nije ušlo: Tiszaújváros je kod MOL-a samo petrokemija, Modriča proizvodi maziva, a za Solin, Zalu, Novi Sad, Blažuj, Bar i Albaniju nema potvrde
+      operatera ili javnog tijela. Livorno se prenamjenjuje u biorafineriju i nije na popisu
+- [x] `overrides/oil_sites.yaml` i čitač `pipeline/src/energymap/oil_sites.py`; zajednički kapacitet stoji u skupini (`groups`), nikad podijeljen po terminalima
+- [x] izgradnja javlja unos čija površina više ne postoji (traži se po broju objekta u sirovoj datoteci zemlje) i unos neprovjeren dulje od godinu dana; oba broja su u `manifest.json`
+- [x] `oilsites.json` u izgradnji, `current.json` dobiva neobavezni ključ `oilSites`
+- [ ] probna izgradnja bez objave (i koliko traje traženje površina); objava podataka uz zasebno odobrenje
 
 **PR 2, karta i stranica** (nakon objave podataka iz PR-a 1)
 - [ ] sloj „Naftni terminali i rafinerije” u skupini mreže, isključen na početku; terminal i rafinerija razlikuju se oblikom, a ne samo bojom; objekt koji ne radi je prazan

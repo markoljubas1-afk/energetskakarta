@@ -30,6 +30,8 @@ export const CurrentSchema = z.object({
   manifest: z.string(),
   search: z.string(),
   stats: z.string(),
+  /** Hand-kept oil terminals and refineries; absent in builds made before they were added */
+  oilSites: z.string().optional(),
   /** Change report against the previously published build; absent on the first publication. */
   diff: z.string().optional(),
   downloads: z.object({

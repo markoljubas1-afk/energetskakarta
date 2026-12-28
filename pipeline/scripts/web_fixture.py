@@ -93,6 +93,8 @@ def main() -> int:
             cities=write_cities_fixture(Path(tmp) / "cities"),
             # invented Union list (PCI/PMI): a line, a storage site and a project without geometry
             union_projects=FIXTURES / "union_sample.yaml",
+            # invented oil sites: a terminal with its group's capacity, a refinery, one that stopped
+            oil_sites_by_hand=FIXTURES / "oil_sites_sample.yaml",
         )
         tiles.build_tiles(build_dir)
         write_fixture_diff(build_dir)

@@ -208,6 +208,11 @@ def parser() -> argparse.ArgumentParser:
                 type=Path,
                 help="hand-kept Union list of PCIs and PMIs (YAML), e.g. ../overrides/union_projects.yaml",
             )
+            step.add_argument(
+                "--oil-sites",
+                type=Path,
+                help="hand-kept oil terminals and refineries (YAML), e.g. ../overrides/oil_sites.yaml",
+            )
 
     tile_cmd = groups.add_parser("tiles", help="vector tiles").add_subparsers(dest="step", required=True)
     tile_build = tile_cmd.add_parser("build", help="create the PMTiles archives for a build")
@@ -792,6 +797,7 @@ def run(args: argparse.Namespace) -> None:
                         else None
                     ),
                     union_projects=args.union_projects,
+                    oil_sites_by_hand=args.oil_sites,
                 )
             )
     elif args.group == "live" and args.step.startswith("days-"):
