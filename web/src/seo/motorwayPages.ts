@@ -81,7 +81,7 @@ interface MotorwayCopy {
   key: Record<Speed, string> & { longest: string };
   none: { heading: string; text: (refs: string, one: boolean) => string };
   counted: { heading: string; items: string[] };
-  source: { heading: string; byHand: string; both: string; add: string };
+  source: { heading: string; byHand: string; both: string; kvarner: string; add: string };
   teaser: { heading: string; link: string };
 }
 
@@ -165,6 +165,7 @@ const COPY: Record<Lang, MotorwayCopy> = {
       heading: "Odakle su podaci?",
       byHand: "izvor i datum provjere pišu na kartici punionice na karti",
       both: "Odmorišta za oba smjera: prema tablici Hrvatskih autocesta",
+      kvarner: "Kvarner za oba smjera: prema Končaru, koji je ondje gradio punionicu",
       add: "Nedostaje punionica ili njezina snaga? Dopunite je u OpenStreetMapu, a stranica je preuzima s tjednom obradom.",
     },
     teaser: { heading: "Punionice na autocestama", link: "Punionice na autocestama, po smjeru" },
@@ -254,6 +255,7 @@ const COPY: Record<Lang, MotorwayCopy> = {
       heading: "Where is the data from?",
       byHand: "the station’s card on the map names the source and the day it was checked",
       both: "Rest areas for both directions: from the table of Hrvatske autoceste, the motorway company",
+      kvarner: "Kvarner for both directions: from Končar, which built the station there",
       add: "Is a station or its power missing? Add it to OpenStreetMap, and the page takes it over with the weekly update.",
     },
     teaser: { heading: "Charging on the motorways", link: "EV charging on the motorways, by direction" },
@@ -262,6 +264,8 @@ const COPY: Record<Lang, MotorwayCopy> = {
 
 const OSM = "https://www.openstreetmap.org/copyright";
 const HAC = "https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1";
+const KVARNER =
+  "https://www.koncar.hr/en/references/ultra-fast-ev-charging-station-commissioned-kvarner-rest-area";
 const DIRECTIONS: readonly Towards[] = ["end", "start"];
 const SPEEDS: readonly Speed[] = ["fast", "slower", "unknown"];
 /** The map's view of Croatia, as on the page about all charging stations. */
@@ -541,6 +545,7 @@ function motorwayPage(site: SiteData, data: MotorwayChargers, lang: Lang): Stati
           `<a href="${OSM}">${e(i18n.t("attr_openstreetmap"))}</a>`,
           ...(byHand ? [`${e(i18n.t("attr_manual"))}: ${e(copy.source.byHand)}`] : []),
           `<a href="${HAC}">${e(copy.source.both)}</a>`,
+          `<a href="${KVARNER}">${e(copy.source.kvarner)}</a>`,
           `<a href="https://www.openstreetmap.org/">${e(copy.source.add)}</a>`,
         ]),
       },

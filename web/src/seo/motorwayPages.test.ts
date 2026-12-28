@@ -143,6 +143,7 @@ describe("the page about charging along the motorways", () => {
       const twin = pageMarkdown(each, site);
       expect(twin).toContain("openstreetmap.org/copyright");
       expect(twin).toContain("hac.hr");
+      expect(twin).toContain("koncar.hr");
       // the drawing's labels stay out of it, and the only tag is the invented operator's name
       expect(twin).not.toMatch(/[←→]/);
       expect(twin.replaceAll("Tesla <b>", "")).not.toMatch(/<[a-z]/);

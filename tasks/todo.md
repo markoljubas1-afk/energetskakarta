@@ -44,7 +44,9 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
       (plan-4, „Dvojnici na udaljenim mjestima”)
 - [ ] nadogradnje paketa weba: PR #297 (14 paketa, zamijenio #187); objava 28. 12. je provjerena, pa više ništa ne čeka
-- [ ] punionice na Mosoru (sjever i jug): brzina je „nije poznata” dok se 200 kW ne potvrdi iz izvora koji se može otvoriti (#309)
+- [ ] punionice na Mosoru (sjever i jug, 200 kW) i Stupniku zapad (dvije ultrabrze): članak na dnevnik.hr (`---974774.html`) odbija automatsko čitanje, pa ga treba otvoriti vlasnik; do tada
+      „nije poznata” (#309, potraga 28. 12.). Bez objavljene brzine i dalje: Krka zapad, Kozjak, Novoselec, Stari Grabovac (HEP: „Novska”, nedostupno zbog radova), Sava, Rastovica,
+      Spačvanska šuma, Tuhobić, Zamet
 - [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
 
 ### Čeka odluku vlasnika
