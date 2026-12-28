@@ -1,5 +1,5 @@
 """Croatia's hourly air measurements from the national portal's own service, iszz.azo.hr (tasks/todo.md,
-„Zrak, korak B”): the second source of ``air/now.json``, for the pollutants EEA's up-to-date flow lacks.
+„Zrak, korak B”): the second source of the hourly files, for the pollutants EEA's up-to-date flow lacks.
 
 Fixture: the service's real answer for ZAGREB-3, PM2.5, 21 December 2026 (17 hours).
 """
