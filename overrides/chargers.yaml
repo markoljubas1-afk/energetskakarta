@@ -56,16 +56,19 @@ chargers:
     location: [15.91663, 43.80475]
     source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
     checked: 2026-12-28
+  # HEP's own list has both sides of Kozjak and Rastovica, without saying how fast they are.
   - id: kozjak-sjever
     name: "Odmorište Kozjak sjever"
+    operator: "ELEN"
     location: [16.45906, 43.58748]
-    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
-    checked: 2026-12-27
+    source: https://elen.hep.hr/
+    checked: 2026-12-28
   - id: kozjak-jug
     name: "Odmorište Kozjak jug"
+    operator: "ELEN"
     location: [16.45875, 43.58652]
-    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
-    checked: 2026-12-27
+    source: https://elen.hep.hr/
+    checked: 2026-12-28
   # Petrol's 200 kW are known only from a page that could not be opened, so the speed is left out.
   - id: mosor-sjever
     name: "Odmorište Mosor sjever"
@@ -105,9 +108,10 @@ chargers:
     checked: 2026-12-27
   - id: rastovica-sjever
     name: "Odmorište Rastovica sjever"
+    operator: "ELEN"
     location: [18.68513, 45.10959]
-    source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
-    checked: 2026-12-27
+    source: https://elen.hep.hr/
+    checked: 2026-12-28
   - id: spacvanska-suma
     name: "Odmorište Spačvanska šuma"
     location: [18.99824, 45.04538]
@@ -136,3 +140,11 @@ chargers:
     location: [14.62569, 45.32162]
     source: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
     checked: 2026-12-27
+
+  # A8. The builder says up to 240 kW, OpenStreetMap 400, so no power is given here.
+  - id: kvarner
+    name: "Odmorište Kvarner"
+    completes: [osm:node/14050769195]
+    fast: true
+    source: https://www.koncar.hr/en/references/ultra-fast-ev-charging-station-commissioned-kvarner-rest-area
+    checked: 2026-12-28

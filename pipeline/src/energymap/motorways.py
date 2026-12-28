@@ -80,11 +80,14 @@ MOTORWAYS: tuple[Motorway, ...] = (
 #: Rest areas that both directions can turn off to. The motorway company's table says so ("oba smjera", read
 #: on 2026-12-28); nothing on the map does. One that is not listed counts for its own side only.
 #: https://www.hac.hr/hr/servisne-informacije/informacije-o-odmoristima?rests=1
+#: Kvarner is another company's; the builder of its chargers says that both directions share it:
+#: https://www.koncar.hr/en/references/ultra-fast-ev-charging-station-commissioned-kvarner-rest-area
 BOTH_WAYS: Mapping[str, str] = {
     "way/168434869": "Vukova Gorica",
     "way/169699357": "Rašćane Gornje",
     "way/340747865": "Spačvanska šuma",
     "way/1473230821": "Kupjak",
+    "way/1341358134": "Kvarner",
 }
 
 #: how far a line's length may be from the table's before the motorway is left out
