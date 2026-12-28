@@ -146,17 +146,42 @@ for (const width of [800, 1100]) {
   });
 }
 
-test("the search never covers the name in the header", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop", "phones put the search on a row of its own");
-  await open(page, "");
-  for (const width of [1100, 1200, 1280, 1350, 1440, 1600]) {
-    await page.setViewportSize({ width, height: 800 });
-    const name = await page.locator("header h1").boundingBox();
-    const search = await page.getByRole("combobox", { name: "Pretraga" }).boundingBox();
-    if (!name || !search) throw new Error("the name and the search are in the header");
-    expect(name.x + name.width, `at ${String(width)} px`).toBeLessThanOrEqual(search.x);
-  }
-});
+/* Measured on 28 December 2026: between 900 and 1045 px the search covered the end of the name and the first page
+   button, up to 1539 px the end of the description, and from 515 to 480 px the page buttons covered the name. */
+for (const [address, search, pages] of [
+  ["/", "Pretraga", "Prikaz"],
+  ["/en/", "Search", "View"],
+] as const)
+  test(`nothing in the header covers anything else (${address})`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "the narrowest phones are measured below");
+    await page.goto(address);
+    const parts = [
+      // the name with its description, where that is shown
+      page
+        .locator("header div")
+        .filter({ has: page.locator("h1") })
+        .first(),
+      page.getByRole("combobox", { name: search }),
+      page.getByRole("group", { name: pages, exact: true }),
+    ];
+    for (const part of parts) await expect(part).toBeVisible();
+    for (const width of [
+      485, 515, 565, 765, 905, 1000, 1045, 1085, 1200, 1350, 1405, 1440, 1485, 1536, 1585,
+    ]) {
+      await page.setViewportSize({ width, height: 800 });
+      const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+      boxes.forEach((a, i) => {
+        for (const b of boxes.slice(i + 1)) {
+          if (!a || !b) throw new Error("the name, the search and the pages are in the header");
+          const apart =
+            a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+          expect(apart, `at ${String(width)} px`).toBe(true);
+        }
+      });
+      const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(wider, `at ${String(width)} px`).toBeLessThanOrEqual(0);
+    }
+  });
 
 /*
  * Phones: the credits are folded behind their (i), and stay folded when a layer brings sources of its own.
