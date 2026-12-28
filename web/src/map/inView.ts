@@ -147,7 +147,7 @@ export function inView(map: MapLibreMap): InView {
 
 export function sameInView(a: InView, b: InView): boolean {
   const same = (x: ReadonlySet<string> | null, y: ReadonlySet<string> | null): boolean =>
-    x === y || (x !== null && y !== null && x.size === y.size && [...x].every((v) => y.has(v)));
+    x === y || (x !== null && x.size === y?.size && [...x].every((v) => y.has(v)));
   return (
     same(a.technologies, b.technologies) &&
     same(a.substances, b.substances) &&
