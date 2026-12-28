@@ -53,6 +53,28 @@ describe("fromProperties", () => {
       approximate: false,
       municipality: null,
       plannedPhase: null,
+      sourceUrl: null,
+      sourceChecked: null,
+    });
+  });
+
+  it("keeps the source and the day of a plant added by hand, and nothing but https as a link", () => {
+    const plant = { id: "plant:rhe-primjer", status: "planned", technology: "pumped_storage", country: "HR" };
+    expect(
+      fromProperties("plants", {
+        ...plant,
+        sources: "manual",
+        sourceUrl: "https://example.org/obavijest.pdf",
+        sourceChecked: "2026-12-27",
+      }),
+    ).toMatchObject({
+      id: "plant:rhe-primjer",
+      sources: ["manual"],
+      sourceUrl: "https://example.org/obavijest.pdf",
+      sourceChecked: "2026-12-27",
+    });
+    expect(fromProperties("plants", { ...plant, sourceUrl: "javascript:alert(1)" })).toMatchObject({
+      sourceUrl: null,
     });
   });
 

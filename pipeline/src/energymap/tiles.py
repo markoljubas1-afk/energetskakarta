@@ -265,6 +265,9 @@ def _plant(props: Mapping[str, Any]) -> dict[str, Any]:
         "id": props["id"],
         "sources": sources,
         "gemUrl": gem_url,
+        # of a plant added by hand (added_plants.py); None, and so left out, for all others
+        "sourceUrl": _manual_url(props),
+        "sourceChecked": _manual_day(props),
         "name": props["name"],
         # the name on the Croatian map when it differs (names.py); absent from builds made before
         "nameHr": props.get("nameHr"),

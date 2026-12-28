@@ -116,10 +116,10 @@ export function voltageClass(maxKv: number | null | undefined): VoltageClass {
 
 /**
  * Map asset ids: OpenStreetMap objects, GEM plants without an OSM counterpart (pipeline conflate.py), and
- * hand-kept data centres and charging stations.
+ * hand-kept data centres, charging stations and planned plants.
  */
 export const ASSET_ID =
-  /^(osm:(node|way|relation)\/\d+|gem:L1\d{11}(-G\d+)?:(operating|construction|planned)|emodnet:(pipelines|windfarms|windfarmspoly)\/[A-Za-z0-9_.:-]{1,80}|(dc|ev):[a-z0-9]+(-[a-z0-9]+)*|com:[A-Za-z0-9_-]{1,40}|gas:[A-Z]{2})$/;
+  /^(osm:(node|way|relation)\/\d+|gem:L1\d{11}(-G\d+)?:(operating|construction|planned)|emodnet:(pipelines|windfarms|windfarmspoly)\/[A-Za-z0-9_.:-]{1,80}|(dc|ev|plant):[a-z0-9]+(-[a-z0-9]+)*|com:[A-Za-z0-9_-]{1,40}|gas:[A-Z]{2})$/;
 
 /** Energy consumption sectors of the Covenant of Mayors template (pipeline schema.Sector). */
 export const SECTORS = [
@@ -160,6 +160,9 @@ export type DataSource = (typeof DATA_SOURCES)[number];
 /** What plugs into a charging station, in the pipeline's order (schema.SocketKind). */
 export const SOCKET_KINDS = ["ccs", "chademo", "tesla", "type2", "type1", "household", "other"] as const;
 export type SocketKind = (typeof SOCKET_KINDS)[number];
+
+/** A plant no source has yet, added from a public document (pipeline added_plants.py). */
+export const isHandKeptPlant = (id: string): boolean => id.startsWith("plant:");
 
 /** A charging station OpenStreetMap does not have, put in the middle of its rest area (pipeline charger_list.py). */
 export const isHandKeptCharger = (id: string): boolean => id.startsWith("ev:");

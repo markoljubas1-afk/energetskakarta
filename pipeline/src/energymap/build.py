@@ -22,7 +22,14 @@ from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.charger_operators import settle_operators
 from energymap.cities import load as cities_load
 from energymap.cities.carry import CarriedCities, carry
-from energymap.conflate import Overrides, conflate, leave_out_crowded_sites, merge_same, suspected_doubles
+from energymap.conflate import (
+    Overrides,
+    add_plants,
+    conflate,
+    leave_out_crowded_sites,
+    merge_same,
+    suspected_doubles,
+)
 from energymap.fast_chargers import FAST_CHARGERS_FILE, fast_chargers
 from energymap.files import read_json, sha256_file, write_json_atomic, write_text_atomic
 from energymap.gem import normalize as gem_normalize
@@ -207,6 +214,11 @@ def build(
         extra["conflation.json"]["siteRelationsLeftOut"] = left_out
         # last, on the plants that go on the map
         extra["conflation.json"]["suspectedDoubles"] = suspected_doubles(merged.plants, decided.never)
+    # after every matching: a hand-kept plant must not take a plant of the sources, nor be taken by one
+    added = add_plants(merged.plants, decided.added, index=index, scope=region, today=built_at.date())
+    merged.stats["plants_by_hand"] = len(added)
+    if "conflation.json" in extra:
+        extra["conflation.json"]["added"] = added
     if left_out:
         log.warning("site relations left out next to a plant already on the map", extra={"plants": left_out})
     # The hand-kept list is read even when the file is absent, so an empty list is a normal build.
@@ -408,7 +420,7 @@ def attribution_sources(
     cities: Mapping[str, Any] | None = None,
     *,
     union: bool = False,
-    chargers_by_hand: bool = False,
+    by_hand: bool = False,
 ) -> list[str]:
     """Keys of ``ATTRIBUTIONS`` that apply to a build; the website shows them in its own language."""
     sources = ["openstreetmap"]
@@ -421,7 +433,7 @@ def attribution_sources(
     if marine is not None:
         sources.append("emodnet")
     # only when the build actually used a hand-kept list: an empty list is not a source
-    if chargers_by_hand or (
+    if by_hand or (
         datacenters and (datacenters.get("fromManualList") or datacenters.get("completedFromManualList"))
     ):
         sources.append("manual")
@@ -616,8 +628,10 @@ def publish(
             datacenters,
             cities,
             union=union is not None,
-            chargers_by_hand=any(
-                p.source == "manual" for c in result.chargers.values() for p in c.provenance
+            by_hand=any(
+                p.source == "manual"
+                for record in (*result.chargers.values(), *result.plants.values())
+                for p in record.provenance
             ),
         )
         parts = [ATTRIBUTIONS[key] for key in sources]

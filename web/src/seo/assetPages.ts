@@ -6,7 +6,7 @@ import { type CityRegister, type CityRow, cityRows } from "../data/cities";
 import { krskoPlantLead } from "./krsko";
 import { statusOf } from "./records";
 import type { SearchHit } from "../data/search";
-import { type ExtractionKind, SCOPE_COUNTRIES, SECTORS } from "../domain";
+import { type ExtractionKind, isHandKeptPlant, SCOPE_COUNTRIES, SECTORS } from "../domain";
 import { createI18n, type I18n } from "../i18n";
 import type { Lang } from "../state/url";
 import { isApproximate, type AssetContext, assetExtras } from "./assetFacts";
@@ -240,6 +240,7 @@ export function assetPage(
             hit.lat.toFixed(1),
             hit.lon.toFixed(1),
             context.records.get(hit.id)?.municipality ?? null,
+            isHandKeptPlant(hit.id),
           )
         : `${hit.lat.toFixed(5)}, ${hit.lon.toFixed(5)}`,
     ],
