@@ -1,7 +1,9 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
 
+import { OIL_KINDS } from "../data/oilSites";
 import { TECHNOLOGIES } from "../domain";
+import { OIL_MARKS, oilMarkId } from "./oilMarks";
 import {
   distanceField,
   HATCH_PIXELS,
@@ -29,6 +31,14 @@ describe("signs of plant types", () => {
   it("gives every type its own shape", () => {
     const shapes = TECHNOLOGIES.map((technology) => JSON.stringify(SIGNS[technology]));
     expect(new Set(shapes).size).toBe(TECHNOLOGIES.length);
+  });
+});
+
+describe("marks of oil terminals and refineries", () => {
+  it("gives every kind a full and an empty mark, each a shape of its own", () => {
+    const names = OIL_KINDS.flatMap((kind) => [oilMarkId(kind, true), oilMarkId(kind, false)]);
+    expect([...OIL_MARKS.keys()]).toEqual(names);
+    expect(new Set([...OIL_MARKS.values()].map((parts) => JSON.stringify(parts))).size).toBe(4);
   });
 });
 

@@ -4,6 +4,7 @@
  */
 import { latest } from "../data/gas";
 import { heatLevel, PHASES } from "../data/geothermal";
+import { oilCapacity, oilGroupOf, type OilSites } from "../data/oilSites";
 import { UNION_KINDS } from "../data/unionProjects";
 import { isOneOf, TECHNOLOGIES } from "../domain";
 import type { I18n } from "../i18n";
@@ -174,6 +175,23 @@ export function unionTooltip(properties: Record<string, unknown>, i18n: I18n): T
       t(`unionKind_${kind}`),
       typeof countries === "string" ? countries : null,
       t(kind === "storage" ? "unionSchematicSite" : "unionSchematic"),
+    ),
+  };
+}
+
+/** An oil terminal or a refinery: what it is, whether it operates, and its capacity where one is published. */
+export function oilTooltip(doc: OilSites, id: string, i18n: I18n): Tooltip | null {
+  const site = doc.sites.find((each) => each.id === id);
+  if (!site) return null;
+  const { t } = i18n;
+  // one figure for a group of terminals would read as this one's: the card says whose it is
+  const capacity = oilGroupOf(doc, site) ? null : oilCapacity(site, i18n);
+  return {
+    title: site.name,
+    detail: join(
+      t(`oilKind_${site.kind}`),
+      site.status === "operating" ? null : t(`oilStatus_${site.status}`),
+      capacity,
     ),
   };
 }

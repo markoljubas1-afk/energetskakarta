@@ -22,6 +22,7 @@ import {
   type StyleState,
 } from "./filters";
 import { stepPattern } from "./flowAnimation";
+import { oilMarkImage } from "./oilMarks";
 import { MARK_SPACE_IMAGE, plantSignImage, SIGN_CSS } from "./plantIcons";
 import {
   CITY_RADIUS_STOPS,
@@ -98,6 +99,8 @@ import {
   LINE_GLOW_LAYER,
   LIVE_SOURCE,
   MARKS_SOURCE,
+  OIL_SITES_LAYER,
+  OIL_SOURCE,
   PRICE_FILL_LAYER,
   PRICE_NONE_HATCH,
   PRICE_NONE_LAYER,
@@ -1316,6 +1319,26 @@ export function dataLayers({
       ],
       // a plant like any other: hover and selection light its ring
       ...hoverStroke(palette, 1.5, palette.casing),
+    },
+  });
+
+  // Oil terminals and refineries: a tank or a plant with a chimney (oilMarks.ts), empty where nothing runs, in
+  // the colour of oil everywhere on the map. One size for all: their capacities are in different units.
+  layers.push({
+    id: OIL_SITES_LAYER,
+    type: "symbol",
+    source: OIL_SOURCE,
+    layout: {
+      visibility: show("oil"),
+      "icon-image": oilMarkImage,
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.95, 10, 1.35],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+    },
+    paint: {
+      "icon-color": palette.pipeline.oil,
+      "icon-halo-color": palette.casing,
+      "icon-halo-width": 1.5,
     },
   });
 

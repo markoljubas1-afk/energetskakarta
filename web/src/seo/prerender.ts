@@ -24,6 +24,7 @@ import { GAS_STORAGE_KEY, GasStorageSchema } from "../data/gasStorage";
 import { LNG_KEY, LngSchema, parseLng } from "../data/lngTerminals";
 import { EXCHANGE_KEY, ExchangeSchema, parseExchange } from "../data/exchange";
 import { SOLAR_CAPITA_KEY, SolarCapitaSchema } from "../data/solarCapita";
+import { OilSitesSchema } from "../data/oilSites";
 import { OIL_STOCKS_KEY, OilStocksSchema } from "../data/oilStocks";
 import { TRADE_KEY, TradeSchema } from "../data/trade";
 import { PROJECTIONS_KEY, ProjectionsSchema } from "../data/projections";
@@ -193,6 +194,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     springs,
     union,
     fastChargers,
+    oilSites,
   ] = await Promise.all([
     loadJson(options, current.stats, StatsSchema),
     loadJson(options, current.search, SearchIndexSchema),
@@ -227,6 +229,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     current.fastChargers
       ? loadJson(options, current.fastChargers, FastChargersSchema)
       : Promise.resolve(null),
+    current.oilSites ? loadJson(options, current.oilSites, OilSitesSchema) : Promise.resolve(null),
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
   const energy = energyPointer ? await loadJson(options, energyPointer.periods.key, PeriodsSchema) : null;
@@ -276,6 +279,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     union,
     fastChargers,
     oilStocks,
+    oilSites,
     energyUpdatedAt: energyPointer?.updatedAt ?? null,
     records,
     builtAt: new Date().toISOString(),

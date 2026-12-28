@@ -19,6 +19,7 @@ import { gasLinks } from "./gasPages";
 import { KOSOVO_NOTE } from "./kosovo";
 import { SOURCE_TERMS } from "./license";
 import { counted, e, linkedTable, list, table, type Forms } from "./markup";
+import { oilSitesSection } from "./oilSiteTables";
 import { inMonth, monthName } from "./reportCopy";
 import {
   croatiaCrumb,
@@ -508,6 +509,7 @@ function oilPage(site: SiteData, { doc, croatia, index, days }: OilSite, lang: L
           ) +
           `<p>${e(copy.tonnes.note)}</p>`,
       },
+      ...(site.oilSites ? [oilSitesSection(site.oilSites, lang)] : []),
       {
         heading: copy.more,
         html: list([...tradeLinks(site, lang, HOME), ...gasLinks(site, lang), countryLink(HOME)]),

@@ -3,9 +3,11 @@ import { useState } from "react";
 
 import { BAND_LIMITS } from "../data/greenShare";
 import { PHASES } from "../data/geothermal";
+import { OIL_KINDS, type OilKind } from "../data/oilSites";
 import { SUBSTANCES, TECHNOLOGIES, VOLTAGE_CLASSES, type Technology } from "../domain";
 import { useI18n } from "../i18n";
 import { NOTHING_IN_VIEW, type InView } from "../map/inView";
+import { OIL_OUTLINES, OIL_STROKE } from "../map/oilMarks";
 import type { Spotlight } from "../map/spotlight";
 import { legendChoice } from "./legendChoice";
 import { spotHandlers } from "./spot";
@@ -38,6 +40,8 @@ interface Props {
     /** the page that lists every project, when this release has it */
     pageHref: string | null;
   } | null;
+  /** The oil sites layer is on and its list has loaded: the marks, and the page with the table, if any. */
+  oil?: { pageHref: string | null } | null;
   /** The gas production layer is on. */
   gas: boolean;
   /** The cities layer is on. */
@@ -53,6 +57,18 @@ interface Props {
   onTechnologies?: (next: Set<Technology>) => void;
 }
 
+/** The map's own mark (map/oilMarks.ts), so the legend and the map cannot differ. */
+function OilMark({ kind, color, empty = false }: { kind: OilKind; color: string; empty?: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d={OIL_OUTLINES[kind]}
+        {...(empty ? { fill: "none", stroke: color, strokeWidth: OIL_STROKE } : { fill: color })}
+      />
+    </svg>
+  );
+}
+
 export function Legend({
   theme,
   compact,
@@ -62,6 +78,7 @@ export function Legend({
   extraction,
   geothermal = false,
   union = null,
+  oil = null,
   gas,
   cities,
   inView = NOTHING_IN_VIEW,
@@ -293,6 +310,32 @@ export function Legend({
               <>
                 {" "}
                 <a href={union.pageHref}>{t("unionLegendPage")}</a>
+              </>
+            )}
+          </p>
+        </>
+      )}
+      {oil && (
+        <>
+          <h3>{t("layer_oil")}</h3>
+          <ul className={styles.voltages}>
+            {OIL_KINDS.map((kind) => (
+              <li key={kind}>
+                <OilMark kind={kind} color={palette.pipeline.oil} />
+                {t(`oilKind_${kind}`)}
+              </li>
+            ))}
+            <li>
+              <OilMark kind="refinery" color={palette.pipeline.oil} empty />
+              {t("oilLegendEmpty")}
+            </li>
+          </ul>
+          <p className={styles.note}>
+            {t("oilLegendNote")}
+            {oil.pageHref !== null && (
+              <>
+                {" "}
+                <a href={oil.pageHref}>{t("oilLegendPage")}</a>
               </>
             )}
           </p>

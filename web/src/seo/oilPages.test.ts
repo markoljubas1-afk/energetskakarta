@@ -1,6 +1,8 @@
 /** "Zalihe nafte": Eurostat's figures with their month, and nothing said that the data do not say. */
 import { describe, expect, it } from "vitest";
 
+import { SAMPLE_OIL_SITES } from "../data/oilSites.fixture";
+import { OilSitesSchema } from "../data/oilSites";
 import { OilStocksSchema, type OilStocks } from "../data/oilStocks";
 import { SAMPLE_OIL_STOCKS } from "../data/oilStocks.fixture";
 import { TradeSchema } from "../data/trade";
@@ -127,6 +129,29 @@ describe("the page about oil stocks", () => {
       expect(twin).toContain("eurostat/databrowser/view/nrg_stk_oem");
       expect(twin).not.toMatch(/<[a-z]/);
     }
+  });
+
+  it("lists terminals and refineries apart, with what is not known said so", () => {
+    expect(JSON.stringify(pages)).not.toContain("Gdje su veći naftni terminali");
+    const oilSites = OilSitesSchema.parse(SAMPLE_OIL_SITES);
+    const [withSites, inEnglish] = oilPages(bareSite({ oilStocks: doc, oilSites })) as [
+      StaticPage,
+      StaticPage,
+    ];
+    const html = section(withSites, "Gdje su veći naftni terminali i rafinerije?");
+    const shown = text(html);
+    expect(html.match(/<table>/g)).toHaveLength(2);
+    expect(shown).toContain("Terminal Uzorak Zajednički, Primjer d.d. Hrvatska Primjer d.d. Radi");
+    expect(shown).toContain("zajednički kapacitet svojih terminala: 900.000 m³ nafte i 120.000 m³ naftnih");
+    expect(shown).toContain("Rafinerija Probna oko 4,5 milijuna tona nafte godišnje Slovenija Proba Radi");
+    expect(shown).toContain("Rafinerija Stara Nije poznat Hrvatska Nepoznato Ne radi");
+    expect(shown).toContain("Rafinerija Stara: Ne radi od 2018.");
+    expect(html).toContain("l=lines%2Coil&amp;v=45.4%2C16.1%2C11");
+    expect(html).toContain('href="https://example.invalid/report"');
+    expect(text(section(inEnglish, "Where are the larger oil terminals and refineries?"))).toContain(
+      "about 4.5 million tonnes of crude oil a year",
+    );
+    expect(pageMarkdown(withSites, site)).not.toMatch(/<[a-z]/);
   });
 
   it("is linked from the home page, Croatia's page, the trade pages, the sitemap and llms.txt", () => {

@@ -23,6 +23,7 @@ import type { FeatureCollection, Point as GeoPoint } from "geojson";
 
 import type { CrossingProperties } from "../data/gasFlows";
 import { flowPair, labelPriority, type LiveOverlay } from "../data/live";
+import { oilFeatures, type OilSites } from "../data/oilSites";
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { useI18n } from "../i18n";
 import { coverOffset, freeArea } from "./cover";
@@ -54,7 +55,13 @@ import {
   SELECTED_RING_SUFFIX,
   type TileUrls,
 } from "./layers";
-import { GAS_BORDER_SOURCE, TRAVEL_SOURCE, UNION_LINES_LAYER, UNION_SITES_LAYER } from "./sources";
+import {
+  GAS_BORDER_SOURCE,
+  OIL_SITES_LAYER,
+  TRAVEL_SOURCE,
+  UNION_LINES_LAYER,
+  UNION_SITES_LAYER,
+} from "./sources";
 import type { MarkProperties } from "../stories/marks";
 import type { Traveller } from "../stories/travel";
 import type { Band } from "../data/greenShare";
@@ -86,6 +93,7 @@ import { arrowShapes } from "./gasArrows";
 import {
   geoSiteTooltip,
   heatTooltip,
+  oilTooltip,
   springTooltip,
   timelineTooltip,
   tooltipFor,
@@ -170,6 +178,10 @@ interface Props {
   geothermal?: FeatureCollection | null;
   /** the Union list projects (Faza U), schematic, or null while the layer is off */
   union?: FeatureCollection | null;
+  /** oil terminals and refineries, or null while the layer is off */
+  oil?: OilSites | null;
+  /** an oil terminal or a refinery was clicked on the map */
+  onOilSite?: (id: string) => void;
   /** a geothermal site was clicked on the map */
   onGeothermalSite?: (id: string) => void;
   /** HEP ODS substations by acceptance category (Faza 25), or null while the layer is off */
@@ -253,6 +265,8 @@ export function MapView(props: Props) {
   const chargerBands = props.chargerBands ?? null;
   const geothermal = props.geothermal ?? null;
   const union = props.union ?? null;
+  const oil = props.oil ?? null;
+  const oilRef = useRef(oil);
   const capacity = props.capacity ?? null;
   const gasStorage = props.gasStorage ?? null;
   const lngTerminals = props.lngTerminals ?? null;
@@ -264,6 +278,7 @@ export function MapView(props: Props) {
   const { onGasStorage, onLng, onGasCrossing, onGasHover, onAirCity } = props;
   const solar = props.solar ?? null;
   const { onViewChange, onSelect, onBasemap, onReady, onInView, onGeothermalSite, onCapacityStation } = props;
+  const { onOilSite } = props;
   const { onPoint, onSelectionMissing } = props;
   const intro = props.intro ?? null;
   const { onIntroReady, onIntroDone } = props;
@@ -290,6 +305,7 @@ export function MapView(props: Props) {
     onSelect,
     onSelectionMissing,
     onInView,
+    onOilSite,
     onGeothermalSite,
     onCapacityStation,
     onGasStorage,
@@ -318,6 +334,7 @@ export function MapView(props: Props) {
       onSelectionMissing,
       onInView,
       onGeothermalSite,
+      onOilSite,
       onCapacityStation,
       onGasStorage,
       onLng,
@@ -329,6 +346,7 @@ export function MapView(props: Props) {
       onIntroDone,
     };
     selectedRef.current = state.selected;
+    oilRef.current = oil;
     i18nRef.current = i18n;
     creditsRef.current = { attribution, basemap: basemap?.value.kind ?? null };
   });
@@ -429,6 +447,7 @@ export function MapView(props: Props) {
         LNG_LAYER,
         GAS_STORAGE_LAYER,
         GAS_BORDER_HIT_LAYER,
+        OIL_SITES_LAYER,
       ];
       for (const layer of layers) {
         if (!map.getLayer(layer)) continue;
@@ -474,7 +493,9 @@ export function MapView(props: Props) {
                 ? callbacks.current.onLng
                 : overlay?.layer === GAS_BORDER_HIT_LAYER
                   ? callbacks.current.onGasCrossing
-                  : callbacks.current.onGeothermalSite;
+                  : overlay?.layer === OIL_SITES_LAYER
+                    ? callbacks.current.onOilSite
+                    : callbacks.current.onGeothermalSite;
       if (overlay && open) {
         open(overlay.id);
         return;
@@ -572,6 +593,16 @@ export function MapView(props: Props) {
       map.getCanvas().style.cursor =
         feature || overlay || project || chargerCell(event.point) ? "pointer" : "";
       hoverCrossing(overlay?.layer === GAS_BORDER_HIT_LAYER ? overlay.id : null);
+      // the click opens the oil site, so its name shows even where a line passes under its mark
+      const oilSite =
+        overlay?.layer === OIL_SITES_LAYER && oilRef.current
+          ? oilTooltip(oilRef.current, overlay.id, i18nRef.current)
+          : null;
+      if (oilSite) {
+        clearHover();
+        placeTooltip(oilSite, event.point);
+        return;
+      }
       const id: unknown = feature?.properties.id;
       if (!feature || typeof id !== "string") {
         clearHover();
@@ -925,6 +956,7 @@ export function MapView(props: Props) {
           timeline,
           geothermal,
           union,
+          oil: oil ? oilFeatures(oil) : null,
           capacity,
           gasStorage,
           lng: lngTerminals,
@@ -963,6 +995,7 @@ export function MapView(props: Props) {
     timeline,
     geothermal,
     union,
+    oil,
     capacity,
     gasStorage,
     lngTerminals,

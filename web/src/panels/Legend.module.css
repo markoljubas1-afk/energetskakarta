@@ -81,6 +81,10 @@
   max-width: 30ch;
 }
 
+.note a {
+  color: var(--accent);
+}
+
 /* the plant types are switches: a click shows that type (legendChoice.ts) */
 .heading {
   display: flex;

@@ -566,13 +566,14 @@ Kosovo u mjerenju nema većeg objekta.
 - [x] `overrides/oil_sites.yaml` i čitač `pipeline/src/energymap/oil_sites.py`; zajednički kapacitet stoji u skupini (`groups`), nikad podijeljen po terminalima
 - [x] izgradnja javlja unos čija površina više ne postoji (traži se po broju objekta u sirovoj datoteci zemlje) i unos neprovjeren dulje od godinu dana; oba broja su u `manifest.json`
 - [x] `oilsites.json` u izgradnji, `current.json` dobiva neobavezni ključ `oilSites`
-- [ ] probna izgradnja bez objave (i koliko traje traženje površina); objava podataka uz zasebno odobrenje
+- [x] probna izgradnja bez objave (52248560359): 24 objekta, nijedna površina ne nedostaje, ostali slojevi jednaki objavljenima; traženje površina traje oko 20 s za sve zemlje
+- [ ] objava podataka uz zasebno odobrenje
 
 **PR 2, karta i stranica** (nakon objave podataka iz PR-a 1)
-- [ ] sloj „Naftni terminali i rafinerije” u skupini mreže, isključen na početku; terminal i rafinerija razlikuju se oblikom, a ne samo bojom; objekt koji ne radi je prazan
-- [ ] kartica: vrsta, stanje, operater, kapacitet ili „nije poznat”, izvor s datumom provjere. Kod JANAF-ovih pet piše zajednički kapacitet i da je zajednički
-- [ ] odjeljak s tablicom na stranici „Zalihe nafte”, HR i EN, i poveznica na kartu s uključenim slojem
-- [ ] piše da popunjenost pojedinog objekta nitko ne objavljuje i da popis nije potpun
+- [x] sloj „Naftni terminali i rafinerije” u skupini mreže, isključen na početku; terminal i rafinerija razlikuju se oblikom, a ne samo bojom; objekt koji ne radi je prazan
+- [x] kartica: vrsta, stanje, operater, kapacitet ili „nije poznat”, izvor s datumom provjere. Kod JANAF-ovih pet piše zajednički kapacitet i da je zajednički
+- [x] odjeljak s tablicom na stranici „Zalihe nafte”, HR i EN, i poveznica na kartu s uključenim slojem
+- [x] piše da popunjenost pojedinog objekta nitko ne objavljuje i da popis nije potpun
 
 **Razmotreno i odbačeno**
 - automatski sloj po oznakama OSM-a: 171 od 318 većih površina je `depot`, a kapacitet nema nijedna (mjerenje gore)
