@@ -151,6 +151,9 @@ jobs:
         # commit that changed the paths of the push filter above: a later commit outside them (the plan in
         # tasks/) gets no push run at all, and asking for one blocked every deploy from 5 to 7 December
         # (L-096). The pathspec must name the same paths as `on.push.paths` (test_workflow_rules).
+        # While that push run is still under way nothing is wrong: it deploys with the newest data itself, so
+        # this run ends without deploying. It used to fail, 13 times on 27 and 28 December alone.
+        id: code
         if: github.event_name == 'workflow_run'
         # from the root of the repository: the job's own directory is web/, where these paths name nothing
         # and every data run was refused from 7 December (L-099)
@@ -166,17 +169,24 @@ jobs:
             exit 1
           fi
           echo "Code last changed in $code; publishing $GITHUB_SHA"
-          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow web.yml --commit "$code" \
-            --event push --status success --limit 1 --json databaseId --jq 'length')
-          if [ "$passed" != "1" ]; then
+          tests=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow web.yml --commit "$code" \
+            --event push --limit 20 --json status,conclusion \
+            --jq 'if any(.[]; .conclusion == "success") then "passed" elif any(.[]; .status != "completed") then "running" else "none" end')
+          if [ "$tests" = "passed" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$tests" = "running" ]; then
+            echo "::notice::The tests of $code are still running; that run deploys the pages with the newest data."
+          else
             echo "::error::Commit $code, the last to change the code, has no successful 'web' push run; the pages are not rebuilt until it has."
             exit 1
           fi
-      - run: npm ci
+      # every step from here on carries this condition: only proven code goes on
+      - if: (github.event_name != 'workflow_run' || steps.code.outputs.ready == 'true')
+        run: npm ci
       - name: Check the public address (production)
         # Without SITE_URL the pages have no canonical links, no sitemap and no absolute share image: a
         # production site like that is invisible to search engines, so it is not deployed at all.
-        if: github.ref == 'refs/heads/main'
+        if: (github.event_name != 'workflow_run' || steps.code.outputs.ready == 'true') && github.ref == 'refs/heads/main'
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
@@ -185,6 +195,7 @@ jobs:
             exit 1
           fi
       - name: Build
+        if: (github.event_name != 'workflow_run' || steps.code.outputs.ready == 'true')
         env:
           # public R2 URL or custom domain, set under Settings → Variables (the build fails if it is empty)
           VITE_DATA_BASE_URL: ${{ vars.DATA_BASE_URL }}
@@ -197,6 +208,7 @@ jobs:
           INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
         run: npm run build
       - name: Deploy to Cloudflare Pages (main = production, other branches = preview)
+        if: (github.event_name != 'workflow_run' || steps.code.outputs.ready == 'true')
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -205,7 +217,7 @@ jobs:
           command: pages deploy dist --project-name=${{ vars.PAGES_PROJECT }} --branch=${{ github.head_ref || github.ref_name }}
       - name: Tell search engines what changed (IndexNow)
         # production only: the key file must be live at SITE_URL before the announcement is valid
-        if: github.ref == 'refs/heads/main' && vars.SITE_URL != '' && vars.INDEXNOW_KEY != ''
+        if: (github.event_name != 'workflow_run' || steps.code.outputs.ready == 'true') && github.ref == 'refs/heads/main' && vars.SITE_URL != '' && vars.INDEXNOW_KEY != ''
         continue-on-error: true
         env:
           VITE_DATA_BASE_URL: ${{ vars.DATA_BASE_URL }}

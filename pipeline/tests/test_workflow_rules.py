@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -299,12 +300,59 @@ def test_a_data_run_deploys_without_repeating_the_tests_but_never_untested_code(
     assert "needs.e2e.result == 'success'" in condition
     guard = next(step for step in deploy["steps"] if "passed its own tests" in str(step.get("name", "")))
     assert guard["if"] == "github.event_name == 'workflow_run'"
-    assert '--commit "$code"' in guard["run"] and "--status success" in guard["run"]
+    assert '--commit "$code"' in guard["run"] and "--event push" in guard["run"]
     assert '[ -z "$code" ]' in guard["run"]  # an empty --commit would match any run
     assert deploy["steps"].index(guard) < next(
         index for index, step in enumerate(deploy["steps"]) if "wrangler-action" in str(step.get("uses", ""))
     )
     assert deploy["permissions"]["actions"] == "read"
+
+
+def test_every_step_after_the_deploy_guard_waits_for_its_word() -> None:
+    """A step without the condition would go on with code whose tests have not finished."""
+    steps = load(WORKFLOWS / "web.yml")["jobs"]["deploy"]["steps"]
+    (guard,) = [index for index, step in enumerate(steps) if step.get("id") == "code"]
+    assert "passed its own tests" in steps[guard]["name"]
+    later = steps[guard + 1 :]
+    assert any("wrangler-action" in str(step.get("uses", "")) for step in later)
+    for step in later:
+        first, *others = str(step.get("if", "")).split(" && ")
+        assert first == "(github.event_name != 'workflow_run' || steps.code.outputs.ready == 'true')", step
+        assert not any("||" in other or "(" in other for other in others), step
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the runner's bash; on Windows `bash` may be WSL's")
+@pytest.mark.parametrize(
+    ("tests", "exit_code", "ready"),
+    [("passed", 0, True), ("running", 0, False), ("none", 1, False), ("", 1, False)],
+)
+def test_the_deploy_guard_fails_only_when_no_run_can_prove_the_code(
+    tmp_path: Path, tests: str, exit_code: int, ready: bool
+) -> None:
+    """Data published while the code's own tests run is not a failure: that run deploys the pages itself. The
+    guard's own script is run with a stand-in for `gh` that gives the state of the push runs."""
+    deploy = load(WORKFLOWS / "web.yml")["jobs"]["deploy"]
+    guard = next(step for step in deploy["steps"] if step.get("id") == "code")
+    for name, answer in (("gh", tests), ("git", "abc123")):
+        stand_in = tmp_path / name
+        stand_in.write_text(f"#!/bin/sh\necho '{answer}'\n")
+        stand_in.chmod(0o755)
+    output = tmp_path / "output"
+    output.touch()
+    result = subprocess.run(
+        ["bash", "-e", "-c", guard["run"]],
+        env={
+            "PATH": f"{tmp_path}:/usr/bin:/bin",
+            "GITHUB_OUTPUT": str(output),
+            "GITHUB_REPOSITORY": "o/r",
+            "GITHUB_SHA": "def456",
+        },
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == exit_code, result.stdout + result.stderr
+    assert ("ready=true" in output.read_text()) is ready
+    assert ("::error::" in result.stdout) is (exit_code == 1)
 
 
 def test_the_deploy_guard_asks_for_the_last_commit_that_changed_the_code() -> None:
