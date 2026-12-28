@@ -263,6 +263,7 @@ def test_every_build_reads_the_lists_kept_by_hand(name: str, job: str) -> None:
         ("union-projects", "union_projects.yaml"),
         ("chargers", "chargers.yaml"),
         ("oil-sites", "oil_sites.yaml"),
+        ("promises", "promises.yaml"),
     ):
         assert f"--{option} ../overrides/{file}" in steps["steps"][index]["run"]
         assert (ROOT / "overrides" / file).is_file()

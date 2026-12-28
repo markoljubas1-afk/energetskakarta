@@ -16,7 +16,7 @@ from typing import Any, Final, Literal
 
 import httpx
 
-from energymap import charger_list, config, datacenters, diff, motorways, oil_sites
+from energymap import charger_list, config, datacenters, diff, motorways, oil_sites, planned_years, promises
 from energymap import union as union_list
 from energymap.baseline import fetch_published, iter_layer, iter_local_layer
 from energymap.charger_operators import settle_operators
@@ -148,6 +148,8 @@ def build(
     carried_cities: CarriedCities | None = None,
     union_projects: Path | None = None,
     oil_sites_by_hand: Path | None = None,
+    promises_by_hand: Path | None = None,
+    years_before: planned_years.Record | None = None,
 ) -> Path:
     """Build from already downloaded sources and publish atomically. Returns the build directory.
 
@@ -268,8 +270,17 @@ def build(
             len(oil_sites.missing_areas(oil, country.code, pbf_path(paths.raw, country.geofabrik_id)))
             for country in countries
         )
+    promised: dict[str, Any] | None = None
+    if promises_by_hand is not None:
+        listed = promises.load(promises_by_hand)
+        promised, promise_counters = promises.document(listed, merged.plants, built_at.date())
+        merged.stats.update(promise_counters)
     if problems:
         raise BuildValidationError(problems)
+    years = years_before
+    if years is not None and gem is not None:
+        built = frozenset(country.code for country in countries) & region
+        years = planned_years.update(years, merged.plants, built, built_at.date())
     along_motorways = chargers_along_motorways(paths, countries, states, merged, index)
     return publish(
         paths.out,
@@ -287,6 +298,9 @@ def build(
         union=union_list.document(union, built_at.isoformat()) if union is not None else None,
         oil=oil_sites.document(oil, region) if oil is not None else None,
         motorway_chargers=along_motorways,
+        promised=promised,
+        # without GEM and without a published record there is nothing to write
+        years=years if years is not None and years["since"] is not None else None,
     )
 
 
@@ -501,6 +515,13 @@ def published_cities(base_url: str, now: datetime) -> CarriedCities | None:
         return carry(client, published, now) if published is not None else None
 
 
+def published_planned_years(base_url: str) -> planned_years.Record:
+    """The published record of planned years, empty when there is none yet."""
+    with make_client() as client:
+        published = fetch_published(client, base_url)
+        return planned_years.fetch(client, published) if published is not None else planned_years.empty()
+
+
 def write_diff(build_dir: Path, base_url: str) -> diff.BuildDiff:
     """Compare ``build_dir`` with the published build and store ``diff.json`` next to its layers."""
     with make_client() as client:
@@ -567,6 +588,8 @@ def publish(
     union: Mapping[str, Any] | None = None,
     oil: Mapping[str, Any] | None = None,
     motorway_chargers: Mapping[str, Any] | None = None,
+    promised: Mapping[str, Any] | None = None,
+    years: Mapping[str, Any] | None = None,
 ) -> Path:
     build_id = now.strftime("%Y%m%dT%H%M%SZ")
     builds = out_dir / "builds"
@@ -662,6 +685,10 @@ def publish(
             write_json_atomic(staging / oil_sites.OIL_SITES_FILE, oil, compact=True)
         if motorway_chargers is not None:
             write_json_atomic(staging / motorways.MOTORWAY_CHARGERS_FILE, motorway_chargers, compact=True)
+        if promised is not None:
+            write_json_atomic(staging / promises.PROMISES_FILE, promised, compact=True)
+        if years is not None:
+            write_json_atomic(staging / planned_years.PLANNED_YEARS_FILE, years, compact=True)
         sources = attribution_sources(
             gem,
             marine,
@@ -669,6 +696,7 @@ def publish(
             cities,
             union=union is not None,
             by_hand=oil is not None
+            or promised is not None
             or any(
                 p.source == "manual"
                 for record in (*result.chargers.values(), *result.plants.values())
