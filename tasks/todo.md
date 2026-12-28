@@ -89,7 +89,7 @@ Podaci iz #246–#275 objavljeni su ručno 27. i 28. 12., pa su provjereni bez t
 
 ---
 
-## Plan: stranica „Obećano i izgrađeno” (2026-12-28, čeka odobrenje)
+## Plan: stranica „Obećano i izgrađeno” (2026-12-28, odobreno 28. 12. s obje preporuke)
 
 **Cilj:** novinarima i građanima pokazati što je najavljeno, za kada, i što od toga radi. Svaka tvrdnja ima izvor i datum.
 
@@ -135,5 +135,13 @@ Dio nalaza je iz sažetaka pretraživanja. Prije upisa svaki se izvor otvara i �
 **Provjera:** testovi sheme (rok bez poveznice pada), prijenos i dopisivanje povijesti na dvije izgradnje, obje stranice iz istih brojki, svaka poveznica pročitana na dan upisa.
 
 **Zahvaćeno:** `overrides/promises.yaml`, `pipeline/src/energymap/` (nova `promises.py`, `build.py`, `publish.py`), `.github/workflows/osm-*.yml` (novi popis), `web/src/data/`, `web/src/seo/` (nova `promisePages.ts`, `site.ts`, `prerender.ts`), testovi.
+
+**Dopune pri izradi PR-a 1 (28. 12.):**
+- **Promina** se prema izvorima gradi od siječnja 2026., a na karti je „u planu”: dodan je ispravak statusa, kojeg nije bilo u odobrenom popisu.
+- **Uniper 276 MW ostaje:** točka je u Budimpešti i označena kao približna, ali to nije dokaz da projekt ne postoji. Otvoreno, uz mogući dvojnik.
+- **Datum rada i drugi datumi se ne miješaju:** početak gradnje, priključenje i postavljanje turbina idu u napomenu. Od 10 hrvatskih projekata javni rok početka rada nađen je za četiri: Kutnjak (kraj 2026.), Slavonia/Klakar (2. tromjesečje 2026., jedini koji je prošao), Promina (kolovoz 2028.) i Zagocha (2028.).
+- **Izvan popisa za sada**, jer izvor nije otvoren i pročitan: Nickelsdorf Hybrid, Freiländeralm, Ostiglia, Dunaföldvár, Kanalski Vrh, Kula, Vetrozelena i Zlatoličje-Formin.
+- **Legrad:** GEM ima 80 MW, tportal i ThinkGeoEnergy 98 MW. Nije mijenjano.
+- **Zapis o godinama ne može se ponoviti**, pa ga nijedna objava ne smije izgubiti: izgradnja bez GEM-a prenosi ga nepromijenjenog, a objava zadržava postojeći ako ga izgradnja nema ili je počeo kasnije.
 
 **Odluke vlasnika:** (1) opseg: Hrvatska u cijelosti, susjedi samo gdje je izvor pročitan (preporuka); (2) probni rad (Gvozd) na karti kao „u pogonu” uz napomenu (preporuka).

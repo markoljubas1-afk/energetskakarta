@@ -1,0 +1,17 @@
+# invented promises for two plants of gem_sample.csv: one whose date moved, one without a public date
+version: 1
+projects:
+  - gem: L100000000002:construction
+    name: Sunčana elektrana Primjer
+    promises:
+      - { due: "2025", by: investor, source: "https://example.org/prvi-rok" }
+      - { due: "2027-Q2", said: 2026-03-01, by: authority, source: "https://example.org/drugi-rok" }
+    now: { state: building, seen: 2026-08-01, source: "https://example.org/gradiliste" }
+    checked: 2026-09-01
+  - gem: L100000000001:planned
+    name: RHE Primjer, Agregat 3
+    now: { state: unknown }
+    noteHr: Javni rok početka rada nije nađen.
+    noteEn: No public date for the start of operation was found.
+    noteSources: ["https://example.org/agregat-3"]
+    checked: 2026-09-01
