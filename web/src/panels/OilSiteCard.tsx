@@ -1,4 +1,4 @@
-import { ExternalLink, Fuel, X } from "lucide-react";
+import { Cylinder, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { oilCapacity, oilGroupOf, oilNote, type OilSites } from "../data/oilSites";
@@ -69,7 +69,7 @@ export function OilSiteCard({ doc, id, onClose }: Props) {
     <div className={styles.panel}>
       <div className={styles.head}>
         <span className={styles.icon} aria-hidden="true">
-          <Fuel size={18} strokeWidth={1.75} />
+          <Cylinder size={18} strokeWidth={1.75} />
         </span>
         <div className={styles.titles}>
           <p className={styles.kind}>{t(`oilKind_${site.kind}`)}</p>

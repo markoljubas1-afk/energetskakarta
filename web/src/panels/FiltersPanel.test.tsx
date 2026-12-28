@@ -216,16 +216,18 @@ describe("FiltersPanel without a layer's data", () => {
         state={state}
         theme="light"
         setState={() => undefined}
-        unpublished={new Set(["union"] as const)}
+        unpublished={new Set(["union", "oil"] as const)}
       />,
     );
     expect(screen.queryByRole("checkbox", { name: /Projekti EU/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Naftni terminali/ })).toBeNull();
     rerender(
       <I18nProvider lang="hr">
         <FiltersPanel state={state} theme="light" setState={() => undefined} />
       </I18nProvider>,
     );
     expect(screen.getByRole("checkbox", { name: /Projekti EU/ })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /Naftni terminali/ })).toBeInTheDocument();
   });
 });
 

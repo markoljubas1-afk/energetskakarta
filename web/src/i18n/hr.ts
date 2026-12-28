@@ -1309,7 +1309,7 @@ export const hr = {
   oilNoLevels: "Popunjenost ovog objekta nije objavljena.",
   oilCapacitySource: "Izvor kapaciteta",
   oilOsm: "Lokacija u OpenStreetMapu",
-  oilLegendEmpty: "Prazan znak: ne radi ili se prenamjenjuje",
+  oilLegendEmpty: "Prazno: ne radi ili u prenamjeni",
   oilLegendNote: "Veličina znaka ne pokazuje kapacitet. Popis nije potpun.",
   oilLegendPage: "Popis i zalihe nafte",
   layer_union: "Projekti EU (PCI/PMI)",

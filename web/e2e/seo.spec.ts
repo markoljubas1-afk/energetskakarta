@@ -268,9 +268,15 @@ test("the page about oil stocks is reached from Croatia's page and fits the narr
   await expect(page.locator(".lead")).toContainText("nije današnje stanje");
   await expect(page.locator(".line path").first()).toBeVisible();
   await expect(page.getByRole("rowheader", { name: "Slovenija" }).first()).toBeVisible();
-  for (const address of ["/zalihe-nafte/", "/en/oil-stocks/"]) {
+  for (const [address, heading, shared] of [
+    ["/zalihe-nafte/", "Gdje su veći naftni terminali i rafinerije?", "900.000 m³ nafte"],
+    ["/en/oil-stocks/", "Where are the larger oil terminals and refineries?", "900,000 m³ of crude oil"],
+  ] as const) {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(address);
+    await expect(page.getByRole("heading", { name: heading }), address).toBeVisible();
+    await expect(page.getByRole("rowheader", { name: "Terminal Uzorak" }), address).toBeVisible();
+    await expect(page.locator("main"), address).toContainText(shared);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);
   }
 });

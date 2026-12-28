@@ -1316,7 +1316,7 @@ export const en: Dictionary = {
   oilNoLevels: "How full this site is has not been published.",
   oilCapacitySource: "Source of the capacity",
   oilOsm: "Location in OpenStreetMap",
-  oilLegendEmpty: "Empty mark: not operating or being converted",
+  oilLegendEmpty: "Empty: not operating or in conversion",
   oilLegendNote: "The size of a mark does not show capacity. The list is not complete.",
   oilLegendPage: "The list and oil stocks",
   layer_union: "EU projects (PCI/PMI)",

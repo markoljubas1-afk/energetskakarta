@@ -23,8 +23,11 @@ test("a terminal opens its card, with its group's capacity and its source", asyn
   const box = await canvas.boundingBox();
   if (!box) throw new Error("map canvas has no size");
   const card = page.getByRole("complementary", { name: "Detalji objekta" });
-  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-  await expect(card.getByRole("heading", { name: "Terminal Uzorak" })).toBeVisible();
+  // the list loads apart from the map, so the mark can come a moment after the map is ready
+  await expect(async () => {
+    await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    await expect(card.getByRole("heading", { name: "Terminal Uzorak" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await expect(card).toContainText("900.000 m³ nafte");
   await expect(card).toContainText("po terminalu nije objavljen");
   await expect(card.getByRole("link", { name: "Izvor podatka" })).toHaveAttribute(

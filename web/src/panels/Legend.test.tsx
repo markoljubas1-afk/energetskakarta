@@ -59,7 +59,7 @@ describe("Legend", () => {
       />,
     );
     expect(screen.getByText("Naftni terminal")).toBeInTheDocument();
-    expect(screen.getByText("Prazan znak: ne radi ili se prenamjenjuje")).toBeInTheDocument();
+    expect(screen.getByText("Prazno: ne radi ili u prenamjeni")).toBeInTheDocument();
     expect(screen.getByText(/Veličina znaka ne pokazuje kapacitet/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Popis i zalihe nafte" })).toHaveAttribute(
       "href",
