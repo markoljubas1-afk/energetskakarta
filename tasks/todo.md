@@ -124,8 +124,12 @@ Dio nalaza je iz sažetaka pretraživanja. Prije upisa svaki se izvor otvara i �
 
 **Opseg i redoslijed**
 - [ ] PR 1, podaci: popis za Hrvatsku (svih 10 s godinom) i projekti u susjedstvu s pročitanim izvorom; bilježenje pomaka; ispravci na karti (Gvozd, Lički medvjed 390 MW, Uniper) nakon čitanja izvora; probna izgradnja
-- [ ] objava podataka, uz zasebno odobrenje
-- [ ] PR 2, stranica HR i EN s testovima; 320, 390 i 1366 px, svijetla i tamna
+- [x] objava podataka, uz zasebno odobrenje (28. 12. 2026., izgradnja 20261228T220625Z: 21 projekt, godine za 109 elektrana)
+- [x] PR 2, stranica HR i EN s testovima; 320, 390 i 1366 px, svijetla i tamna
+  - vremenska crta po projektu, tablica s izvorima, napomene, pomaci godina iz zapisa izgradnji, „kako računamo”, CSV uz svaku stranicu
+  - poveznice: zemlje s projektom na popisu, početna, Planirani projekti, stranica elektrane i njezina kartica u aplikaciji (vode na redak tog projekta)
+  - „danas” je dan zadnje obnove stranica po zagrebačkom vremenu, pa rok „2026.” prolazi 1. siječnja bez nove objave karte
+  - datum koji su naveli samo mediji broji se odvojeno od roka investitora ili nadležnog tijela
 - Nije u opsegu: vlasnici elektrana (iznad 10 MW operatera ima 54 od 112 hrvatskih, a neki su proizvođači turbina), dosje mjesta, stranica za novinare, sponzori i škole
 
 **Alternative:** samo automatski iz GEM-a (brzo, ali bi 2 projekta koja rade i upitne zapise prikazalo kao kašnjenje); ručno za cijelu regiju (530 projekata, neodrživo).

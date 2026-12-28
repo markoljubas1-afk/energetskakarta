@@ -33,6 +33,7 @@ import { OutlinesSchema } from "../data/outlines";
 import { SpringsSchema } from "../data/springs";
 import { FastChargersSchema } from "../data/fastChargers";
 import { MotorwayChargersSchema } from "../data/motorwayChargers";
+import { PlannedYearsSchema, PromisesSchema } from "../data/promises";
 import { UnionProjectsSchema } from "../data/unionProjects";
 import { STORAGE_MONTHS_KEY, StorageMonthsSchema } from "../data/storageMonths";
 import { checkedRenewables, RENEWABLES_KEY, RenewablesSchema } from "../data/eurostat";
@@ -49,6 +50,7 @@ import { apiFiles } from "./api";
 import { pageWorthy } from "./assetPages";
 import { checkPlantStatuses, parseRecords, type AssetRecord } from "./records";
 import { atomFeed, FEED_PATHS } from "./feed";
+import { promiseCsvFiles } from "./promisePages";
 import { reportFeedEntries } from "./report";
 import { homeHtml } from "./home";
 import { llmsFull, markdownPath, pageMarkdown } from "./markdown";
@@ -197,6 +199,8 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     fastChargers,
     oilSites,
     motorwayChargers,
+    promises,
+    plannedYears,
   ] = await Promise.all([
     loadJson(options, current.stats, StatsSchema),
     loadJson(options, current.search, SearchIndexSchema),
@@ -234,6 +238,10 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     current.oilSites ? loadJson(options, current.oilSites, OilSitesSchema) : Promise.resolve(null),
     current.motorwayChargers
       ? loadJson(options, current.motorwayChargers, MotorwayChargersSchema)
+      : Promise.resolve(null),
+    current.promises ? loadJson(options, current.promises, PromisesSchema) : Promise.resolve(null),
+    current.plannedYears
+      ? loadJson(options, current.plannedYears, PlannedYearsSchema)
       : Promise.resolve(null),
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
@@ -284,6 +292,8 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     union,
     fastChargers,
     motorwayChargers,
+    promises,
+    plannedYears,
     oilStocks,
     oilSites,
     energyUpdatedAt: energyPointer?.updatedAt ?? null,
@@ -452,6 +462,7 @@ export function staticFiles(
     if (feed) files.set(relative(FEED_PATHS[lang]), feed);
   }
   for (const [path, body] of apiFiles(site)) files.set(path, body);
+  for (const [path, body] of promiseCsvFiles(site)) files.set(relative(path), body);
   if (isValidKey(indexNowKey)) files.set(keyFileName(indexNowKey), indexNowKey);
   return files;
 }

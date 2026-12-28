@@ -52,6 +52,7 @@ import { tradePages } from "./tradePages";
 import { oilPages } from "./oilPages";
 import { chargerPages } from "./chargerPages";
 import { motorwayPages } from "./motorwayPages";
+import { promisePages } from "./promisePages";
 import { unionPages } from "./unionPages";
 
 /** Every static page of a release, both languages: about, API, cities, the largest plants, countries with
@@ -82,6 +83,7 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...transitionPages(site));
   pages.push(...projectionPages(site));
   pages.push(...unionPages(site));
+  pages.push(...promisePages(site));
   pages.push(...chargerPages(site));
   pages.push(...motorwayPages(site));
   pages.push(...gasPages(site));

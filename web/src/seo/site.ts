@@ -28,6 +28,7 @@ import type { GeothermalStats } from "../data/geothermalStats";
 import type { Springs } from "../data/springs";
 import type { FastChargers } from "../data/fastChargers";
 import type { MotorwayChargers } from "../data/motorwayChargers";
+import type { PlannedYears, Promises } from "../data/promises";
 import type { UnionProjects } from "../data/unionProjects";
 import type { HepHistory, HepRelease } from "../data/hep";
 import type { Live } from "../data/live";
@@ -112,6 +113,9 @@ export interface SiteData {
   fastChargers?: FastChargers | null;
   /** the charging stations along Croatia's motorways, from a build that has them */
   motorwayChargers?: MotorwayChargers | null;
+  /** public dates of new plants and what came of them, and the years kept from build to build */
+  promises?: Promises | null;
+  plannedYears?: PlannedYears | null;
   /** oil stocks by country and month (Eurostat), when the bucket has them */
   oilStocks?: OilStocks | null;
   /** oil terminals and refineries; null in builds made before the list */
@@ -248,6 +252,9 @@ interface Paths {
   chargers: string;
   /** charging along Croatia's motorways, by direction (seo/motorwayPages.ts) */
   motorways: string;
+  /** what was promised for new power plants and what is built (seo/promisePages.ts), and its CSV */
+  promises: string;
+  promisesCsv: string;
   /** oil stocks by country (seo/oilPages.ts) */
   oil: string;
   country: (code: string) => string;
@@ -326,6 +333,8 @@ export const PATHS: Record<Lang, Paths> = {
     union: "/planirani-projekti/",
     chargers: "/punionice/",
     motorways: "/punionice-na-autocestama/",
+    promises: "/obecano-i-izgradeno/",
+    promisesCsv: "/obecano-i-izgradeno/podaci.csv",
     oil: "/zalihe-nafte/",
     country: (code) => `/zemlja/${code}/`,
     hub: (code, key) => `/zemlja/${code}/${HUB_SLUGS.hr[key]}/`,
@@ -358,6 +367,8 @@ export const PATHS: Record<Lang, Paths> = {
     union: "/en/planned-projects/",
     chargers: "/en/charging-stations/",
     motorways: "/en/motorway-charging/",
+    promises: "/en/promised-and-built/",
+    promisesCsv: "/en/promised-and-built/data.csv",
     oil: "/en/oil-stocks/",
     country: (code) => `/en/country/${code}/`,
     hub: (code, key) => `/en/country/${code}/${HUB_SLUGS.en[key]}/`,

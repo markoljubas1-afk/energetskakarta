@@ -44,7 +44,7 @@ export function inline(html: string, base: string | null): string {
 }
 
 function table(html: string, base: string | null): string {
-  const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, row = ""]) =>
+  const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row = ""]) =>
     [...row.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map(([, cell = ""]) =>
       escapeCell(inline(cell, base)),
     ),

@@ -166,6 +166,8 @@ export const en: Dictionary = {
   detailsHvdc: "Direct current (HVDC)",
   detailsEditOsm: "View or correct in OpenStreetMap",
   photoCredit: "Photo: {author},",
+  detailsPromised: "Published date",
+  detailsPromisedLink: "what was announced and where it stands",
   detailsAround: "Nearest substation",
   detailsAroundValue: "{distance} from the plant; lines ending there: {lines}",
   detailsAroundNote:
