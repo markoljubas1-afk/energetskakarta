@@ -136,7 +136,7 @@ rect[class^=t-]{fill:var(--c)}i[class^=t-]{background:var(--c)}
 .delta{font-weight:600;white-space:nowrap}.delta b{font-size:.85em}.delta.good{color:var(--good)}.delta.bad{color:var(--bad)}.delta.neutral{color:var(--ink)}
 .mix svg,.sbar svg,.columns svg,.rbar svg{display:block;width:100%}
 .mix{margin:4px 0 16px}.mix svg{height:16px;border-radius:8px;overflow:hidden}
-.sources{display:grid;gap:9px}.srow{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) 120px 76px;gap:14px;align-items:center}
+.sources{display:grid;gap:9px}.srow{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) 120px 84px;gap:14px;align-items:center}
 .sname{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;line-height:1.2}.sname i,.key i{flex:none;width:10px;height:10px;border-radius:3px}
 .sbar svg{height:21px}.sbar .was{fill:var(--muted);opacity:.5}
 .sval{display:grid;text-align:right;line-height:1.2;font-variant-numeric:tabular-nums}.sval b{font-size:15.5px}.sval small{color:var(--muted);font-size:12.5px}

@@ -521,7 +521,7 @@ function cardSection(lang: Lang, month: string, lines: readonly string[]): Secti
 const isDecember = (month: string): boolean => month.endsWith("-12");
 
 /**
- * The index opens with what its months say together: the lowest and the highest renewable share in the heading,
+ * The index opens with what its months say together: the highest and the lowest renewable share in the heading,
  * and every month as a column (the list below is the table behind it). Null for fewer than two months or when
  * they all read the same.
  */
@@ -544,12 +544,17 @@ function monthsSection(lang: Lang, ctx: Context): Section | null {
   const [lowMonth = "", highMonth = ""] = [months[lowAt], months[highAt]];
   // about nine labels fit on a wide screen and half of them on a phone, however many months there are
   const step = Math.ceil(months.length / 9);
+  // two marked months side by side have room for one label; the words under the chart name both
+  const both = Math.abs(highAt - lowAt) * 3 >= step * 5;
   const columns = months.map((month, index): Column => {
     const back = months.length - 1 - index;
     const mark = index === highAt ? "high" : index === lowAt ? "low" : null;
     const crowded = [lowAt, highAt].some((at) => Math.abs(at - index) < 2 * step);
     return {
-      label: mark !== null || (back % step === 0 && !crowded) ? shortMonth(lang, month) : "",
+      label:
+        mark === "high" || (mark === "low" && both) || (back % step === 0 && !crowded)
+          ? shortMonth(lang, month)
+          : "",
       minor: back % (2 * step) !== 0,
       value: shares[index] ?? null,
       ...(mark === null ? {} : { mark }),
@@ -557,7 +562,7 @@ function monthsSection(lang: Lang, ctx: Context): Section | null {
   });
   const [lowText, highText] = [i18n.percent(low), i18n.percent(high)];
   return {
-    heading: copy.heading(lowText, midMonth(lang, lowMonth), highText, midMonth(lang, highMonth)),
+    heading: copy.heading(highText, midMonth(lang, highMonth), lowText, midMonth(lang, lowMonth)),
     html:
       `<p>${e(copy.text)}</p>` +
       shareColumns(columns, "", i18n) +
@@ -589,7 +594,7 @@ function yearsSection(site: SiteData, lang: Lang, ctx: Context): Section | null 
             // the number keeps its unit on the line
             generation && i18n.energy(generation.now).replace(" ", "\u00a0"),
           );
-          return `<a href="${PATHS[lang].report(month)}">${e(copy.yearHeading(month.slice(0, 4)))}</a>${figures ? `<br>${e(figures)}` : ""}`;
+          return `<a href="${PATHS[lang].report(month)}">${e(copy.yearHeading(month.slice(0, 4)))}</a>${figures ? `: ${e(figures)}` : ""}`;
         }),
         "facts",
       ),

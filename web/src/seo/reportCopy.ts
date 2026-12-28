@@ -85,7 +85,7 @@ interface ReportCopy {
   indexColumns: [string, string, string, string];
   /** the list's opening: every month as a column, the lowest and the highest named */
   months: {
-    heading: (low: string, lowMonth: string, high: string, highMonth: string) => string;
+    heading: (high: string, highMonth: string, low: string, lowMonth: string) => string;
     text: string;
     highest: (month: string, share: string) => string;
     lowest: (month: string, share: string) => string;
@@ -205,9 +205,9 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
     indexSection: "Svi izvještaji",
     indexColumns: ["Mjesec", "Udio obnovljivih", "CO₂ intenzitet (g/kWh)", "Proizvodnja"],
     months: {
-      heading: (low, lowMonth, high, highMonth) =>
-        `Struja iz obnovljivih izvora: od ${low} ${lowMonth} do ${high} ${highMonth}`,
-      text: "Udio obnovljivih izvora u proizvodnji struje u Hrvatskoj, za svaki mjesec koji ima izvještaj:",
+      heading: (high, highMonth, low, lowMonth) =>
+        `Obnovljivi izvori: najviše ${high} ${highMonth}, najmanje ${low} ${lowMonth}`,
+      text: "Udio obnovljivih izvora u proizvodnji struje u Hrvatskoj, za svaki mjesec koji ima izvještaj.",
       highest: (month, share) => `najviši: ${month}, ${share}`,
       lowest: (month, share) => `najniži: ${month}, ${share}`,
     },
@@ -353,9 +353,9 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
     indexSection: "All reports",
     indexColumns: ["Month", "Renewable share", "Carbon intensity (g/kWh)", "Generation"],
     months: {
-      heading: (low, lowMonth, high, highMonth) =>
-        `Electricity from renewables: from ${low} ${lowMonth} to ${high} ${highMonth}`,
-      text: "Renewable share of electricity generation in Croatia, for every month with a report:",
+      heading: (high, highMonth, low, lowMonth) =>
+        `Renewables: as much as ${high} ${highMonth}, as little as ${low} ${lowMonth}`,
+      text: "Renewable share of electricity generation in Croatia, for every month with a report.",
       highest: (month, share) => `highest: ${month}, ${share}`,
       lowest: (month, share) => `lowest: ${month}, ${share}`,
     },

@@ -429,7 +429,7 @@ describe("monthly reports", () => {
   it("open the list with every month as a column, the lowest and the highest named", () => {
     const [first] = report("/izvjestaji/").sections;
     expect(plain(first?.heading ?? "")).toBe(
-      "Struja iz obnovljivih izvora: od 50 % u studenome 2024. do 90 % u rujnu 2026.",
+      "Obnovljivi izvori: najviše 90 % u rujnu 2026., najmanje 50 % u studenome 2024.",
     );
     const drawn = plain(first?.html ?? "");
     expect(drawn.match(/<rect class="col/g)).toHaveLength(23);
@@ -437,7 +437,7 @@ describe("monthly reports", () => {
     expect(drawn.match(/<rect class="col low"/g)).toHaveLength(1);
     expect(drawn).toContain("najviši: rujan 2026., 90 %");
     expect(plain(report("/en/reports/").sections[0]?.heading ?? "")).toBe(
-      "Electricity from renewables: from 50% in November 2024 to 90% in September 2026",
+      "Renewables: as much as 90% in September 2026, as little as 50% in November 2024",
     );
   });
 
@@ -608,7 +608,7 @@ describe("the monthly cards", () => {
     const years = index.sections.find((s) => s.heading === "Godine u brojkama");
     expect(years?.html).toContain('<a href="/izvjestaji/2025-12/">2025. u brojkama</a>');
     expect(years?.html).toMatch(
-      /2025\. u brojkama<\/a><br>[\d,]+\s%[^,]* iz obnovljivih izvora, proizvedeno 12\sGWh/,
+      /2025\. u brojkama<\/a>: [\d,]+\s%[^,]* iz obnovljivih izvora, proizvedeno 12\sGWh/,
     );
     expect(index.sections[1]).toBe(years);
     expect(report("/en/reports/").sections.find((s) => s.heading === "Years in figures")?.html).toContain(
