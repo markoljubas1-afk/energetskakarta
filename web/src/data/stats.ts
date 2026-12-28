@@ -33,6 +33,8 @@ const ChargerBucket = z.object({
   sockets: z.record(z.string(), z.number().int()),
   /** the largest first: name, stations, fast ones */
   operators: z.array(z.tuple([z.string(), z.number().int(), z.number().int()])),
+  /** from the hand-kept list; absent in builds made before it */
+  handKept: z.object({ added: z.number().int(), completed: z.number().int() }).optional(),
 });
 export type ChargerStats = z.infer<typeof ChargerBucket>;
 

@@ -73,7 +73,7 @@ describe("FiltersPanel", () => {
     expect(screen.queryByRole("checkbox", { name: "Samo brze punionice" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Punionice (EV)" }));
     const fast = screen.getByRole("checkbox", { name: "Samo brze punionice" });
-    expect(fast).toHaveAccessibleDescription(/Punionice bez tih podataka tada nisu prikazane/);
+    expect(fast).toHaveAccessibleDescription(/Punionice kojima brzina nije poznata tada nisu prikazane/);
     await user.click(fast);
     expect(latest.fastChargers).toBe(true);
   });

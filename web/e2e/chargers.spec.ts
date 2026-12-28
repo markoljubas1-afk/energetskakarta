@@ -52,6 +52,23 @@ test("a shared link opens a charging station with its points", async ({ page }) 
   );
 });
 
+test("a station kept by hand names its source and is not offered for editing in OpenStreetMap", async ({
+  page,
+}) => {
+  await open(page, "l=chargers&v=45.05,16.95,12&sel=ev:odmoriste-primjer");
+  const details = page.getByRole("complementary", { name: "Detalji objekta" });
+  await expect(details.getByRole("heading", { name: "Odmorište Primjer" })).toBeVisible();
+  await expect(details).toContainText("Brza, prema navedenom izvoru");
+  await expect(details).toContainText("Sredina odmorišta, a ne sama punionica");
+  await expect(details).toContainText("Izvori: ručni popis");
+  await expect(details).toContainText("Provjereno 27. prosinca 2026.");
+  await expect(details.getByRole("link", { name: "Izvor podatka" })).toHaveAttribute(
+    "href",
+    "https://primjer.invalid/punionice",
+  );
+  await expect(details.getByRole("link", { name: /OpenStreetMap/ })).toHaveCount(0);
+});
+
 test("the fast-only switch goes into the link and says what it leaves out", async ({ page }) => {
   await open(page, "l=chargers&v=45.70,15.85,8");
   const toggle = page.getByRole("button", { name: "Filtri i pregled" });
@@ -59,7 +76,7 @@ test("the fast-only switch goes into the link and says what it leaves out", asyn
   const fast = page.getByRole("checkbox", { name: "Samo brze punionice" });
   await fast.check();
   await expect(page).toHaveURL(/brze=1/);
-  await expect(page.getByText(/Punionice bez tih podataka tada nisu prikazane/)).toBeVisible();
+  await expect(page.getByText(/Punionice kojima brzina nije poznata tada nisu prikazane/)).toBeVisible();
   // the fixture's only station has a CCS connector, so the layer still has something to show
   await expect(page.getByText("Na ovom dijelu karte")).toHaveCount(0);
   await page.getByRole("checkbox", { name: "Punionice (EV)" }).uncheck();

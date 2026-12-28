@@ -357,6 +357,9 @@ nema i nitko na nju ne vodi. Preostaje objava podataka i pregled uživo.
 - Dobra: Bug.hr navodi 50 kW za sve Tifonove uređaje zajedno, pa se upisuje „brza” bez snage.
 - Stari Grabovac: nijedan izvor ne potvrđuje rad nakon preuređenja. OSM-ovi zapisi ostaju s nepoznatom brzinom, bez dopune.
 - Popis: 14 unosa, od toga 4 dopunjuju 6 OSM-ovih zapisa, a 10 je novih (2 brza, 8 nepoznate brzine).
+- PR A je #309. Probna izgradnja 52166610241: 10 novih i 6 dopunjenih punionica, ostali slojevi isti; najveći razmak na A3 pao je s 258 na 149 km, na A4 s 87 na 45 km, a na A1
+  je ostao 124 km. Vlasnik 2026-12-27: spojiti nakon objave podataka 28. 12.
+- PR B (kartica, stranica, tekst filtra) ide na #309. Podaci s ručnim popisom objavljuju se tek kad su spojena oba.
 - Novi zapis povlači se kad je OSM-ova punionica unutar 80 m; ako je unutar 400 m, izgradnja samo upozori, jer su odmorišta duga i do 730 m.
 
 **Cilj:** gumb „Najbliža brza punionica”, filtar „Samo brze” i stranica o punionicama poznaju i brze punionice na odmorištima autocesta koje OpenStreetMap nema ili ih ima bez

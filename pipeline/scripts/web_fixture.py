@@ -86,6 +86,8 @@ def main() -> int:
             marine=FIXTURES / "emodnet",
             # invented data centres: one completing an OSM record, one standing on its own
             datacenter_list=FIXTURES / "datacenters_sample.yaml",
+            # an invented charging station OpenStreetMap does not have
+            chargers_by_hand=FIXTURES / "chargers_sample.yaml",
             # invented Covenant of Mayors release: three cities with inventories (scripts/cities_fixture.py)
             cities=write_cities_fixture(Path(tmp) / "cities"),
             # invented Union list (PCI/PMI): a line, a storage site and a project without geometry

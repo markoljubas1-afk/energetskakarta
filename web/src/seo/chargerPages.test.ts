@@ -83,6 +83,25 @@ describe("the page about charging stations in Croatia", () => {
     for (const each of pages) expect(text(each.lead)).not.toMatch(/\.\.|undefined|NaN/);
   });
 
+  it("says what was added by hand, only when something was", () => {
+    const shown = (handKept: { added: number; completed: number } | undefined): StaticPage[] =>
+      chargerPages(
+        bareSite({
+          stats: StatsSchema.parse({ ...stats, chargers: { HR: { ...croatia, handKept } } }),
+          fastChargers,
+        }),
+      );
+    const [first, second] = shown({ added: 10, completed: 6 });
+    expect(text(first?.lead ?? "")).toContain("dodanih je 10, a dopunjenih 6.");
+    expect(text(second?.lead ?? "")).toContain("10 added and 6 completed");
+    expect(text(first?.sections.at(-1)?.html ?? "")).toContain("Ručni popis");
+    expect(first?.jsonLd[0]).toHaveProperty("creditText", expect.stringContaining("Ručni popis"));
+    for (const each of [...shown({ added: 0, completed: 0 }), ...pages]) {
+      expect(text(each.lead)).not.toMatch(/vlastiti popis|list of our own/);
+      expect(JSON.stringify(each)).not.toMatch(/Ručni popis|Hand-kept/);
+    }
+  });
+
   it("agrees with the number in Croatian", () => {
     const count = (value: number): string => {
       const other = StatsSchema.parse({ ...stats, chargers: { HR: { ...croatia, count: value } } });

@@ -139,6 +139,11 @@ export const en: Dictionary = {
   socket_type1: "Type 1",
   socket_household: "household socket",
   socket_other: "other",
+  chargerSpeed: "Charging speed",
+  chargerSpeedFast: "Fast, according to the source named below",
+  chargerPlace: "Location",
+  chargerPlaceRestArea: "The middle of the rest area, not the station itself",
+  chargerChecked: "Checked on {date}",
   chargerFee: "Fee",
   chargerFeeYes: "Charging is paid",
   chargerFeeNo: "Charging is free",
@@ -1227,10 +1232,10 @@ export const en: Dictionary = {
   legendDatacenter: "Data centre",
   layer_chargers: "Charging stations (EV)",
   layer_chargers_note:
-    "Electric vehicle charging stations from OpenStreetMap. On a wide view a disc shows how many there are in that area: click a disc and the map moves in to the single stations, which can then be clicked for their details.",
+    "Electric vehicle charging stations from OpenStreetMap, with some at rest areas added by hand. On a wide view a disc shows how many there are in that area: click a disc and the map moves in to the single stations, which can then be clicked for their details.",
   chargersFastOnly: "Fast stations only",
   chargersFastHint:
-    "50 kW or more or, where no power is stated, a CCS, CHAdeMO or Tesla Supercharger connector. Stations without these details are then not shown.",
+    "50 kW or more or, where no power is stated, a CCS, CHAdeMO or Tesla Supercharger connector. At some rest areas the speed comes from a source in our hand-kept list. Stations whose speed is not known are then not shown.",
   nearCharger: "Nearest fast charging station",
   nearChargerList: "Nearest fast charging stations",
   nearChargerPrivacy:

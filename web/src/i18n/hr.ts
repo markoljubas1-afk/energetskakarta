@@ -139,6 +139,11 @@ export const hr = {
   socket_type1: "Type 1",
   socket_household: "kućna utičnica",
   socket_other: "ostalo",
+  chargerSpeed: "Brzina punjenja",
+  chargerSpeedFast: "Brza, prema navedenom izvoru",
+  chargerPlace: "Položaj",
+  chargerPlaceRestArea: "Sredina odmorišta, a ne sama punionica",
+  chargerChecked: "Provjereno {date}",
   chargerFee: "Naplata",
   chargerFeeYes: "Punjenje se plaća",
   chargerFeeNo: "Besplatno punjenje",
@@ -1220,10 +1225,10 @@ export const hr = {
   legendDatacenter: "Podatkovni centar",
   layer_chargers: "Punionice (EV)",
   layer_chargers_note:
-    "Punionice za električna vozila prema OpenStreetMapu. Na širem pogledu krug pokazuje koliko ih je na tom području: kliknite krug i karta se približi do pojedinačnih punionica, koje se onda mogu kliknuti za pojedinosti.",
+    "Punionice za električna vozila prema OpenStreetMapu, uz ručne dopune na odmorištima. Na širem pogledu krug pokazuje koliko ih je na tom području: kliknite krug i karta se približi do pojedinačnih punionica, koje se onda mogu kliknuti za pojedinosti.",
   chargersFastOnly: "Samo brze punionice",
   chargersFastHint:
-    "Snaga 50 kW ili više, a ako snaga nije upisana, priključak CCS, CHAdeMO ili Tesla Supercharger. Punionice bez tih podataka tada nisu prikazane.",
+    "Snaga 50 kW ili više, a ako snaga nije upisana, priključak CCS, CHAdeMO ili Tesla Supercharger. Na nekim odmorištima brzinu navodi izvor u ručnom popisu. Punionice kojima brzina nije poznata tada nisu prikazane.",
   nearCharger: "Najbliža brza punionica",
   nearChargerList: "Najbliže brze punionice",
   nearChargerPrivacy:

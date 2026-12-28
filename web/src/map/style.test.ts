@@ -799,6 +799,22 @@ describe("charging stations", () => {
     const props = { id: "osm:node/72", status: "operating", country: "HR", points: 4 };
     expect(fromProperties("chargers", props)).toMatchObject({ kind: "charger", points: 4, maxKw: null });
     expect(fromProperties("chargers", { ...props, maxKw: 62.5 })).toMatchObject({ maxKw: 62.5 });
+    // a build made before the hand-kept list, and a record from it
+    expect(fromProperties("chargers", props)).toMatchObject({
+      sources: ["openstreetmap"],
+      fast: null,
+      sourceUrl: null,
+      sourceChecked: null,
+    });
+    const listed = { ...props, sources: "manual", fast: true, sourceUrl: "https://primjer.invalid/a" };
+    expect(fromProperties("chargers", { ...listed, sourceChecked: "2026-12-27" })).toMatchObject({
+      sources: ["manual"],
+      fast: true,
+      sourceUrl: "https://primjer.invalid/a",
+      sourceChecked: "2026-12-27",
+    });
+    const odd = { ...listed, sourceUrl: "javascript:alert(1)", sourceChecked: "jučer" };
+    expect(fromProperties("chargers", odd)).toMatchObject({ sourceUrl: null, sourceChecked: null });
     // a build made before the plugs were read
     expect(fromProperties("chargers", props)).toMatchObject({
       sockets: [],

@@ -316,8 +316,11 @@ def _manual_day(props: Mapping[str, Any]) -> str | None:
 
 
 def _charger(props: Mapping[str, Any]) -> dict[str, Any]:
+    sources, _ = _sources(props)
     return {
         "id": props["id"],
+        # nearly all come from OpenStreetMap alone, which is what no value means
+        "sources": None if sources == "openstreetmap" else sources,
         "name": props["name"],
         "status": props["status"],
         "points": props["points"],
