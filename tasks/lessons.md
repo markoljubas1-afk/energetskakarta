@@ -1245,3 +1245,8 @@
   Teslinu punionicu uz izlaz Otočac kao odmorište, a nije vidjelo južni dio A7.
 - Root cause: smjer je izveden samo iz geometrije, a karta ne kaže da se na odmorište može iz oba smjera. Brojka je iznesena prije usporedbe s HAC-ovom tablicom.
 - Rule going forward: brojku o „najvećem razmaku” ne iznositi prije usporedbe svakog retka sa službenim popisom; jedno propušteno mjesto mijenja upravo nju.
+
+### L-176 — Tekstualna kopija ispustila je retke tablice bez greške (2026-12-29)
+- What happened: tablice stranice „Obećano i izgrađeno” u kopiji `index.md` imale su samo zaglavlje. Nađeno pregledom kopije prije PR-a.
+- Root cause: `markdown.ts` tražio je točno `<tr>`, a redci imaju `id` da se na njih može doći poveznicom. Test provjerava da ne ostane oznaka, ne da ništa ne nedostaje.
+- Rule going forward: kad HTML dobije novi oblik (atribut, oznaku), pročitati i tekstualnu kopiju, a u test staviti barem jedan redak koji u njoj mora pisati.

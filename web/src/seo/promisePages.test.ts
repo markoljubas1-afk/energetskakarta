@@ -8,7 +8,7 @@ import { weakDescriptions } from "./descriptions.fixture";
 import { homeBody } from "./home";
 import { pageMarkdown } from "./markdown";
 import { buildPages, type SiteData, type StaticPage } from "./pages";
-import { staticFiles } from "./prerender";
+import { pageHash, staticFiles } from "./prerender";
 import { dueText, promiseCsvFiles, promiseLinks, promisePages } from "./promisePages";
 import { bareSite } from "./site.fixture";
 import { llmsTxt } from "./sitemap";
@@ -107,6 +107,24 @@ describe("the page of promised dates", () => {
       energyUpdatedAt: "2026-12-31T23:30:00Z",
     });
     expect(rowOf(pageOf(night, "/obecano-i-izgradeno/"), "gem-L1-planned")).toContain("rok je prošao");
+  });
+
+  it("goes by the day the pages are built, even while the energy totals wait", () => {
+    const built = pageOf({ ...site, builtAt: "2027-01-01T05:00:00Z" }, "/obecano-i-izgradeno/");
+    expect(rowOf(built, "gem-L1-planned")).toContain("rok je prošao");
+  });
+
+  it("does not look changed from one day to the next, only when a date passes or a month begins", () => {
+    const hash = (day: string): string => pageHash(pageOf(siteOn(day), "/obecano-i-izgradeno/"));
+    expect(hash("2026-12-30")).toBe(hash("2026-12-31"));
+    expect(hash("2027-01-01")).not.toBe(hash("2026-12-31"));
+  });
+
+  it("adds up the capacity by country and state, and says when the list was checked", () => {
+    const summary = pageMarkdown(hr, site);
+    expect(summary).toContain("| Crna Gora | 1 (55 MW) | – | – | – | – | 1 (55 MW) |");
+    expect(summary).toContain("| Ukupno | 1 (55 MW) | 1 (150 MW) | 1 (125 MW) | 1 (297 MW) |");
+    expect(hr.lead).toContain("Popis je provjeren 28. prosinca 2026.");
   });
 
   it("shows the day of a check older than 90 days", () => {

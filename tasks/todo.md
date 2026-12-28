@@ -128,7 +128,7 @@ Dio nalaza je iz sažetaka pretraživanja. Prije upisa svaki se izvor otvara i �
 - [x] PR 2, stranica HR i EN s testovima; 320, 390 i 1366 px, svijetla i tamna
   - vremenska crta po projektu, tablica s izvorima, napomene, pomaci godina iz zapisa izgradnji, „kako računamo”, CSV uz svaku stranicu
   - poveznice: zemlje s projektom na popisu, početna, Planirani projekti, stranica elektrane i njezina kartica u aplikaciji (vode na redak tog projekta)
-  - „danas” je dan zadnje obnove stranica po zagrebačkom vremenu, pa rok „2026.” prolazi 1. siječnja bez nove objave karte
+  - „danas” je dan izgradnje stranica po zagrebačkom vremenu, pa rok „2026.” prolazi 1. siječnja bez nove objave karte
   - datum koji su naveli samo mediji broji se odvojeno od roka investitora ili nadležnog tijela
 - Nije u opsegu: vlasnici elektrana (iznad 10 MW operatera ima 54 od 112 hrvatskih, a neki su proizvođači turbina), dosje mjesta, stranica za novinare, sponzori i škole
 

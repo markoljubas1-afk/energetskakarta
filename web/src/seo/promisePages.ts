@@ -51,6 +51,7 @@ interface PromiseCopy {
   findingAhead: (total: string, running: string, ahead: string) => string;
   lead: string;
   choice: string;
+  checked: (day: string) => string;
   figures: { label: string; total: string; running: string; ahead: string; passed: string; undated: string };
   figuresNote: { moved: (count: string) => string; passed: string; media: (count: string) => string };
   outcomes: Record<Outcome, string>;
@@ -58,7 +59,8 @@ interface PromiseCopy {
   by: Record<PlantPromise["by"], string>;
   summary: {
     text: string;
-    columns: [string, string, string];
+    country: string;
+    outcomes: Record<Outcome, string>;
     total: string;
     cell: (count: string, power: string) => string;
   };
@@ -105,7 +107,7 @@ const COPY: Record<Lang, PromiseCopy> = {
   hr: {
     title: "Obećano i izgrađeno: rokovi novih elektrana",
     description: (total) =>
-      `Kada je najavljeno da će nove elektrane u Hrvatskoj i susjedstvu početi raditi i što od toga radi: ${total}, svaki rok s izvorom i datumom.`,
+      `Kada je najavljeno da će nove elektrane u Hrvatskoj i susjedstvu početi raditi i što od toga radi: ${total}, svaki rok i stanje s izvorom.`,
     heading: "Obećano i izgrađeno",
     projects: ["projekt", "projekta", "projekata"],
     finding: (total, running, passed) =>
@@ -115,6 +117,7 @@ const COPY: Record<Lang, PromiseCopy> = {
     lead: "Za kada su nove elektrane najavljene i što od toga radi. Svaki rok i svako stanje vodi na stranicu na kojoj smo ga pročitali.",
     choice:
       "Ovo je izbor, a ne uzorak: svi hrvatski projekti u planu ili gradnji kojima je baza Global Energy Monitor u prosincu 2026. navodila godinu i projekti iz susjedstva za koje smo pročitali izvor. Zato se iz njega ne može izračunati koliki dio projekata kasni.",
+    checked: (day) => `Popis je provjeren ${day}`,
     figures: {
       label: "Praćeni projekti",
       total: "Praćeni projekti",
@@ -144,8 +147,15 @@ const COPY: Record<Lang, PromiseCopy> = {
     },
     by: { investor: "investitor", authority: "nadležno tijelo", media: "mediji" },
     summary: {
-      text: "Broj projekata i njihova snaga prema karti:",
-      columns: ["Rok", "Hrvatska", "Susjedne zemlje"],
+      text: "Broj projekata i njihova snaga prema karti. „Prošao” znači da nismo našli potvrdu da elektrana radi.",
+      country: "Zemlja",
+      outcomes: {
+        running: "Radi",
+        passed: "Rok prošao",
+        passed_media: "Datum iz medija prošao",
+        ahead: "Rok još traje",
+        undated: "Bez javnog roka",
+      },
       total: "Ukupno",
       cell: (count, power) => `${count} (${power})`,
     },
@@ -157,7 +167,7 @@ const COPY: Record<Lang, PromiseCopy> = {
       latest: "zadnji datum, tek dolazi",
       passed: "zadnji datum, prošao bez potvrde rada",
       running: "radi",
-      today: "danas",
+      today: "ovaj mjesec",
     },
     columns: ["Elektrana", "Prvi objavljeni rok", "Kasniji rok", "Stanje"],
     noDate: "nismo našli",
@@ -219,6 +229,7 @@ const COPY: Record<Lang, PromiseCopy> = {
     lead: "When new power plants were announced to start, and what runs today. Every date and every state links to the page we read it on.",
     choice:
       "This is a choice, not a sample: every Croatian project planned or under construction that Global Energy Monitor gave a year for in December 2026, and projects in the neighbouring countries whose sources we have read. So it cannot tell what share of projects is late.",
+    checked: (day) => `The list was checked on ${day}`,
     figures: {
       label: "Projects followed",
       total: "Projects followed",
@@ -248,8 +259,15 @@ const COPY: Record<Lang, PromiseCopy> = {
     },
     by: { investor: "investor", authority: "authority", media: "media" },
     summary: {
-      text: "Number of projects and their capacity on the map:",
-      columns: ["Date", "Croatia", "Neighbouring countries"],
+      text: "Number of projects and their capacity on the map. “Passed” means that we found no confirmation that the plant runs.",
+      country: "Country",
+      outcomes: {
+        running: "Running",
+        passed: "Date passed",
+        passed_media: "Media date passed",
+        ahead: "Still to come",
+        undated: "No public date",
+      },
       total: "Total",
       cell: (count, power) => `${count} (${power})`,
     },
@@ -261,7 +279,7 @@ const COPY: Record<Lang, PromiseCopy> = {
       latest: "latest date, still to come",
       passed: "latest date, passed with no confirmation",
       running: "running",
-      today: "today",
+      today: "this month",
     },
     columns: ["Power plant", "First published date", "Later date", "State"],
     noDate: "none found",
@@ -343,7 +361,7 @@ function shown(site: SiteData): Shown | null {
         return hit.kind === "plant" && wanted.has(hit.id) ? [[hit.id, hit]] : [];
       }),
     );
-    const today = localDate(site.energyUpdatedAt ?? site.current.createdAt, "Europe/Zagreb");
+    const today = localDate(site.builtAt ?? site.energyUpdatedAt ?? site.current.createdAt, "Europe/Zagreb");
     const rows = listed.projects.flatMap((project): Row[] => {
       const hit = hits.get(project.id);
       return hit ? [{ project, hit, outcome: outcomeOf(project, today) }] : [];
@@ -415,7 +433,7 @@ class Words {
 const powerOf = (rows: readonly Row[]): number =>
   rows.reduce((sum, { hit }) => sum + (hit.capacityMw ?? 0), 0);
 
-/** Croatia first in the summary's columns; the page's two parts. */
+/** The page's two parts: Croatia, then the neighbours. */
 const isHome = ({ hit }: Row): boolean => hit.country === "HR";
 
 const ORDER: Record<Outcome, number> = { running: 0, passed: 1, passed_media: 2, ahead: 3, undated: 4 };
@@ -472,7 +490,9 @@ function timeline(rows: readonly Row[], all: readonly Row[], words: Words): stri
     const at = ((i / years) * 1000).toFixed(1);
     return `<path class="tick" d="M${at} 0V24"/>`;
   }).join("");
-  const now = `<path class="now" d="M${x(words.today)} 0V24"/>`;
+  // drawn at the start of the month: every due date is a month's last day, so nothing changes sides within one, and
+  // the page's hash (prerender.ts) does not change with every day's build
+  const now = `<path class="now" d="M${x(`${words.today.slice(0, 7)}-01`)} 0V24"/>`;
   const lines = dated.map((row) => {
     const { project, outcome } = row;
     const [first] = project.promises;
@@ -548,6 +568,8 @@ function notes(rows: readonly Row[], words: Words): string {
   return items.length > 0 ? `<h3>${e(copy.notes)}</h3>${list(items)}` : "";
 }
 
+const kosovoNote = (lang: Lang): string => `<p>* ${e(KOSOVO_NOTE[lang])}</p>`;
+
 function partSection(heading: string, rows: readonly Row[], all: readonly Row[], words: Words): Section[] {
   if (rows.length === 0) return [];
   const kosovo = rows.some(({ hit }) => hit.country === "XK");
@@ -562,7 +584,7 @@ function partSection(heading: string, rows: readonly Row[], all: readonly Row[],
           rows.some((row) => !isHome(row)),
           heading,
         ) +
-        (kosovo ? `<p>* ${e(KOSOVO_NOTE[words.lang])}</p>` : "") +
+        (kosovo ? kosovoNote(words.lang) : "") +
         notes(rows, words),
     },
   ];
@@ -620,19 +642,27 @@ function promisePage(site: SiteData, data: Shown, lang: Lang): StaticPage {
       : copy.findingAhead(n(rows.length), n(running), n(ahead));
   const cell = (some: readonly Row[]): string =>
     some.length === 0 ? "–" : copy.summary.cell(n(some.length), i18n.power(powerOf(some)));
-  const summary = table(
-    [...copy.summary.columns],
-    [
-      ...(Object.keys(ORDER) as Outcome[])
-        .filter((outcome) => count([outcome]) > 0)
-        .map((outcome) => [
-          copy.outcomes[outcome],
-          cell(croatian.filter((row) => row.outcome === outcome)),
-          cell(abroad.filter((row) => row.outcome === outcome)),
+  const shownOutcomes = (Object.keys(ORDER) as Outcome[]).filter((outcome) => count([outcome]) > 0);
+  const cells = (some: readonly Row[]): string[] => [
+    ...shownOutcomes.map((outcome) => cell(some.filter((row) => row.outcome === outcome))),
+    cell(some),
+  ];
+  const countries = SCOPE_COUNTRIES.filter((code) => rows.some(({ hit }) => hit.country === code));
+  const summary =
+    table(
+      [
+        copy.summary.country,
+        ...shownOutcomes.map((outcome) => copy.summary.outcomes[outcome]),
+        copy.summary.total,
+      ],
+      [
+        ...countries.map((code) => [
+          i18n.country(code) + (code === "XK" ? "*" : ""),
+          ...cells(rows.filter(({ hit }) => hit.country === code)),
         ]),
-      [copy.summary.total, cell(croatian), cell(abroad)],
-    ],
-  );
+        [copy.summary.total, ...cells(rows)],
+      ],
+    ) + (countries.includes("XK") ? kosovoNote(lang) : "");
   const { take } = copy;
   const path = PATHS[lang].promises;
   const description = copy.description(total);
@@ -644,7 +674,9 @@ function promisePage(site: SiteData, data: Shown, lang: Lang): StaticPage {
     title: copy.title,
     description,
     heading: copy.heading,
-    lead: `<p>${e(copy.lead)}</p><p>${e(copy.choice)}</p>`,
+    lead: [copy.lead, copy.choice, fullStop(copy.checked(i18n.date(data.checked)))]
+      .map((paragraph) => `<p>${e(paragraph)}</p>`)
+      .join(""),
     figures: keyFigures(
       [
         {
