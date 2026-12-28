@@ -34,6 +34,7 @@ from energymap.entsoe.client import AREAS, NoData
 from energymap.entsoe.energy import DailyEnergy
 from energymap.entsoe.parse import Interval, Series
 from energymap.entsoe.store import YearFile
+from energymap.eurostat import oil_stocks, renewables
 from energymap.files import write_json_atomic
 from energymap.gas import entsog
 from energymap.geothermal import heatflow
@@ -121,6 +122,9 @@ def main() -> int:
         )
         gas_doc = synthetic_gas(datetime.now(UTC))
         entsog.publish_gas(publish.DirectoryStore(args.out), gas_doc)
+        oil_stocks.publish_oil_stocks(
+            publish.DirectoryStore(args.out), synthetic_oil_stocks(datetime.now(UTC))
+        )
         (args.out / "energy" / "FIXTURE_DATA_NOT_REAL.txt").write_text(
             "Synthetic energy values for development and end-to-end tests. Never publish them.\n"
         )
@@ -264,6 +268,43 @@ def write_synthetic_energy(root: Path) -> None:
         target = root / "daily" / f"{year}.json"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(yearly.to_json()), encoding="utf-8")
+
+
+def synthetic_oil_stocks(now: datetime) -> oil_stocks.OilStocks:
+    """An oil stocks document with made-up figures: three years to three months ago, Croatia above and then
+    below 90 days, Slovenia above; no other country. Never published anywhere real."""
+    last = now.year * 12 + now.month - 1 - 3
+    months = [f"{n // 12}-{n % 12 + 1:02d}" for n in range(last - 35, last + 1)]
+
+    def country(level: float, size: float) -> dict[str, Any]:
+        days = [round(level + 12 * math.cos(i / 12), 1) for i in range(len(months))]
+        return {
+            "days": days,
+            "minimum": [90 * size] * len(months),
+            "daily_net_imports": [size] * len(months),
+            "emergency": [round(value * size, 1) for value in days],
+            "stocks": [round(200 * size, 1)] * len(months),
+            "crude": [round(120 * size, 1)] * len(months),
+            "products": [round(70 * size, 1)] * len(months),
+            "flags": {},
+        }
+
+    return oil_stocks.OilStocks.model_validate(
+        {
+            "version": 1,
+            "source": "synthetic (web_fixture.py)",
+            "license": renewables.LICENSE,
+            "retrieved_at": now.isoformat(),
+            "datasets": {
+                name: {"dataset": name, "url": f"{oil_stocks.BROWSER}/{name}/default/table", "updated": None}
+                for name in oil_stocks.FIELDS
+            },
+            "minimum_days": oil_stocks.MINIMUM_DAYS,
+            "flag_labels": {},
+            "months": months,
+            "countries": {"HR": country(88, 8), "SI": country(96, 6)},
+        }
+    )
 
 
 def synthetic_gas(now: datetime) -> dict[str, Any]:

@@ -23,6 +23,7 @@ import { LANGS, type Lang } from "../state/url";
 import { SOURCE_TERMS } from "./license";
 import { gasPlaceLinks } from "./gasPlaces";
 import { lngLinks } from "./lngPages";
+import { oilLinks } from "./oilPages";
 import { e, list, table } from "./markup";
 import { CHART_COPY, keyFigures, rankBars, roundUp, tableBehind, valueColumns } from "./charts";
 import { ogImage } from "./ogImages";
@@ -521,6 +522,7 @@ function gasPage(site: SiteData, flows: GasFlows, storage: GasStorage | null, la
       html: list([
         ...gasPlaceLinks(site, lang),
         ...lngLinks(site, lang),
+        ...oilLinks(site, lang),
         `<a href="${e(PATHS[lang].learn)}">${e(copy.more.learn)}</a>`,
         ...copy.more.pictures.map(([text, pic]) => `<a href="${e(mapLink(lang, { pic }))}">${e(text)}</a>`),
       ]),

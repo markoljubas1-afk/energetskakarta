@@ -49,6 +49,7 @@ import { gasPages } from "./gasPages";
 import { gasPlacePages } from "./gasPlaces";
 import { lngPages } from "./lngPages";
 import { tradePages } from "./tradePages";
+import { oilPages } from "./oilPages";
 import { chargerPages } from "./chargerPages";
 import { unionPages } from "./unionPages";
 
@@ -86,6 +87,7 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...lngPages(site));
   pages.push(...airPages(site));
   pages.push(...tradePages(site));
+  pages.push(...oilPages(site));
   pages.push(...reportPages(site, (lang) => compareLinks(site, lang)));
   pages.push(...comparePages(site));
   pages.push(...geothermalPages(site));

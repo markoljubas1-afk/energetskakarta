@@ -259,6 +259,22 @@ test("the page about charging stations is reached from Croatia's page and leads 
   await expect(page).toHaveURL(/chargers.*brze=1/);
 });
 
+test("the page about oil stocks is reached from Croatia's page and fits the narrowest phone", async ({
+  page,
+}) => {
+  await page.goto("/zemlja/hr/");
+  await page.getByRole("link", { name: "Zalihe nafte u Hrvatskoj i susjedstvu" }).click();
+  await expect(page).toHaveURL(/\/zalihe-nafte\/$/);
+  await expect(page.locator(".lead")).toContainText("nije današnje stanje");
+  await expect(page.locator(".line path").first()).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Slovenija" }).first()).toBeVisible();
+  for (const address of ["/zalihe-nafte/", "/en/oil-stocks/"]) {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(address);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);
+  }
+});
+
 test("the geothermal page is reached from the transition page and names a source for every site", async ({
   page,
 }) => {

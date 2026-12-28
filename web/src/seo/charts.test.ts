@@ -5,6 +5,7 @@ import { createI18n } from "../i18n";
 import {
   keyFigures,
   mixBar,
+  monthLine,
   rankBars,
   roundUp,
   shareColumns,
@@ -210,5 +211,29 @@ describe("charts", () => {
       null,
     );
     expect(md).toBe("| A |\n| --- |\n| 1 |");
+  });
+});
+
+describe("a line over the months", () => {
+  const scale = { top: 120, step: 30, reference: 90 };
+  const draw = (values: (number | null)[], every?: number): string =>
+    monthLine("2024-11", values, scale, every);
+
+  it("breaks at a month without a value and ends with a dot at the latest one", () => {
+    const html = draw([60, 120, null, 30, null]);
+    expect(html).toContain('d="M437.5 100.0L479.2 0.0M562.5 150.0"');
+    expect(html).toContain('<line class="dot" x1="562.5" x2="562.5" y1="150.0" y2="150.0"/>');
+    expect(html).toContain('<g class="ref"><line x1="0" x2="1000" y1="50.0" y2="50.0"/></g>');
+    expect(html).toContain('<span>120</span><span class="cur">90</span><span>60</span>');
+  });
+
+  it("covers whole years, names every nth from the last, and draws nothing without a value", () => {
+    expect(draw([60, 60, 60])).toMatch(/class="minor">2024<\/span><span>2025<\/span>/);
+    expect(draw([60, 60, 60], 2)).toContain("<span></span><span>2025</span>");
+    expect(draw([null, null])).toBe("");
+  });
+
+  it("is not taken for a paragraph by the Markdown twin", () => {
+    expect(blocks(`${draw([60, 70])}<p>One.</p>`, null)).toBe("One.");
   });
 });

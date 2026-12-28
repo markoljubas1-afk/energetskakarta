@@ -4,8 +4,7 @@
  * of the pages allows only the one stylesheet), so a bar's length is a `<rect>` attribute and its colour a class.
  *
  * A chart repeats a table that is on the same page, so it is hidden from assistive technology and the table
- * stays the accessible copy. The SVGs use only rect, line and g: the Markdown converter (markdown.ts) reads
- * `<p…>` as a paragraph, and `<path>` or `<polyline>` would look like one.
+ * stays the accessible copy.
  */
 import { type Technology } from "../domain";
 import type { I18n } from "../i18n";
@@ -301,6 +300,51 @@ export function targetColumns(
     return `<span${own ? ' class="cur"' : minor || year > latest.year ? ' class="minor"' : ""}>${String(year)}</span>`;
   }).join("");
   return `<div class="to-target" aria-hidden="true"><svg focusable="false">${columns}${gap}${line}${value}</svg><div class="ticks">${labels}</div></div>`;
+}
+
+/**
+ * One line over the months from January of the first year to December of the last, on an axis from 0 to `top`
+ * with a grid line every `step`; `reference` is a value on that grid, drawn as a dashed line. The latest value
+ * is a dot, a month without a value is a gap. Every `every`-th year is named, counted back from the last.
+ */
+export function monthLine(
+  /** "2013-01", the month of the first value */
+  first: string,
+  values: readonly (number | null)[],
+  scale: { top: number; step: number; reference: number },
+  every = 1,
+): string {
+  const start = Number(first.slice(0, 4));
+  const offset = Number(first.slice(5, 7)) - 1;
+  const years = Math.ceil((offset + values.length) / 12);
+  const latest = values.findLastIndex((value) => value !== null);
+  if (latest < 0) return "";
+  const x = (index: number): string => (((offset + index + 0.5) / (years * 12)) * 1000).toFixed(1);
+  const y = (value: number): string => (200 - (value / scale.top) * 200).toFixed(1);
+  const d = values
+    .map((value, index) =>
+      value === null ? "" : `${(values[index - 1] ?? null) === null ? "M" : "L"}${x(index)} ${y(value)}`,
+    )
+    .join("");
+  const levels = Array.from(
+    { length: Math.round(scale.top / scale.step) + 1 },
+    (_, index) => scale.top - index * scale.step,
+  );
+  const across = (value: number): string => `<line x1="0" x2="1000" y1="${y(value)}" y2="${y(value)}"/>`;
+  const [endX, endY] = [x(latest), y(values[latest] ?? 0)];
+  const body =
+    `<g class="grid">${levels.map(across).join("")}</g><g class="ref">${across(scale.reference)}</g>` +
+    `<path d="${d}"/><line class="dot" x1="${endX}" x2="${endX}" y1="${endY}" y2="${endY}"/>`;
+  const axis = levels
+    .map((level) => `<span${level === scale.reference ? ' class="cur"' : ""}>${String(level)}</span>`)
+    .join("");
+  const ticks = Array.from({ length: years }, (_, index) => {
+    const back = years - 1 - index;
+    const label = back % every === 0 ? String(start + index) : "";
+    // a phone keeps every third year of a chart that names them all
+    return `<span${every > 1 || back % 3 === 0 ? "" : ' class="minor"'}>${label}</span>`;
+  }).join("");
+  return `<div class="columns line" aria-hidden="true"><div class="axis">${axis}</div>${svg(body, 200)}<div class="ticks">${ticks}</div></div>`;
 }
 
 export interface RankRow {
