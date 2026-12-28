@@ -42,7 +42,8 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] **Prije 1. 1.:** `SCHEDULE_OSM` mora biti `true`. O njoj ovise i `projections` (1. 1. u 05:40 UTC, razdoblje 2028.–2032.),
       `eurostat-update`, `emodnet-update`, `geothermal-update` i `images-update`, ne samo tjedna izgradnja
 - [ ] **1. 1. 2027.:** instalirana snaga prelazi na 2027. (HR, HU, AT): `/zemlja/hr/` ispod sažetka
-- [ ] **3. 1.:** `capacity-monthly` (Italija 2027., Austrija plin; #249, #250) i EMODnet
+- [ ] **3. 1.:** `capacity-monthly` (Italija 2027., Austrija plin; #249, #250) i EMODnet. Isprobano lokalno 28. 12. s datumom 3. 1.: bez novih podataka ne mijenja ništa,
+      nova godina ulazi, nestala objavljena godina zaustavlja objavu. Rubni slučaj: ako jedna zemlja objavi 2028. prije nego što većina ima 2027., posao pada i ostaju stari podaci
 - [ ] **Od 4. 1.:** gradovi kad se JRC vrati; zadržani podaci vrijede do 19. 2. 2027. (#240)
 
 ### Kod, bez odluke vlasnika
@@ -500,7 +501,10 @@ GEM-ove točke znaju biti daleko. Ostaje: spajanje, objava podataka uz odobrenje
 - [ ] nakon 4. 1. 2027.: u Eurostatovu Statistics Explained (do tada nedostupan) provjeriti kako se računaju dani
 
 **PR 3, terminali na karti** (nakon PR-a 1 i 2, uz zasebno odobrenje)
-- [ ] prvo izmjeriti u probnoj izgradnji: `landuse=industrial` + `industrial=oil|refinery|depot` i `man_made=storage_tank` u deset zemalja. U Hrvatskoj oznaka `industrial=oil` obuhvaća i
+- [x] izmjereno 2026-12-28 (Overpass, bez izgradnje). Površina s naftnom oznakom ili nazivom, većih od 5 ha: HR 17, SI 1, HU 65, RS 44, BA 8, ME 0, IT 155, AT 27, AL 1, XK 0.
+      Od tih 318 oznaku `depot` ima 171, često autobusna, tramvajska i željeznička spremišta. Kapacitet nema nijedna. Naftnih spremnika s kapacitetom: HR 64 od 170, IT 146 od 706,
+      u ostalih osam zemalja 3 od 631. Potpun je samo Omišalj (1,4 mil. m³ i 80.000 m³); Žitnjak ima 6 od 25, Sisak 11 od 15. Zaključak: sloj po oznakama ne, prijedlog je ručni popis
+- [x] prvotna zamisao mjerenja: `landuse=industrial` + `industrial=oil|refinery|depot` i `man_made=storage_tank` u deset zemalja. U Hrvatskoj oznaka `industrial=oil` obuhvaća i
       desetke bušotina („Mol-11”), a `depot` autobusna spremišta, pa samo po oznaci ne ide
 - [ ] ako je pokrivenost dovoljna: sloj terminala i rafinerija, s kapacitetom samo ondje gdje ga navodi izvor ili gdje ga imaju svi spremnici. Inače samo pet JANAF-ovih terminala iz ručnog
       popisa
