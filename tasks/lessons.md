@@ -1239,3 +1239,9 @@
 - What happened: polje za pretraživanje prekrivalo je kraj logotipa, opis ili gumb „Karta” na 900–1045 i 1481–1539 px (i na 1536 px, čestoj širini prijenosnika), a gumbi stranica logotip na 480–515 px. Test „the search never covers the name” prolazio je cijelo vrijeme.
 - Root cause: test je mjerio šest širina (1100–1600), samo hrvatski i samo ime bez opisa. Preklapanje nastaje tik iznad širine na kojoj se nešto sakrije, a baš te širine nisu bile na popisu.
 - Rule going forward: kad se mijenja zaglavlje ili prag u CSS-u, izmjeriti cijeli raspon od 1700 do 320 px na oba jezika, a u test staviti širine odmah iznad i ispod svakog praga i sve susjedne dijelove, ne samo jedan par.
+
+### L-174 — Razmak izmjeren bez podatka tko sve smije na odmorište (2026-12-28)
+- What happened: vlasniku je kao najduža dionica bez brze punionice na A1 prema Zagrebu navedeno 164 km. Točno je 126 km: Rašćane Gornje služe obama smjerovima. Isto mjerenje brojalo je i
+  Teslinu punionicu uz izlaz Otočac kao odmorište, a nije vidjelo južni dio A7.
+- Root cause: smjer je izveden samo iz geometrije, a karta ne kaže da se na odmorište može iz oba smjera. Brojka je iznesena prije usporedbe s HAC-ovom tablicom.
+- Rule going forward: brojku o „najvećem razmaku” ne iznositi prije usporedbe svakog retka sa službenim popisom; jedno propušteno mjesto mijenja upravo nju.
