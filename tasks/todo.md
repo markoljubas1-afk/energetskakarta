@@ -157,9 +157,9 @@ uključivanje sloja i karticu.
 | Autocesta | Odmorišta s punionicom, po smjeru | Najduža dionica bez poznate brze |
 |---|---|---|
 | A1, prema jugu | 13, od toga 11 s brzom | 132 km, Prokljan – Rašćane Gornje; između su Kozjak i Mosor s nepoznatom brzinom |
-| A1, prema Zagrebu | 13, od toga 11 s brzom | 164 km, od južnog kraja do Krke; između su Mosor i Kozjak s nepoznatom brzinom |
+| A1, prema Zagrebu | 12, od toga 10 s brzom, i naplatna postaja Karlovac | 164 km, od južnog kraja do Krke; između su Mosor i Kozjak s nepoznatom brzinom |
 | A3, prema istoku | 5, od toga 2 s brzom | 154 km, Gradna – Dragalić; između su Novoselec i Stari Grabovac s nepoznatom brzinom |
-| A3, prema zapadu | 5, od toga 2 s brzom | 155 km, Dragalić – Gradna |
+| A3, prema zapadu | 5, od toga 2 s brzom | 155 km, Dragalić – Gradna; između je Stari Grabovac s nepoznatom brzinom |
 | A4 | Sesvete i Ljubešćica | 45 km |
 | A6 | 1 i 3 | 57 i 46 km |
 | A2, A5, A9, A10, A11 | nijedno upisano | – |
