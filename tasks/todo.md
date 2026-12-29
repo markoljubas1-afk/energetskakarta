@@ -40,7 +40,9 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] **Nakon 4. 1.:** u Eurostatovu Statistics Explained (do tada nedostupan) provjeriti kako se računaju dani zaliha nafte (#312, #313)
 
 ### Kod, bez odluke vlasnika
-- [ ] potvrda dana bez izvora: `series-survey` zemlju po zemlju; run 51856181212 prekinut je nakon sat vremena (plan-4, „Dani kojima nedostaju izvori”)
+- [x] potvrda dana bez izvora (plan-4, „Dani kojima nedostaju izvori”), 28. 12., run 52381072895: ENTSO-E je ponovno upitan samo za 29 razdoblja s povučenim danima. Svih 75 dana i dalje je
+      manjkavo kod izvora (Crna Gora 37, BiH 18, Srbija 11, Italija 7, Mađarska 2), pa se nema što nadopuniti. 514 okolnih dana jednako je našima. Provjera je dva dana (BiH 19. 3. 2017., Crna
+      Gora 16. 7. 2015.) krivo označila ispravljenima, jer platforma nema dane poslije njih; iznosi su ostali manjkavi. Godišnji `series-survey` ovo ne može pokazati: daje samo zbroj godine
 - [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
       (plan-4, „Dvojnici na udaljenim mjestima”)
 - [x] nadogradnje paketa weba: 14 paketa u #318, a #297 je zatvoren
@@ -48,10 +50,13 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] punionice na Mosoru (sjever i jug, 200 kW) i Stupniku zapad (dvije ultrabrze): članak na dnevnik.hr (`---974774.html`) odbija automatsko čitanje, pa ga treba otvoriti vlasnik; do tada
       „nije poznata” (#309, potraga 28. 12.). Bez objavljene brzine i dalje: Krka zapad, Kozjak, Novoselec, Stari Grabovac (HEP: „Novska”, nedostupno zbog radova), Sava, Rastovica,
       Spačvanska šuma, Tuhobić, Zamet
-- [ ] dopune iz #322 (Kvarner kao brza u oba smjera, operater ELEN na Kozjaku i Rastovici) vide se tek nakon sljedeće objave podataka; zatim provjera uživo
+- [x] dopune iz #322 (Kvarner kao brza u oba smjera, operater ELEN na Kozjaku i Rastovici): objavljene i provjerene uživo 28. 12. (izgradnja 20261228T143612Z); najduža dionica na A8 je 54 km umjesto 64
 - [ ] stranica o autocestama za Sloveniju: čeka odgovor NAP-a. Izmjereno 28. 12.: 30 stajališta, 29 s brzom, ali nedostaje sedam s Petrolova popisa (Lopata zapad, Dul, Čatež, Podlehnik i
       Murska Sobota u oba smjera), pa bi najduže dionice bile pogrešne. Ako registar otpadne, tih sedam može u ručni popis
-- [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
+- [x] praćenje `live-hourly` (#231, #233), pregled 28. 12.: od ispravka 23. 12. 142 uspješna pokretanja, dva pada i nijedan prekid; prije njega, od 21. 12., 36 uspješnih i 31 prekinuto.
+      Pokretanje obično traje 7 min (najdulje 31), a najdulji razmak objava je 1 h 55 min. Platforma odbija oko 9 % upita (599 i 527), od 3 % na Božić do 20 % 23. 12. uz ista četiri
+      upita, pa se čini da ovisi o njoj: `WORKERS` ostaje 4. Oba pada: jedan upit odbijen četiri puta zaustavi cijelo pokretanje. Ako učestaju, za taj upit zadržati zadnju objavljenu vrijednost
+- [ ] izgradnja stranica više ne pada kad podaci stignu usred testova koda (#325; 13 takvih padova 27. i 28. 12.): vidjeti prvi takav slučaj u radu, mora završiti zeleno i bez objave
 
 ### Čeka odluku vlasnika
 - [ ] tokovi uživo uključeni pri prvom posjetu (danas isključeni)
