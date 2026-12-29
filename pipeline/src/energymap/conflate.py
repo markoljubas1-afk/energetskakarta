@@ -296,6 +296,8 @@ class KnownCapacity:
     mw: float | None = None
     #: the year it started, when the one of the sources is another phase's
     year: int | None = None
+    #: ``year: null``: the year of the sources has been overtaken, and no other is known
+    no_year: bool = False
     technology: Technology | None = None
     #: ``operating`` or ``construction``: GEM still has the plant one step or more behind
     status: Status | None = None
@@ -427,9 +429,10 @@ class Overrides:
                 entry = item if isinstance(item, dict) else {}
                 plant, mw, source, year = (entry.get(key) for key in ("plant", "mw", "source", "year"))
                 kind, status = entry.get("technology"), entry.get("status")
+                no_year = "year" in entry and year is None
                 if (
                     not isinstance(plant, str)
-                    or (mw is None and kind is None and status is None)
+                    or (mw is None and kind is None and status is None and not no_year)
                     or isinstance(mw, bool)
                     or not isinstance(mw, (int, float, type(None)))
                     or not (mw is None or 0 < mw < float("inf"))
@@ -442,8 +445,8 @@ class Overrides:
                 ):
                     raise OverridesError(
                         f"{path}: every '{name}' entry needs a 'plant', its 'mw' above 0 or a known "
-                        f"'technology' or the 'status' operating or construction, an https link as its "
-                        f"'source' and at most a 'year': {item!r}"
+                        f"'technology' or the 'status' operating or construction or 'year: null', an https "
+                        f"link as its 'source' and at most a 'year': {item!r}"
                     )
                 if plant in result:
                     raise OverridesError(f"{path}: '{name}' has {plant} twice")
@@ -452,6 +455,7 @@ class Overrides:
                     source,
                     None if mw is None else float(mw),
                     year,
+                    no_year,
                     None if kind is None else Technology(kind),
                     None if status is None else Status(status),
                 )
@@ -1090,6 +1094,8 @@ def conflate(
         right: dict[str, Any] = {name: value for name, value in given.items() if value is not None}
         if known.status not in (None, Status.PLANNED):
             right["planned_phase"] = None
+        if known.no_year:
+            right["commissioning_year"] = None
         if wrong is None or all(getattr(wrong, name) == value for name, value in right.items()):
             result.unused_overrides.append({"kind": "capacity", "plant": known.plant})
             continue

@@ -245,3 +245,33 @@ tsc, eslint, prettier, vitest, e2e u CI-ju. Spajanje traži odobrenje vlasnika.
 - **ENTSO-E:** slobodan je samo popis „List of Data available for free re-use”. Proizvodnja, potrošnja i cijene nisu na njemu (Faza 53), a uvjeti (3.1) traže navođenje izvora i poštovanje prava operatera. Zato stranica za mjesečne i godišnje kartice **ne daje dopuštenje**, nego navodi izvor i upućuje na njegove uvjete.
 - **MapTiler (Cloud, 6.2 i 7.2):** izvoz sadržaja karte traži pisani dogovor; spremanje i dijeljenje snimkom zaslona ili drugom slikom umjesto preko API-ja je zabranjeno (pod naslovom o predmemoriji na poslužitelju, pa doseg nije posve jasan). Besplatni plan je samo za nekomercijalnu upotrebu; ugradnja na tuđe stranice nije spomenuta. Zato stranica **ne nudi snimke karte ni ugradnju karte komercijalnim medijima**.
 - [x] (#331, uživo 29. 12.: slika za 2,1 s, bez zahtjeva MapTileru) **Postojeći gumb za spremanje slike karte** (`MapView.tsx`, `snapshot.ts`) sprema i MapTilerovu podlogu. Prijedlog, čeka odluku vlasnika: slika se crta na našoj pričuvnoj podlozi (granice država), pa u njoj nema MapTilerova sadržaja.
+
+---
+
+## Plan: deset upitnih projekata na karti (2026-12-29, odobreno 29. 12.)
+
+**Cilj:** projekti koje je provjera za „Obećano i izgrađeno” ostavila kao upitne neka na karti budu onakvi kakvima ih opisuju javni izvori.
+
+| Zapis | Ispravak | Izvor |
+|---|---|---|
+| Loidesthal II (AT, 68 MW) | radi od siječnja 2026. | ImWind |
+| GreenHill Valentano (IT, 30,5 MW) | uklonjen: negativna ocjena utjecaja na okoliš 28. 10. 2026. | Infobuildenergia |
+| Foggia Celone (IT, 103 MW) | 76 MW: 01 i 02 odobreni, 03 odbijen | pv magazine Italia |
+| P2X Kufstein (AT) | uklonjen: troši struju za vodik, ne proizvodi je | ZfK |
+| Nickelsdorf Hybrid (AT, 44 MW vjetra) | uklonjen: park se veže na postojeće vjetroelektrane; novu vlasnik ne navodi | pv Europe, PÜSPÖK |
+| Agnes, plutajuća (IT, 100 MW) | bez godine 2026.: nema aukcije ni dozvole | il Resto del Carlino |
+| Nickelsdorf Solar (AT, 68 MW, u gradnji) | spojen s Nickelsdorf 2, koji radi | PÜSPÖK |
+| Romagna 1 (IT) | dva zapisa u jedan, 200 MW; ostaje GEM-ov, jer su mu snaga i udaljenost od obale kao kod investitora | Agnes |
+
+**Pristup:** postojeća pravila u `overrides/conflation.yaml`. Novo je samo `year: null` u `capacity`, za godinu koju su događaji pretekli, a druga nije poznata. Alternativa,
+upisati pretpostavljenu godinu, odbačena je: nijedan je izvor ne daje.
+
+**Bez promjene:** Halbturn Heide II (investitor potvrđuje 12,6 MW u gradnji), Paternò (nema potvrde da radi), Uniper 276 MW (vjerojatno sadrži Tét i Dunaföldvár, ali to
+nijedan pročitani izvor ne kaže), Baltex 140 MW (nađen samo Ennas, 48 MW).
+
+**Rizici:** Nickelsdorf Hybrid je uklonjen jer ga vlasnik ne navodi, a ne jer netko kaže da ne postoji; ako se pojavi izvor, unos se briše. Izgradnja javlja unose koji se više ne
+primjenjuju.
+
+- [x] ispravci i testovi
+- [ ] probna izgradnja bez objave: svih osam ispravaka primijenjeno, nijedan nov neiskorišten unos
+- [ ] spajanje i objava podataka, svako uz zasebno odobrenje (redovna tjedna izgradnja je 4. 1.)

@@ -157,7 +157,8 @@ force:
   - osm: osm:way/102861659 # Centrale idroelettrica di Cadarese, Enel Green Power, 1929, 4 km
     gem: L100001023101:operating # Cadarese hydroelectric plant, Enel Green Power, 68 MW, 1929
 
-# plants OpenStreetMap (osm) or GEM (gem) has as running that do not run; one in both needs an entry for each.
+# plants OpenStreetMap (osm) or GEM (gem) has as running that do not run, or as planned that will not be built
+# as such; one in both needs an entry for each.
 # Delete an entry once the source has it right, or when the plant runs again
 closed:
   # 16.5 MW, not running since 20 May 2023, with no date for a restart; the geothermal layer shows it as
@@ -184,6 +185,17 @@ closed:
     source: https://www.openstreetmap.org/way/60334030
   - osm: osm:node/3575169223 # Centrale idroelettrica "Courdoun" (dismessa): shut, says its name
     source: https://www.openstreetmap.org/node/3575169223
+
+  # planned (deset upitnih projekata, 2026-12-29): the government's negative environmental decision of
+  # 28 October 2026
+  - gem: L100000823955:planned # GreenHill Valentano, 30.5 MW
+    source: https://www.infobuildenergia.it/rinnovabili-consiglio-ministri-via-progetti-bocciati/
+  # hydrogen and heat out of electricity: it uses power, it does not make any
+  - osm: osm:way/1086293313 # P2X Kufstein, TIWAG
+    source: https://www.zfk.de/energie/waerme/tiwag-plant-wasserstoff-zentrum-in-kufstein
+  # the hybrid park is solar and batteries beside wind farms that already run; its owner lists no new one
+  - gem: L100000919290:planned # Nickelsdorf Hybrid wind farm, 44 MW
+    source: https://www.pveurope.eu/agriculture/combining-agri-pv-wind-power-and-storage
 
 # two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell; or one in
 # EMODnet; its wind farms go by their names, because EMODnet numbers them anew from one release to the next
@@ -253,6 +265,14 @@ same:
     double: gem:L100000920455:planned
   - keep: emodnet:windfarms/rimini # 330 MW, 17 km
     double: gem:L100000916127:planned
+  # 25 turbines of 8 MW, 12 miles out, by its developer: GEM has both right, EMODnet 120 MW and a point farther
+  # out. https://www.agnespower.com/eolico-offshore-adriatico/
+  - keep: gem:L100000920444:planned # Romagna 1, 200 MW
+    double: emodnet:windfarms/agnes-1-romagna-1 # 16 km
+  # Püspök's second solar park there, 68.2 MWp, runs; GEM still has it under construction, 2.7 km away:
+  # https://www.puespoek.at/projekt/pv-nickelsdorf-ii
+  - keep: osm:way/1551496550 # Nickelsdorf 2, 68.1 MW
+    double: gem:L100000815881:construction # Nickelsdorf Solar, 68 MW
   # twice in EMODnet itself. One park of 400 MW; its centre in the final design is at the first of the two:
   # https://va.mite.gov.it/File/Documento/798743
   - keep: emodnet:windfarms/agnes-2-romagna-2 # 400 MW
@@ -302,7 +322,8 @@ never:
 
 # the capacity of a plant as its owner gives it, where GEM's (which otherwise stands) is another plant's or
 # covers phases that OpenStreetMap maps apart; applied last. An entry reported as unused can be deleted.
-# `status` is for a plant that runs, or is being built, while GEM still has it a step behind
+# `status` is for a plant that runs, or is being built, while GEM still has it a step behind; `year: null` for
+# one whose year has been overtaken while no other is known
 capacity:
   - plant: osm:relation/13912655 # Lanzada, three equal units; GEM 350
     mw: 201
@@ -332,6 +353,21 @@ capacity:
   - plant: gem:L100000915185:construction # Gvozd, 8 turbines, 54.6 MW
     status: operating
     source: https://balkangreenenergynews.com/montenegros-epcg-starts-trial-run-of-its-first-wind-park-gvozd/
+  # 11 turbines, finished in January 2026; the 62 MW in the news are Wien Energie's ten
+  - plant: gem:L100000912865:planned # Loidesthal II, 68 MW
+    status: operating
+    year: 2026
+    source: https://www.imwind.at/presse/pressemitteilungen/windpark-loidesthal-ii-feierlich-eroeffnet
+  # three projects in one record: 01 and 02, 38 MW each, were approved on 28 February and 11 December 2025
+  # (https://www.pv-magazine.it/2025/12/12/il-consiglio-dei-ministri-sblocca-11-impianti-fotovoltaici-in-puglia/);
+  # 03, 44 MW, was refused on 28 October 2026
+  - plant: gem:L100001004241:planned # Foggia Celone; GEM 103
+    mw: 76
+    source: https://www.pv-magazine.it/2025/03/03/dal-governo-compatibilita-ambientale-positiva-per-2475-mw-di-agrivoltaico-e-fotovoltaico/
+  # no auction has been held and the permit is still missing (July 2026), so not in 2026
+  - plant: gem:L100000823665:planned # Agnes Romagna, floating solar, 100 MW
+    year: null
+    source: https://www.ilrestodelcarlino.it/ravenna/cronaca/agnes-ancora-in-stallo-delusione-8c9f44b7
   # being built since January 2026; GEM has it planned
   - plant: gem:L100000806047:planned # Promina
     status: construction
