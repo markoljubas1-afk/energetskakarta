@@ -58,6 +58,11 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
       upita, pa se čini da ovisi o njoj: `WORKERS` ostaje 4. Oba pada: jedan upit odbijen četiri puta zaustavi cijelo pokretanje. Ako učestaju, za taj upit zadržati zadnju objavljenu vrijednost
 - [ ] izgradnja stranica više ne pada kad podaci stignu usred testova koda (#325; 13 takvih padova 27. i 28. 12.): vidjeti prvi takav slučaj u radu, mora završiti zeleno i bez objave
 
+- [x] **slika karte bez MapTilera** (29. 12., vlasnik: „da, pripremi PR za sliku karte na našoj podlozi”): uvjeti MapTiler Clouda (6.2, 7.2) izvoz karte vežu uz pisani
+      dogovor, a gumb „Preuzmi sliku” spremao je i njegovu podlogu. Sliku sada crta druga, nevidljiva karta na našim granicama država (`pictureMap.ts`): isti slojevi i
+      pogled, natpisi u fontu stranice, nazivi država. Provjera s lažnom crvenom podlogom: nijedan crveni piksel i nijedan zahtjev MapTileru dok slika nastaje.
+      Odbačeno: skrivanje podloge na samoj karti (treptaj pred čitateljem) i čekanje dozvole. Cijena: slika nastaje koju sekundu dulje
+
 ### Čeka odluku vlasnika
 - [ ] tokovi uživo uključeni pri prvom posjetu (danas isključeni)
 - [ ] dodatni jezici; manje fontova (oko 40 kB, uz vidljivu promjenu); sloj rizika od poplava; brojač snage u vremeplovu
