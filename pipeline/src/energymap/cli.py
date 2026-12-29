@@ -213,6 +213,11 @@ def parser() -> argparse.ArgumentParser:
                 type=Path,
                 help="hand-kept oil terminals and refineries (YAML), e.g. ../overrides/oil_sites.yaml",
             )
+            step.add_argument(
+                "--promises",
+                type=Path,
+                help="hand-kept dates promised for new plants (YAML), e.g. ../overrides/promises.yaml",
+            )
 
     tile_cmd = groups.add_parser("tiles", help="vector tiles").add_subparsers(dest="step", required=True)
     tile_build = tile_cmd.add_parser("build", help="create the PMTiles archives for a build")
@@ -534,8 +539,8 @@ def parser() -> argparse.ArgumentParser:
         ("publish-r2", "publish data/air to Cloudflare R2"),
         ("publish-dir", "publish data/air to a local mirror"),
         ("now-fetch", "download the last seven days (EEA E2a, Open-Meteo GFS) into data/air/now.json"),
-        ("now-publish-r2", "publish data/air/now.json to Cloudflare R2"),
-        ("now-publish-dir", "publish data/air/now.json to a local mirror"),
+        ("now-publish-r2", "publish data/air/now.json, split by city, to Cloudflare R2"),
+        ("now-publish-dir", "publish data/air/now.json, split by city, to a local mirror"),
     ):
         step = air.add_parser(name, help=text)
         _data_dir(step)
@@ -798,6 +803,10 @@ def run(args: argparse.Namespace) -> None:
                     ),
                     union_projects=args.union_projects,
                     oil_sites_by_hand=args.oil_sites,
+                    promises_by_hand=args.promises,
+                    years_before=(
+                        pipeline.published_planned_years(args.baseline_url) if args.baseline_url else None
+                    ),
                 )
             )
     elif args.group == "live" and args.step.startswith("days-"):

@@ -95,6 +95,8 @@ def main() -> int:
             union_projects=FIXTURES / "union_sample.yaml",
             # invented oil sites: a terminal with its group's capacity, a refinery, one that stopped
             oil_sites_by_hand=FIXTURES / "oil_sites_sample.yaml",
+            # invented promises for two plants of the GEM sample: one whose date moved, one without a date
+            promises_by_hand=FIXTURES / "promises_sample.yaml",
         )
         tiles.build_tiles(build_dir)
         write_fixture_diff(build_dir)

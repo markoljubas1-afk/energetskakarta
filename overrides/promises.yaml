@@ -1,0 +1,181 @@
+# What was promised and what was built (Obećano i izgrađeno, 2026-12-28). Read by pipeline/src/energymap/promises.py.
+#
+# gem: GEM's location and status group, as in conflation.yaml
+# promises: dates on which the plant was to run or be finished, oldest first, all for the same step
+#   due: "2026", "2028-08", "2026-Q2", "2026-H2" or "2027-summer"; said: the day the page is dated
+#   by: investor, authority (a ministry, a municipality, a grid operator) or media (the page names no one)
+# now: what the newest page says; seen: its date. operating, trial, building, preparing or unknown
+# checked: the day the pages were read; past 90 days the build asks for another look
+#
+# Rules: every date and every note has its page, opened and read that day. The start of works, a grid
+# connection or a turbine delivery is not a promise that the plant will run, so it goes into the note. No
+# reasons and no blame unless the page gives them.
+version: 1
+projects:
+  # Croatia: every project the map had a year for on 2026-12-28
+  - gem: L100001000455:planned
+    name: Kutnjak
+    promises:
+      - { due: "2026", said: 2024-03-06, by: investor, source: "https://podravski.hr/projekt-stoljeca-u-kutnjaku-koji-se-mjeri-u-stotinama-milijuna-eura-nastavlja-s-planiranom-realizacijom/" }
+    now: { state: preparing, seen: 2025-12-16, source: "https://www.opcinalegrad.hr/odrzana-5-sjednica-opcinskog-vijeca-2/" }
+    noteHr: Općina Legrad je u prosincu 2025. produljila rokove iz ugovora o pravu građenja i zatražila od tvrtke vremenski plan.
+    noteEn: In December 2025 the municipality of Legrad extended the deadlines of the building rights and asked the company for a timeline.
+    noteSources: ["https://www.opcinalegrad.hr/odrzana-5-sjednica-opcinskog-vijeca-2/"]
+    checked: 2026-12-28
+  # GEM names Janom Investments as the owner of "Slavonia": https://www.gem.wiki/Slavonia_solar_farm
+  - gem: L100001047562:planned
+    name: Slavonia (Klakar)
+    promises:
+      - { due: "2026-Q2", said: 2025-05-07, by: investor, source: "https://janom.com/news/janom-investments-reaches-ready-to-build-stage-for-30-mw-solar-power-plant-in-croatia/" }
+    now: { state: preparing, seen: 2025-05-07, source: "https://janom.com/news/janom-investments-reaches-ready-to-build-stage-for-30-mw-solar-power-plant-in-croatia/" }
+    checked: 2026-12-28
+  - gem: L100001025598:construction
+    name: Zagocha
+    promises:
+      - { due: "2028", said: 2024-11-25, by: investor, source: "https://www.tportal.hr/biznis/clanak/140-milijuna-eura-za-buducnost-slatina-postaje-energetski-centar-hrvatske-20241125" }
+    now: { state: preparing, seen: 2026-12-01, source: "https://www.thinkgeoenergy.com/permit-granted-for-construction-of-zagocha-geothermal-power-plant-in-croatia/" }
+    noteHr: Bušenje je počelo 2024., a građevinska dozvola za elektranu objavljena je u prosincu 2026.
+    noteEn: Drilling began in 2024, and the building permit for the plant was reported in December 2026.
+    noteSources:
+      - https://www.tportal.hr/biznis/clanak/140-milijuna-eura-za-buducnost-slatina-postaje-energetski-centar-hrvatske-20241125
+      - https://www.thinkgeoenergy.com/permit-granted-for-construction-of-zagocha-geothermal-power-plant-in-croatia/
+    checked: 2026-12-28
+  - gem: L100000806047:planned
+    name: Promina
+    promises:
+      - { due: "2028-08", said: 2026-01-13, by: media, source: "https://sibenskikanal.hr/2026/01/13/dan-otvorenih-vrata-projekta-suncana-elektrana-promina/" }
+    now: { state: building, seen: 2026-03-02, source: "https://www.ecoportal.me/na-podrucju-promine-gradi-se-najveca-solarna-elektrana-u-hrvatskoj/" }
+    noteHr: Kolovoz 2028. je rok komercijalnog rada. Probni rad i početak proizvodnje planirani su za ljeto 2027.
+    noteEn: August 2028 is the date for commercial operation. The trial run and first production are planned for summer 2027.
+    noteSources: ["https://www.ecoportal.me/na-podrucju-promine-gradi-se-najveca-solarna-elektrana-u-hrvatskoj/"]
+    checked: 2026-12-28
+  - gem: L100000806923:planned
+    name: Katuni
+    now: { state: preparing, seen: 2023-06-21, source: "https://balkangreenenergynews.com/wpd-plans-hybrid-power-plant-in-croatia-boosting-output-with-no-extra-burden-on-grid/" }
+    noteHr: Javni rok početka rada nije nađen. U lipnju 2023. investitor je najavio ulaganje već za 2024.
+    noteEn: No public date for the start of operation was found. In June 2023 the investor announced the investment for as early as 2024.
+    noteSources: ["https://balkangreenenergynews.com/wpd-plans-hybrid-power-plant-in-croatia-boosting-output-with-no-extra-burden-on-grid/"]
+    checked: 2026-12-28
+  - gem: L100001047387:planned
+    name: Brda Umovi
+    now: { state: preparing, seen: 2025-01-24, source: "https://www.ekovjesnik.hr/clanak/8123/najavljena-izgradnja-vjetroelektrane-ljubovo-snage-120-mw" }
+    noteHr: Javni rok početka rada nije nađen. Priključenje na mrežu bilo je u siječnju 2025. najavljeno za drugu polovicu 2026.
+    noteEn: No public date for the start of operation was found. In January 2025 the grid connection was announced for the second half of 2026.
+    noteSources: ["https://www.ekovjesnik.hr/clanak/8123/najavljena-izgradnja-vjetroelektrane-ljubovo-snage-120-mw"]
+    checked: 2026-12-28
+  - gem: L100001047389:planned
+    name: Ljubovo
+    now: { state: preparing, seen: 2025-01-24, source: "https://www.ekovjesnik.hr/clanak/8123/najavljena-izgradnja-vjetroelektrane-ljubovo-snage-120-mw" }
+    noteHr: Javni rok početka rada nije nađen. Početak gradnje najavljen je za početak 2027.
+    noteEn: No public date for the start of operation was found. Construction was announced to begin in early 2027.
+    noteSources: ["https://www.ekovjesnik.hr/clanak/8123/najavljena-izgradnja-vjetroelektrane-ljubovo-snage-120-mw"]
+    checked: 2026-12-28
+  - gem: L100000919350:planned
+    name: Lički medvjed
+    now: { state: preparing, seen: 2026-10-28, source: "https://www.biom.hr/2026/10/28/prekinuta-sjednica-povjerenstva-za-ve-licki-medvjed-zbog-potrebe-nadopune-studije/" }
+    noteHr: Javni rok početka rada nije nađen. Procjena utjecaja na okoliš je u tijeku; projekt je smanjen s 510 na 390 MW.
+    noteEn: No public date for the start of operation was found. The environmental impact assessment is under way; the project was reduced from 510 to 390 MW.
+    noteSources:
+      - https://www.biom.hr/2026/10/28/prekinuta-sjednica-povjerenstva-za-ve-licki-medvjed-zbog-potrebe-nadopune-studije/
+      - https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Puo/18_08_2026_Izmjena_informacije_VE_Li%C4%8Dki_medvjed.pdf
+    checked: 2026-12-28
+  - gem: L100000806875:planned
+    name: Lužine
+    now: { state: preparing, seen: 2021-02-23, source: "https://oie.hr/u-pripremi-izgradnja-cetiri-solarne-elektrane-snage-174-mw/" }
+    noteHr: Javni rok početka rada nije nađen. U veljači 2021. zatraženo je mišljenje o potrebi procjene utjecaja na okoliš.
+    noteEn: No public date for the start of operation was found. In February 2021 an opinion was requested on whether an environmental impact assessment is needed.
+    noteSources: ["https://oie.hr/u-pripremi-izgradnja-cetiri-solarne-elektrane-snage-174-mw/"]
+    checked: 2026-12-28
+  - gem: L100001042907:planned
+    name: Legrad
+    now: { state: preparing, seen: 2026-08-01, source: "https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801" }
+    noteHr: Javni rok početka rada nije nađen. Prema načelniku općine, investitor priprema dokumentaciju za lokacijsku dozvolu.
+    noteEn: No public date for the start of operation was found. According to the mayor, the investor is preparing the documents for the location permit.
+    noteSources: ["https://www.tportal.hr/vijesti/clanak/na-sest-polja-planirana-proizvodnja-geotermalne-elektricne-energije-20260801"]
+    checked: 2026-12-28
+
+  # the neighbours: only where the pages were read
+  - gem: L100000915185:construction
+    name: Gvozd, phase 1
+    promises:
+      - { due: "2025", said: 2023-06-19, by: investor, source: "https://balkangreenenergynews.com/montenegros-epcg-signs-financing-deal-for-gvozd-wind-power-project/" }
+    now: { state: trial, seen: 2026-05-10, source: "https://balkangreenenergynews.com/montenegros-epcg-starts-trial-run-of-its-first-wind-park-gvozd/" }
+    checked: 2026-12-28
+  - gem: L100000600139:construction
+    name: Tauernmoos
+    promises:
+      - { due: "2025", by: investor, source: "https://infrastruktur.oebb.at/en/projects-for-austria/traction-current/hydroelectric-power/powerplant-tauernmoos" }
+      - { due: "2028-summer", said: 2025-07-01, by: media, source: "https://www.vienna.at/start-fuer-oebb-kraftwerk-verzoegert-sich-bis-2028/9519929" }
+    now: { state: building, seen: 2025-07-01, source: "https://www.vienna.at/start-fuer-oebb-kraftwerk-verzoegert-sich-bis-2028/9519929" }
+    checked: 2026-12-28
+  - gem: L100000600118:construction
+    name: Kühtai 2
+    promises:
+      - { due: "2026", said: 2026-04-23, by: media, source: "https://www.wko.at/tirol/jw/ein-blick-in-die-zukunft-der-energie" }
+      - { due: "2027-summer", said: 2026-09-07, by: investor, source: "https://www.waterpowermagazine.com/news/kuhtai-2-pumped-storage-plant-targets-summer-2027-completion/" }
+    now: { state: building, seen: 2026-09-07, source: "https://www.waterpowermagazine.com/news/kuhtai-2-pumped-storage-plant-targets-summer-2027-completion/" }
+    checked: 2026-12-28
+  - gem: L100001000991:planned
+    name: Lavamünd
+    promises:
+      - { due: "2026", said: 2023-08-01, by: investor, source: "https://www.weekend.at/bundesland/kaernten/windpark-lavamuend-positiver-uvp-bescheid" }
+      - { due: "2027", said: 2025-08-28, by: investor, source: "https://www.news.at/corporate/windpark-lavamuend-baubeginn" }
+    now: { state: preparing, seen: 2025-08-28, source: "https://www.news.at/corporate/windpark-lavamuend-baubeginn" }
+    noteHr: Početak radova najavljen je za rujan 2025.
+    noteEn: The start of works was announced for September 2025.
+    noteSources: ["https://www.news.at/corporate/windpark-lavamuend-baubeginn"]
+    checked: 2026-12-28
+  - gem: L100000102846:construction
+    name: Monfalcone
+    promises:
+      - { due: "2027-Q2", said: 2026-05-19, by: investor, source: "https://www.ilnordest.it/economia/imprese/a2a-nel-2025-ha-investito-166-milioni-in-fvg-u01inxn9" }
+    now: { state: building, seen: 2026-05-19, source: "https://www.ilnordest.it/economia/imprese/a2a-nel-2025-ha-investito-166-milioni-in-fvg-u01inxn9" }
+    checked: 2026-12-28
+  # an earlier date, "by 2026", was seen only in a headline whose article could not be read (seenews.com, 847250)
+  - gem: L100000914704:planned
+    name: Košava 2
+    promises:
+      - { due: "2027", said: 2026-11-04, by: investor, source: "https://biznis.rs/vesti/srbija/kosava-2-operativna-u-2027-godini-fintel-preko-kineza-ubrzava-dozvole-za-projekte/" }
+    now: { state: preparing, seen: 2026-11-04, source: "https://biznis.rs/vesti/srbija/kosava-2-operativna-u-2027-godini-fintel-preko-kineza-ubrzava-dozvole-za-projekte/" }
+    checked: 2026-12-28
+  - gem: L100001000946:planned
+    name: Montečevo
+    promises:
+      - { due: "2026", said: 2023-01-26, by: investor, source: "https://balkangreenenergynews.com/cwp-enters-montenegrin-renewables-market-with-400-mw-solar-project/" }
+      - { due: "2027", said: 2023-08-07, by: authority, source: "https://balkangreenenergynews.com/rs/jos-dve-solarne-elektrane-potpisale-ugovor-o-prikljucenju-na-mrezu-u-crnoj-gori/" }
+    now: { state: preparing, seen: 2023-08-07, source: "https://balkangreenenergynews.com/rs/jos-dve-solarne-elektrane-potpisale-ugovor-o-prikljucenju-na-mrezu-u-crnoj-gori/" }
+    checked: 2026-12-28
+  # "within a year" of the start of works on 28 April 2025
+  - gem: L100000806213:construction
+    name: Stolac (Komanje Brdo)
+    promises:
+      - { due: "2026-04", said: 2025-05-20, by: media, source: "https://balkangreenenergynews.com/construction-of-largest-solar-power-plant-in-bosnia-and-herzegovina-begins/" }
+    now: { state: building, seen: 2025-05-20, source: "https://balkangreenenergynews.com/construction-of-largest-solar-power-plant-in-bosnia-and-herzegovina-begins/" }
+    noteHr: Radovi su počeli 28. travnja 2025. s rokom od godinu dana. Priključni vod je u prosincu 2026. bio u postupku građevinske dozvole.
+    noteEn: Works began on 28 April 2025, to be completed within a year. In December 2026 the connection line was in the building permit procedure.
+    noteSources:
+      - https://balkangreenenergynews.com/construction-of-largest-solar-power-plant-in-bosnia-and-herzegovina-begins/
+      - https://www.hercegovina.info/vijesti/bih/kineski-megasolari-kod-stoca-korak-blize-prikljucenju-na-mrezu/267140/
+    checked: 2026-12-28
+  - gem: L100000915111:construction
+    name: Široka Draga
+    now: { state: preparing, seen: 2024-08-13, source: "https://balkangreenenergynews.com/all-set-for-construction-of-siroka-draga-wind-park-of-125-4-mw-in-bih/" }
+    noteHr: Javni rok početka rada nije nađen. U kolovozu 2024. investitor je najavio postavljanje vjetroagregata za treće tromjesečje 2026.
+    noteEn: No public date for the start of operation was found. In August 2024 the investor announced the installation of the turbines for the third quarter of 2026.
+    noteSources: ["https://balkangreenenergynews.com/all-set-for-construction-of-siroka-draga-wind-park-of-125-4-mw-in-bih/"]
+    checked: 2026-12-28
+  # the second date is "within 12 months" of 22 May 2023
+  - gem: L100000805887:construction
+    name: Gjakova
+    promises:
+      - { due: "2022", said: 2021-03-01, by: authority, source: "https://balkangreenenergynews.com/solar-energy-group-to-build-150-mw-photovoltaic-plant-in-kosovo/" }
+      - { due: "2024-05", said: 2023-05-22, by: investor, source: "https://balkangreenenergynews.com/sege-starts-construction-of-largest-solar-project-in-western-balkans-in-kosovo/" }
+    now: { state: building, seen: 2023-05-22, source: "https://balkangreenenergynews.com/sege-starts-construction-of-largest-solar-project-in-western-balkans-in-kosovo/" }
+    checked: 2026-12-28
+  - gem: L100001000908:planned
+    name: Bijela
+    now: { state: preparing, seen: 2026-09-17, source: "https://balkangreenenergynews.com/rs/vetropark-bijela-ponovo-dobio-saglasnost-na-procenu-uticaja-na-zivotnu-sredinu/" }
+    noteHr: Javni rok početka rada nije nađen. Suglasnost na procjenu utjecaja na okoliš ponovno je izdana u rujnu 2026.
+    noteEn: No public date for the start of operation was found. The approval of the environmental impact assessment was issued again in September 2026.
+    noteSources: ["https://balkangreenenergynews.com/rs/vetropark-bijela-ponovo-dobio-saglasnost-na-procenu-uticaja-na-zivotnu-sredinu/"]
+    checked: 2026-12-28

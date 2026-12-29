@@ -41,6 +41,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 from energymap.files import read_json
+from energymap.planned_years import PLANNED_YEARS_FILE
 from energymap.tiles import ALL_ARCHIVES, ARCHIVES, CORE_LAYERS, LAYERS, TILES_INFO_FILE
 
 if TYPE_CHECKING:
@@ -71,6 +72,8 @@ OPTIONAL_PRODUCTS: tuple[str, ...] = (
     "union.json",
     "oilsites.json",
     "motorwaychargers.json",
+    "promises.json",
+    PLANNED_YEARS_FILE,
 )
 
 
@@ -388,6 +391,8 @@ def pointer_document(
         **(
             {"motorwayChargers": base + "motorwaychargers.json"} if "motorwaychargers.json" in present else {}
         ),
+        **({"promises": base + "promises.json"} if "promises.json" in present else {}),
+        **({"plannedYears": base + PLANNED_YEARS_FILE} if PLANNED_YEARS_FILE in present else {}),
     }
 
 
@@ -397,6 +402,23 @@ def current_build_id(store: ObjectStore) -> str | None:
         return None
     build_id = json.loads(raw)["buildId"]
     return str(build_id)
+
+
+def _kept_years(store: ObjectStore, build_dir: Path) -> bytes | None:
+    """The live record of planned years when the build has none, or one begun later: the record cannot be made
+    again, so neither a rollback nor a build made without a baseline may replace it (planned_years.py)."""
+    pointer = store.get_bytes(POINTER_KEY)
+    key = json.loads(pointer).get("plannedYears") if pointer is not None else None
+    if key is None:
+        return None
+    live = store.get_bytes(key)
+    if live is None:
+        raise PublishError(f"The published record of planned years is missing: {key}")
+    own = build_dir / PLANNED_YEARS_FILE
+    if own.exists() and read_json(own)["since"] <= json.loads(live)["since"]:
+        return None
+    log.warning("the published record of planned years is kept", extra={"build": build_dir.name, "from": key})
+    return live
 
 
 def publish_build(store: ObjectStore, build_dir: Path, *, keep: int = DEFAULT_KEEP) -> PublishResult:
@@ -426,10 +448,17 @@ def publish_build(store: ObjectStore, build_dir: Path, *, keep: int = DEFAULT_KE
         *[(base + name, build_dir / name, JSON) for name in PRODUCTS],
     ]
     optional = [name for name in OPTIONAL_PRODUCTS if (build_dir / name).exists()]
-    uploads += [(base + name, build_dir / name, JSON) for name in optional]
+    uploads += [(base + name, build_dir / name, JSON) for name in optional if name != PLANNED_YEARS_FILE]
     layers = [layer for layer in LAYERS if (build_dir / f"{layer}.ndjson").exists()]
     try:
         with tempfile.TemporaryDirectory(prefix="energymap-publish-") as tmp:
+            years = build_dir / PLANNED_YEARS_FILE
+            if (kept := _kept_years(store, build_dir)) is not None:
+                years = Path(tmp) / PLANNED_YEARS_FILE
+                years.write_bytes(kept)
+                optional = [*(name for name in optional if name != PLANNED_YEARS_FILE), PLANNED_YEARS_FILE]
+            if years.exists():
+                uploads.append((base + PLANNED_YEARS_FILE, years, JSON))
             for layer in layers:
                 packed = _gzip(build_dir / f"{layer}.ndjson", Path(tmp) / f"{layer}.ndjson.gz")
                 uploads.append((f"{base}{layer}.ndjson.gz", packed, GZIP))

@@ -35,6 +35,8 @@ class Published:
     counts: Mapping[str, int]
     downloads: Mapping[str, str]
     manifest: str | None = None
+    #: the record of planned years (planned_years.py), kept from build to build
+    planned_years: str | None = None
 
     def url(self, key: str) -> str:
         return urljoin(self.base_url, key)
@@ -76,6 +78,9 @@ def parse_pointer(base_url: str, data: Any) -> Published:
             if layer in downloads
         },
         manifest=_relative_key(data["manifest"], "manifest") if "manifest" in data else None,
+        planned_years=(
+            _relative_key(data["plannedYears"], "plannedYears") if "plannedYears" in data else None
+        ),
     )
 
 

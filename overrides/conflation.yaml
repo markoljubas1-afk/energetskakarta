@@ -302,7 +302,7 @@ never:
 
 # the capacity of a plant as its owner gives it, where GEM's (which otherwise stands) is another plant's or
 # covers phases that OpenStreetMap maps apart; applied last. An entry reported as unused can be deleted.
-# `status: operating` is for a plant that runs while GEM still has it under construction
+# `status` is for a plant that runs, or is being built, while GEM still has it a step behind
 capacity:
   - plant: osm:relation/13912655 # Lanzada, three equal units; GEM 350
     mw: 201
@@ -328,6 +328,18 @@ capacity:
     status: operating
     year: 2026
     source: https://www.ecoportal.me/dvije-nove-vjetroelektrane-donijele-hrvatskoj-jos-72-mw-snage-iz-oie/
+  # in trial operation since May 2026; the 21 MW of phase 2 stay planned (Obećano i izgrađeno, 2026-12-28)
+  - plant: gem:L100000915185:construction # Gvozd, 8 turbines, 54.6 MW
+    status: operating
+    source: https://balkangreenenergynews.com/montenegros-epcg-starts-trial-run-of-its-first-wind-park-gvozd/
+  # being built since January 2026; GEM has it planned
+  - plant: gem:L100000806047:planned # Promina
+    status: construction
+    source: https://www.ecoportal.me/na-podrucju-promine-gradi-se-najveca-solarna-elektrana-u-hrvatskoj/
+  # 39 turbines, the Ministry's notice of 17 August 2026; it was up to 510 MW in 2023, and GEM has 425
+  - plant: gem:L100000919350:planned # Lički medvjed
+    mw: 390
+    source: https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Puo/18_08_2026_Izmjena_informacije_VE_Li%C4%8Dki_medvjed.pdf
   # GEM has it as pumped storage; Montenegro reports none to ENTSO-E, and nothing there pumps water back
   - plant: osm:way/211199776 # HE Perućica
     technology: hydro
