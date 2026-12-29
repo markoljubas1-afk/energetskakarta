@@ -235,6 +235,24 @@ export function monthSpan(
 /** The change from `a` to `b` as a share of `a` (0.12 for +12 %); null when `a` is zero. */
 export const change = (a: number, b: number): number | null => (a > 0 ? (b - a) / a : null);
 
+/** A source below this share of the first period's generation has no percentage worth reading. */
+export const SMALL_BASE = 0.001;
+
+/**
+ * A source's change as a reader should see it: a share of what it gave before, or the difference in MWh when it
+ * gave next to nothing (or nothing). Oil from 0.9 to 16.8 GWh is "+16 GWh"; "+1,839 %" would read as a surge.
+ * `total` is the first period's whole generation.
+ */
+export function sourceChange(
+  a: number,
+  b: number,
+  total: number,
+): { value: number; unit: "share" | "energy" } {
+  return a > 0 && a >= SMALL_BASE * total
+    ? { value: (b - a) / a, unit: "share" }
+    : { value: b - a, unit: "energy" };
+}
+
 // ---------------------------------------------------------------- the countries side by side
 
 export interface CountryRow {

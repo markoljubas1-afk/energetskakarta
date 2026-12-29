@@ -49,6 +49,7 @@ import {
   krskoOverMonths,
   monthAcrossYears,
   resolveChoice,
+  sourceChange,
   rowIntensity,
   sameChoice,
   yearAgainstYear,
@@ -713,12 +714,13 @@ function YearsCard(props: {
         : span.text;
   const signed = (value: number, text: string): string =>
     value > 0 ? `+${text}` : value < 0 ? `−${text}` : text;
+  const base = pair?.total.a ?? 0;
   const changeText = (a: number, b: number): string => {
-    const share = change(a, b);
-    // a source the first year did not have: there is no share to grow by, it is new
-    if (share === null) return b > 0 ? t("compareNew") : t("energyNoValue");
-    return signed(share, i18n.percent(Math.abs(share)));
+    const { value, unit } = sourceChange(a, b, base);
+    const size = Math.abs(value);
+    return signed(value, unit === "share" ? i18n.percent(size) : i18n.energy(size));
   };
+  const smallBase = pair?.rows.some((row) => sourceChange(row.a, row.b, base).unit === "energy") ?? false;
   const table = (): Table => ({
     header: [
       t("energyCompareSource"),
@@ -853,6 +855,7 @@ function YearsCard(props: {
               </tbody>
             </table>
           </div>
+          {smallBase ? <p className={own.note}>{t("compareSmallBase")}</p> : null}
         </>
       )}
     </Card>
