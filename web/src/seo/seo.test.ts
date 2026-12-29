@@ -87,9 +87,9 @@ describe("buildPages", () => {
       "/objekt/osm-node-50/",
       "/objekt/dc-primjer/",
     ]);
-    // per language: about, learning corner, who is behind it, API, largest plants (5) + 8 countries + HR
-    // topic pages (pumped storage, solar, substations, data centres: 4) + 3 assets = 20
-    expect(pages).toHaveLength(2 * (5 + SCOPE_COUNTRIES.length + 4 + 3));
+    // per language: about, learning corner, who is behind it, API, largest plants, press (6) + 8 countries + HR
+    // topic pages (pumped storage, solar, substations, data centres: 4) + 3 assets
+    expect(pages).toHaveLength(2 * (6 + SCOPE_COUNTRIES.length + 4 + 3));
     expect(ASSET_PAGE_MIN_MW).toBe(10);
     expect(ASSET_PAGE_MIN_KV).toBe(220);
   });

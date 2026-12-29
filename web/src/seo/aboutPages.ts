@@ -21,6 +21,7 @@ import {
   home,
   other,
   PATHS,
+  pressLink,
   publisher,
   type SiteData,
   type StaticPage,
@@ -55,7 +56,7 @@ export function aboutPage(site: SiteData, lang: Lang): StaticPage {
     heading: about.title,
     lead: about.intro.map((p) => `<p>${e(p)}</p>`).join(""),
     sections: [
-      { heading: about.purposeHeading, html: list(about.purpose.map(e)) },
+      { heading: about.purposeHeading, html: `${list(about.purpose.map(e))}<p>${pressLink(lang)}</p>` },
       { heading: about.whatHeading, html: list(about.what.map(e)) },
       { heading: about.readingHeading, html: list(about.reading.map(e)) },
       { heading: about.methodHeading, html: steps(about.method.map(e)) },
@@ -203,7 +204,7 @@ export function apiPage(site: SiteData, lang: Lang): StaticPage {
         html: endpointList(endpoints, api.exampleLabel),
       },
       { heading: api.exampleHeading, html: `<pre><code>${e(example)}</code></pre>` },
-      { heading: api.rulesHeading, html: list(api.rules.map(e)) },
+      { heading: api.rulesHeading, html: `${list(api.rules.map(e))}<p>${pressLink(lang)}</p>` },
     ],
     jsonLd: [
       // the data the API serves, so that dataset search finds it from this page too

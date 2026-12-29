@@ -31,7 +31,7 @@ import { OG_SITE_IMAGES, ogImageTags } from "./ogImages";
 import { pageCitation } from "./citation";
 import { supportLinks } from "./support";
 import { markdownPath } from "./markdown";
-import { mapLink, PATHS, publisher, type SiteData, type StaticPage } from "./site";
+import { mapLink, PATHS, pressLink, publisher, type SiteData, type StaticPage } from "./site";
 import { chaptersNav, contentsNav, doors, escapeHtml as e, sectionsHtml, snippet } from "./markup";
 import { STATIC_STYLE } from "./style";
 
@@ -335,7 +335,7 @@ ${contents}
 <footer><div class="bar">
 <p>${e(copy.nav.countries)}: ${countries}</p>
 <p>${e(copy.footer)} · ${e(i18n.t("dataVersion", { date: i18n.date(page.lastModified) }))}</p>
-<p><a href="${PATHS[page.lang].author}">${e(copy.about.authorHeading)}</a> · ${e(copy.about.authorContact)}: <a href="mailto:${e(AUTHOR.email)}">${e(AUTHOR.email)}</a></p>
+<p><a href="${PATHS[page.lang].author}">${e(copy.about.authorHeading)}</a> · ${e(copy.about.authorContact)}: <a href="mailto:${e(AUTHOR.email)}">${e(AUTHOR.email)}</a> · ${pressLink(page.lang)}</p>
 ${supportLinks(site, page.lang)
   .map((link) => `<p>${link}</p>`)
   .join("")}

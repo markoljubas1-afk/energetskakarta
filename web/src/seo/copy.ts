@@ -302,6 +302,8 @@ export interface Copy {
     countries: string;
     cities: string;
     api: string;
+    /** the page for journalists and researchers */
+    press: string;
     otherLang: string;
   };
   footer: string;
@@ -675,6 +677,7 @@ const hr: Copy = {
     countries: "Zemlje",
     cities: "Gradovi",
     api: "API",
+    press: "Za novinare i istraživače",
     otherLang: "English",
   },
   footer:
@@ -1052,6 +1055,7 @@ const en: Copy = {
     countries: "Countries",
     cities: "Cities",
     api: "API",
+    press: "For journalists and researchers",
     otherLang: "Hrvatski",
   },
   footer:

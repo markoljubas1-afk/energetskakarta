@@ -819,6 +819,41 @@ export function reportPages(
   ]);
 }
 
+/** The latest complete month's renewable share in a sentence, as its report describes itself; null without one. */
+export function latestFinding(
+  site: SiteData,
+  lang: Lang,
+): { month: string; title: string; text: string } | null {
+  const ctx = context(site);
+  const month = ctx?.months.at(-1);
+  if (!ctx || month === undefined || croatia(ctx, month)?.share == null) return null;
+  return {
+    month,
+    title: REPORT_COPY[lang].title(monthName(lang, month)),
+    text: leadSentence(lang, ctx, month, false),
+  };
+}
+
+/** Links to the latest month's card and the latest year's, December's; in January they are one card. */
+export function cardLinks(site: SiteData, lang: Lang): string[] {
+  const ctx = context(site);
+  if (!ctx) return [];
+  const hr = ctx.byCountry.get("HR") ?? new Map<string, PeriodRow>();
+  const withCard = ctx.months.filter((month) => hasFigures(yearToDate(hr, site.priceMonths, month)));
+  const latest = [withCard.at(-1), withCard.filter(isDecember).at(-1)];
+  return [...new Set(latest)].flatMap((month) =>
+    month === undefined
+      ? []
+      : [
+          `<a href="${PATHS[lang].reportCard(month)}">${e(
+            isDecember(month)
+              ? REPORT_COPY[lang].card.yearHeading(month.slice(0, 4))
+              : REPORT_COPY[lang].title(monthName(lang, month)),
+          )} (PNG)</a>`,
+        ],
+  );
+}
+
 /** Links for other pages: the list of reports and, with `latest`, the newest report; empty without reports. */
 export function reportLinks(site: SiteData, lang: Lang, { latest = false } = {}): string[] {
   const months = reportMonths(site);

@@ -136,6 +136,19 @@ function flagLegend(doc: Renewables, lang: Lang, shares: (Share | null)[]): stri
   return `<p>${e(copy.flags(words.join(", ")))}</p>`;
 }
 
+/** Croatia's official share against the target, as the page opens with it, and what a flag on it means. */
+export function officialFinding(doc: Renewables, lang: Lang): string | null {
+  const latest = latestShare(doc, "HR", "REN");
+  if (!latest) return null;
+  const i18n = createI18n(lang);
+  const lead = TRANSITION_COPY[lang].leadOfficial(
+    String(latest.year),
+    i18n.percent(latest.value / 100),
+    i18n.percent(RES_TARGET_2030 / 100),
+  );
+  return `<p>${e(lead)}</p>${flagLegend(doc, lang, [latest])}`;
+}
+
 /**
  * Eurostat's official share: the lead sentence, Croatia over the last years against the 2030 target, and the
  * region in Croatia's latest year. Null without Croatia's overall share.

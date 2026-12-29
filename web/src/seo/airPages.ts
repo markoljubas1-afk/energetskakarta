@@ -355,22 +355,26 @@ function termsSection(lang: Lang, i18n: I18n): Section {
   return { heading: copy.terms, html: `<dl>${entries.join("")}</dl>` };
 }
 
+/** The city's last whole winter in a sentence: the lead of its page. */
+function winterSentence({ patterns, last }: City, lang: Lang, i18n: I18n): string {
+  return AIR_COPY[lang].city.lead(
+    patterns.city.name,
+    last.season,
+    i18n.number(last.median, 1),
+    i18n.number(patterns.basis.dailyLimit),
+    i18n.number(last.daysOver),
+    i18n.number(last.days),
+    i18n.date(patterns.basis.validatedThrough),
+  );
+}
+
 function cityPage(site: SiteData, city: City, lang: Lang): StaticPage {
   const copy = AIR_COPY[lang].city;
   const i18n = createI18n(lang);
   const { patterns, last } = city;
   const { id, name, country } = patterns.city;
-  const limit = i18n.number(patterns.basis.dailyLimit);
   const leads = storyLeads([patterns], i18n);
-  const said = copy.lead(
-    name,
-    last.season,
-    i18n.number(last.median, 1),
-    limit,
-    i18n.number(last.daysOver),
-    i18n.number(last.days),
-    i18n.date(patterns.basis.validatedThrough),
-  );
+  const said = winterSentence(city, lang, i18n);
   const faq: [string, string][] = [];
   const answered = (heading: string, answer: string | null): string => {
     if (answer === null) return "";
@@ -590,6 +594,12 @@ export function airPages(site: SiteData): StaticPage[] {
     if (shown.length === 0) return [];
     return [indexPage(site, shown, lang), ...shown.map((city) => cityPage(site, city, lang))];
   });
+}
+
+/** One city's last whole winter, as its page opens with it; null for a city without a page. */
+export function airCityFinding(site: SiteData, lang: Lang, id: string): string | null {
+  const city = site.air && cities(site.air, lang).find(({ patterns }) => patterns.city.id === id);
+  return city ? winterSentence(city, lang, createI18n(lang)) : null;
 }
 
 /** A link to the air overview for other pages' lists; nothing when the pages do not exist. */
