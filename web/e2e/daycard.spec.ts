@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** The day in three figures, as a picture to save: opened from the share menu, drawn in the browser. */
 
@@ -8,7 +8,8 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test("the share menu opens the day card, which is drawn and saved as a PNG", async ({ page }, testInfo) => {
+/** The map just after the last hour the test data has for Croatia, with the picture dialog opened from its share menu. */
+async function openShareCard(page: Page): Promise<{ dialog: Locator; picture: Locator }> {
   await page.route("https://api.maptiler.com/**", (route) => route.abort());
   // the test data is of a fixed day and the card refuses old figures: set the clock to just after the last
   // hour Croatia reported
@@ -29,7 +30,12 @@ test("the share menu opens the day card, which is drawn and saved as a PNG", asy
 
   const dialog = page.getByRole("dialog", { name: "Slika za dijeljenje" });
   await expect(dialog).toBeVisible();
-  const picture = dialog.getByRole("img");
+  return { dialog, picture: dialog.getByRole("img") };
+}
+
+// The pictures of the share menu are two tests: four in one took up to 40 s on a slow runner, of the 45 allowed.
+test("the share menu opens the day card, which is drawn and saved as a PNG", async ({ page }, testInfo) => {
+  const { dialog, picture } = await openShareCard(page);
   await expect(picture).toHaveAccessibleName(
     /% obnovljivi izvori u proizvodnji struje \(sat od \d\d:00, bez uvoza\)/,
   );
@@ -72,6 +78,18 @@ test("the share menu opens the day card, which is drawn and saved as a PNG", asy
   const upright = await story;
   expect(upright.suggestedFilename()).toMatch(/^gridatlas-dan-[a-z]{2}-story-\d{4}-\d{2}-\d{2}\.png$/);
   await upright.saveAs(testInfo.outputPath("day-card-story.png"));
+
+  await dialog.getByRole("button", { name: "Zatvori" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("the share menu's card shows the sources of the latest day and month, saved as PNGs", async ({
+  page,
+}, testInfo) => {
+  const { dialog, picture } = await openShareCard(page);
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("no viewport");
+  await dialog.getByRole("radio", { name: "Okomita" }).check();
 
   // what the electricity of the latest complete day was made of: a ring of sources, from the daily totals
   const kind = dialog.getByLabel("Što je na slici");

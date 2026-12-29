@@ -1261,3 +1261,8 @@
 - What happened: plan stranice za novinare predvidio je „grad s najviše loših dana” i broj probijenih rokova „od svih s rokom”. Stranice `/zrak/` i `/obecano-i-izgradeno/` izričito pišu da se to iz njihovih podataka ne može zaključiti. Nađeno prije koda.
 - Root cause: nalazi su birani po tome što je zanimljivo, a ne po tome što ciljna stranica dopušta reći.
 - Rule going forward: prije nego što se brojka izvuče na drugu stranicu, pročitati ograde stranice s koje dolazi; izvučena rečenica smije reći samo ono što i ona, po mogućnosti istom funkcijom.
+
+### L-178 — Jedan test od četiri slike rušio je objavu na sporom poslužitelju (2026-12-29)
+- What happened: `daycard.spec.ts` je u jednom testu crtao i spremao četiri slike. Na sporom poslužitelju prešao je 45 s i zaustavio objavu #329, iako u kodu nije bilo greške.
+- Root cause: provjere su se dodavale istom testu sa svakom novom slikom, a rok od 45 s vrijedi za cijeli test.
+- Rule going forward: nova slika ili prikaz dobiva svoj test sa zajedničkim otvaranjem u pomoćnoj funkciji; rok se ne produljuje da bi test prošao.
