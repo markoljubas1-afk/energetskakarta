@@ -3,7 +3,7 @@
 ``iszz.azo.hr/iskzl`` ("Kvaliteta zraka u Republici Hrvatskoj") offers its measurements for automatic
 download through a RESTful service ("Podaci se mogu automatski preuzimati iz aplikacije korištenjem RESTful
 servisa", its "Servisi" page; guide ``doc/servis_uputa.pdf``, read on 21 December 2026). The owner decided the
-same day to use it as a second source of ``air/now.json``, named next to every series it gives.
+same day to use it as a second source of the hourly files, named next to every series it gives.
 
 It fills gaps and replaces nothing: EEA's up-to-date flow stays the first source, and a city is asked here
 only for the pollutants that flow does not carry for it. One station per city, so a city's chart stays
@@ -44,7 +44,7 @@ POLLUTANTS: Final[dict[str, int]] = {"no2": 1, "pm10": 5, "pm25": 28}
 #: "tipPodatka" as the service's own form sends it for measured values
 DATA_TYPE: Final = 0
 UNIT: Final = "µg/m3"
-#: as long as the window of ``air/now.json``
+#: as long as the window of the hourly files (air/now.py)
 WINDOW: Final = timedelta(days=7)
 HOUR: Final = timedelta(hours=1)
 #: between two requests: the service is a public one, asked once an hour, never in a burst

@@ -539,8 +539,8 @@ def parser() -> argparse.ArgumentParser:
         ("publish-r2", "publish data/air to Cloudflare R2"),
         ("publish-dir", "publish data/air to a local mirror"),
         ("now-fetch", "download the last seven days (EEA E2a, Open-Meteo GFS) into data/air/now.json"),
-        ("now-publish-r2", "publish data/air/now.json to Cloudflare R2"),
-        ("now-publish-dir", "publish data/air/now.json to a local mirror"),
+        ("now-publish-r2", "publish data/air/now.json, split by city, to Cloudflare R2"),
+        ("now-publish-dir", "publish data/air/now.json, split by city, to a local mirror"),
     ):
         step = air.add_parser(name, help=text)
         _data_dir(step)
