@@ -239,3 +239,9 @@ tsc, eslint, prettier, vitest, e2e u CI-ju. Spajanje traži odobrenje vlasnika.
 **Odluke vlasnika**
 1. **Slike u komercijalnim medijima.** Preporuka: na stranici navesti da mjesečne i godišnje kartice te snimke karte mediji smiju objaviti uz „GridAtlas” i izvore ispisane na slici, a da za preuzetu bazu i dalje vrijede ODbL i nekomercijalni dio. Prije objave teksta provjeriti uvjete svakog izvora na kartici (posebno ENTSO-E i MapTiler za podlogu karte); ono što se ne može potvrditi, ne navodi se.
 2. **Kontakt.** Preporuka: ista javna adresa koja već stoji na stranici autora.
+
+**Provjera uvjeta izvora za slike (29. 12.):**
+- **Eurostat i EEA:** komercijalna upotreba dopuštena uz navođenje izvora. **OSM:** slika uz „OpenStreetMap” i oznaku ODbL-a, bez navedene zabrane komercijalne upotrebe. **GEM:** tekst licence CC BY 4.0.
+- **ENTSO-E:** slobodan je samo popis „List of Data available for free re-use”. Proizvodnja, potrošnja i cijene nisu na njemu (Faza 53), a uvjeti (3.1) traže navođenje izvora i poštovanje prava operatera. Zato stranica za mjesečne i godišnje kartice **ne daje dopuštenje**, nego navodi izvor i upućuje na njegove uvjete.
+- **MapTiler (Cloud, 6.2 i 7.2):** izvoz sadržaja karte traži pisani dogovor; spremanje i dijeljenje snimkom zaslona ili drugom slikom umjesto preko API-ja je zabranjeno (pod naslovom o predmemoriji na poslužitelju, pa doseg nije posve jasan). Besplatni plan je samo za nekomercijalnu upotrebu; ugradnja na tuđe stranice nije spomenuta. Zato stranica **ne nudi snimke karte ni ugradnju karte komercijalnim medijima**.
+- [ ] **Postojeći gumb za spremanje slike karte** (`MapView.tsx`, `snapshot.ts`) sprema i MapTilerovu podlogu. Prijedlog, čeka odluku vlasnika: slika se crta na našoj pričuvnoj podlozi (granice država), pa u njoj nema MapTilerova sadržaja.
