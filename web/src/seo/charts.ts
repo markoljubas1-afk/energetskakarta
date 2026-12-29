@@ -123,19 +123,23 @@ export interface Column {
   label: string;
   /** 0–1, or null for a gap (a month without complete data is not a zero) */
   value: number | null;
-  /** the period the page is about, and the one it is compared with: drawn darker */
-  mark?: "now" | "then";
+  /** the period the page is about and the one it is compared with, or the highest and the lowest of them all */
+  mark?: "now" | "then" | "high" | "low";
   /** a label that a phone leaves out, so the ones it keeps do not run into each other */
   minor?: boolean;
 }
 
 /** Class names of the marked columns ("now" is taken by the live box of the home page, style.ts). */
-const MARK_CLASS = { now: "cur", then: "prev" } as const;
+const MARK_CLASS = { now: "cur", then: "prev", high: "cur", low: "low" } as const;
 
 /** Columns of a share (0–100 %), with grid lines at every quarter and the labels in HTML under them. */
 export function shareColumns(columns: readonly Column[], gap: string, i18n: I18n): string {
   return valueColumns(columns, 1, [i18n.percent(1), i18n.percent(0.5), i18n.percent(0)], gap);
 }
+
+/** What the marked columns are, in words under them: the colours are `high` and `low` of `valueColumns`. */
+export const extremesKey = (high: string, low: string): string =>
+  `<div class="key" aria-hidden="true"><span><i class="high"></i>${e(high)}</span><span><i class="low"></i>${e(low)}</span></div>`;
 
 /** The steps of a coarse axis (1, 2, 5) and of a fine one, whose halves stay round too (plan P-3). */
 const AXIS_STEPS = { coarse: [1, 2, 5, 10], fine: [1, 1.5, 2, 3, 4, 5, 6, 8, 10] } as const;
@@ -196,7 +200,7 @@ function drawColumns(
   const labels = columns
     .map(
       (column) =>
-        `<span${column.mark === "now" ? ' class="cur"' : column.minor ? ' class="minor"' : ""}>${e(column.label)}${column.value === null && column.label ? ` <small>${e(gap)}</small>` : ""}</span>`,
+        `<span${column.mark && column.mark !== "then" ? ' class="cur"' : column.minor ? ' class="minor"' : ""}>${e(column.label)}${column.value === null && column.label ? ` <small>${e(gap)}</small>` : ""}</span>`,
     )
     .join("");
   const [top, middle, bottom] = axis;
@@ -360,8 +364,8 @@ export interface RankRow {
   own?: boolean;
 }
 
-/** A ranking with a bar of a share (0–100 %) per row. */
-export function rankBars(rows: readonly RankRow[]): string {
+/** A ranking with a bar of a share (0–100 %) per row; `wide` leaves room for a longer second line. */
+export function rankBars(rows: readonly RankRow[], wide = false): string {
   const items = rows.map(
     (row) =>
       `<div class="rrow${row.own ? " own" : ""}"><span class="rname">${row.name}</span><span class="rbar">${svg(
@@ -369,7 +373,7 @@ export function rankBars(rows: readonly RankRow[]): string {
         10,
       )}</span><span class="sval"><b>${e(row.text)}</b> <small>${e(row.detail)}</small></span></div>`,
   );
-  return `<div class="ranking">${items.join("")}</div>`;
+  return `<div class="ranking${wide ? " wide" : ""}">${items.join("")}</div>`;
 }
 
 /** Words every page's charts share. */

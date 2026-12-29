@@ -166,6 +166,8 @@ export const en: Dictionary = {
   detailsHvdc: "Direct current (HVDC)",
   detailsEditOsm: "View or correct in OpenStreetMap",
   photoCredit: "Photo: {author},",
+  detailsPromised: "Published date",
+  detailsPromisedLink: "what was announced and where it stands",
   detailsAround: "Nearest substation",
   detailsAroundValue: "{distance} from the plant; lines ending there: {lines}",
   detailsAroundNote:
@@ -677,7 +679,8 @@ export const en: Dictionary = {
   compareYearsDescription:
     "Stacked bars of generation by source for {a} and {b}, {area}, with a line for generation from renewable sources.",
   compareChange: "Change",
-  compareNew: "new",
+  compareSmallBase:
+    "Where a source gave less than 0.1% of generation in the first period, the change is a difference in amount, not a percentage.",
   compareChangeShare: "Change (share)",
   compareCountriesTitle: "Countries side by side",
   compareCountriesDescription:

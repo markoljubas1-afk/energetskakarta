@@ -39,6 +39,44 @@ describe("DetailsPanel", () => {
     expect(screen.getByText(/Novi dio elektrane koja na istoj lokaciji već radi/)).toBeInTheDocument();
   });
 
+  it("leads from a plant whose public dates are followed to its row on their page", () => {
+    const selection: Selection = {
+      id: "gem:L1:planned",
+      sources: ["gem"],
+      gemUrl: null,
+      kind: "plant",
+      expansion: false,
+      approximate: false,
+      municipality: null,
+      plannedPhase: null,
+      sourceUrl: null,
+      sourceChecked: null,
+      status: "planned",
+      operator: null,
+      name: "SE Primjer",
+      nameHr: null,
+      technology: "solar",
+      capacityMw: 40,
+      commissioningYear: 2027,
+      country: "HR",
+    };
+    const { unmount } = renderWithI18n(
+      <DetailsPanel
+        id="gem:L1:planned"
+        onClose={vi.fn()}
+        selection={selection}
+        promiseHref="/obecano-i-izgradeno/#gem-L1-planned"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "što je najavljeno i dokle se stiglo" })).toHaveAttribute(
+      "href",
+      "/obecano-i-izgradeno/#gem-L1-planned",
+    );
+    unmount();
+    renderWithI18n(<DetailsPanel id="gem:L1:planned" onClose={vi.fn()} selection={selection} />);
+    expect(screen.queryByText("Objavljeni rok")).not.toBeInTheDocument();
+  });
+
   it("says when the place of a plant is approximate", () => {
     renderWithI18n(
       <DetailsPanel

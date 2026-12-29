@@ -71,12 +71,25 @@ export function inMonth(lang: Lang, month: string): string {
     : `In ${EN_MONTHS[index] ?? month} ${year},`;
 }
 
+/** The same inside a sentence: "u listopadu 2026." / "in October 2026". */
+export const midMonth = (lang: Lang, month: string): string => {
+  const opening = inMonth(lang, month).replace(/,$/, "");
+  return opening.charAt(0).toLowerCase() + opening.slice(1);
+};
+
 interface ReportCopy {
   indexTitle: string;
   indexDescription: string;
   indexLead: string;
   indexSection: string;
   indexColumns: [string, string, string, string];
+  /** the list's opening: every month as a column, the lowest and the highest named */
+  months: {
+    heading: (high: string, highMonth: string, low: string, lowMonth: string) => string;
+    text: string;
+    highest: (month: string, share: string) => string;
+    lowest: (month: string, share: string) => string;
+  };
   linkText: string;
   /** the door to the comparisons page (Faza 49), on the list and on every report */
   compare: { index: string; month: (name: string) => string; label: string };
@@ -143,8 +156,6 @@ interface ReportCopy {
     points: string;
     /** how much of the month's consumption generation in Croatia covered */
     covered: (share: string) => string;
-    /** a source that had no generation in the month compared with */
-    new: string;
     table: string;
     trendHeading: string;
     trendText: (now: string, then: string) => string;
@@ -173,7 +184,12 @@ interface ReportCopy {
     yearIntro: (year: string, before: string) => string;
     yearFile: (year: string) => string;
     /** the index's list of the years' cards */
-    years: { heading: string; lead: string };
+    years: {
+      heading: string;
+      lead: string;
+      /** the year's figures under its link; either is null when a month of it is missing */
+      figures: (share: string | null, generation: string | null) => string;
+    };
   };
   nav: { heading: string; previous: (name: string) => string; next: (name: string) => string };
   variables: string[];
@@ -188,6 +204,13 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       "Po jedan izvještaj za svaki potpuni mjesec, najnoviji prvi. Svaki ima trajnu adresu i može se citirati.",
     indexSection: "Svi izvještaji",
     indexColumns: ["Mjesec", "Udio obnovljivih", "CO₂ intenzitet (g/kWh)", "Proizvodnja"],
+    months: {
+      heading: (high, highMonth, low, lowMonth) =>
+        `Obnovljivi izvori: najviše ${high} ${highMonth}, najmanje ${low} ${lowMonth}`,
+      text: "Udio obnovljivih izvora u proizvodnji struje u Hrvatskoj, za svaki mjesec koji ima izvještaj.",
+      highest: (month, share) => `najviši: ${month}, ${share}`,
+      lowest: (month, share) => `najniži: ${month}, ${share}`,
+    },
     linkText: "Mjesečni izvještaji: struja u Hrvatskoj i regiji",
     compare: {
       index:
@@ -260,7 +283,6 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       against: (year) => `prema istom mjesecu ${year}.`,
       points: "p. b.",
       covered: (share) => `Proizvodnja u Hrvatskoj pokrila je ${share} potrošnje.`,
-      new: "novo",
       table: "Tablica s brojkama",
       trendHeading: "Udio obnovljivih kroz dvije godine",
       trendText: (now, then) =>
@@ -293,6 +315,10 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       years: {
         heading: "Godine u brojkama",
         lead: "Godišnja kartica za objavu, na izvještaju za prosinac:",
+        figures: (share, generation) =>
+          [share && `${share} iz obnovljivih izvora`, generation && `proizvedeno ${generation}`]
+            .filter(Boolean)
+            .join(", "),
       },
     },
     method: {
@@ -326,6 +352,13 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       "One report for every complete month, newest first. Each has a permanent address and can be cited.",
     indexSection: "All reports",
     indexColumns: ["Month", "Renewable share", "Carbon intensity (g/kWh)", "Generation"],
+    months: {
+      heading: (high, highMonth, low, lowMonth) =>
+        `Renewables: as much as ${high} ${highMonth}, as little as ${low} ${lowMonth}`,
+      text: "Renewable share of electricity generation in Croatia, for every month with a report.",
+      highest: (month, share) => `highest: ${month}, ${share}`,
+      lowest: (month, share) => `lowest: ${month}, ${share}`,
+    },
     linkText: "Monthly reports: electricity in Croatia and the region",
     compare: {
       index:
@@ -398,7 +431,6 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       against: (year) => `vs the same month of ${year}`,
       points: "pp",
       covered: (share) => `Generation in Croatia covered ${share} of it.`,
-      new: "new",
       table: "The figures as a table",
       trendHeading: "Renewable share over two years",
       trendText: (now, then) =>
@@ -430,6 +462,10 @@ export const REPORT_COPY: Record<Lang, ReportCopy> = {
       years: {
         heading: "Years in figures",
         lead: "The year's card for publication, on the December report:",
+        figures: (share, generation) =>
+          [share && `${share} from renewable sources`, generation && `${generation} generated`]
+            .filter(Boolean)
+            .join(", "),
       },
     },
     method: {

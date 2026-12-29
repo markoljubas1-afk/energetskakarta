@@ -166,6 +166,8 @@ export const hr = {
   detailsHvdc: "Istosmjerni prijenos (HVDC)",
   detailsEditOsm: "Pogledaj ili ispravi u OpenStreetMapu",
   photoCredit: "Foto: {author},",
+  detailsPromised: "Objavljeni rok",
+  detailsPromisedLink: "što je najavljeno i dokle se stiglo",
   detailsAround: "Najbliža trafostanica",
   detailsAroundValue: "{distance} od elektrane; u njoj završava vodova: {lines}",
   detailsAroundNote:
@@ -673,7 +675,8 @@ export const hr = {
   compareYearsDescription:
     "Složeni stupci proizvodnje po izvoru za {a} i {b}, {area}, s crtom proizvodnje iz obnovljivih izvora.",
   compareChange: "Promjena",
-  compareNew: "novo",
+  compareSmallBase:
+    "Kad je izvor u polaznom razdoblju dao manje od 0,1 % proizvodnje, promjena je razlika u količini, a ne postotak.",
   compareChangeShare: "Promjena (udio)",
   compareCountriesTitle: "Zemlje usporedno",
   compareCountriesDescription: "Udio izvora u proizvodnji po zemlji za {period}, s crtom udjela obnovljivih.",

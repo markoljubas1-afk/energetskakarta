@@ -11,13 +11,13 @@ import { krskoHalfOfPeriod } from "../data/krsko";
 import { createI18n, type I18n } from "../i18n";
 import {
   areaRows,
-  change,
   countriesSide,
   countryPeriods,
   monthAcrossYears,
   monthNames,
   monthSpan,
   resolveChoice,
+  sourceChange,
   usable,
   yearAgainstYear,
   type CountryRow,
@@ -25,7 +25,9 @@ import {
 } from "../reports/compare";
 import { countriesFinding, monthFinding, yearsFinding, type Tile } from "../reports/compareFindings";
 import { duelHeadline, duelKrsko, resolveDuel } from "../reports/duel";
+import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { ENERGY_AREAS, LANGS, type Lang } from "../state/url";
+import { CHART_COPY, rankBars, shareColumns, sourceBars, tableBehind } from "./charts";
 import { duelMarkup } from "./duelMarkup";
 import { ENERGY_COPY } from "./energyCopy";
 import { hasGenerationOverview, hasGenerationPage, largestSource, type PeriodRow } from "./energyPages";
@@ -34,7 +36,7 @@ import { SOURCE_TERMS } from "./license";
 import { callout, escapeHtml as e, linkedTable, list, table } from "./markup";
 import { ogImage } from "./ogImages";
 import { reportLinks, reportMonths, rowIntensity } from "./report";
-import { monthName } from "./reportCopy";
+import { monthName, REPORT_COPY } from "./reportCopy";
 import {
   homeCrumb,
   mapLink,
@@ -59,8 +61,13 @@ interface Copy {
   /** the heading when the duel has a finding is the finding itself; this is its caption */
   duel: { caption: string; scale: string };
   years: { heading: (later: string, earlier: string) => string; columns: [string, string] };
-  month: { heading: (month: string) => string; year: string; report: (name: string) => string };
-  countries: { heading: (year: string) => string; country: string; largest: string };
+  month: {
+    heading: (month: string) => string;
+    chart: string;
+    year: string;
+    report: (name: string) => string;
+  };
+  countries: { heading: (year: string) => string; chart: string; country: string; largest: string };
   /** what a tile compares: its name, the change, and the two figures */
   tiles: [string, string, string];
   incomplete: string;
@@ -76,7 +83,7 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
     description:
       "Proizvodnja struje u Hrvatskoj godinu prema godini i isti mjesec kroz godine, te zemlje regije usporedno. Udio obnovljivih izvora i CO₂, prema podacima ENTSO-E-a.",
     heading: "Usporedbe proizvodnje struje",
-    lead: "Zadnje potpune usporedbe proizvodnje struje, riječima i u tablicama: Hrvatska godinu prema godini, isti mjesec kroz godine i zemlje regije jedna uz drugu. Brojke su mjesečni i godišnji zbrojevi s ENTSO-E Transparency platforme; ništa nije procijenjeno.",
+    lead: "Zadnje potpune usporedbe proizvodnje struje, riječima, grafikonima i tablicama: Hrvatska godinu prema godini, isti mjesec kroz godine i zemlje regije jedna uz drugu. Brojke su mjesečni i godišnji zbrojevi s ENTSO-E Transparency platforme; ništa nije procijenjeno.",
     open: {
       text: "Složite vlastitu usporedbu: druga zemlja, drugi mjesec ili druge godine, s grafovima koje možete podijeliti.",
       label: "Otvori usporedbe",
@@ -93,11 +100,13 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
     },
     month: {
       heading: (month) => `Hrvatska: ${month} kroz godine`,
+      chart: "Udio obnovljivih izvora u proizvodnji, po godinama:",
       year: "Godina",
       report: (name) => `Mjesečni izvještaj: ${name}`,
     },
     countries: {
       heading: (year) => `Zemlje usporedno: ${year}.`,
+      chart: "Udio obnovljivih izvora; ispod njega CO₂ po kilovatsatu, najveći izvor i ukupna proizvodnja:",
       country: "Zemlja",
       largest: "Najveći izvor",
     },
@@ -109,7 +118,7 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
         "Uspoređuju se samo razdoblja koja je ENTSO-E objavio u cijelosti (pokrivenost od najmanje 98 %). Godina koja još traje uspoređuje se s istim mjesecima druge godine, nikad s cijelom.",
         "Udio obnovljivih izvora je udio u proizvodnji, ne u potrošnji, i mijenja se u postotnim bodovima (p. b.).",
         "CO₂ je izračun iz proizvodnje po izvoru i faktora IPCC AR5 za cijeli životni vijek elektrane, ne mjerenje.",
-        "Zemlja bez potpunih podataka za razdoblje nije u tablici; nijedna brojka nije dopunjena ni procijenjena.",
+        "Zemlja bez potpunih podataka za razdoblje nije u poretku; nijedna brojka nije dopunjena ni procijenjena.",
       ],
     },
     more: "Više",
@@ -121,7 +130,7 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
     description:
       "Croatia's electricity generation year against year and the same month across the years, and the region's countries side by side. The renewable share and CO₂, from ENTSO-E data.",
     heading: "Electricity generation compared",
-    lead: "The latest complete comparisons of electricity generation, in words and tables: Croatia year against year, the same month across the years, and the region's countries side by side. The figures are monthly and yearly totals from the ENTSO-E Transparency Platform; nothing is estimated.",
+    lead: "The latest complete comparisons of electricity generation, in words, charts and tables: Croatia year against year, the same month across the years, and the region's countries side by side. The figures are monthly and yearly totals from the ENTSO-E Transparency Platform; nothing is estimated.",
     open: {
       text: "Make your own comparison: another country, another month or other years, with charts you can share.",
       label: "Open the comparisons",
@@ -138,11 +147,13 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
     },
     month: {
       heading: (month) => `Croatia: ${month} across the years`,
+      chart: "Renewable share of generation, by year:",
       year: "Year",
       report: (name) => `Monthly report: ${name}`,
     },
     countries: {
       heading: (year) => `The countries side by side: ${year}`,
+      chart: "Renewable share; under it CO₂ per kilowatt-hour, the largest source and total generation:",
       country: "Country",
       largest: "Largest source",
     },
@@ -154,7 +165,7 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
         "Only periods ENTSO-E reported in full are compared (coverage of at least 98%). A year still under way is compared with the same months of the other year, never with all of it.",
         "The renewable share is a share of generation, not of consumption, and changes in percentage points (pp).",
         "CO₂ is a calculation from generation by source and the IPCC AR5 life-cycle factors, not a measurement.",
-        "A country without complete figures for a period is not in the table; no figure is filled in or estimated.",
+        "A country without complete figures for a period is not in the ranking; no figure is filled in or estimated.",
       ],
     },
     more: "More",
@@ -209,8 +220,12 @@ const tilesTable = (tiles: readonly Tile[], copy: Copy, name: string): string =>
 const openHere = (lang: Lang, params: Record<string, string>): string =>
   list([`<a href="${e(mapLink(lang, params))}">${e(COMPARE_COPY[lang].open.here)}</a>`]);
 
-const signed = (value: number | null, i18n: I18n): string =>
-  value === null ? "" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${i18n.percent(Math.abs(value), true)}`;
+/** A source's change (compare.ts `sourceChange`): "−4,9 %", or "+16 GWh" for one that gave next to nothing. */
+function signedChange(before: number, now: number, total: number, i18n: I18n): string {
+  const { value, unit } = sourceChange(before, now, total);
+  const size = Math.abs(value);
+  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${unit === "share" ? i18n.percent(size, true) : i18n.energy(size)}`;
+}
 
 /** The app's duel at its defaults: Croatia against Slovenia, the latest month both reported in full. */
 function duelSection(site: SiteData, lang: Lang, i18n: I18n): Section | null {
@@ -246,25 +261,45 @@ function yearsSection(lang: Lang, i18n: I18n, pair: YearPair): Section {
   const spanText =
     span.kind === "all" ? "" : span.kind === "but" ? t("compareAllBut", { months: span.text }) : span.text;
   const finding = yearsFinding(pair, i18n.country(HOME), spanText, i18n);
+  const base = pair.total[earlier];
+  const changed = (before: number, now: number): string => signedChange(before, now, base, i18n);
   const rows = pair.rows.map((row) => [
     i18n.technology(row.tech),
     i18n.energy(row[earlier]),
     i18n.energy(row[later]),
-    signed(change(row[earlier], row[later]), i18n),
+    changed(row[earlier], row[later]),
   ]);
   rows.push([
     t("energyTotal"),
     i18n.energy(pair.total[earlier]),
     i18n.energy(pair.total[later]),
-    signed(change(pair.total[earlier], pair.total[later]), i18n),
+    changed(base, pair.total[later]),
   ]);
+  // the later year leads, so its order is the one that reads; the earlier year is the thin bar under it
+  const bars = [...pair.rows]
+    .sort((x, y) => y[later] - x[later])
+    .map((row) => ({
+      tech: row.tech,
+      name: i18n.technology(row.tech),
+      amount: i18n.energy(row[later]),
+      share: pair.total[later] > 0 ? i18n.percent(row[later] / pair.total[later]) : "",
+      value: row[later],
+      before: row[earlier],
+      change: changed(row[earlier], row[later]),
+    }));
+  const small = pair.rows.some((row) => sourceChange(row[earlier], row[later], base).unit === "energy");
   return {
     heading: copy.years.heading(pair[later], pair[earlier]),
     html:
       `<p>${e(finding.sentence)}</p>` +
       tilesTable(finding.tiles, copy, copy.years.heading(pair[later], pair[earlier])) +
       `<p>${e(spanText ? t("compareYearsMonths", { months: spanText }) : t("compareYearsAll"))}</p>` +
-      table([copy.years.columns[0], pair[earlier], pair[later], copy.years.columns[1]], rows) +
+      sourceBars(bars, { now: pair[later], before: pair[earlier] }) +
+      (small ? `<p>${e(t("compareSmallBase"))}</p>` : "") +
+      tableBehind(
+        CHART_COPY[lang].table,
+        table([copy.years.columns[0], pair[earlier], pair[later], copy.years.columns[1]], rows),
+      ) +
       openHere(lang, { p: "compare", cy: `${pair.a},${pair.b}` }),
   };
 }
@@ -286,6 +321,12 @@ function monthSection(site: SiteData, lang: Lang, i18n: I18n, all: Shown, month:
       co2 === null ? "" : i18n.number(Math.round(co2)),
     ];
   });
+  const columns = rows.map((row) => ({
+    label: row.period.slice(0, 4),
+    // a month reported in part is a gap, not a low column
+    value: usable(row) ? row.share : null,
+    ...(row.period === newest ? { mark: "now" as const } : {}),
+  }));
   const report =
     newest !== null && reportMonths(site).includes(newest)
       ? list([`<a href="${PATHS[lang].report(newest)}">${e(copy.month.report(monthName(lang, newest)))}</a>`])
@@ -295,7 +336,12 @@ function monthSection(site: SiteData, lang: Lang, i18n: I18n, all: Shown, month:
     html:
       `<p>${e(finding.sentence)}</p>` +
       tilesTable(finding.tiles, copy, copy.month.heading(monthNames(i18n)[month - 1] ?? String(month))) +
-      table([copy.month.year, t("energyTotal"), t("compareRenewable"), t("compareCo2")], body) +
+      `<p>${e(copy.month.chart)}</p>` +
+      shareColumns(columns, copy.incomplete, i18n) +
+      tableBehind(
+        CHART_COPY[lang].table,
+        table([copy.month.year, t("energyTotal"), t("compareRenewable"), t("compareCo2")], body),
+      ) +
       report +
       openHere(lang, { p: "compare", cm: String(month) }),
   };
@@ -306,23 +352,46 @@ function countriesSection(site: SiteData, lang: Lang, i18n: I18n, all: Shown, ye
   const { t } = i18n;
   const sentence = countriesFinding(all.countries, t("compareSaidYear", { year }), i18n);
   if (sentence === null) return null;
-  const rows = all.countries.map((each): [string, ...string[]] => {
+  // Kosovo carries the EU's footnote wherever it is named
+  const named = (code: CountryCode): string => i18n.country(code) + (code === "XK" ? "*" : "");
+  const shownRows = all.countries.map((each) => {
     const largest = largestSource(each.row);
-    // Kosovo carries the EU's footnote wherever it is named in a table
-    const name = e(i18n.country(each.code)) + (each.code === "XK" ? "*" : "");
-    return [
-      hasGenerationPage(site, each.code)
+    const name = e(named(each.code));
+    return {
+      code: each.code,
+      name: hasGenerationPage(site, each.code)
         ? `<a href="${PATHS[lang].generationCountry(each.code.toLowerCase())}">${name}</a>`
         : name,
-      each.row.share === null ? "" : i18n.percent(each.row.share),
-      each.intensity === null ? "" : i18n.number(Math.round(each.intensity)),
-      largest === null ? "" : i18n.technology(largest),
-      i18n.energy(each.row.total ?? 0),
-    ];
+      value: each.row.share ?? 0,
+      share: each.row.share === null ? "" : i18n.percent(each.row.share),
+      grams: each.intensity === null ? "" : i18n.number(Math.round(each.intensity)),
+      largest: largest === null ? "" : i18n.technology(largest),
+      total: i18n.energy(each.row.total ?? 0),
+    };
   });
+  const ranking = rankBars(
+    shownRows.map((row) => ({
+      name: row.name,
+      value: row.value,
+      text: row.share,
+      detail: [row.grams && `${row.grams} g/kWh`, row.largest, row.total].filter(Boolean).join(" · "),
+      own: row.code === HOME,
+    })),
+    true,
+  );
+  const rows = shownRows.map((row): [string, ...string[]] => [
+    row.name,
+    row.share,
+    row.grams,
+    row.largest,
+    row.total,
+  ]);
+  const missing = SCOPE_COUNTRIES.filter((code) => !all.countries.some((each) => each.code === code));
   const half = site.energy ? krskoHalfOfPeriod(site.energy, "year", year) : null;
   const notes = [
-    ...(all.countries.some((each) => each.code === "XK") ? [`* ${KOSOVO_NOTE[lang]}`] : []),
+    ...(missing.length > 0 ? [REPORT_COPY[lang].region.missing(missing.map(named).join(", "))] : []),
+    // always named: among the countries shown or among those left out
+    `* ${KOSOVO_NOTE[lang]}`,
     ...(all.countries.some((each) => each.code === "HR" || each.code === "SI")
       ? [
           t("krskoCountryHr") +
@@ -334,15 +403,20 @@ function countriesSection(site: SiteData, lang: Lang, i18n: I18n, all: Shown, ye
     heading: copy.countries.heading(year),
     html:
       `<p>${e(sentence)}</p>` +
-      linkedTable(
-        [
-          copy.countries.country,
-          t("compareRenewable"),
-          t("compareCo2"),
-          copy.countries.largest,
-          t("energyTotal"),
-        ],
-        rows,
+      `<p>${e(copy.countries.chart)}</p>` +
+      ranking +
+      tableBehind(
+        CHART_COPY[lang].table,
+        linkedTable(
+          [
+            copy.countries.country,
+            t("compareRenewable"),
+            t("compareCo2"),
+            copy.countries.largest,
+            t("energyTotal"),
+          ],
+          rows,
+        ),
       ) +
       notes.map((note) => `<p>${e(note)}</p>`).join("") +
       openHere(lang, { p: "compare", cu: "year", cp: year }),

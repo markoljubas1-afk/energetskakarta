@@ -41,7 +41,7 @@ import { GEOTHERMAL_KEY, geothermalFeatures, loadGeothermal, type GeothermalLoad
 import { capacityOverlay, HEP_KEYS, loadHep, type HepLoad } from "../data/hep";
 import { loadTimeline, retiredFeatures } from "../data/timeline";
 import { SCOPE_COUNTRIES, type CountryCode, type LayerKey, type Technology } from "../domain";
-import { PATHS } from "../seo/pages";
+import { assetSlug, PATHS } from "../seo/site";
 import { assetUrl, fetchJson, loadCurrent, regionBounds, type Current } from "../data/current";
 import { SpringsSchema, withSprings } from "../data/springs";
 import { OilSitesSchema } from "../data/oilSites";
@@ -81,6 +81,7 @@ import { GEOTHERMAL_STATS_KEY, loadGeothermalStats } from "../data/geothermalSta
 import { loadSolarCapita, SOLAR_CAPITA_KEY } from "../data/solarCapita";
 import { loadUsual, USUAL_KEY } from "../data/usual";
 import { aroundOf, loadNearby } from "../data/nearby";
+import { loadPromises } from "../data/promises";
 import { marksInView, marksToFeatures } from "../stories/marks";
 import { measure } from "../stories/travel";
 import { useTravel } from "../stories/useTravel";
@@ -1290,6 +1291,16 @@ function Explorer({
         : null,
     [plantSelected, selectedId, nearbyData],
   );
+  // Whether the plant is on the list of promised dates; a failure only means its card has no link to them.
+  const promisesUrl = wantNearby && current.promises ? assetUrl(config.dataBaseUrl, current.promises) : null;
+  const [promises] = useAsync(promisesUrl, (signal) => loadPromises(promisesUrl ?? "", signal));
+  const promiseHref =
+    plantSelected &&
+    selectedId &&
+    promises?.status === "ready" &&
+    promises.value.projects.some((project) => project.id === selectedId)
+      ? `${PATHS[state.lang].promises}#${assetSlug(selectedId)}`
+      : null;
 
   // Photographs are asked for once, when something is first selected; a failure only means no picture.
   const [wantImages, setWantImages] = useState(false);
@@ -1636,6 +1647,7 @@ function Explorer({
                   notFound={missing.notFound}
                   onClose={closeDetails}
                   around={around}
+                  promiseHref={promiseHref}
                   mix={
                     liveDoc && shownDetails?.kind === "charger"
                       ? mixNow(liveDoc, shownDetails.country, liveNow)
