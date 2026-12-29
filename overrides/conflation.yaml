@@ -340,6 +340,18 @@ capacity:
   - plant: gem:L100000919350:planned # Lički medvjed
     mw: 390
     source: https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Puo/18_08_2026_Izmjena_informacije_VE_Li%C4%8Dki_medvjed.pdf
+  # being built since 15 April 2026; GEM has it planned
+  - plant: gem:L100000920717:planned # Vetrozelena
+    status: construction
+    source: https://en-pr.powerchina.cn/MediaFocus/art/2026/art_089389e469e84c9680923c7aa9521a9d.html
+  # the government's programme of 4 February 2026: 21.92 MW beside the 2.5 that run; GEM has 28
+  - plant: gem:L100001049804:planned # Zlatoličje-Formin
+    mw: 21.9
+    source: https://www.gov.si/novice/2026-02-04-409-dopisna-seja-vlade-republike-slovenije/
+  # 7.3 MW in all by the same programme, of which 2.9 run; GEM has 5.1 to come
+  - plant: gem:L100001049802:planned # Kanalski Vrh
+    mw: 4.4
+    source: https://www.gov.si/novice/2026-02-04-409-dopisna-seja-vlade-republike-slovenije/
   # GEM has it as pumped storage; Montenegro reports none to ENTSO-E, and nothing there pumps water back
   - plant: osm:way/211199776 # HE Perućica
     technology: hydro

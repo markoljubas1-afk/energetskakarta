@@ -151,6 +151,8 @@ Dio nalaza je iz sažetaka pretraživanja. Prije upisa svaki se izvor otvara i �
 - **Uniper 276 MW ostaje:** točka je u Budimpešti i označena kao približna, ali to nije dokaz da projekt ne postoji. Otvoreno, uz mogući dvojnik.
 - **Datum rada i drugi datumi se ne miješaju:** početak gradnje, priključenje i postavljanje turbina idu u napomenu. Od 10 hrvatskih projekata javni rok početka rada nađen je za četiri: Kutnjak (kraj 2026.), Slavonia/Klakar (2. tromjesečje 2026., jedini koji je prošao), Promina (kolovoz 2028.) i Zagocha (2028.).
 - **Izvan popisa za sada**, jer izvor nije otvoren i pročitan: Nickelsdorf Hybrid, Freiländeralm, Ostiglia, Dunaföldvár, Kanalski Vrh, Kula, Vetrozelena i Zlatoličje-Formin.
+- **Dopuna 29. 12. (odobreno):** pročitani su izvori za tih osam. Dodano ih je sedam, pa popis ima 28 projekata. Na karti su ispravljeni Vetrozelena (u gradnji), Zlatoličje-Formin (21,9 MW) i Kanalski Vrh (4,4 MW). **Nickelsdorf Hybrid ostaje izvan:** vlasnik piše o postojećim vjetroelektranama uz sunce i bateriju, a 44 MW novog vjetra ne potvrđuje nijedan izvor; zapis na karti treba zasebno provjeriti. Snage koje se ne slažu, a nisu mijenjane: Freiländeralm (102, vlasnik 105 MW) i Kula (660, mediji 726 i oko 800 MW).
+- [ ] Freiländeralm i Ostiglia: početkom siječnja 2027. ponovno potražiti potvrdu da rade
 - **Legrad:** GEM ima 80 MW, tportal i ThinkGeoEnergy 98 MW. Nije mijenjano.
 - **Zapis o godinama ne može se ponoviti**, pa ga nijedna objava ne smije izgubiti: izgradnja bez GEM-a prenosi ga nepromijenjenog, a objava zadržava postojeći ako ga izgradnja nema ili je počeo kasnije.
 
