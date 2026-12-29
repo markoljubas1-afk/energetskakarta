@@ -24,7 +24,8 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 
 ### Vezano uz datum
 - [x] **26. 12., nakon objave #288:** trake zime vide se na stranicama gradova u Zraku na gridatlas.eu (L-168)
-- [ ] **Od 29. 12.:** uklanjanje `air/now.json`, uz odobrenje vlasnika (web ga više ne čita; plan-4, „Satna datoteka zraka”, PR C)
+- [ ] **Od 29. 12.:** `air/now.json` (plan-4, „Satna datoteka zraka”, PR C). Kod je više ne objavljuje; datoteka ostaje samo na disku posla, između dohvata i objave.
+      Ostaje: spajanje uz odobrenje, provjera sljedećeg `air-hourly`, pa brisanje objavljene datoteke sa spremnika uz zasebno odobrenje
 - [x] **Prijelaz u 2027.** (provjera 28. 12., vlasnik: „da, kreni s provjerom prijelaza u 2027.”): dnevni podaci o struji, stranice i
       aplikacija isprobani su lokalno za 31. 12., 1. 1., 2. 1. i 2. 2., a projekcije za 1. 1. Nađeno: „Zbroj za odabrano razdoblje” nudio bi ljeto
       2027., dakle prazno, do ljeta. Ispravak: nudi zadnje ljeto koje podaci u cijelosti pokrivaju (`latestSummer`)
