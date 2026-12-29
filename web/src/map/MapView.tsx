@@ -17,7 +17,7 @@ import {
 // for the worker next to its own module file, which does not exist after bundling.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { FeatureCollection, Point as GeoPoint } from "geojson";
 
@@ -87,6 +87,7 @@ import { INTRO_SETTLE, introLayers, introStyle, type IntroStage } from "./introS
 import { pulseWidth, SELECTION_PULSE_MS } from "./selectionPulse";
 import { PALETTES, type Theme } from "./palette";
 import { fromProperties, toSelection, type Selection } from "./selection";
+import { drawPicture, pictureBasemap, pictureStyle } from "./pictureMap";
 import { canvasToBlob, composeSnapshot } from "./snapshot";
 import { FLOW_CYCLE_MS, FLOW_STEPS, stepAt, stepPattern } from "./flowAnimation";
 import { arrowShapes } from "./gasArrows";
@@ -155,11 +156,6 @@ export interface MapApi {
 }
 
 /** Credit for the basemap under our data, as its terms ask for it. */
-const BASEMAP_CREDIT: Record<Basemap["kind"], string> = {
-  maptiler: "© MapTiler © OpenStreetMap contributors",
-  fallback: "",
-};
-
 interface Props {
   tiles: TileUrls;
   regionBounds: [number, number, number, number];
@@ -322,7 +318,9 @@ export function MapView(props: Props) {
   const gasBorderRef = useRef(gasBorder);
   const selectedRef = useRef(state.selected);
   const i18nRef = useRef(i18n);
-  const creditsRef = useRef({ attribution, basemap: basemap?.value.kind ?? null });
+  const creditsRef = useRef(attribution);
+  // the picture's style, made only when a picture is asked for (pictureMap.ts)
+  const pictureRef = useRef<(() => StyleSpecification) | null>(null);
   const shortCredits =
     basemap?.value.kind === "maptiler"
       ? `${props.shortAttribution}, ©\u00a0MapTiler`
@@ -348,7 +346,7 @@ export function MapView(props: Props) {
     selectedRef.current = state.selected;
     oilRef.current = oil;
     i18nRef.current = i18n;
-    creditsRef.current = { attribution, basemap: basemap?.value.kind ?? null };
+    creditsRef.current = attribution;
   });
   // Hover is handled outside React on purpose: it changes at pointer speed, and a re-render or a new
   // style per mouse move would make the map stutter. Feature state highlights, a plain element shows.
@@ -683,26 +681,6 @@ export function MapView(props: Props) {
       callbacks.current.onSelectionMissing?.(selected);
     });
 
-    // The drawing buffer is only readable while MapLibre paints, so the copy is taken in the render
-    // event of a repaint asked for on purpose; keeping the buffer around permanently costs every frame.
-    const captureCanvas = (): Promise<HTMLCanvasElement> =>
-      new Promise((resolve, reject) => {
-        map.once("render", () => {
-          const source = map.getCanvas();
-          const copy = document.createElement("canvas");
-          copy.width = source.width;
-          copy.height = source.height;
-          const context = copy.getContext("2d");
-          if (!context) {
-            reject(new Error("2D canvas is not available"));
-            return;
-          }
-          context.drawImage(source, 0, 0);
-          resolve(copy);
-        });
-        map.triggerRepaint();
-      });
-
     mapRef.current = map;
     /** the frame a story's step waits for before it flies (travelTo); 0: none */
     let pendingTravel = 0;
@@ -814,15 +792,34 @@ export function MapView(props: Props) {
         if (map.getPitch() !== 0 || map.getBearing() !== 0) map.easeTo({ pitch: 0, bearing: 0 });
       },
       snapshot: async () => {
-        const canvas = await captureCanvas();
-        const { attribution: credits, basemap: kind } = creditsRef.current;
-        const basemapCredit = kind ? BASEMAP_CREDIT[kind] : "";
+        if (!pictureRef.current) throw new Error("the map has no style yet");
+        const [lng, lat] = map.getCenter().toArray();
+        const canvas = await drawPicture(
+          pictureRef.current(),
+          {
+            container: map.getContainer(),
+            center: [lng, lat],
+            zoom: map.getZoom(),
+            bearing: map.getBearing(),
+            pitch: map.getPitch(),
+            pixelRatio: map.getPixelRatio(),
+            minZoom: map.getMinZoom(),
+            maxBounds: map.getMaxBounds(),
+          },
+          (picture) => {
+            const arrows = picture.getSource(GAS_BORDER_SOURCE);
+            const crossings = gasBorderRef.current;
+            if (arrows instanceof GeoJSONSource && crossings) {
+              void arrows.setData(arrowShapes(crossings, picture.getZoom()));
+            }
+          },
+        );
         const css = getComputedStyle(map.getContainer());
         const composed = composeSnapshot(
           canvas,
           {
             title: `${i18nRef.current.t("appName")} · ${i18nRef.current.date(new Date().toISOString())}`,
-            attribution: [credits, basemapCredit].filter(Boolean).join(" | "),
+            attribution: creditsRef.current,
           },
           {
             background: css.getPropertyValue("--surface").trim() || "#eef0f1",
@@ -924,54 +921,83 @@ export function MapView(props: Props) {
       state.selected,
     ],
   );
-  const style: StyleSpecification | null = useMemo(() => {
-    if (basemap?.theme !== theme) return null;
-    const { value } = basemap;
-    // one decision per opt-in archive: no source is declared for a layer that is not drawn, and vice versa
-    const optIn = optedIn(tiles, styleState.layers);
-    const layers = dataLayers({
-      state: styleState,
+  // the data on a background: MapTiler's or our own for the screen, always our own for a picture
+  const styleOn = useCallback(
+    (value: Basemap, stage: IntroStage | null): StyleSpecification => {
+      // one decision per opt-in archive: no source is declared for a layer that is not drawn, and vice versa
+      const optIn = optedIn(tiles, styleState.layers);
+      const layers = dataLayers({
+        state: styleState,
+        palette,
+        labels: value.fonts,
+        maskOutside: value.kind === "maptiler",
+        optIn,
+        livePrices: live?.prices ?? null,
+        liveNoExchange: live?.noExchange ?? [],
+        spotlight,
+        gasLit,
+        around,
+        chargerBands,
+        solar: solar !== null,
+        air: air !== null,
+        chargerOverviewBelow:
+          tiles.chargerOverview !== undefined && tiles.chargers ? tiles.chargers.minZoom : null,
+      });
+      return composeStyle(
+        value.style,
+        dataSources(
+          tiles,
+          {
+            live: live?.features ?? null,
+            gas,
+            timeline,
+            geothermal,
+            union,
+            oil: oil ? oilFeatures(oil) : null,
+            capacity,
+            gasStorage,
+            lng: lngTerminals,
+            gasFlow,
+            // always empty here: the arrows depend on the zoom, so they are set on the map itself (below)
+            gasBorder: null,
+            storyMarks,
+            solar,
+            air,
+          },
+          optIn,
+        ),
+        stage === null ? layers : introLayers(layers, stage, palette),
+        reducedMotion,
+      );
+    },
+    [
+      tiles,
+      styleState,
       palette,
-      labels: value.fonts,
-      maskOutside: value.kind === "maptiler",
-      optIn,
-      livePrices: live?.prices ?? null,
-      liveNoExchange: live?.noExchange ?? [],
+      live,
+      gas,
+      timeline,
+      geothermal,
+      union,
+      oil,
+      capacity,
+      gasStorage,
+      lngTerminals,
+      gasFlow,
+      storyMarks,
+      solar,
+      air,
+      reducedMotion,
       spotlight,
       gasLit,
       around,
       chargerBands,
-      solar: solar !== null,
-      air: air !== null,
-      chargerOverviewBelow:
-        tiles.chargerOverview !== undefined && tiles.chargers ? tiles.chargers.minZoom : null,
-    });
-    const composed = composeStyle(
-      value.style,
-      dataSources(
-        tiles,
-        {
-          live: live?.features ?? null,
-          gas,
-          timeline,
-          geothermal,
-          union,
-          oil: oil ? oilFeatures(oil) : null,
-          capacity,
-          gasStorage,
-          lng: lngTerminals,
-          gasFlow,
-          // always empty here: the arrows depend on the zoom, so they are set on the map itself (below)
-          gasBorder: null,
-          storyMarks,
-          solar,
-          air,
-        },
-        optIn,
-      ),
-      stage === null ? layers : introLayers(layers, stage, palette),
-      reducedMotion,
-    );
+    ],
+  );
+  const style: StyleSpecification | null = useMemo(() => {
+    if (basemap?.theme !== theme) return null;
+    const { value } = basemap;
+    const composed = styleOn(value, stage);
     // without the intro the style is exactly what it always was
     if (stage === null) return composed;
     const label = Object.fromEntries(SCOPE_COUNTRIES.map((code) => [code, i18n.country(code)])) as Record<
@@ -984,34 +1010,17 @@ export function MapView(props: Props) {
       palette,
       names: value.fonts ? { label, fonts: value.fonts } : null,
     });
-  }, [
-    basemap,
-    theme,
-    tiles,
-    styleState,
-    palette,
-    live,
-    gas,
-    timeline,
-    geothermal,
-    union,
-    oil,
-    capacity,
-    gasStorage,
-    lngTerminals,
-    gasFlow,
-    storyMarks,
-    solar,
-    air,
-    reducedMotion,
-    stage,
-    flight,
-    spotlight,
-    gasLit,
-    around,
-    chargerBands,
-    i18n,
-  ]);
+  }, [basemap, theme, styleOn, stage, flight, palette, i18n]);
+  useLayoutEffect(() => {
+    pictureRef.current = () => {
+      const own = pictureBasemap(palette);
+      const names = Object.fromEntries(SCOPE_COUNTRIES.map((code) => [code, i18n.country(code)])) as Record<
+        CountryCode,
+        string
+      >;
+      return pictureStyle(styleOn(own, null), names, palette, own.fonts ?? []);
+    };
+  });
 
   // The intro plays: two legs from the globe (one on a phone), the grid's stages on timers, then "settle".
   useEffect(() => {

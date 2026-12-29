@@ -36,6 +36,8 @@ test("the picture of the view downloads as a PNG that is taller than the map (cr
   }));
   expect(width).toBe(canvas.width);
   expect(height).toBeGreaterThan(canvas.height);
+  // the second map that drew it, out of sight, is gone
+  await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(1);
   // the menu still explains what the picture carries
   await expect(page.getByText(/Slika nosi atribuciju/)).toBeVisible();
 });

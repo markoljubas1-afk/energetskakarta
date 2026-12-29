@@ -408,7 +408,8 @@ export const hr = {
   shareCopyFailed: "Kopiranje nije uspjelo; poveznica je ovdje:",
   shareImage: "Preuzmi sliku (PNG)",
   shareImageBusy: "Izrada slike…",
-  shareImageNote: "Slika nosi atribuciju izvora, kako to licence traže.",
+  shareImageNote:
+    "Slika nosi atribuciju izvora, kako to licence traže. Umjesto podloge s karte ima samo granice i nazive država.",
   shareImageFailed: "Slika se nije mogla izraditi.",
   chartShareLabel: "Podijeli: {title}",
   chartCopyLink: "Kopiraj poveznicu na graf",

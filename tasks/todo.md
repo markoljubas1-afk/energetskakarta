@@ -52,6 +52,11 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
       Murska Sobota u oba smjera), pa bi najduže dionice bile pogrešne. Ako registar otpadne, tih sedam može u ručni popis
 - [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
 
+- [x] **slika karte bez MapTilera** (29. 12., vlasnik: „da, pripremi PR za sliku karte na našoj podlozi”): uvjeti MapTiler Clouda (6.2, 7.2) izvoz karte vežu uz pisani
+      dogovor, a gumb „Preuzmi sliku” spremao je i njegovu podlogu. Sliku sada crta druga, nevidljiva karta na našim granicama država (`pictureMap.ts`): isti slojevi i
+      pogled, natpisi u fontu stranice, nazivi država. Provjera s lažnom crvenom podlogom: nijedan crveni piksel i nijedan zahtjev MapTileru dok slika nastaje.
+      Odbačeno: skrivanje podloge na samoj karti (treptaj pred čitateljem) i čekanje dozvole. Cijena: slika nastaje koju sekundu dulje
+
 ### Čeka odluku vlasnika
 - [ ] tokovi uživo uključeni pri prvom posjetu (danas isključeni)
 - [ ] dodatni jezici; manje fontova (oko 40 kB, uz vidljivu promjenu); sloj rizika od poplava; brojač snage u vremeplovu

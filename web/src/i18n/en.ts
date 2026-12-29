@@ -408,7 +408,8 @@ export const en: Dictionary = {
   shareCopyFailed: "Copying failed; here is the link:",
   shareImage: "Download picture (PNG)",
   shareImageBusy: "Making the picture…",
-  shareImageNote: "The picture carries the source credits, as the licences require.",
+  shareImageNote:
+    "The picture carries the source credits, as the licences require. Instead of the map's background it has only the countries' borders and names.",
   shareImageFailed: "The picture could not be made.",
   chartShareLabel: "Share: {title}",
   chartCopyLink: "Copy link to this chart",
