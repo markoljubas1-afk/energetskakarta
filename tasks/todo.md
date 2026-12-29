@@ -186,3 +186,56 @@ Grafikon u aplikaciji na `/izvjestaji/`: traži skriptu, a stranica je bez nje.
 
 **Provjera:** testovi za prag (0, ispod, iznad, pad), jednake i nepotpune mjesece, imenovanje zemalja; izgradnja s objavljenim podacima, slike na 320, 390 i 1366 px, svijetlo i tamno, HR i EN;
 tsc, eslint, prettier, vitest, e2e u CI-ju. Spajanje traži odobrenje vlasnika.
+
+---
+
+## Plan: stranica „Za novinare i istraživače” (2026-12-29, čeka odobrenje)
+
+**Cilj:** osoba s rokom od sat vremena nađe provjerenu brojku, njezin datum i izvor, sliku i način navođenja na jednoj stranici. Istraživač nađe podatke, licence i ograničenja.
+
+**Nalaz pregleda 29. 12.:** gotovo sve već postoji, ali na desetak mjesta: citat na dnu svake stranice (`citation.ts`), preuzimanje baze na „O karti”, adrese datoteka i pravila na „API”, ugradnja karte i grafa u izborniku za dijeljenje, mjesečne i godišnje kartice u Izvještajima, CSV u „Obećano i izgrađeno”. Riječ „novinari” na stranicama se pojavljuje jednom, u opisu čemu karta služi.
+
+**Adrese:** `/za-novinare/` i `/en/press/`. Naslov: „Za novinare i istraživače” / „For journalists and researchers”.
+
+**Sadržaj, redom**
+1. **Nalazi (najviše šest).** Svaki ima rečenicu s brojkom, razdoblje, izvor, „što ovo ne znači” i poveznicu na cijeli prikaz. Računa ih izgradnja iz istih funkcija kao i ciljne stranice; ništa se ne upisuje rukom.
+
+| Nalaz | Danas bi pisalo | Ograda uz njega | Ciljna stranica |
+|---|---|---|---|
+| obnovljiva struja u zadnjem potpunom mjesecu | studeni 2026.: 63,3 % proizvodnje u Hrvatskoj | proizvodnja, ne potrošnja; krovne elektrane većinom nisu uključene | izvještaj za taj mjesec |
+| obećano i izgrađeno | broj hrvatskih projekata kojima je javni rok prošao, od svih s nađenim rokom | samo projekti čiji je izvor pročitan; „nismo našli potvrdu da radi” nije „nije izgrađeno” | `/obecano-i-izgradeno/` |
+| službeni udio obnovljivih i cilj | 27,9 % u 2025., cilj za 2030. 42,5 % | sva energija, ne samo struja | `/zelena-tranzicija/` |
+| zimski zrak | dani iznad 25 µg/m³ u gradu s najviše takvih dana, od broja dana s mjerenjem | granična vrijednost vrijedi od 2030.; zadnja validirana zima | `/zrak/` |
+| punionice na autocestama | najduža dionica bez poznate brze: oko 154 km, na A3 | „poznate”: nekima se brzina ne zna | `/punionice-na-autocestama/` |
+| zalihe nafte | rujan 2026.: 76 dana neto uvoza, Direktiva traži 90 | **ne ulazi dok se ne provjeri Eurostatov način računanja dana** (otvorena stavka „Nakon 4. 1.”) | `/zalihe-nafte/` |
+
+2. **Brojka za vašu temu:** kratak popis „tema → stranica → koliko često se osvježava” (struja, cijene, plin, nafta, zrak, elektrane, projekti, punionice).
+3. **Slike za objavu:** zadnja mjesečna i zadnja godišnja kartica s poveznicom na PNG, te upute gdje se sprema slika karte ili grafa i kako se ugrađuje.
+4. **Podaci:** datoteke za preuzimanje, CSV, API. Licenca uz svaku skupinu, bez općenitog „slobodno za sve”.
+5. **Kako navesti izvor:** gotova rečenica za članak te oblik za rad, iz postojeće `citation.ts`; uz podatak uvijek i izvorni autor (ENTSO-E, Eurostat, EEA, OpenStreetMap…).
+6. **Što podaci ne pokazuju:** karta nije službeni registar, snaga je ono što je upisano u izvorima, početak rada potvrđuje se izvorom, brojke ENTSO-E-a naknadno se mijenjaju.
+7. **Pitanja i ispravci:** postojeća adresa autora i prijava greške. Bez obećanja roka odgovora.
+
+**Pravila**
+- Nalaz bez podataka ili s podacima starijima od praga svoje stranice ispada; ne prikazuje se stara brojka. Bez ijednog nalaza ostaje ostatak stranice.
+- Nalaz i ciljna stranica moraju dati istu brojku: test uspoređuje obje.
+- Naslovi su činjenice, bez ocjene i bez uzroka koje izvor ne navodi.
+- Dnevne vrijednosti (cijene, plin) ne idu u nalaze: stranica se čita i sljedeći tjedan. Za njih vodi popis tema.
+- Stranica ne spominje sponzore, donatore ni podršku edukaciji.
+
+**Poveznice na nju:** podnožje svih stranica, „O karti”, „API”, Izvještaji i „Obećano i izgrađeno”. Ulazi u sitemap, `index.md` i `llms.txt` kao i ostale. U zaglavlje karte ne ide.
+
+**Alternative:** odjeljak na „O karti” (manje posla, ali stranica je već duga i nema svoju adresu za slanje); zasebne objave za medije s arhivom (traži stalno pisanje, a mjesečni izvještaji to već djelomično rade).
+
+**Rizici:** izvučena brojka bez ograde (zato ograda stoji u istom okviru); licenca: baza u cjelini je nekomercijalna, a mediji su često komercijalni (vidi odluku 1); preklapanje s „O karti” (preuzimanje se povezuje, ne prepisuje).
+
+**Opseg i redoslijed**
+- [ ] PR 1: stranica HR i EN s pet nalaza (bez zaliha nafte), temama, slikama, podacima, citatom i ogradama; poveznice; testovi (iste brojke kao ciljna stranica, ispadanje nalaza bez podataka, nema riječi o sponzorima); pregled na 320, 390 i 1366 px, svijetlo i tamno
+- [ ] PR 2, nakon 4. 1.: zalihe nafte, ako provjera računanja potvrdi tekst
+- Nije u opsegu: dosje mjesta, obrazac za upite, popis e-adresa, slanje medijima
+
+**Zahvaćeno:** nova `web/src/seo/pressPages.ts` (+ test), `site.ts`, `pages.ts`, `prerender.ts`, `sitemap.ts`, `html.ts` (podnožje), `aboutPages.ts`, `api.ts`, `report.ts`, `promisePages.ts`, `web/e2e/seo.spec.ts`. Bez promjena u podacima i pipelineu. Počinje tek kad su #329 i #330 spojeni.
+
+**Odluke vlasnika**
+1. **Slike u komercijalnim medijima.** Preporuka: na stranici navesti da mjesečne i godišnje kartice te snimke karte mediji smiju objaviti uz „GridAtlas” i izvore ispisane na slici, a da za preuzetu bazu i dalje vrijede ODbL i nekomercijalni dio. Prije objave teksta provjeriti uvjete svakog izvora na kartici (posebno ENTSO-E i MapTiler za podlogu karte); ono što se ne može potvrditi, ne navodi se.
+2. **Kontakt.** Preporuka: ista javna adresa koja već stoji na stranici autora.
