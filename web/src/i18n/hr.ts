@@ -166,6 +166,8 @@ export const hr = {
   detailsHvdc: "Istosmjerni prijenos (HVDC)",
   detailsEditOsm: "Pogledaj ili ispravi u OpenStreetMapu",
   photoCredit: "Foto: {author},",
+  detailsPromised: "Objavljeni rok",
+  detailsPromisedLink: "što je najavljeno i dokle se stiglo",
   detailsAround: "Najbliža trafostanica",
   detailsAroundValue: "{distance} od elektrane; u njoj završava vodova: {lines}",
   detailsAroundNote:

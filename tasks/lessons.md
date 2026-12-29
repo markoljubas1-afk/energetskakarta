@@ -1251,3 +1251,8 @@
 - Root cause: jedina zaštita bila je od dijeljenja s nulom. Nitko nije pitao vrijedi li postotak od osnovice koja je desettisućiti dio ukupne proizvodnje.
 - Rule going forward: promjena izvora ide kroz `sourceChange` (`compare.ts`): ispod 0,1 % proizvodnje polaznog razdoblja piše se razlika u količini. Uz svaki novi stupac promjene pogledati najveću vrijednost
   u objavljenim podacima, ne samo tipičnu. Ni naslov s dvije krajnosti ne smije zvučati kao kretanje: „najviše … najmanje …”, ne „od … do …”.
+
+### L-176 — Tekstualna kopija ispustila je retke tablice bez greške (2026-12-29)
+- What happened: tablice stranice „Obećano i izgrađeno” u kopiji `index.md` imale su samo zaglavlje. Nađeno pregledom kopije prije PR-a.
+- Root cause: `markdown.ts` tražio je točno `<tr>`, a redci imaju `id` da se na njih može doći poveznicom. Test provjerava da ne ostane oznaka, ne da ništa ne nedostaje.
+- Rule going forward: kad HTML dobije novi oblik (atribut, oznaku), pročitati i tekstualnu kopiju, a u test staviti barem jedan redak koji u njoj mora pisati.

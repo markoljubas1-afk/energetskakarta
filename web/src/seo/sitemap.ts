@@ -20,6 +20,7 @@ import { lngPages } from "./lngPages";
 import { oilPages } from "./oilPages";
 import { chargerPages } from "./chargerPages";
 import { motorwayPages } from "./motorwayPages";
+import { promisePages } from "./promisePages";
 import { unionPages } from "./unionPages";
 
 /** Sitemaps are capped at 50 000 URLs; the pages are split into files of this many, home first. */
@@ -178,6 +179,7 @@ export function llmsTxt(site: SiteData): string {
       ...lngPages(site),
       ...airPages(site),
       ...unionPages(site),
+      ...promisePages(site),
       ...chargerPages(site),
       ...motorwayPages(site),
       ...oilPages(site),
