@@ -309,6 +309,27 @@ test("the page about promised dates is reached from Croatia's page, leads to a p
   }
 });
 
+test("the page for journalists is reached from the footer, leads to its figures and fits the narrowest phone", async ({
+  page,
+}) => {
+  await page.goto("/obecano-i-izgradeno/");
+  await page.locator("footer").getByRole("link", { name: "Za novinare i istraživače" }).click();
+  await expect(page).toHaveURL(/\/za-novinare\/$/);
+  await expect(page.getByRole("heading", { name: "Najavljeni rokovi novih elektrana" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("Hrvatski projekti koje pratimo");
+  // every address on the page answers, in both languages
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const address of ["/en/press/", "/za-novinare/"]) {
+    await page.goto(address);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);
+    const links = await page
+      .locator('main .content a[href^="/"]')
+      .evaluateAll((all) => [...new Set(all.map((link) => link.getAttribute("href") ?? ""))]);
+    expect(links.length, address).toBeGreaterThan(5);
+    for (const link of links) expect((await page.request.get(link)).status(), link).toBe(200);
+  }
+});
+
 test("the page about oil stocks is reached from Croatia's page and fits the narrowest phone", async ({
   page,
 }) => {

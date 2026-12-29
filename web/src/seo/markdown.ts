@@ -104,7 +104,11 @@ export function pageMarkdown(page: StaticPage, site: SiteData): string {
     i18n.t("dataVersion", { date: i18n.date(page.lastModified) }),
     // the page's own source note (HEP, ENTSO-E) is in its sections; this is the site-wide line, in its language
     copy.footer,
-    `${page.lang === "hr" ? "Kako citirati (APA)" : "How to cite (APA)"}: ${pageCitation(page, site).apa}`,
+    ...(page.citable === false
+      ? []
+      : [
+          `${page.lang === "hr" ? "Kako citirati (APA)" : "How to cite (APA)"}: ${pageCitation(page, site).apa}`,
+        ]),
   ];
   return [
     `# ${page.heading}`,

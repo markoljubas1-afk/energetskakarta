@@ -11,7 +11,7 @@ import { assetContext } from "./assetFacts";
 import { assetPage, citiesPage, pageWorthy } from "./assetPages";
 import type { HubKey } from "./copy";
 import { countryPage, groupHubs, hubPage, largestPage } from "./countryPages";
-import type { SiteData, StaticPage } from "./site";
+import { pressLink, type SiteData, type StaticPage } from "./site";
 
 // Everything other modules and tests import from "./pages" stays importable from here.
 export { hubKeyOf, pageWorthy } from "./assetPages";
@@ -53,6 +53,7 @@ import { oilPages } from "./oilPages";
 import { chargerPages } from "./chargerPages";
 import { motorwayPages } from "./motorwayPages";
 import { promisePages } from "./promisePages";
+import { pressPages } from "./pressPages";
 import { unionPages } from "./unionPages";
 
 /** Every static page of a release, both languages: about, API, cities, the largest plants, countries with
@@ -92,9 +93,10 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...airPages(site));
   pages.push(...tradePages(site));
   pages.push(...oilPages(site));
-  pages.push(...reportPages(site, (lang) => compareLinks(site, lang)));
+  pages.push(...reportPages(site, (lang) => [...compareLinks(site, lang), pressLink(lang)]));
   pages.push(...comparePages(site));
   pages.push(...geothermalPages(site));
   pages.push(...supportPages(site));
+  pages.push(...pressPages(site));
   return pages;
 }

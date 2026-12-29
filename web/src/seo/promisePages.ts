@@ -35,6 +35,7 @@ import {
   mapLink,
   other,
   PATHS,
+  pressLink,
   publisher,
   SOURCE_REPOSITORY,
   type Section,
@@ -98,6 +99,8 @@ interface PromiseCopy {
     or: string;
   };
   and: string;
+  /** opens the counts of Croatia's projects on the page for journalists */
+  followed: (count: string) => string;
   link: string;
   ownLink: string;
   variables: string[];
@@ -212,6 +215,7 @@ const COPY: Record<Lang, PromiseCopy> = {
       or: "ili",
     },
     and: " i ",
+    followed: (count) => `Hrvatski projekti koje pratimo: ${count}. Od toga`,
     link: "Obećano i izgrađeno: rokovi novih elektrana",
     ownLink: "Rok i stanje ovog projekta: Obećano i izgrađeno",
     variables: ["objavljeni rok početka rada", "stanje projekta", "snaga"],
@@ -324,6 +328,7 @@ const COPY: Record<Lang, PromiseCopy> = {
       or: "or",
     },
     and: " and ",
+    followed: (count) => `Croatian projects we follow: ${count}. Of these,`,
     link: "Promised and built: when new power plants were due",
     ownLink: "This project's date and state: Promised and built",
     variables: ["published start date", "state of the project", "capacity"],
@@ -712,6 +717,7 @@ function promisePage(site: SiteData, data: Shown, lang: Lang): StaticPage {
           `<a href="${csv}" download>${e(take.csv)}</a>`,
           `<a href="${SOURCE_TERMS.osm}">${e(take.license)}</a>`,
           `${e(take.fix)} <a href="mailto:${e(AUTHOR.email)}">${e(take.mail)}</a> ${e(take.or)} <a href="${SOURCE_REPOSITORY}/issues">${e(take.issue)}</a>.`,
+          pressLink(lang),
         ]),
       },
     ],
@@ -810,6 +816,22 @@ export function promiseCsvFiles(site: SiteData): [string, string][] {
     });
     return [PATHS[lang].promisesCsv, CSV_BOM + toCsv({ header: CSV_HEADER, rows })];
   });
+}
+
+/** Croatia's projects by what came of their dates, in the words and with the counts of the page's first table. */
+export function croatianPromises(site: SiteData, lang: Lang): string | null {
+  const rows = shown(site)?.rows.filter(isHome) ?? [];
+  if (rows.length === 0) return null;
+  const copy = COPY[lang];
+  const i18n = createI18n(lang);
+  const counts = (Object.keys(ORDER) as Outcome[]).flatMap((outcome) => {
+    const count = rows.filter((row) => row.outcome === outcome).length;
+    // that none runs, or that no date passed, is said too; the other states only when there are such projects
+    return count > 0 || outcome === "running" || outcome === "passed"
+      ? [`${copy.summary.outcomes[outcome].toLocaleLowerCase(lang)}: ${i18n.number(count)}`]
+      : [];
+  });
+  return `${copy.followed(i18n.number(rows.length))} ${counts.join("; ")}.`;
 }
 
 /** A link to the page: for a country, only when the list has a project there; for other pages, always. */

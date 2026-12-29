@@ -255,6 +255,8 @@ interface Paths {
   /** what was promised for new power plants and what is built (seo/promisePages.ts), and its CSV */
   promises: string;
   promisesCsv: string;
+  /** for journalists and researchers (seo/pressPages.ts) */
+  press: string;
   /** oil stocks by country (seo/oilPages.ts) */
   oil: string;
   country: (code: string) => string;
@@ -335,6 +337,7 @@ export const PATHS: Record<Lang, Paths> = {
     motorways: "/punionice-na-autocestama/",
     promises: "/obecano-i-izgradeno/",
     promisesCsv: "/obecano-i-izgradeno/podaci.csv",
+    press: "/za-novinare/",
     oil: "/zalihe-nafte/",
     country: (code) => `/zemlja/${code}/`,
     hub: (code, key) => `/zemlja/${code}/${HUB_SLUGS.hr[key]}/`,
@@ -369,6 +372,7 @@ export const PATHS: Record<Lang, Paths> = {
     motorways: "/en/motorway-charging/",
     promises: "/en/promised-and-built/",
     promisesCsv: "/en/promised-and-built/data.csv",
+    press: "/en/press/",
     oil: "/en/oil-stocks/",
     country: (code) => `/en/country/${code}/`,
     hub: (code, key) => `/en/country/${code}/${HUB_SLUGS.en[key]}/`,
@@ -393,6 +397,9 @@ export function mapLink(lang: Lang, params: Record<string, string>): string {
 export const home = (lang: Lang): Crumb => ({ name: COPY[lang].breadcrumbHome, path: mapLink(lang, {}) });
 
 export const homeCrumb = home;
+
+/** The link to the page for journalists and researchers; here, so that pages it quotes can link back to it. */
+export const pressLink = (lang: Lang): string => `<a href="${PATHS[lang].press}">${COPY[lang].nav.press}</a>`;
 
 /** Croatia's page, the step above the pages about Croatia alone (gas, the green transition; Faza 58-A). */
 export const croatiaCrumb = (lang: Lang): Crumb => ({

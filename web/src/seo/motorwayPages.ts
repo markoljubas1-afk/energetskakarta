@@ -599,14 +599,18 @@ export function motorwayLinks(site: SiteData, lang: Lang): string[] {
     : [];
 }
 
+/** The longest stretch in a sentence, as the page opens with it; null while the build has no such file. */
+export const motorwayFinding = (site: SiteData, lang: Lang): string | null =>
+  (site.motorwayChargers && finding(site.motorwayChargers, new Words(lang))?.text) ?? null;
+
 /** The finding and the way to the page, for the page about all charging stations. */
 export function motorwayTeaser(site: SiteData, lang: Lang): Section[] {
-  const found = site.motorwayChargers ? finding(site.motorwayChargers, new Words(lang)) : null;
+  const found = motorwayFinding(site, lang);
   return found
     ? [
         {
           heading: COPY[lang].teaser.heading,
-          html: `<p>${e(found.text)}</p><p>${motorwayLinks(site, lang).join("")}</p>`,
+          html: `<p>${e(found)}</p><p>${motorwayLinks(site, lang).join("")}</p>`,
         },
       ]
     : [];

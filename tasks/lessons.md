@@ -1256,3 +1256,8 @@
 - What happened: tablice stranice „Obećano i izgrađeno” u kopiji `index.md` imale su samo zaglavlje. Nađeno pregledom kopije prije PR-a.
 - Root cause: `markdown.ts` tražio je točno `<tr>`, a redci imaju `id` da se na njih može doći poveznicom. Test provjerava da ne ostane oznaka, ne da ništa ne nedostaje.
 - Rule going forward: kad HTML dobije novi oblik (atribut, oznaku), pročitati i tekstualnu kopiju, a u test staviti barem jedan redak koji u njoj mora pisati.
+
+### L-177 — Odobreni plan tražio je brojku koju ciljna stranica zabranjuje (2026-12-29)
+- What happened: plan stranice za novinare predvidio je „grad s najviše loših dana” i broj probijenih rokova „od svih s rokom”. Stranice `/zrak/` i `/obecano-i-izgradeno/` izričito pišu da se to iz njihovih podataka ne može zaključiti. Nađeno prije koda.
+- Root cause: nalazi su birani po tome što je zanimljivo, a ne po tome što ciljna stranica dopušta reći.
+- Rule going forward: prije nego što se brojka izvuče na drugu stranicu, pročitati ograde stranice s koje dolazi; izvučena rečenica smije reći samo ono što i ona, po mogućnosti istom funkcijom.
