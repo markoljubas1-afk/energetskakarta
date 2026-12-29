@@ -675,7 +675,8 @@ export const hr = {
   compareYearsDescription:
     "Složeni stupci proizvodnje po izvoru za {a} i {b}, {area}, s crtom proizvodnje iz obnovljivih izvora.",
   compareChange: "Promjena",
-  compareNew: "novo",
+  compareSmallBase:
+    "Kad je izvor u polaznom razdoblju dao manje od 0,1 % proizvodnje, promjena je razlika u količini, a ne postotak.",
   compareChangeShare: "Promjena (udio)",
   compareCountriesTitle: "Zemlje usporedno",
   compareCountriesDescription: "Udio izvora u proizvodnji po zemlji za {period}, s crtom udjela obnovljivih.",

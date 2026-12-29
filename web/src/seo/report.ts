@@ -13,12 +13,14 @@ import { latestShare, RES_TARGET_2030 } from "../data/eurostat";
 import { trend } from "../data/hep";
 import { SCOPE_COUNTRIES, TECHNOLOGIES, type CountryCode } from "../domain";
 import { createI18n } from "../i18n";
+import { sourceChange } from "../reports/compare";
 import { duelOf } from "../reports/duel";
 import { LANGS, PREVIOUS_YEAR, type Lang } from "../state/url";
 import { CARD_PIXELS, cardHeading, cardPeriod, cardText, hasFigures } from "./shareCard";
 import { yearToDate } from "./yearToDate";
 import { SOURCE_TERMS } from "./license";
 import {
+  extremesKey,
   keyFigures,
   mixBar,
   rankBars,
@@ -27,6 +29,7 @@ import {
   splitUnit,
   tableBehind,
   type Change,
+  type Column,
   type KeyFigure,
 } from "./charts";
 import { duelMarkup } from "./duelMarkup";
@@ -34,7 +37,7 @@ import { COMPLETE_COVERAGE } from "../data/energy";
 import { largestSource, periodRows, type PeriodRow } from "./energyPages";
 import type { FeedEntry } from "./feed";
 import { callout, escapeHtml as e, linkedTable, list, stationsOf } from "./markup";
-import { countOf, inMonth, monthName, REPORT_COPY, shortMonth } from "./reportCopy";
+import { countOf, inMonth, midMonth, monthName, REPORT_COPY, shortMonth } from "./reportCopy";
 import { TRANSITION_COPY } from "./transitionCopy";
 import { gasLinks } from "./gasPages";
 import { ogImage } from "./ogImages";
@@ -409,7 +412,8 @@ function sourcesSection(lang: Lang, ctx: Context, month: string): Section {
   const bars = shown.map((tech) => {
     const value = row?.byTech[tech] ?? 0;
     const before = yearAgo ? (yearAgo.byTech[tech] ?? 0) : null;
-    const change = relative(value, before);
+    const change = before === null || !yearAgo ? null : sourceChange(before, value, yearAgo.total ?? 0);
+    const size = Math.abs(change?.value ?? 0);
     return {
       tech,
       name: i18n.technology(tech),
@@ -417,16 +421,16 @@ function sourcesSection(lang: Lang, ctx: Context, month: string): Section {
       share: total > 0 && value > 0 ? i18n.percent(value / total) : "",
       value,
       before,
+      unit: change?.unit,
       change:
-        before === null
+        change === null
           ? ""
-          : before === 0
-            ? copy.figures.new
-            : change === null
-              ? ""
-              : `${change > 0 ? "▲" : change < 0 ? "▼" : "="} ${i18n.percent(Math.abs(change))}`,
+          : `${change.value > 0 ? "▲" : change.value < 0 ? "▼" : "="} ${change.unit === "share" ? i18n.percent(size) : i18n.energy(size)}`,
     };
   });
+  const smallBase = bars.some((bar) => bar.unit === "energy")
+    ? `<p>${e(i18n.t("compareSmallBase"))}</p>`
+    : "";
   const chart =
     row && total > 0
       ? mixBar(shown.map((tech) => ({ tech, value: row.byTech[tech] ?? 0 }))) +
@@ -438,7 +442,9 @@ function sourcesSection(lang: Lang, ctx: Context, month: string): Section {
   const table = linkedTable([c0, c1, c2, c3, c4], rows);
   return {
     heading: copy.sources.heading,
-    html: (chart ? chart + tableBehind(copy.figures.table, table) : table) + `<p>${e(copy.sources.note)}</p>`,
+    html:
+      (chart ? chart + smallBase + tableBehind(copy.figures.table, table) : table) +
+      `<p>${e(copy.sources.note)}</p>`,
   };
 }
 
@@ -514,9 +520,63 @@ function cardSection(lang: Lang, month: string, lines: readonly string[]): Secti
 
 const isDecember = (month: string): boolean => month.endsWith("-12");
 
+/**
+ * The index opens with what its months say together: the highest and the lowest renewable share in the heading,
+ * and every month as a column (the list below is the table behind it). Null for fewer than two months or when
+ * they all read the same.
+ */
+function monthsSection(lang: Lang, ctx: Context): Section | null {
+  const copy = REPORT_COPY[lang].months;
+  const i18n = createI18n(lang);
+  const first = ctx.months[0];
+  const last = ctx.months.at(-1);
+  if (first === undefined || last === undefined) return null;
+  const months = [first];
+  for (let month = first; month !== last;) {
+    month = shiftMonth(month, 1);
+    months.push(month);
+  }
+  const shares = months.map((month) => croatia(ctx, month)?.share ?? null);
+  const known = shares.filter((share) => share !== null);
+  const [low, high] = [Math.min(...known), Math.max(...known)];
+  if (known.length < 2 || i18n.percent(low) === i18n.percent(high)) return null;
+  const [lowAt, highAt] = [shares.indexOf(low), shares.indexOf(high)];
+  const [lowMonth = "", highMonth = ""] = [months[lowAt], months[highAt]];
+  // about nine labels fit on a wide screen and half of them on a phone, however many months there are
+  const step = Math.ceil(months.length / 9);
+  // two marked months side by side have room for one label; the words under the chart name both
+  const both = Math.abs(highAt - lowAt) * 3 >= step * 5;
+  const columns = months.map((month, index): Column => {
+    const back = months.length - 1 - index;
+    const mark = index === highAt ? "high" : index === lowAt ? "low" : null;
+    const crowded = [lowAt, highAt].some((at) => Math.abs(at - index) < 2 * step);
+    return {
+      label:
+        mark === "high" || (mark === "low" && both) || (back % step === 0 && !crowded)
+          ? shortMonth(lang, month)
+          : "",
+      minor: back % (2 * step) !== 0,
+      value: shares[index] ?? null,
+      ...(mark === null ? {} : { mark }),
+    };
+  });
+  const [lowText, highText] = [i18n.percent(low), i18n.percent(high)];
+  return {
+    heading: copy.heading(highText, midMonth(lang, highMonth), lowText, midMonth(lang, lowMonth)),
+    html:
+      `<p>${e(copy.text)}</p>` +
+      shareColumns(columns, "", i18n) +
+      extremesKey(
+        copy.highest(monthName(lang, highMonth), highText),
+        copy.lowest(monthName(lang, lowMonth), lowText),
+      ),
+  };
+}
+
 /** The index's list of the years' cards, newest first: each December report that has a card. */
 function yearsSection(site: SiteData, lang: Lang, ctx: Context): Section | null {
   const copy = REPORT_COPY[lang].card;
+  const i18n = createI18n(lang);
   const hr = ctx.byCountry.get("HR") ?? new Map<string, PeriodRow>();
   const decembers = [...ctx.months]
     .reverse()
@@ -527,9 +587,16 @@ function yearsSection(site: SiteData, lang: Lang, ctx: Context): Section | null 
     html:
       `<p>${e(copy.years.lead)}</p>` +
       list(
-        decembers.map(
-          (month) => `<a href="${PATHS[lang].report(month)}">${e(copy.yearHeading(month.slice(0, 4)))}</a>`,
-        ),
+        decembers.map((month) => {
+          const { share, generation } = yearToDate(hr, site.priceMonths, month);
+          const figures = copy.years.figures(
+            share && i18n.percent(share.now),
+            // the number keeps its unit on the line
+            generation && i18n.energy(generation.now).replace(" ", "\u00a0"),
+          );
+          return `<a href="${PATHS[lang].report(month)}">${e(copy.yearHeading(month.slice(0, 4)))}</a>${figures ? `: ${e(figures)}` : ""}`;
+        }),
+        "facts",
       ),
   };
 }
@@ -673,9 +740,14 @@ function indexPage(site: SiteData, lang: Lang, ctx: Context, related: readonly s
   });
   const [c0, c1, c2, c3] = copy.indexColumns;
   const years = yearsSection(site, lang, ctx);
+  const months = monthsSection(lang, ctx);
   const sections: Section[] = [
+    ...(months ? [months] : []),
     ...(years ? [years] : []),
-    { heading: copy.indexSection, html: linkedTable([c0, c1, c2, c3], rows) },
+    {
+      heading: copy.indexSection,
+      html: linkedTable([c0, c1, c2, c3], rows) + (related.length > 0 ? list([...related]) : ""),
+    },
   ];
   // the official yearly share changes once a year: here, not on every report, so the reports stay as they were
   const official = site.renewables ? latestShare(site.renewables, "HR", "REN") : null;
@@ -705,8 +777,7 @@ function indexPage(site: SiteData, lang: Lang, ctx: Context, related: readonly s
     heading: copy.indexTitle,
     lead:
       `<p>${e(copy.indexLead)}</p>` +
-      callout(copy.compare.index, { href: compareLink(lang, null), label: copy.compare.label }) +
-      (related.length > 0 ? list([...related]) : ""),
+      callout(copy.compare.index, { href: compareLink(lang, null), label: copy.compare.label }),
     sections,
     jsonLd: [
       {

@@ -193,6 +193,23 @@ describe("CompareView", () => {
     expect(screen.getByTestId("period")).toHaveTextContent("2023");
   });
 
+  it("says the difference for a source that gave next to nothing in the first year, and why", async () => {
+    const periods = structuredClone(PERIODS);
+    // 12 MWh of oil in some 12,000 the year before, 204 now: "+1.600 %" would read as a surge
+    periods.countries.HR.months.generation.oil = MONTHS.map((month) => (month < "2025" ? 1 : 17));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(routeFetch({ "energy/current.json": POINTER, "periods-bbbbbbbbbbbb.json": periods })),
+    );
+    renderWithI18n(<Harness initial={{ years: ["2024", "2025"] }} />);
+    const { region } = await card("Godina prema godini");
+    const oil = within(region).getByRole("rowheader", { name: "Nafta" }).closest("tr");
+    expect(oil).toHaveTextContent(/\+192\sMWh/);
+    expect(oil).not.toHaveTextContent("%");
+    expect(within(region).getByRole("rowheader", { name: "Hidro" }).closest("tr")).toHaveTextContent("0 %");
+    expect(within(region).getByText(/promjena je razlika u količini, a ne postotak/)).toBeInTheDocument();
+  });
+
   it("swaps the two years when the same one is picked twice", async () => {
     const user = userEvent.setup();
     renderWithI18n(<Harness initial={{ years: ["2024", "2025"] }} />);

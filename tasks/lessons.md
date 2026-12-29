@@ -1246,6 +1246,12 @@
 - Root cause: smjer je izveden samo iz geometrije, a karta ne kaže da se na odmorište može iz oba smjera. Brojka je iznesena prije usporedbe s HAC-ovom tablicom.
 - Rule going forward: brojku o „najvećem razmaku” ne iznositi prije usporedbe svakog retka sa službenim popisom; jedno propušteno mjesto mijenja upravo nju.
 
+### L-175 — Postotak od gotovo ničega čitao se kao nagli rast (2026-12-28)
+- What happened: Usporedbe su uživo pisale „Nafta +1.838,9 %” za rast s 0,9 na 16,8 GWh, a mjesečni izvještaji „novo” za izvor koji je godinu ranije samo mirovao (geotermalna s 0 na nekoliko MWh).
+- Root cause: jedina zaštita bila je od dijeljenja s nulom. Nitko nije pitao vrijedi li postotak od osnovice koja je desettisućiti dio ukupne proizvodnje.
+- Rule going forward: promjena izvora ide kroz `sourceChange` (`compare.ts`): ispod 0,1 % proizvodnje polaznog razdoblja piše se razlika u količini. Uz svaki novi stupac promjene pogledati najveću vrijednost
+  u objavljenim podacima, ne samo tipičnu. Ni naslov s dvije krajnosti ne smije zvučati kao kretanje: „najviše … najmanje …”, ne „od … do …”.
+
 ### L-176 — Tekstualna kopija ispustila je retke tablice bez greške (2026-12-29)
 - What happened: tablice stranice „Obećano i izgrađeno” u kopiji `index.md` imale su samo zaglavlje. Nađeno pregledom kopije prije PR-a.
 - Root cause: `markdown.ts` tražio je točno `<tr>`, a redci imaju `id` da se na njih može doći poveznicom. Test provjerava da ne ostane oznaka, ne da ništa ne nedostaje.
