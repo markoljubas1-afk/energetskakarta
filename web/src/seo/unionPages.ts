@@ -21,6 +21,7 @@ import { KOSOVO_NOTE } from "./kosovo";
 import { SOURCE_TERMS } from "./license";
 import { counted, e, linkedTable, list, listed, type Forms } from "./markup";
 import { icon } from "./pageDoors";
+import { promiseLinks } from "./promisePages";
 import { home, mapLink, other, PATHS, publisher, type SiteData, type StaticPage } from "./site";
 
 interface UnionCopy {
@@ -332,6 +333,7 @@ function unionPage(site: SiteData, doc: UnionProjects, lang: Lang): StaticPage {
         html: list([
           ...copy.silent.items.map((item) => e(item)),
           `<a href="${e(PATHS[lang].largest)}">${e(copy.silent.plants)}</a>`,
+          ...promiseLinks(site, lang, null),
         ]),
       },
       {

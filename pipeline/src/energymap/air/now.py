@@ -1,11 +1,12 @@
-"""The last seven days of the pilot cities' air quality, for "now" on the map: ``air/now.json``
-(tasks/todo.md, Faza Z, Z2).
+"""The last seven days of the cities' air quality, for "now" on the map (tasks/todo.md, Faza Z, Z2): the
+summary ``air/now/index.json`` and one ``air/now/<city>.json`` per city. A run collects them as one document,
+``now.json``, which stays on its own disk.
 
 Small on purpose, so it can be rebuilt every hour: only the EEA up-to-date (E2a, unverified) hourly files, and
 the weather for the same hours from Open-Meteo's forecast service. The archive the history uses (ERA5) runs
 about six days behind, so it has nothing for "now". Of the forecast models only NOAA GFS gives the boundary
 layer height (checked 2026-12-17 against ECMWF IFS, ICON, Météo-France), so GFS gives all five variables: one
-model, never mixed with ERA5. Hours after the moment of the run are forecasts and are cut; ``now.json`` holds
+model, never mixed with ERA5. Hours after the moment of the run are forecasts and are cut; the files hold
 only hours that have passed.
 """
 
@@ -30,6 +31,7 @@ from energymap.publish import ObjectMeta, ObjectStore
 
 log = logging.getLogger(__name__)
 
+#: the whole document, between fetching and publishing; never published itself
 NOW_KEY = f"{PREFIX}/{NOW_FILE}"
 #: the summary the map reads when the layer is switched on: every city, each series' newest value only
 INDEX_KEY = f"{PREFIX}/now/index.json"
@@ -475,10 +477,10 @@ def validate_split(doc: dict[str, Any], files: dict[str, dict[str, Any]]) -> Non
 
 def publish_now(store: ObjectStore, doc: dict[str, Any]) -> None:
     """The cities' files first and the summary after them, so a summary never names an hour its cities' files
-    lack; ``now.json`` last, for the map published before the split, until that file is retired."""
+    lack."""
     validate_now(doc)
     files = split_documents(doc)
     validate_split(doc, files)
-    for key, part in {**files, NOW_KEY: doc}.items():
+    for key, part in files.items():
         store.put_bytes(key, json.dumps(part, ensure_ascii=False, separators=(",", ":")).encode(), NOW_META)
-    log.info("published air quality now", extra={"key": NOW_KEY, "files": len(files) + 1})
+    log.info("published air quality now", extra={"key": INDEX_KEY, "files": len(files)})

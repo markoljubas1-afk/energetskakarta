@@ -179,3 +179,71 @@ projects:
     noteEn: No public date for the start of operation was found. The approval of the environmental impact assessment was issued again in September 2026.
     noteSources: ["https://balkangreenenergynews.com/rs/vetropark-bijela-ponovo-dobio-saglasnost-na-procenu-uticaja-na-zivotnu-sredinu/"]
     checked: 2026-12-28
+  # the eight neighbours left on 2026-12-28 until their pages were read. Nickelsdorf Hybrid stays out: its owner
+  # writes that existing turbines get solar and a battery, and no page has the 44 MW of new wind that GEM has
+  - gem: L100000400412:construction
+    name: Ostiglia
+    promises:
+      - { due: "2025", said: 2022-09-22, by: media, source: "https://www.power-technology.com/projects/ostiglia-combined-cycle-power-plant-italy/" }
+      - { due: "2026-01", said: 2024-12-16, by: investor, source: "https://www.staffettaonline.com/articolo.aspx?id=391707" }
+      - { due: "2026-10", said: 2026-04-14, by: media, source: "https://www.staffettaonline.com/articolo.aspx?id=403650" }
+      - { due: "2026-11", said: 2026-05-12, by: media, source: "https://www.staffettaonline.com/articolo.aspx?id=404372" }
+    now: { state: building, seen: 2026-06-12, source: "https://ttep.it/it/centrale-di-ostiglia-completato-il-first-firing-della-turbina-a-gas-della-nuova-unita-a-ciclo-combinato/" }
+    noteHr: Plinska turbina prvi je put upaljena 11. lipnja 2026. Nakon toga slijede ispitivanja prije komercijalnog rada.
+    noteEn: The gas turbine was fired for the first time on 11 June 2026. Tests follow before commercial operation.
+    noteSources: ["https://ttep.it/it/centrale-di-ostiglia-completato-il-first-firing-della-turbina-a-gas-della-nuova-unita-a-ciclo-combinato/"]
+    checked: 2026-12-29
+  # the dates of 2026 and 2027 are the project's own website, as two news sites cite it
+  - gem: L100000920717:planned
+    name: Vetrozelena
+    promises:
+      - { due: "2025", said: 2023-04-21, by: investor, source: "https://balkangreenenergynews.com/rs/cwp-europe-i-powerchina-resources-potpisali-ugovor-o-investiranju-u-vetropark-vetrozelena/" }
+      - { due: "2026-Q2", said: 2025-02-28, by: investor, source: "https://biznis.rs/vesti/srbija/uskoro-gradnja-vetroelektrane-vetrozelena-kod-panceva/" }
+      - { due: "2027", said: 2026-01-12, by: investor, source: "https://www.danas.rs/vesti/ekonomija/kinezi-srbiji-isporucuju-turbine-za-najveci-vetropark-u-istocnoj-evropi-vredan-495-miliona-evra/" }
+    now: { state: building, seen: 2026-05-21, source: "https://en-pr.powerchina.cn/MediaFocus/art/2026/art_089389e469e84c9680923c7aa9521a9d.html" }
+    noteHr: Izvođač je objavio da je gradnja počela 15. travnja 2026.
+    noteEn: The contractor reported that construction began on 15 April 2026.
+    noteSources: ["https://en-pr.powerchina.cn/MediaFocus/art/2026/art_089389e469e84c9680923c7aa9521a9d.html"]
+    checked: 2026-12-29
+  - gem: L100001046785:construction
+    name: Freiländeralm
+    promises:
+      - { due: "2026", said: 2023-10-02, by: investor, source: "https://www.e-steiermark.com/pressemitteilungen/start-fuer-gross-projekt-zur-klimawende-energie-steiermark-errichtet-17-neue-windraeder-auf-der-freilaenderalm" }
+    now: { state: building, seen: 2026-09-07, source: "https://www.energynewsmagazine.at/2026/09/07/die-groessten-windraeder-europas/" }
+    noteHr: U rujnu 2026. osam od 15 vjetroagregata bilo je u probnom radu. Projekt je 2023. najavljen sa 17 vjetroagregata.
+    noteEn: In September 2026 eight of the 15 turbines were in trial operation. The project was announced in 2023 with 17 turbines.
+    noteSources:
+      - https://www.energynewsmagazine.at/2026/09/07/die-groessten-windraeder-europas/
+      - https://www.e-steiermark.com/pressemitteilungen/start-fuer-gross-projekt-zur-klimawende-energie-steiermark-errichtet-17-neue-windraeder-auf-der-freilaenderalm
+    checked: 2026-12-29
+  - gem: L100001049804:planned
+    name: Zlatoličje-Formin
+    promises:
+      - { due: "2028-03", said: 2026-02-04, by: authority, source: "https://www.gov.si/novice/2026-02-04-409-dopisna-seja-vlade-republike-slovenije/" }
+    now: { state: preparing, seen: 2026-02-04, source: "https://www.gov.si/novice/2026-02-04-409-dopisna-seja-vlade-republike-slovenije/" }
+    checked: 2026-12-29
+  - gem: L100001049802:planned
+    name: Kanalski Vrh
+    promises:
+      - { due: "2026", said: 2025-06-06, by: media, source: "https://serbia-energy.eu/slovenia-seng-launches-first-phase-of-kanalski-vrh-solar-power-plant/" }
+    now: { state: preparing, seen: 2026-02-04, source: "https://www.gov.si/novice/2026-02-04-409-dopisna-seja-vlade-republike-slovenije/" }
+    noteHr: Rok se odnosi na drugu fazu. Slovenska vlada u veljači 2026. piše da se priprema dokumentacija za natječaj.
+    noteEn: The date is for the second phase. In February 2026 the Slovenian government wrote that the tender documents were being prepared.
+    noteSources: ["https://www.gov.si/novice/2026-02-04-409-dopisna-seja-vlade-republike-slovenije/"]
+    checked: 2026-12-29
+  - gem: L100000806342:planned
+    name: Kula
+    promises:
+      - { due: "2026", said: 2024-12-06, by: media, source: "https://eupravozato.mondo.rs/energetika-i-zivotna-sredina/obnovljivi-izvori-energetike/a4924/Agrosolar-Kula-je-prvi-agrosolarni-projekat-na-Balkanu-i-trenutno-najveci-u-Evropi.html" }
+    now: { state: preparing, seen: 2024-12-06, source: "https://eupravozato.mondo.rs/energetika-i-zivotna-sredina/obnovljivi-izvori-energetike/a4924/Agrosolar-Kula-je-prvi-agrosolarni-projekat-na-Balkanu-i-trenutno-najveci-u-Evropi.html" }
+    noteHr: Rok je za završetak gradnje. U prosincu 2024. nacrt plana bio je na javnom uvidu.
+    noteEn: The date is for the end of construction. In December 2024 the draft plan was open to the public.
+    noteSources: ["https://eupravozato.mondo.rs/energetika-i-zivotna-sredina/obnovljivi-izvori-energetike/a4924/Agrosolar-Kula-je-prvi-agrosolarni-projekat-na-Balkanu-i-trenutno-najveci-u-Evropi.html"]
+    checked: 2026-12-29
+  - gem: L100001046883:planned
+    name: Dunaföldvár
+    now: { state: unknown }
+    noteHr: Javni rok početka rada nije nađen. U veljači 2025. investitor je najavio priključenje na mrežu do 2026.
+    noteEn: No public date for the start of operation was found. In February 2025 the investor announced the grid connection by 2026.
+    noteSources: ["https://www.pv-magazine.com/press-releases/uniper-builds-two-new-photovoltaic-projects-in-hungary"]
+    checked: 2026-12-29

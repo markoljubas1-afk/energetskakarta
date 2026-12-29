@@ -283,6 +283,32 @@ test("the page about motorways is reached from Croatia's page and opens a rest a
   );
 });
 
+test("the page about promised dates is reached from Croatia's page, leads to a plant's own row and gives its table", async ({
+  page,
+}) => {
+  await page.goto("/zemlja/hr/");
+  await page.getByRole("link", { name: "Obećano i izgrađeno: rokovi novih elektrana" }).click();
+  await expect(page).toHaveURL(/\/obecano-i-izgradeno\/$/);
+  // the fixture's two plants: one with a date that moved, one without a public date
+  const moved = page.getByRole("row", { name: /^SE Primjer/ });
+  await expect(moved).toContainText("2025.");
+  await expect(moved).toContainText("2. tromjesečje 2027.");
+  await expect(moved.getByRole("link", { name: "u gradnji" })).toHaveAttribute(
+    "href",
+    "https://example.org/gradiliste",
+  );
+  await expect(page.getByRole("row", { name: /^RHE Primjer/ })).toContainText("nismo našli");
+  const csv = await page.request.get("/obecano-i-izgradeno/podaci.csv");
+  expect(csv.status()).toBe(200);
+  expect((await csv.text()).trim().split("\r\n")).toHaveLength(3);
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const address of ["/en/promised-and-built/", "/obecano-i-izgradeno/"]) {
+    await page.goto(address);
+    await expect(page.locator(".dues svg").first(), address).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);
+  }
+});
+
 test("the page about oil stocks is reached from Croatia's page and fits the narrowest phone", async ({
   page,
 }) => {

@@ -15,6 +15,8 @@ import {
   monthAcrossYears,
   resolveChoice,
   sameChoice,
+  SMALL_BASE,
+  sourceChange,
   yearAgainstYear,
   yearsOf,
   monthSpan,
@@ -356,5 +358,19 @@ describe("foldSources", () => {
   it("keeps a column without any figure empty, not zero", () => {
     const folded = foldSources([one("hydro", 5, 5), one("oil", null, 1), one("other", null, 2)], "sum", 1);
     expect(folded.rest?.values).toEqual([null, 3]);
+  });
+});
+
+describe("a source's change", () => {
+  it("is a percentage from a base worth one, and a difference from next to nothing", () => {
+    expect(sourceChange(200, 250, 1_000)).toEqual({ value: 0.25, unit: "share" });
+    expect(sourceChange(200, 0, 1_000)).toEqual({ value: -1, unit: "share" });
+    // exactly on the line it still is a percentage
+    expect(sourceChange(SMALL_BASE * 1_000, 2, 1_000)).toEqual({ value: 1, unit: "share" });
+    expect(sourceChange(870, 16_840, 11_333_000)).toEqual({ value: 15_970, unit: "energy" });
+    expect(sourceChange(870, 0, 11_333_000)).toEqual({ value: -870, unit: "energy" });
+    expect(sourceChange(0, 10, 11_333_000)).toEqual({ value: 10, unit: "energy" });
+    // nothing at all in the first period: no division by zero
+    expect(sourceChange(0, 10, 0)).toEqual({ value: 10, unit: "energy" });
   });
 });

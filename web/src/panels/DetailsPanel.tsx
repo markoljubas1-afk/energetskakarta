@@ -43,6 +43,8 @@ interface Props {
   photo?: Photo | null;
   /** a plant's nearest substation and the lines ending there, lit on the map (data/nearby.ts) */
   around?: Around | null;
+  /** a plant whose public start dates we follow: its row on the page about them (seo/promisePages.ts) */
+  promiseHref?: string | null;
   /** a charging station: what its country's plants are generating right now (data/greenShare.ts) */
   mix?: NowMix | null;
   /** the map settled and could not find the selected object, even after flying to it (Faza 56, 4.4a) */
@@ -354,6 +356,7 @@ export function DetailsPanel({
   onClose,
   photo = null,
   around = null,
+  promiseHref = null,
   mix = null,
   notFound = false,
 }: Props) {
@@ -470,6 +473,11 @@ export function DetailsPanel({
                       : "detailsPlaceNote",
                 )}
               </span>
+            </Row>
+          )}
+          {promiseHref && (
+            <Row label={t("detailsPromised")}>
+              <a href={promiseHref}>{t("detailsPromisedLink")}</a>
             </Row>
           )}
           {around && (

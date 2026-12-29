@@ -24,7 +24,8 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 
 ### Vezano uz datum
 - [x] **26. 12., nakon objave #288:** trake zime vide se na stranicama gradova u Zraku na gridatlas.eu (L-168)
-- [ ] **Od 29. 12.:** uklanjanje `air/now.json`, uz odobrenje vlasnika (web ga više ne čita; plan-4, „Satna datoteka zraka”, PR C)
+- [ ] **Od 29. 12.:** `air/now.json` (plan-4, „Satna datoteka zraka”, PR C). Kod je više ne objavljuje; datoteka ostaje samo na disku posla, između dohvata i objave.
+      Ostaje: spajanje uz odobrenje, provjera sljedećeg `air-hourly`, pa brisanje objavljene datoteke sa spremnika uz zasebno odobrenje
 - [x] **Prijelaz u 2027.** (provjera 28. 12., vlasnik: „da, kreni s provjerom prijelaza u 2027.”): dnevni podaci o struji, stranice i
       aplikacija isprobani su lokalno za 31. 12., 1. 1., 2. 1. i 2. 2., a projekcije za 1. 1. Nađeno: „Zbroj za odabrano razdoblje” nudio bi ljeto
       2027., dakle prazno, do ljeta. Ispravak: nudi zadnje ljeto koje podaci u cijelosti pokrivaju (`latestSummer`)
@@ -39,7 +40,9 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] **Nakon 4. 1.:** u Eurostatovu Statistics Explained (do tada nedostupan) provjeriti kako se računaju dani zaliha nafte (#312, #313)
 
 ### Kod, bez odluke vlasnika
-- [ ] potvrda dana bez izvora: `series-survey` zemlju po zemlju; run 51856181212 prekinut je nakon sat vremena (plan-4, „Dani kojima nedostaju izvori”)
+- [x] potvrda dana bez izvora (plan-4, „Dani kojima nedostaju izvori”), 28. 12., run 52381072895: ENTSO-E je ponovno upitan samo za 29 razdoblja s povučenim danima. Svih 75 dana i dalje je
+      manjkavo kod izvora (Crna Gora 37, BiH 18, Srbija 11, Italija 7, Mađarska 2), pa se nema što nadopuniti. 514 okolnih dana jednako je našima. Provjera je dva dana (BiH 19. 3. 2017., Crna
+      Gora 16. 7. 2015.) krivo označila ispravljenima, jer platforma nema dane poslije njih; iznosi su ostali manjkavi. Godišnji `series-survey` ovo ne može pokazati: daje samo zbroj godine
 - [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
       (plan-4, „Dvojnici na udaljenim mjestima”)
 - [x] nadogradnje paketa weba: 14 paketa u #318, a #297 je zatvoren
@@ -47,10 +50,13 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] punionice na Mosoru (sjever i jug, 200 kW) i Stupniku zapad (dvije ultrabrze): članak na dnevnik.hr (`---974774.html`) odbija automatsko čitanje, pa ga treba otvoriti vlasnik; do tada
       „nije poznata” (#309, potraga 28. 12.). Bez objavljene brzine i dalje: Krka zapad, Kozjak, Novoselec, Stari Grabovac (HEP: „Novska”, nedostupno zbog radova), Sava, Rastovica,
       Spačvanska šuma, Tuhobić, Zamet
-- [ ] dopune iz #322 (Kvarner kao brza u oba smjera, operater ELEN na Kozjaku i Rastovici) vide se tek nakon sljedeće objave podataka; zatim provjera uživo
+- [x] dopune iz #322 (Kvarner kao brza u oba smjera, operater ELEN na Kozjaku i Rastovici): objavljene i provjerene uživo 28. 12. (izgradnja 20261228T143612Z); najduža dionica na A8 je 54 km umjesto 64
 - [ ] stranica o autocestama za Sloveniju: čeka odgovor NAP-a. Izmjereno 28. 12.: 30 stajališta, 29 s brzom, ali nedostaje sedam s Petrolova popisa (Lopata zapad, Dul, Čatež, Podlehnik i
       Murska Sobota u oba smjera), pa bi najduže dionice bile pogrešne. Ako registar otpadne, tih sedam može u ručni popis
-- [ ] praćenje `live-hourly`: javlja li ENTSO-E greške 599; po potrebi `WORKERS` s 4 na 2 ili 3 (#231, #233)
+- [x] praćenje `live-hourly` (#231, #233), pregled 28. 12.: od ispravka 23. 12. 142 uspješna pokretanja, dva pada i nijedan prekid; prije njega, od 21. 12., 36 uspješnih i 31 prekinuto.
+      Pokretanje obično traje 7 min (najdulje 31), a najdulji razmak objava je 1 h 55 min. Platforma odbija oko 9 % upita (599 i 527), od 3 % na Božić do 20 % 23. 12. uz ista četiri
+      upita, pa se čini da ovisi o njoj: `WORKERS` ostaje 4. Oba pada: jedan upit odbijen četiri puta zaustavi cijelo pokretanje. Ako učestaju, za taj upit zadržati zadnju objavljenu vrijednost
+- [ ] izgradnja stranica više ne pada kad podaci stignu usred testova koda (#325; 13 takvih padova 27. i 28. 12.): vidjeti prvi takav slučaj u radu, mora završiti zeleno i bez objave
 
 - [x] **slika karte bez MapTilera** (29. 12., vlasnik: „da, pripremi PR za sliku karte na našoj podlozi”): uvjeti MapTiler Clouda (6.2, 7.2) izvoz karte vežu uz pisani
       dogovor, a gumb „Preuzmi sliku” spremao je i njegovu podlogu. Sliku sada crta druga, nevidljiva karta na našim granicama država (`pictureMap.ts`): isti slojevi i
@@ -129,8 +135,12 @@ Dio nalaza je iz sažetaka pretraživanja. Prije upisa svaki se izvor otvara i �
 
 **Opseg i redoslijed**
 - [ ] PR 1, podaci: popis za Hrvatsku (svih 10 s godinom) i projekti u susjedstvu s pročitanim izvorom; bilježenje pomaka; ispravci na karti (Gvozd, Lički medvjed 390 MW, Uniper) nakon čitanja izvora; probna izgradnja
-- [ ] objava podataka, uz zasebno odobrenje
-- [ ] PR 2, stranica HR i EN s testovima; 320, 390 i 1366 px, svijetla i tamna
+- [x] objava podataka, uz zasebno odobrenje (28. 12. 2026., izgradnja 20261228T220625Z: 21 projekt, godine za 109 elektrana)
+- [x] PR 2, stranica HR i EN s testovima; 320, 390 i 1366 px, svijetla i tamna
+  - vremenska crta po projektu, tablica s izvorima, napomene, pomaci godina iz zapisa izgradnji, „kako računamo”, CSV uz svaku stranicu
+  - poveznice: zemlje s projektom na popisu, početna, Planirani projekti, stranica elektrane i njezina kartica u aplikaciji (vode na redak tog projekta)
+  - „danas” je dan izgradnje stranica po zagrebačkom vremenu, pa rok „2026.” prolazi 1. siječnja bez nove objave karte
+  - datum koji su naveli samo mediji broji se odvojeno od roka investitora ili nadležnog tijela
 - Nije u opsegu: vlasnici elektrana (iznad 10 MW operatera ima 54 od 112 hrvatskih, a neki su proizvođači turbina), dosje mjesta, stranica za novinare, sponzori i škole
 
 **Alternative:** samo automatski iz GEM-a (brzo, ali bi 2 projekta koja rade i upitne zapise prikazalo kao kašnjenje); ručno za cijelu regiju (530 projekata, neodrživo).
@@ -146,7 +156,33 @@ Dio nalaza je iz sažetaka pretraživanja. Prije upisa svaki se izvor otvara i �
 - **Uniper 276 MW ostaje:** točka je u Budimpešti i označena kao približna, ali to nije dokaz da projekt ne postoji. Otvoreno, uz mogući dvojnik.
 - **Datum rada i drugi datumi se ne miješaju:** početak gradnje, priključenje i postavljanje turbina idu u napomenu. Od 10 hrvatskih projekata javni rok početka rada nađen je za četiri: Kutnjak (kraj 2026.), Slavonia/Klakar (2. tromjesečje 2026., jedini koji je prošao), Promina (kolovoz 2028.) i Zagocha (2028.).
 - **Izvan popisa za sada**, jer izvor nije otvoren i pročitan: Nickelsdorf Hybrid, Freiländeralm, Ostiglia, Dunaföldvár, Kanalski Vrh, Kula, Vetrozelena i Zlatoličje-Formin.
+- **Dopuna 29. 12. (odobreno):** pročitani su izvori za tih osam. Dodano ih je sedam, pa popis ima 28 projekata. Na karti su ispravljeni Vetrozelena (u gradnji), Zlatoličje-Formin (21,9 MW) i Kanalski Vrh (4,4 MW). **Nickelsdorf Hybrid ostaje izvan:** vlasnik piše o postojećim vjetroelektranama uz sunce i bateriju, a 44 MW novog vjetra ne potvrđuje nijedan izvor; zapis na karti treba zasebno provjeriti. Snage koje se ne slažu, a nisu mijenjane: Freiländeralm (102, vlasnik 105 MW) i Kula (660, mediji 726 i oko 800 MW).
+- [ ] Freiländeralm i Ostiglia: početkom siječnja 2027. ponovno potražiti potvrdu da rade
 - **Legrad:** GEM ima 80 MW, tportal i ThinkGeoEnergy 98 MW. Nije mijenjano.
 - **Zapis o godinama ne može se ponoviti**, pa ga nijedna objava ne smije izgubiti: izgradnja bez GEM-a prenosi ga nepromijenjenog, a objava zadržava postojeći ako ga izgradnja nema ili je počeo kasnije.
 
 **Odluke vlasnika:** (1) opseg: Hrvatska u cijelosti, susjedi samo gdje je izvor pročitan (preporuka); (2) probni rad (Gvozd) na karti kao „u pogonu” uz napomenu (preporuka).
+
+## Plan: popravci u Usporedbama i grafikon u Izvještajima (2026-12-28, odobreno: „da, napiši plan i kreni s kodom za prvi PR”)
+
+**Cilj.** Pregled uživo 28. 12. (1366 i 390 px): `/izvjestaji/` je tablica od 25 redaka bez grafikona, a na `/usporedbe/` samo prva usporedba ima sliku, na mobitelu su
+odrezani „Promjena” i „Ukupna proizvodnja”, „Nafta +1.838,9 %” zavarava (0,9 → 16,8 GWh), a ne piše da u tablici zemalja nedostaje Albanija.
+
+**Pristup** (postojeći crteži iz `charts.ts`, bez skripte i bez novih podataka):
+- [x] **Promjena od male osnovice** (`compare.ts`, `changeOf`): izvor koji je u prvom razdoblju dao manje od 0,1 % sve proizvodnje dobiva razliku u količini („+16 GWh”), ne postotak.
+      Isto pravilo na stranici, u aplikaciji i u mjesečnim izvještajima, i ondje umjesto „novo” (geotermalna s 0 na 10 MWh nije nov izvor). Preuzeta tablica u aplikaciji ne mijenja se: ima oba stupca
+- [x] **Godina prema godini:** traka po izvoru s prošlom godinom ispod nje (`sourceBars`), promjena uvijek vidljiva; tablica iza „Tablica s brojkama”
+- [x] **Isti mjesec kroz godine:** stupci udjela obnovljivih (`shareColumns`), nepotpuna godina je praznina
+- [x] **Zemlje usporedno:** poredak s trakom (`rankBars`), Hrvatska istaknuta, uz CO₂, najveći izvor i proizvodnju; imenovane zemlje bez potpunih podataka
+- [x] **Izvještaji:** prva cjelina je nalaz u naslovu (najniži i najviši mjesec) i stupci svih mjeseci, ta dva istaknuta; „Godine u brojkama” su kartice s udjelom i proizvodnjom;
+      poveznica na Usporedbe više nije odmah ispod gumba koji vodi na isto, nego ispod popisa izvještaja
+
+**Odbačeno.** Postotak ograničen na „> 1.000 %”: i dalje zvuči kao velika promjena. Uže tablice na mobitelu (manji font ili skriven stupac): brojka se opet ne vidi.
+Grafikon u aplikaciji na `/izvjestaji/`: traži skriptu, a stranica je bez nje.
+
+**Datoteke:** `web/src/reports/compare.ts`, `CompareView.tsx`, `web/src/i18n/{hr,en}.ts`, `web/src/seo/{charts,comparePages,report,reportCopy,style}.ts` i testovi.
+
+**Rizici.** Izvještaji s izvorom male osnovice mijenjaju tekst, pa i datum izmjene u sitemapu (samo ti). `/izvjestaji/` raste za stupac mjesečno: razmak oznaka računa se iz broja stupaca.
+
+**Provjera:** testovi za prag (0, ispod, iznad, pad), jednake i nepotpune mjesece, imenovanje zemalja; izgradnja s objavljenim podacima, slike na 320, 390 i 1366 px, svijetlo i tamno, HR i EN;
+tsc, eslint, prettier, vitest, e2e u CI-ju. Spajanje traži odobrenje vlasnika.

@@ -27,7 +27,7 @@ from energymap.publish import ObjectMeta, ObjectStore
 log = logging.getLogger(__name__)
 
 PREFIX = "air"
-#: "now" (energymap/air/now.py): rebuilt every hour on its own, never part of the full publish below
+#: "now" (energymap/air/now.py): the hourly run's own working file, never part of the full publish below
 NOW_FILE = "now.json"
 # refreshed by hand while the layer is being built; an hour at the edge is plenty
 AIR_META = ObjectMeta("application/json; charset=utf-8", "public, max-age=3600, must-revalidate")

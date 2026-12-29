@@ -15,6 +15,7 @@ import { COPY, type HubKey } from "./copy";
 import { definitions, e, list, scrollable, table } from "./markup";
 import { citiesDoor, homeDoor, homeLink } from "./pageDoors";
 import { API_PATHS } from "./paths";
+import { projectLink } from "./promisePages";
 import {
   absolute,
   ASSET_PAGE_MIN_KV,
@@ -266,6 +267,7 @@ export function assetPage(
       ? [`<a href="${e(homeLink(lang, { lat: hit.lat, lng: hit.lon }))}">${e(copy.asset.homeHere)}</a>`]
       : []),
     ...extras.links,
+    ...projectLink(site, lang, hit.id),
     ...(hub && hit.country
       ? [`<a href="${hub.path}">${e(copy.hub.plural[hub.key])} ${e(copy.hub.inCountry[hit.country])}</a>`]
       : []),

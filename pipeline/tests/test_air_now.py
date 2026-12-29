@@ -1,4 +1,4 @@
-"""The last seven days for "now" on the map: ``air/now.json`` (tasks/todo.md, Faza Z, Z2).
+"""The last seven days for "now" on the map: ``air/now/`` (tasks/todo.md, Faza Z, Z2).
 
 Fixtures: Zagreb hourly NO2 at SPO 402 from the EEA up-to-date dataset (1-2 January 2026, UTC+1) and a real
 Open-Meteo forecast answer for Slavonski Brod (GFS, past_days=7, 10-17 December 2026), moved in time where a
@@ -187,9 +187,9 @@ def test_a_broken_document_is_not_published(air: Path, tmp_path: Path) -> None:
     one_city = {**doc, "cities": doc["cities"][:1]}
     with pytest.raises(AirDataError, match="expected \\['zagreb', 'slavonski-brod', 'split'"):
         validate_now(one_city)
-    assert not (tmp_path / NOW_KEY).exists() and not (tmp_path / INDEX_KEY).exists()
+    assert list(tmp_path.iterdir()) == []
     publish_now(DirectoryStore(tmp_path), doc)
-    assert json.loads((tmp_path / NOW_KEY).read_text(encoding="utf-8"))["hours"] == 168
+    assert json.loads((tmp_path / city_key("zagreb")).read_text(encoding="utf-8"))["hours"] == 168
 
 
 # ------------------------------- the summary and a file per city (tasks/todo.md, „Satna datoteka zraka”)
@@ -232,7 +232,7 @@ def test_the_summary_has_each_series_newest_value_and_the_city_file_its_week(air
     assert size[INDEX_KEY] < size[city_key("zagreb")]
 
 
-def test_the_cities_are_published_before_the_summary_and_the_old_file_last(
+def test_the_cities_are_published_before_the_summary_and_nothing_else(
     air: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     doc = now_document(_reads(CityRead(ZAGREB, _no2(air), [], [])), NOW)
@@ -245,9 +245,9 @@ def test_the_cities_are_published_before_the_summary_and_the_old_file_last(
 
     monkeypatch.setattr(DirectoryStore, "put_bytes", recorded)
     publish_now(DirectoryStore(tmp_path), doc)
-    assert keys == [*(city_key(c.id) for c in NOW_CITIES), INDEX_KEY, NOW_KEY]
-    # the old file is what it was: the map published before the split still reads it
-    assert json.loads((tmp_path / NOW_KEY).read_text(encoding="utf-8")) == doc
+    assert keys == [*(city_key(c.id) for c in NOW_CITIES), INDEX_KEY]
+    # the whole document, `air/now.json`, was published too until the map read the files by city
+    assert not (tmp_path / NOW_KEY).exists()
     assert json.loads((tmp_path / INDEX_KEY).read_text(encoding="utf-8"))["unit"] == "µg/m³"
 
 
@@ -264,7 +264,7 @@ def test_a_summary_that_disagrees_with_a_citys_file_is_refused(air: Path) -> Non
 
 
 def test_the_full_publish_leaves_now_alone(air: Path, tmp_path: Path) -> None:
-    """``now.json`` is rebuilt every hour on its own; the full rebuild must not carry a copy of it along."""
+    """``now.json`` is the hourly run's own; the full rebuild must not publish a copy left beside it."""
     doc = now_document(_reads(CityRead(ZAGREB, _no2(air), [], [])), NOW)
     write_local(tmp_path, {NOW_KEY: doc, "air/index.json": {"version": 1}})
     assert list(read_local(tmp_path)) == ["air/index.json"]

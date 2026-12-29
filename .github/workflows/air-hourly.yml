@@ -1,6 +1,6 @@
 # Air quality "now" (Faza Z, Z2): the last seven days of the pilot cities' hourly measurements (EEA E2a) and
-# weather (Open-Meteo, NOAA GFS) as air/now.json. EEA publishes about every three hours at hours of its own;
-# an hourly run is at most an hour behind it. A failed run leaves the last good file in place.
+# weather (Open-Meteo, NOAA GFS) as air/now/index.json and air/now/<city>.json. EEA publishes about every three hours at hours of its own;
+# an hourly run is at most an hour behind it. A failed run leaves the last good files in place.
 name: air-hourly
 
 on:

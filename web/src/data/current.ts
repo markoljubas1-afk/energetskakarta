@@ -63,6 +63,10 @@ export const CurrentSchema = z.object({
   fastChargers: z.string().optional(),
   /** charging stations along Croatia's motorways by direction (data/motorwayChargers.ts); absent in older builds */
   motorwayChargers: z.string().optional(),
+  /** public dates of new plants and what came of them (data/promises.ts); absent in older builds */
+  promises: z.string().optional(),
+  /** the years the sources give planned plants, kept from build to build (data/promises.ts) */
+  plannedYears: z.string().optional(),
   /** routes along real lines for the guided stories (data/routes.ts); absent when the lines make none */
   routes: z.string().optional(),
   /** each plant's nearest substation and the lines ending there (data/nearby.ts); absent in older builds */
