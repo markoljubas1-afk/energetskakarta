@@ -614,6 +614,45 @@ def test_a_plant_that_runs_while_gem_still_has_it_under_construction(
     assert later.unused_overrides == [{"kind": "capacity", "plant": f"gem:{boraja.key}"}]
 
 
+def test_a_year_that_was_overtaken_is_dropped(index: CountryIndex, tmp_path: Path) -> None:
+    floating = gem(1, 16.0, 45.5, tech=Technology.SOLAR, status=Status.PLANNED)
+    floating = replace(floating, commissioning_year=2026)
+    path = tmp_path / "overrides.yaml"
+    path.write_text(
+        f"capacity:\n  - {{plant: 'gem:{floating.key}', year: null, source: https://example.org/f}}\n"
+    )
+    overrides = Overrides.load(path)
+    result = conflate({}, [floating], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    [plant] = result.plants.values()
+    assert (plant.commissioning_year, plant.status) == (None, Status.PLANNED)
+    assert plant.capacity_mw == floating.capacity_mw
+    # once GEM has no year either, the entry can be deleted
+    result = conflate(
+        {},
+        [replace(floating, commissioning_year=None)],
+        index=index,
+        scope=SCOPE,
+        retrieved_at=NOW,
+        overrides=overrides,
+    )
+    assert result.unused_overrides == [{"kind": "capacity", "plant": f"gem:{floating.key}"}]
+    # a year alone does not say what else was wrong
+    path.write_text("capacity:\n  - {plant: 'gem:x', year: 2027, source: https://example.org/f}\n")
+    with pytest.raises(OverridesError, match="year: null"):
+        Overrides.load(path)
+
+
+def test_a_planned_project_that_will_not_be_built_is_left_out(index: CountryIndex, tmp_path: Path) -> None:
+    refused = gem(1, 16.0, 45.5, tech=Technology.SOLAR, status=Status.PLANNED)
+    path = tmp_path / "overrides.yaml"
+    path.write_text(f"closed:\n  - {{gem: '{refused.key}', source: https://example.org/refused}}\n")
+    result = conflate(
+        {}, [refused], index=index, scope=SCOPE, retrieved_at=NOW, overrides=Overrides.load(path)
+    )
+    assert result.plants == {}
+    assert result.unused_overrides == []
+
+
 def test_a_plant_being_built_while_gem_still_has_it_planned(index: CountryIndex, tmp_path: Path) -> None:
     promina = replace(
         gem(1, 16.0, 45.5, tech=Technology.SOLAR, status=Status.PLANNED), planned_phase=PlannedPhase.ANNOUNCED
