@@ -189,7 +189,7 @@ tsc, eslint, prettier, vitest, e2e u CI-ju. Spajanje traži odobrenje vlasnika.
 
 ---
 
-## Plan: stranica „Za novinare i istraživače” (2026-12-29, čeka odobrenje)
+## Plan: stranica „Za novinare i istraživače” (2026-12-29, odobreno 29. 12. s obje preporuke)
 
 **Cilj:** osoba s rokom od sat vremena nađe provjerenu brojku, njezin datum i izvor, sliku i način navođenja na jednoj stranici. Istraživač nađe podatke, licence i ograničenja.
 
