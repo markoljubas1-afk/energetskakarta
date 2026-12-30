@@ -30,6 +30,7 @@ from energymap.conflate import (
     merge_same,
     suspected_doubles,
 )
+from energymap.counties import COUNTIES_FILE, COUNTRY, counties
 from energymap.fast_chargers import FAST_CHARGERS_FILE, fast_chargers
 from energymap.files import read_json, sha256_file, write_json_atomic, write_text_atomic
 from energymap.gem import normalize as gem_normalize
@@ -675,6 +676,12 @@ def publish(
             fast_chargers(r for _, r in sorted(result.chargers.items())),
             compact=True,
         )
+        if COUNTRY in scope:
+            write_json_atomic(
+                staging / COUNTIES_FILE,
+                counties(plants, substations, (r for _, r in sorted(result.chargers.items()))),
+                compact=True,
+            )
         for name, content in (extra or {}).items():
             write_json_atomic(staging / name, content)
         if timeline is not None:
