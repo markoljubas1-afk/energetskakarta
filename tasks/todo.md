@@ -445,8 +445,9 @@ Pokrivenost sama ne hvata slučaj Crne Gore, pa treba i pravilo o zbroju.
 **Provjera:** testovi; probna izgradnja bez objave: 21 novo spajanje, tri nova dvojnika, nema neiskorištenih odluka, Hrvatska 249 → 227 elektrana u radu i −66,4 MW, u gradnji −120 MW, ostale zemlje bez promjene (osim novih izmjena u OSM-u).
 
 - [x] odluke upisane
-- [ ] CI i probna izgradnja
-- [ ] spajanje uz odobrenje; provjera uživo nakon izgradnje 4. 1.
+- [x] CI i probna izgradnja (52831536715: sve kako je očekivano)
+- [x] spajanje uz odobrenje (#342, 30. 12.)
+- [ ] provjera uživo nakon izgradnje 4. 1.
 
 ## HE Dubrovnik opet kao dva agregata — PLAN 2026-12-30 (vlasnik: „pripremi ispravak za HE Dubrovnik”)
 
@@ -538,3 +539,38 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 **Provjera:** svaki hrvatski objekt u najviše jednoj županiji, a zbroj županija i neraspoređenih jednak zbroju za Hrvatsku; ručna provjera deset elektrana, među njima onih uz granicu županije; brojke jednake onima na stranicama elektrana; slike na 320, 390 i 1366 px, svijetlo i tamno; pytest, mypy, ruff, vitest, tsc, eslint, e2e.
 
 **Zahvaćeno:** `pipeline/src/energymap/geo/` (nova `counties.py` i datoteka granica), `build.py`, `publish.py`, `pipeline/scripts/web_fixture.py`; `web/src/data/` (nova `counties.ts`), `web/src/seo/` (nova `countyPages.ts`, `site.ts`, `pages.ts`, `sitemap.ts`, `countryPages.ts`, `assetPages.ts`), testovi.
+
+## Plan: HEP-ove sunčane elektrane: Cres, Lipik, Radosavci, Črnkovci i Jambrek (2026-12-30, odobreno: „da, odobren plan, kreni s kodom i pripremi PR”)
+
+**Cilj:** pet HEP-ovih elektrana na karti ima pravo ime, snagu i stanje prema stranici vlasnika (https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422, pročitano 2026-12-30).
+
+**Nalaz.** Položaji su provjereni na snimkama Sentinel-2 (2023. do 2026.). Prva procjena da nedostaju tri elektrane bila je pogrešna: nedostaje samo Lipik, a dvije su na karti pod GEM-ovim općenitim imenima.
+
+| Elektrana | Na karti | HEP | Položaj |
+|---|---|---|---|
+| Cres | `osm:way/773198692`, 6,5 MW, u gradnji | 6,5 MW, probni rad od 10/2026 | točan (OSM) |
+| Lipik | nema je; najbliži zapis je planirana elektrana od 96 MW, 4,7 km dalje | 5 MW, probni rad od 12/2025 | 17,1315, 45,4176: Dobrovac, novo polje uz prugu, oko 740 × 100 m |
+| Radosavci | `gem:L100001007155:operating` „Virovitica-Podravina County solar project I”, 10 MW, 2023. | 9,99 MW, probni rad od 8/2026 | GEM-ova točka je na elektrani |
+| Črnkovci | `gem:L100001052748:operating` „Osijek-Baranja County solar project III”, 11,1 MW, 2024. | 8,5 MW, redovni pogon od 8/2025 | GEM-ova točka je na elektrani |
+| Jambrek | `gem:L100001007164:operating` „Varaždin County solar project V”, 5,5 MW, 2022. | 4,99 MW, probni rad od 2024., redovni od 9/2025 | GEM-ova točka je na elektrani; jedino sunčano polje u 6 × 6 km oko Vinice |
+
+**Pristup**
+1. `capacity` u `overrides/conflation.yaml` dobiva neobavezno `name`: ime prema javnom izvoru, za zapise kojima je GEM dao samo ime županije. Adresa zapisa ostaje ista.
+2. Popis `added` prima i `status: operating`, ali samo uz izvor. Postojeća provjera već javlja kad neki izvor dobije elektranu u blizini, pa se ručni zapis tada briše. Opis u `added_plants.py`, koji to sada izričito isključuje, mijenja se u istom PR-u.
+3. Upisi: Cres (u radu, 2026.), Lipik (dodan, 2025.), Radosavci, Črnkovci i Jambrek (ime, snaga, godina). Stankovci se ne mijenjaju: HEP-ova elektrana (`osm:way/1173238389`) već ima svojih 2,5 MW, a ona iz #342 (`osm:way/772989531`) pripada tvrtki Soltech. Godina je početak probnog rada; za Črnkovce nije objavljen, pa ostaje GEM-ova 2024.
+
+**Razmotreno:** ucrtati Lipik u OpenStreetMap umjesto ručnog zapisa. Dugoročno je bolje jer koristi svima, ali traži korisnički račun vlasnika; može i naknadno, pa se ručni zapis briše. Dodavanje Radosavaca i Črnkovaca kao novih zapisa odbačeno je jer bi nastali dvojnici.
+
+**Datoteke:** `pipeline/src/energymap/conflate.py`, `added_plants.py`, njihovi testovi, `overrides/conflation.yaml`, `tasks/`.
+
+**Rizici:** HEP navodi priključnu, a GEM vjerojatno instaliranu snagu; vrijedi priključna, kao i kod ostalih ispravaka. Položaj Lipika određen je sa snimke, ne iz HEP-ova dokumenta: poklapaju se zona, veličina i vrijeme gradnje.
+
+**Provjera:** testovi (ime se mijenja, prazno ime i nepoznat zapis ruše izgradnju, `operating` prolazi); probna izgradnja bez objave: Hrvatska +2 elektrane u radu i oko +8,4 MW (Cres +6,5; Lipik +5; Črnkovci −2,6; Jambrek −0,51; Radosavci −0,01), u gradnji −6,5 MW, ostale zemlje bez promjene.
+
+**Izvan opsega:** SE Bukovica ostaje „u radu” dok vlasnik ne potvrdi stanje; SE Čakovec tek se priključuje.
+
+- [x] odobrenje plana
+- [x] „Varaždin County solar project V” je Jambrek: ista općina, slična snaga, jedino polje na snimkama
+- [x] kod, testovi i upisi
+- [ ] probna izgradnja
+- [ ] spajanje uz odobrenje

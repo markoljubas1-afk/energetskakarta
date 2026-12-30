@@ -110,6 +110,20 @@ def test_a_plant_of_the_sources_that_may_be_the_same_is_told_and_nothing_is_merg
     assert suspected_doubles(plants) == []
 
 
+def test_a_plant_that_runs_is_added_until_a_source_has_it(tmp_path: Path, index: CountryIndex) -> None:
+    text = LIST.replace("status: planned", "status: operating").replace("pumped_storage", "solar")
+    others = [
+        mapped(1, 16.05, tech=Technology.SOLAR, status=Status.OPERATING),  # 4 km away
+        mapped(2, 16.05, tech=Technology.SOLAR, status=Status.CONSTRUCTION),  # its source is a step behind
+        mapped(3, 16.05, tech=Technology.SOLAR),  # only planned: another project
+        mapped(4, 16.5, tech=Technology.SOLAR, status=Status.OPERATING),  # far, no name
+    ]
+    plants = {plant.id: plant for plant in others}
+    [row] = add_plants(plants, load(tmp_path, text).added, index=index, scope=SCOPE, today=TODAY)
+    assert plants["plant:rhe-primjer"].status is Status.OPERATING
+    assert row["maybeSameAs"] == ["osm:way/1", "osm:way/2"]
+
+
 def test_an_entry_nobody_has_checked_for_a_year_is_told(tmp_path: Path, index: CountryIndex) -> None:
     added = load(tmp_path).added
     for today, old in ((date(2027, 12, 27), False), (date(2027, 12, 28), True)):
@@ -127,7 +141,7 @@ def test_a_plant_outside_the_region_stays_off_the_map(tmp_path: Path, index: Cou
 @pytest.mark.parametrize(
     ("old", "new"),
     [
-        ("status: planned", "status: operating"),  # a plant that runs belongs in OpenStreetMap
+        ("status: planned", "status: cancelled"),
         ("mw: 160", "mw: 0"),
         ("https://", "http://"),
         ("    checked: 2026-12-27\n", ""),
@@ -163,7 +177,9 @@ def test_a_build_adds_the_plant_and_credits_the_list(make_build: Any, tmp_path: 
     assert '"manual"' in manifest and '"plants_by_hand": 1' in manifest
 
 
-def test_the_real_list_has_vinodol_as_a_plan_without_a_year() -> None:
+def test_the_real_list_has_vinodol_as_a_plan_without_a_year_and_lipik_running() -> None:
     added = {plant.id: plant for plant in Overrides.load(ROOT / "overrides" / "conflation.yaml").added}
     vinodol = added["rhe-vinodol"]
     assert (vinodol.mw, vinodol.status, vinodol.year, vinodol.approximate) == (160, "planned", None, True)
+    lipik = added["se-lipik"]
+    assert (lipik.mw, lipik.status, lipik.year, lipik.approximate) == (5, "operating", 2025, False)

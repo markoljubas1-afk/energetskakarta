@@ -1,7 +1,8 @@
 """A plant added by hand: one that no source of ours has yet, taken from a public document.
 
-The ``added`` list of ``overrides/conflation.yaml`` holds only plants that are planned or being built. A plant
-that runs belongs in OpenStreetMap, where everyone gains from it, and the build takes it from there.
+The ``added`` list of ``overrides/conflation.yaml`` holds plants that are planned, being built or running. One
+that runs belongs in OpenStreetMap, where everyone gains from it: its entry here only fills the gap until a
+source has it, which the build then tells (``conflate.add_plants``).
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ class AddedPlant(BaseModel):
     id: Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
     name: _Text
     technology: Technology
-    status: Literal["planned", "construction"]
+    status: Literal["planned", "construction", "operating"]
     mw: Annotated[float, Field(gt=0, le=10_000)]
     operator: _Text | None = None
     #: only when the source gives one; a guess has no place here

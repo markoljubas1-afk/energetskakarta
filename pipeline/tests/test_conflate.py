@@ -642,6 +642,31 @@ def test_a_year_that_was_overtaken_is_dropped(index: CountryIndex, tmp_path: Pat
         Overrides.load(path)
 
 
+def test_a_plant_named_after_its_county_gets_its_own_name(index: CountryIndex, tmp_path: Path) -> None:
+    county = gem(
+        1, 16.0, 45.5, name="Osijek-Baranja County solar project III", tech=Technology.SOLAR, mw=11.1
+    )
+    key = f"gem:{county.key}"
+    path = tmp_path / "overrides.yaml"
+    entry = f"capacity:\n  - {{plant: '{key}', name: SE Primjer, source: https://example.org/p}}\n"
+    path.write_text(entry)
+    overrides = Overrides.load(path)
+    result = conflate({}, [county], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    # the id, and with it the address of the plant's page, stays
+    plant = result.plants[key]
+    assert (plant.name, plant.capacity_mw, plant.id) == ("SE Primjer", 11.1, key)
+    row = result.report({})["capacityCorrected"][0]
+    assert (row["name"], row["toName"]) == (county.name, "SE Primjer")
+    # once GEM has the name too, the entry can be deleted
+    named = replace(county, name="SE Primjer")
+    result = conflate({}, [named], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    assert result.unused_overrides == [{"kind": "capacity", "plant": key}]
+    for wrong in ("' '", "7"):
+        path.write_text(entry.replace("SE Primjer", wrong))
+        with pytest.raises(OverridesError, match="'name'"):
+            Overrides.load(path)
+
+
 def test_a_planned_project_that_will_not_be_built_is_left_out(index: CountryIndex, tmp_path: Path) -> None:
     refused = gem(1, 16.0, 45.5, tech=Technology.SOLAR, status=Status.PLANNED)
     path = tmp_path / "overrides.yaml"

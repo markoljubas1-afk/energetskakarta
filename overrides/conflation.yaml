@@ -381,7 +381,7 @@ never:
 # the capacity of a plant as its owner gives it, where GEM's (which otherwise stands) is another plant's or
 # covers phases that OpenStreetMap maps apart; applied last. An entry reported as unused can be deleted.
 # `status` is for a plant that runs, or is being built, while GEM still has it a step behind; `year: null` for
-# one whose year has been overtaken while no other is known
+# one whose year has been overtaken while no other is known; `name` for a plant GEM names only after its county
 capacity:
   - plant: osm:relation/13912655 # Lanzada, three equal units; GEM 350
     mw: 201
@@ -573,6 +573,28 @@ capacity:
   - plant: osm:relation/16285496 # Virje, to the grid, 10.2 MW of panels; GEM 7.2
     mw: 9
     source: https://ina.hr/en/announcement/ina-becomes-a-producer-of-electrical-energy-from-renewable-sources
+  # solar farms of HEP, to the grid (2026-12-30). GEM's points are on the plants in Sentinel-2 pictures
+  - plant: osm:way/773198692 # Cres, in trial operation since October 2026
+    status: operating
+    year: 2026
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+  - plant: gem:L100001007155:operating # GEM: Virovitica-Podravina County solar project I, 10 MW, 2023
+    name: Sunčana elektrana Radosavci
+    mw: 9.99
+    year: 2026
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+  - plant: gem:L100001052748:operating # GEM: Osijek-Baranja County solar project III, 11.1 MW; its 2024 stays, for
+    # HEP gives only the regular operation (August 2025) and not when the trial began
+    name: Sunčana elektrana Črnkovci
+    mw: 8.5
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+  # the only solar farm around Vinica in the pictures, and HEP's is in that municipality
+  - plant: gem:L100001007164:operating # GEM: Varaždin County solar project V, 5.5 MW, 2022
+    name: Sunčana elektrana Jambrek
+    mw: 4.99
+    # in trial operation since 2024: https://www.dnevno.hr/gospodarstvo-i-turizam/gradi-se-najveca-suncana-elektrana-u-hrvatskoj-2714394/
+    year: 2024
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
 
 # a plant whose units work for two countries, each on its own grid: a record per unit, so that each country's
 # sum has its own; the first keeps the plant's id. The positions are the two ends of the building. The plant is
@@ -587,7 +609,7 @@ split:
       - {id: "gem:L100000604070:operating", name: HE Dubrovnik A, country: HR, mw: 126, lon: 18.23605, lat: 42.60308}
       - {id: "gem:L100000604070-G100000604109:operating", name: HE Dubrovnik B, country: BA, mw: 126, lon: 18.23631, lat: 42.60274}
 
-# plants no source has yet, from a public document (added_plants.py): only planned ones or those being built.
+# plants no source has yet, from a public document (added_plants.py): planned, being built or running.
 # Added after all matching. The build log and conflation.json ("added") say when a source may have one by now or
 # when an entry has not been checked for a year; then delete or update it
 added:
@@ -605,3 +627,16 @@ added:
     approximate: true
     source: https://mzozt.gov.hr/UserDocsImages/UPRAVA-ZA-PROCJENU-UTJECAJA-NA-OKOLIS-ODRZIVO-GOSPODARENJE-OTPADOM/Puo/13_08_2026_Informacija_CHE_RHE_Vinodol.pdf
     checked: 2026-12-27
+  # in trial operation since December 2025. HEP gives the business zone 3 of Lipik, which is in Dobrovac; the
+  # point is the middle of the solar field built there by the railway in 2025 (Sentinel-2, before and after)
+  - id: se-lipik
+    name: Sunčana elektrana Lipik
+    technology: solar
+    status: operating
+    mw: 5
+    operator: HEP d.d.
+    year: 2025
+    location: [17.13145, 45.41762]
+    approximate: false
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+    checked: 2026-12-30
