@@ -67,17 +67,17 @@ export const learnDoor = (lang: Lang): Door =>
     ICONS.learn,
   );
 
-/** On the learning page: the quiz about what it explains. */
+/** On the learning page: its quiz. */
 export const quizDoor = (lang: Lang): Door =>
   door(
     {
       hr: [
         "Kviz: koliko znaš o struji?",
-        "kratka pitanja o ovome što se ovdje uči, uz objašnjenje svakog odgovora",
+        "kratka pitanja o struji, mreži i elektranama, uz objašnjenje svakog odgovora",
       ],
       en: [
         "Quiz: how much do you know?",
-        "short questions on what this page teaches, with every answer explained",
+        "short questions on electricity, the grid and power plants, with every answer explained",
       ],
     },
     lang,
