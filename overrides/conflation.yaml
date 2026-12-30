@@ -504,7 +504,8 @@ capacity:
     source: https://vegagroup.al/portfolio-item/international-airport-zayed/
 
 # a plant whose units work for two countries, each on its own grid: a record per unit, so that each country's
-# sum has its own; the first keeps the plant's id. The positions are the two ends of the building
+# sum has its own; the first keeps the plant's id. The positions are the two ends of the building. The plant is
+# found by its GEM id even when it was matched to a record of OpenStreetMap, which the parts then replace
 split:
   # unit A works for Croatia, unit B for Bosnia and Herzegovina; Hidroelektrane na Trebišnjici, too, give
   # their part as 126 MW: https://henatrebisnjici.com/sistem/he-dubrovnik/

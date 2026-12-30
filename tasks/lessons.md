@@ -1266,3 +1266,8 @@
 - What happened: `daycard.spec.ts` je u jednom testu crtao i spremao četiri slike. Na sporom poslužitelju prešao je 45 s i zaustavio objavu #329, iako u kodu nije bilo greške.
 - Root cause: provjere su se dodavale istom testu sa svakom novom slikom, a rok od 45 s vrijedi za cijeli test.
 - Rule going forward: nova slika ili prikaz dobiva svoj test sa zajedničkim otvaranjem u pomoćnoj funkciji; rok se ne produljuje da bi test prošao.
+
+### L-179 — Odluka vezana uz id zapisa prestala je vrijediti bez greške (2026-12-30)
+- What happened: podjela HE Dubrovnik na dva agregata nije se primijenila u probnoj izgradnji, pa je BiH ostala bez 126 MW. Nađeno je slučajno, provjerom županija; javljala ju je samo stavka u `unusedOverrides`.
+- Root cause: odluka je elektranu tražila po id-u zapisa na karti. Kad je OSM promijenio vrstu relacije, zapis je dobio drugi id, iako je elektrana ista.
+- Rule going forward: ručna odluka traži objekt po njegovu izvoru, ne po id-u koji ovisi o spajanju. U svakoj probnoj i tjednoj izgradnji pogledati je li `unusedOverrides` prazan.

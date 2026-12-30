@@ -888,6 +888,58 @@ def test_a_plant_of_two_countries_is_a_record_for_each(index: CountryIndex, tmp_
     assert result.unused_overrides == []
 
 
+def test_a_split_plant_is_found_when_openstreetmap_has_it_too(index: CountryIndex, tmp_path: Path) -> None:
+    path = tmp_path / "overrides.yaml"
+    path.write_text(SPLIT)
+    mapped = osm("osm:relation/8", 16.0, 45.5, name="Hidroelektrana Dubrovnik", mw=252)
+    whole = gem(1, 16.0, 45.5, name="Dubrovnik hydroelectric plant", mw=252)
+    second = gem(1, 16.0, 45.52, name="Dubrovnik hydroelectric plant", mw=300, status=Status.PLANNED)
+    result = conflate(
+        {mapped.id: mapped},
+        [whole, second],
+        index=index,
+        scope=SCOPE,
+        retrieved_at=NOW,
+        overrides=Overrides.load(path),
+    )
+    assert [(c.osm_id, c.gem_key) for c in result.matched] == [("osm:relation/8", "L100000000001:operating")]
+    a_id, b_id = "gem:L100000000001:operating", "gem:L100000000001-G100000000009:operating"
+    planned = "gem:L100000000001:planned"
+    # the record they were matched into is gone, and the plant is not counted twice
+    assert set(result.plants) == {a_id, b_id, planned}
+    assert [(p.country, p.capacity_mw) for p in (result.plants[a_id], result.plants[b_id])] == [
+        ("HR", 126),
+        ("BA", 126),
+    ]
+    assert result.plants[planned].expansion_of == a_id
+    # a page of the matched record is sent on to the first part (web moved.ts), so only that one names it
+    assert [[(s.source, s.source_id) for s in result.plants[i].provenance] for i in (a_id, b_id)] == [
+        [("gem", a_id[4:]), ("openstreetmap", "relation/8"), ("openstreetmap", "way/7")],
+        [("gem", b_id[4:]), ("openstreetmap", "way/7")],
+    ]
+    (row,) = result.report({})["split"]
+    assert (row["plant"], row["record"]) == (a_id, "osm:relation/8")
+    assert result.unused_overrides == []
+
+
+def test_a_split_names_the_building_once(index: CountryIndex, tmp_path: Path) -> None:
+    path = tmp_path / "overrides.yaml"
+    path.write_text(SPLIT)
+    building = osm("osm:way/7", 16.0, 45.5, name="Hidroelektrana Dubrovnik", mw=252)
+    whole = gem(1, 16.0, 45.5, name="Dubrovnik hydroelectric plant", mw=252)
+    result = conflate(
+        {building.id: building},
+        [whole],
+        index=index,
+        scope=SCOPE,
+        retrieved_at=NOW,
+        overrides=Overrides.load(path),
+    )
+    assert len(result.plants) == 2
+    for plant in result.plants.values():
+        assert [s.source_id for s in plant.provenance if s.source == "openstreetmap"] == ["way/7"]
+
+
 def test_a_split_of_a_plant_that_is_gone_is_unused(index: CountryIndex, tmp_path: Path) -> None:
     path = tmp_path / "overrides.yaml"
     path.write_text(SPLIT)
