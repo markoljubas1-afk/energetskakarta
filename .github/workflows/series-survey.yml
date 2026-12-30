@@ -2,8 +2,8 @@
 # per production type (A75), total load (A65) and day-ahead prices (A44). Areas outside the map (Albania,
 # Kosovo) are planned against this answer before they join (Faza AX in tasks/todo.md); Serbia's table shows
 # whether its figures still include Kosovo's plants. Publishes nothing: the tables go to the job summary and
-# series-survey.json to the run's artifacts. With `price_months` it also makes the monthly price totals of every
-# country, as energy-daily would, into the artifacts only: a rehearsal before they are published. Started by
+# series-survey.json to the run's artifacts. With `price_months` it makes the monthly price totals of every country
+# instead, as energy-daily would, into the artifacts only: a rehearsal before they are published. Started by
 # hand only.
 name: series-survey
 
@@ -15,7 +15,7 @@ on:
         default: "AL,XK,RS"
         required: true
       price_months:
-        description: "Rehearse the monthly price totals for this many months (0: skip)"
+        description: "Instead of the survey, rehearse the price totals for this many months (0: the survey)"
         default: "0"
 
 permissions:
@@ -38,6 +38,7 @@ jobs:
           cache-dependency-path: pipeline/pyproject.toml
       - run: python -m pip install -e .
       - name: Survey generation, load and prices
+        if: inputs.price_months == '0'
         env:
           ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
           COUNTRIES: ${{ inputs.countries }}

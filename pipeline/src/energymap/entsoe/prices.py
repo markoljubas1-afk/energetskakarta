@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from typing import Any, Protocol
 
@@ -51,6 +52,10 @@ COUNTRY_ZONES: dict[str, str] = {
         ("XK", "XK"),
     )
 }
+
+# Countries asked side by side. A month takes the platform about 20 seconds, so 27 months of nine countries one
+# after another did not fit in an hour (30 December 2026); the client keeps to the request rate for all of them.
+WORKERS = 4
 
 # a country's months, by "2026-10"
 Months = dict[str, dict[str, Any]]
@@ -144,23 +149,29 @@ def collect(source: PriceSource, months: Sequence[str], country: str = HOME) -> 
 
 
 def collect_all(source: PriceSource, months: Sequence[str]) -> dict[str, Months]:
-    """Every country's totals. Croatia's failure stops the run; another's leaves it out."""
+    """Every country's totals. Croatia's failure stops the run before the others are asked."""
     found = {HOME: collect(source, months, HOME)}
-    for country in COUNTRY_ZONES:
-        if country == HOME:
-            continue
-        try:
-            answer = collect(source, months, country)
-        except (EntsoeError, EntsoeParseError) as error:
-            log.warning(
-                "no answer for a country's prices; keeping its published months",
-                extra={"country": country, "error": str(error)},
-            )
-            continue
-        found[country] = {month: stats for month, stats in answer.items() if consistent(stats)}
-        if dropped := sorted(answer.keys() - found[country].keys()):
-            log.warning("price totals contradict one another", extra={"country": country, "months": dropped})
+    others = [country for country in COUNTRY_ZONES if country != HOME]
+    with ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="entsoe-prices") as pool:
+        answers = pool.map(lambda country: _collect_other(source, months, country), others)
+        found.update(zip(others, answers, strict=True))
     return found
+
+
+def _collect_other(source: PriceSource, months: Sequence[str], country: str) -> Months:
+    """Another country's totals; none when it does not answer, and without those that cannot be true."""
+    try:
+        answer = collect(source, months, country)
+    except (EntsoeError, EntsoeParseError) as error:
+        log.warning(
+            "no answer for a country's prices; keeping its published months",
+            extra={"country": country, "error": str(error)},
+        )
+        return {}
+    kept = {month: stats for month, stats in answer.items() if consistent(stats)}
+    if dropped := sorted(answer.keys() - kept.keys()):
+        log.warning("price totals contradict one another", extra={"country": country, "months": dropped})
+    return kept
 
 
 def _laid_over(before: Months, fresh: Months, country: str) -> Months:
