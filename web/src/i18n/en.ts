@@ -694,7 +694,7 @@ export const en: Dictionary = {
   compareCo2Note:
     "CO₂ is calculated from generation by source with IPCC AR5 lifecycle factors, not measured. The renewable share is a share of generation, not of consumption. A country without complete data for the period is not shown.",
   comparePriceNote:
-    "The average price is the day-ahead exchange price; GridAtlas publishes it for Croatia only so far.",
+    "The average price is the wholesale day-ahead exchange price, without grid fees, taxes and levies; Italy's is that of its northern zone.",
   compareReport: "Monthly report: {month}",
   compareMonthPicture: "Picture of the month to share",
   energyTitle: "Generation and load over time",

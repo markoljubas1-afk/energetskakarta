@@ -371,7 +371,7 @@ export function rankBars(rows: readonly RankRow[], wide = false): string {
       `<div class="rrow${row.own ? " own" : ""}"><span class="rname">${row.name}</span><span class="rbar">${svg(
         `<rect class="track" x="0" y="0" width="1000" height="10" rx="5"/>${bar("fill", row.value, 1, 0, 10)}`,
         10,
-      )}</span><span class="sval"><b>${e(row.text)}</b> <small>${e(row.detail)}</small></span></div>`,
+      )}</span><span class="sval"><b>${e(row.text)}</b>${row.detail === "" ? "" : ` <small>${e(row.detail)}</small>`}</span></div>`,
   );
   return `<div class="ranking${wide ? " wide" : ""}">${items.join("")}</div>`;
 }

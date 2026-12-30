@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Periods } from "../data/energy";
+import type { PriceMonth } from "../data/priceMonths";
 import { SAMPLE_EXCHANGE } from "../data/exchange.fixture";
 import { parseState } from "../state/url";
 import { weakDescriptions } from "./descriptions.fixture";
@@ -248,6 +249,98 @@ describe("the comparisons page", () => {
     expect(text.split("RVSUN-om 1244").length).toBe(2);
     expect(html(page("/en/comparisons/", data))).toContain("equals 35% of Croatia");
     expect(html(page("/usporedbe/"))).not.toContain("Struja preko granice, prema");
+  });
+
+  describe("the exchange price", () => {
+    const stats = (average: number, more: Partial<PriceMonth> = {}): PriceMonth => ({
+      hours: 720,
+      reported: 720,
+      freeHours: 0,
+      freeDays: 0,
+      min: 5,
+      minAt: "2026-09-06T13:00:00+02:00",
+      average,
+      ...more,
+    });
+    const priced = (zones: Record<string, Record<string, PriceMonth>>): SiteData =>
+      bareSite({
+        energy,
+        priceMonths: {
+          version: 1,
+          generatedAt: "2026-10-10T06:00:00+00:00",
+          source: "ENTSO-E Transparency Platform",
+          timezone: "Europe/Zagreb",
+          zones: Object.fromEntries(
+            Object.entries(zones).map(([code, months]) => [code, { zone: code, months }]),
+          ),
+        },
+      });
+    const HR = {
+      "2025-09": stats(80),
+      "2026-09": stats(100.04, { freeHours: 12, freeDays: 3, min: -4 }),
+      // under way: not a month yet
+      "2026-10": stats(300, { reported: 200 }),
+    };
+
+    it("ranks the newest whole month, the dearest first, with the year before and the hours at zero", () => {
+      const data = priced({
+        HR,
+        HU: { "2026-09": stats(125) },
+        IT: { "2026-09": stats(110) },
+        AL: { "2026-09": stats(90.01) },
+        XK: { "2026-09": stats(90.02) },
+        RS: { "2026-09": stats(1, { reported: 719 }) },
+      });
+      const p = page("/usporedbe/", data);
+      const text = html(p);
+      expect(text).toContain("Cijena struje na burzi: rujan 2026.");
+      expect(text).toContain(
+        "U rujnu 2026. prosječna cijena struje na burzi u Hrvatskoj bila je 100 €/MWh. Najviši prosjek: Mađarska (125 €/MWh). Najniži prosjek: Kosovo*, Albanija (90 €/MWh).",
+      );
+      expect(text).toContain("<small>godinu ranije 80</small>");
+      // the others have no year before yet: no empty line under them, and the text says so
+      expect(text).toContain("gdje je objavljen");
+      expect(text).not.toContain("<small></small>");
+      // average, a year earlier, the lowest hour, the hours at or below zero
+      expect(text).toMatch(/Hrvatska<[^]*?>100<[^]*?>80<[^]*?>[-−]4<[^]*?>12</);
+      const names = [...text.matchAll(/class="rname">([^<]+)</g)].map(([, name]) => name).slice(-5);
+      expect(names).toEqual(["Mađarska", "Italija (sjever)", "Hrvatska", "Kosovo*", "Albanija"]);
+      expect(text).toContain(
+        "Nisu u poretku jer nemaju cijenu za svaki sat mjeseca: Slovenija, Srbija, Bosna i Hercegovina, Crna Gora, Austrija.",
+      );
+      expect(text).toContain("a ne cijena na računu kućanstva");
+      expect(p.title).toContain("cijene");
+      expect(weakDescriptions(comparePages(data))).toEqual([]);
+      expect(p.title.length).toBeLessThanOrEqual(60);
+      expect(html(page("/en/comparisons/", data))).toContain("In September 2026, the average exchange price");
+    });
+
+    it("says that the averages are almost the same rather than naming a dearest one", () => {
+      const near = { "2026-09": stats(100.5) };
+      const text = html(page("/usporedbe/", priced({ HR, HU: near, SI: near })));
+      expect(text).toContain("U svim zemljama u poretku bila je gotovo jednaka.");
+      expect(text).not.toContain("Najviši prosjek");
+      const fresh = { "2026-09": stats(100) };
+      const young = html(page("/usporedbe/", priced({ HR: fresh, HU: near, SI: near })));
+      expect(young).toContain("Prosječna cijena dan unaprijed. Sati");
+    });
+
+    it("is left out with fewer than three countries or without Croatia, and the title promises no prices", () => {
+      const one = { "2026-09": stats(90) };
+      for (const zones of [{ HR }, { HR, HU: one }, { HU: one, SI: one, AT: one }]) {
+        const p = page("/usporedbe/", priced(zones));
+        expect(html(p)).not.toContain("Cijena struje na burzi");
+        expect(p.title).toBe(COMPARE_COPY.hr.title);
+      }
+    });
+
+    it("draws no bar for a month at or below zero", () => {
+      const low = { "2026-09": stats(-3, { freeHours: 700, min: -50 }) };
+      const text = html(page("/usporedbe/", priced({ HR, HU: low, SI: { "2026-09": stats(50) } })));
+      expect(text).toMatch(
+        /Mađarska<\/span><span class="rbar"><svg[^>]*><rect class="track"[^>]*\/><rect class="fill"[^>]*width="0"/,
+      );
+    });
   });
 
   it("names every table apart for a screen reader", () => {
