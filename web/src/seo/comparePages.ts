@@ -7,7 +7,7 @@
  * its findings (compareFindings.ts) and the figures its rows, so the page and the app cannot say two things.
  * Each comparison links into the app set to that same comparison. No monthly data for Croatia, no page.
  */
-import { krskoHalfOfPeriod } from "../data/krsko";
+import { krskoHalfOfPeriod, krskoNote } from "../data/krsko";
 import { createI18n, type I18n } from "../i18n";
 import {
   areaRows,
@@ -24,6 +24,7 @@ import {
   type YearPair,
 } from "../reports/compare";
 import { countriesFinding, monthFinding, yearsFinding, type Tile } from "../reports/compareFindings";
+import { netImports, type NetImports, type Unranked } from "../reports/netImport";
 import { duelHeadline, duelKrsko, resolveDuel } from "../reports/duel";
 import { SCOPE_COUNTRIES, type CountryCode } from "../domain";
 import { ENERGY_AREAS, LANGS, type Lang } from "../state/url";
@@ -35,6 +36,7 @@ import { KOSOVO_NOTE } from "./kosovo";
 import { SOURCE_TERMS } from "./license";
 import { callout, escapeHtml as e, linkedTable, list, table } from "./markup";
 import { ogImage } from "./ogImages";
+import { hasTradePage } from "./tradePages";
 import { reportLinks, reportMonths, rowIntensity } from "./report";
 import { monthName, REPORT_COPY } from "./reportCopy";
 import {
@@ -50,6 +52,21 @@ import {
 
 const ENTSOE_URL = "https://transparency.entsoe.eu/";
 const HOME = "HR";
+
+/** The section on electricity across the borders (reports/netImport.ts). */
+interface BordersCopy {
+  heading: string;
+  /** Croatia's sentence, as a net importer or a net exporter */
+  importer: (span: string, share: string, came: string, out: string) => string;
+  exporter: (span: string, share: string, came: string, out: string) => string;
+  chart: string;
+  exports: string;
+  detail: (came: string, out: string) => string;
+  columns: string[];
+  unranked: (list: string) => string;
+  why: Record<Unranked, string>;
+  physical: string;
+}
 
 interface Copy {
   title: string;
@@ -69,6 +86,7 @@ interface Copy {
   };
   countries: { heading: (year: string) => string; chart: string; country: string; largest: string };
   /** what a tile compares: its name, the change, and the two figures */
+  borders: BordersCopy;
   tiles: [string, string, string];
   incomplete: string;
   read: { heading: string; items: string[] };
@@ -79,11 +97,11 @@ interface Copy {
 
 export const COMPARE_COPY: Record<Lang, Copy> = {
   hr: {
-    title: "Usporedbe proizvodnje struje: Hrvatska i regija",
+    title: "Usporedbe struje: proizvodnja i razmjena u regiji",
     description:
-      "Proizvodnja struje u Hrvatskoj godinu prema godini i isti mjesec kroz godine, te zemlje regije usporedno. Udio obnovljivih izvora i CO₂, prema podacima ENTSO-E-a.",
-    heading: "Usporedbe proizvodnje struje",
-    lead: "Zadnje potpune usporedbe proizvodnje struje, riječima, grafikonima i tablicama: Hrvatska godinu prema godini, isti mjesec kroz godine i zemlje regije jedna uz drugu. Brojke su mjesečni i godišnji zbrojevi s ENTSO-E Transparency platforme; ništa nije procijenjeno.",
+      "Proizvodnja struje u Hrvatskoj godinu prema godini i isti mjesec kroz godine, a zemlje regije po obnovljivim izvorima, CO₂ i struji preko granice.",
+    heading: "Usporedbe proizvodnje i razmjene struje",
+    lead: "Zadnje potpune usporedbe, riječima, grafikonima i tablicama: Hrvatska godinu prema godini, isti mjesec kroz godine, zemlje regije jedna uz drugu i koliko struje svakoj dolazi preko granice. Brojke su mjesečni i godišnji zbrojevi s ENTSO-E Transparency platforme; ništa nije procijenjeno.",
     open: {
       text: "Složite vlastitu usporedbu: druga zemlja, drugi mjesec ili druge godine, s grafovima koje možete podijeliti.",
       label: "Otvori usporedbe",
@@ -110,6 +128,26 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
       country: "Zemlja",
       largest: "Najveći izvor",
     },
+    borders: {
+      heading: "Struja preko granice, prema potrošnji",
+      importer: (span, share, came, out) =>
+        `U dvanaest mjeseci (${span}) u Hrvatsku je preko granice ušlo ${came} struje, a izašlo ${out}. Razlika je jednaka ${share} hrvatske potrošnje.`,
+      exporter: (span, share, came, out) =>
+        `U dvanaest mjeseci (${span}) iz Hrvatske je preko granice izašlo ${out} struje, a ušlo ${came}. Razlika je jednaka ${share} hrvatske potrošnje.`,
+      chart: "Neto uvoz (ušlo manje izašlo) kao udio potrošnje; ispod njega količine:",
+      exports: "neto izvoz",
+      detail: (came, out) => `ušlo ${came} · izašlo ${out}`,
+      columns: ["Zemlja", "Neto uvoz, udio potrošnje", "Ušlo", "Izašlo", "Razlika", "Potrošnja"],
+      unranked: (names) => `Nisu u poretku: ${names}.`,
+      why: {
+        flows: "tokovi preko granice nisu potpuni",
+        generation: "proizvodnja nije potpuna",
+        consumption: "potrošnja nije potpuna",
+        balance: "proizvodnja i neto uvoz ne slažu se s potrošnjom",
+      },
+      physical:
+        "To je struja koja je stvarno prešla granicu, a ne trgovina. Dio samo prolazi kroz zemlju, pa se gleda razlika između ulaza i izlaza.",
+    },
     tiles: ["Pokazatelj", "Promjena", "Prije → sada"],
     incomplete: "nepotpuno",
     read: {
@@ -119,18 +157,24 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
         "Udio obnovljivih izvora je udio u proizvodnji, ne u potrošnji, i mijenja se u postotnim bodovima (p. b.).",
         "CO₂ je izračun iz proizvodnje po izvoru i faktora IPCC AR5 za cijeli životni vijek elektrane, ne mjerenje.",
         "Zemlja bez potpunih podataka za razdoblje nije u poretku; nijedna brojka nije dopunjena ni procijenjena.",
+        "U poretku po struji preko granice zemlja je samo ako proizvodnja i neto uvoz zajedno daju 90 do 110 % njezine potrošnje. Veće odstupanje znači da neki podatak nedostaje ili nije točan.",
       ],
     },
     more: "Više",
-    linkText: "Usporedbe proizvodnje struje",
-    variables: ["proizvodnja po izvoru", "udio obnovljivih izvora", "ugljični intenzitet (izračun)"],
+    linkText: "Usporedbe proizvodnje i razmjene struje",
+    variables: [
+      "proizvodnja po izvoru",
+      "udio obnovljivih izvora",
+      "ugljični intenzitet (izračun)",
+      "neto uvoz struje",
+    ],
   },
   en: {
-    title: "Electricity generation compared: Croatia and the region",
+    title: "Electricity generation and exchange in the region compared",
     description:
-      "Croatia's electricity generation year against year and the same month across the years, and the region's countries side by side. The renewable share and CO₂, from ENTSO-E data.",
-    heading: "Electricity generation compared",
-    lead: "The latest complete comparisons of electricity generation, in words, charts and tables: Croatia year against year, the same month across the years, and the region's countries side by side. The figures are monthly and yearly totals from the ENTSO-E Transparency Platform; nothing is estimated.",
+      "Croatia's electricity year against year and by month, and the region's countries by renewable share, CO₂ and electricity across borders.",
+    heading: "Electricity generation and exchange compared",
+    lead: "The latest complete comparisons, in words, charts and tables: Croatia year against year, the same month across the years, the region's countries side by side, and how much electricity comes to each across its borders. The figures are monthly and yearly totals from the ENTSO-E Transparency Platform; nothing is estimated.",
     open: {
       text: "Make your own comparison: another country, another month or other years, with charts you can share.",
       label: "Open the comparisons",
@@ -157,6 +201,26 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
       country: "Country",
       largest: "Largest source",
     },
+    borders: {
+      heading: "Electricity across the borders, against consumption",
+      importer: (span, share, came, out) =>
+        `In twelve months (${span}), ${came} of electricity came into Croatia across its borders and ${out} went out. The difference equals ${share} of Croatia's consumption.`,
+      exporter: (span, share, came, out) =>
+        `In twelve months (${span}), ${out} of electricity left Croatia across its borders and ${came} came in. The difference equals ${share} of Croatia's consumption.`,
+      chart: "Net import (in minus out) as a share of consumption; under it the amounts:",
+      exports: "net export",
+      detail: (came, out) => `in ${came} · out ${out}`,
+      columns: ["Country", "Net import, share of consumption", "In", "Out", "Difference", "Consumption"],
+      unranked: (names) => `Not in the ranking: ${names}.`,
+      why: {
+        flows: "flows across the borders are not complete",
+        generation: "generation is not complete",
+        consumption: "consumption is not complete",
+        balance: "generation and net import do not add up to consumption",
+      },
+      physical:
+        "This is electricity that actually crossed a border, not trade. Some of it only passes through a country, which is why the difference between in and out is shown.",
+    },
     tiles: ["Measure", "Change", "Before → now"],
     incomplete: "incomplete",
     read: {
@@ -166,11 +230,17 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
         "The renewable share is a share of generation, not of consumption, and changes in percentage points (pp).",
         "CO₂ is a calculation from generation by source and the IPCC AR5 life-cycle factors, not a measurement.",
         "A country without complete figures for a period is not in the ranking; no figure is filled in or estimated.",
+        "A country is ranked by electricity across its borders only when generation and net import together come to 90 to 110% of its consumption. A larger gap means that some figure is missing or wrong.",
       ],
     },
     more: "More",
-    linkText: "Electricity generation compared",
-    variables: ["generation by source", "renewable share", "carbon intensity (calculated)"],
+    linkText: "Electricity generation and exchange compared",
+    variables: [
+      "generation by source",
+      "renewable share",
+      "carbon intensity (calculated)",
+      "net import of electricity",
+    ],
   },
 };
 
@@ -423,6 +493,82 @@ function countriesSection(site: SiteData, lang: Lang, i18n: I18n, all: Shown, ye
   };
 }
 
+/** The countries by net import of electricity over twelve months, as a share of consumption. */
+function bordersSection(site: SiteData, lang: Lang, i18n: I18n, all: NetImports, footnote: boolean): Section {
+  const copy = COMPARE_COPY[lang].borders;
+  const named = (code: CountryCode): string => i18n.country(code) + (code === "XK" ? "*" : "");
+  const amount = (gwh: number): string => i18n.energy(gwh * 1000);
+  const signed = (gwh: number): string => `${gwh < 0 ? "−" : "+"}${amount(Math.abs(gwh))}`;
+  const span = `${monthName(lang, all.from)} – ${monthName(lang, all.to)}`;
+  const rows = all.ranked.map((each) => {
+    const name = e(named(each.code));
+    return {
+      code: each.code,
+      name: hasTradePage(site, each.code)
+        ? `<a href="${PATHS[lang].trade(each.code.toLowerCase())}">${name}</a>`
+        : name,
+      value: each.share,
+      share: each.share < 0 ? `${copy.exports} ${i18n.percent(-each.share)}` : i18n.percent(each.share),
+      came: amount(each.imported),
+      out: amount(each.exported),
+      net: signed(each.imported - each.exported),
+      consumption: amount(each.consumption),
+    };
+  });
+  const home = all.ranked.find((each) => each.code === HOME);
+  const said = home
+    ? (home.share < 0 ? copy.exporter : copy.importer)(
+        span,
+        i18n.percent(Math.abs(home.share)),
+        amount(home.imported),
+        amount(home.exported),
+      )
+    : null;
+  const krsko =
+    home && all.krskoHalf !== null
+      ? krskoNote(i18n, HOME, amount(all.krskoHalf), i18n.percent(all.krskoHalf / home.consumption))
+      : i18n.t("krskoCountryHr");
+  const notes = [
+    copy.physical,
+    ...(all.unranked.length > 0
+      ? [copy.unranked(all.unranked.map(({ code, why }) => `${named(code)} (${copy.why[why]})`).join(", "))]
+      : []),
+    ...(footnote ? [`* ${KOSOVO_NOTE[lang]}`] : []),
+  ];
+  return {
+    heading: copy.heading,
+    html:
+      // Croatia's half of Krško stands right under the share it is part of
+      [said, krsko].map((text) => (text === null ? "" : `<p>${e(text)}</p>`)).join("") +
+      `<p>${e(copy.chart)}</p>` +
+      rankBars(
+        rows.map((row) => ({
+          name: row.name,
+          value: Math.min(1, Math.max(0, row.value)),
+          text: row.share,
+          detail: copy.detail(row.came, row.out),
+          own: row.code === HOME,
+        })),
+        true,
+      ) +
+      tableBehind(
+        CHART_COPY[lang].table,
+        linkedTable(
+          copy.columns,
+          rows.map((row): [string, ...string[]] => [
+            row.name,
+            row.share,
+            row.came,
+            row.out,
+            row.net,
+            row.consumption,
+          ]),
+        ),
+      ) +
+      notes.map((note) => `<p>${e(note)}</p>`).join(""),
+  };
+}
+
 function comparePage(site: SiteData, lang: Lang, all: Shown): StaticPage {
   const copy = COMPARE_COPY[lang];
   const i18n = createI18n(lang);
@@ -434,6 +580,9 @@ function comparePage(site: SiteData, lang: Lang, all: Shown): StaticPage {
   if (month) sections.push(month);
   const countries = all.year === null ? null : countriesSection(site, lang, i18n, all, all.year);
   if (countries) sections.push(countries);
+  const borders = site.exchange && site.energy ? netImports(site.exchange, site.energy) : null;
+  // the countries' section carries the footnote on Kosovo for the whole page
+  if (borders) sections.push(bordersSection(site, lang, i18n, borders, countries === null));
   sections.push({ heading: copy.read.heading, html: list(copy.read.items.map((item) => e(item))) });
   const more = [
     ...reportLinks(site, lang, { latest: true }),

@@ -340,7 +340,7 @@ primjenjuju.
 
 ---
 
-## Plan: cijene struje te uvoz i izvoz u Usporedbama (2026-12-30, čeka odobrenje)
+## Plan: cijene struje te uvoz i izvoz u Usporedbama (2026-12-30, odobreno 30. 12.)
 
 **Cilj:** `/usporedbe/` danas uspoređuje samo proizvodnju. Čitatelj treba na istoj stranici vidjeti i koliko koja zemlja ovisi o struji preko granice te gdje je struja na burzi skuplja.
 
@@ -396,7 +396,11 @@ Pokrivenost sama ne hvata slučaj Crne Gore, pa treba i pravilo o zbroju.
 
 ### Isporuka, svako spajanje uz zasebno odobrenje
 
-- [ ] **PR 1: razmjena.** Bez novih podataka. `web/src/data/exchange.ts` (zbroj dvanaest mjeseci i provjera zbroja), `web/src/seo/comparePages.ts`, naslov i opis, testovi.
+- [ ] **PR 1: razmjena** (kod gotov 30. 12., čeka CI i odobrenje za spajanje). Bez novih podataka. Odstupanja od plana:
+  - izračun je u novoj datoteci `web/src/reports/netImport.ts`, a ne u `data/exchange.ts`: treba i proizvodnju i potrošnju;
+  - razdoblje je zadnjih dvanaest mjeseci u kojima Hrvatska može u poredak; ako joj neki mjesec nedostaje, uzima se ranije razdoblje, a piše koje;
+  - naslov i opis spominju razmjenu, a cijene tek s PR-om 2;
+  - razlika u GWh je u tablici, a ne ispod trake, jer se na mobitelu lomila u dva retka.
 - [ ] **PR 2: cijene, dohvat i prikaz.** `pipeline/src/energymap/entsoe/prices.py`: `collect` i `merge` za više zona (danas `merge` zapisuje samo jednu zemlju), `cli.py`, testovi; `comparePages.ts`; `web/src/i18n/{hr,en}.ts` (napomena).
   - Ako dohvat jedne strane zone ne uspije, ostaju njezini objavljeni mjeseci i piše se upozorenje; Hrvatska i dalje mora uspjeti, jer o njoj ovise izvještaji.
   - Postojeći čitači uzimaju `zones.HR`, pa se oblik datoteke ne mijenja.

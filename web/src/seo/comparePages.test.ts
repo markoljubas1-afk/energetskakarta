@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Periods } from "../data/energy";
+import { SAMPLE_EXCHANGE } from "../data/exchange.fixture";
 import { parseState } from "../state/url";
 import { weakDescriptions } from "./descriptions.fixture";
 import { homeBody } from "./home";
@@ -206,6 +207,47 @@ describe("the comparisons page", () => {
     // wind, 200 MWh from 100, keeps its percentage; without a small base there is no note
     expect(html(page("/usporedbe/"))).toContain('<span class="schg">+100,0 %</span>');
     expect(html(page("/usporedbe/"))).not.toContain("a ne postotak");
+  });
+
+  it("ranks the countries by net import, links and explains them, and is left out without the flows", () => {
+    // Slovenia sends Croatia 300 GWh a month and takes 100; both add up to what they use
+    const flat = (generation: Record<string, number>, load: number) => ({
+      months: block(
+        SAMPLE_EXCHANGE.months,
+        Object.fromEntries(
+          Object.entries(generation).map(([t, gwh]) => [t, SAMPLE_EXCHANGE.months.map(() => gwh * 1000)]),
+        ),
+        SAMPLE_EXCHANGE.months.map((_, i) => (i === 23 ? 0.3 : 1)),
+      ),
+      years: block(["2024", "2025"], { hydro: [6_000, 6_000] }, [1, 1]),
+      load,
+    });
+    const countries = Object.fromEntries(
+      Object.entries({ HR: flat({ hydro: 650 }, 1000), SI: flat({ nuclear: 1000 }, 810) }).map(
+        ([code, { months, years, load }]) => [
+          code,
+          { years, months: { ...months, load: months.periods.map(() => load * 1000) } },
+        ],
+      ),
+    );
+    const data = bareSite({ energy: { ...energy, countries }, exchange: SAMPLE_EXCHANGE });
+    const text = html(page("/usporedbe/", data));
+    expect(text).toContain("Struja preko granice, prema potrošnji");
+    // Croatia: 500 in, 150 out, of 1000 used
+    expect(text).toContain(
+      "U dvanaest mjeseci (prosinac 2024. – studeni 2025.) u Hrvatsku je preko granice ušlo 6 TWh struje, a izašlo 1,8 TWh. Razlika je jednaka 35 % hrvatske potrošnje.",
+    );
+    expect(text).toMatch(/Slovenija<\/span>.*?neto izvoz 2\d,\d %/);
+    // a net exporter has a word and no bar
+    expect(text).toMatch(
+      /Slovenija<\/span><span class="rbar"><svg[^>]*><rect class="track"[^>]*\/>(<rect class="fill"[^>]*width="0"[^>]*\/>)?<\/svg>/,
+    );
+    expect(text).toContain("polovica proizvodnje Nuklearne elektrane Krško, oko 6 TWh (50 % potrošnje)");
+    expect(text).toContain("Mađarska (proizvodnja nije potpuna)");
+    expect(text).toContain("Kosovo* (tokovi preko granice nisu potpuni)");
+    expect(text.split("RVSUN-om 1244").length).toBe(2);
+    expect(html(page("/en/comparisons/", data))).toContain("equals 35% of Croatia");
+    expect(html(page("/usporedbe/"))).not.toContain("Struja preko granice, prema");
   });
 
   it("names every table apart for a screen reader", () => {
