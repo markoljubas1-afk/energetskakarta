@@ -689,7 +689,7 @@ export const hr = {
   compareCo2Note:
     "CO₂ je izračun iz proizvodnje po izvoru i faktora IPCC AR5 za cijeli životni vijek elektrane, ne mjerenje. Udio obnovljivih je udio u proizvodnji, ne u potrošnji. Zemlja bez potpunih podataka za razdoblje nije prikazana.",
   comparePriceNote:
-    "Prosječna cijena je cijena na burzi dan unaprijed; GridAtlas je zasad objavljuje samo za Hrvatsku.",
+    "Prosječna cijena je veleprodajna cijena na burzi dan unaprijed, bez mrežarine, poreza i naknada; za Italiju vrijedi sjeverna zona.",
   compareReport: "Mjesečni izvještaj: {month}",
   compareMonthPicture: "Slika mjeseca za dijeljenje",
   energyTitle: "Proizvodnja i potrošnja kroz vrijeme",

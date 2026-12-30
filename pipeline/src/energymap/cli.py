@@ -1377,7 +1377,8 @@ def run(args: argparse.Namespace) -> None:
                 energy_prices.months_back(now.astimezone(ENERGY_TZ).date(), args.months),
                 now,
             )
-        print(json.dumps(sorted(price_document["zones"][energy_prices.HOME]["months"])))
+        price_zones = price_document["zones"]
+        print(json.dumps({country: sorted(zone["months"]) for country, zone in price_zones.items()}))
     elif args.group == "energy" and args.step.startswith("exchange-") and args.step != "exchange-survey":
         now = datetime.now(UTC)
         exchange_store: publish.ObjectStore = (

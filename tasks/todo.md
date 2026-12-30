@@ -406,9 +406,11 @@ Pokrivenost sama ne hvata slučaj Crne Gore, pa treba i pravilo o zbroju.
   - razdoblje je zadnjih dvanaest mjeseci u kojima Hrvatska može u poredak; ako joj neki mjesec nedostaje, uzima se ranije razdoblje, a piše koje;
   - naslov i opis spominju razmjenu, a cijene tek s PR-om 2;
   - razlika u GWh je u tablici, a ne ispod trake, jer se na mobitelu lomila u dva retka.
-- [ ] **PR 2: cijene, dohvat i prikaz.** `pipeline/src/energymap/entsoe/prices.py`: `collect` i `merge` za više zona (danas `merge` zapisuje samo jednu zemlju), `cli.py`, testovi; `comparePages.ts`; `web/src/i18n/{hr,en}.ts` (napomena).
+- [ ] **PR 2: cijene, dohvat i prikaz** (kod napisan 30. 12., čeka CI i odobrenje za spajanje). `pipeline/src/energymap/entsoe/prices.py`: `collect` i `merge` za više zona (danas `merge` zapisuje samo jednu zemlju), `cli.py`, testovi; `comparePages.ts`; `web/src/i18n/{hr,en}.ts` (napomena).
   - Ako dohvat jedne strane zone ne uspije, ostaju njezini objavljeni mjeseci i piše se upozorenje; Hrvatska i dalje mora uspjeti, jer o njoj ovise izvještaji.
   - Postojeći čitači uzimaju `zones.HR`, pa se oblik datoteke ne mijenja.
+  - Broj sati s cijenom nula ili nižom je u tablici, a ne ispod trake, jer se redak lomio.
+  - Objavljeni studeni 2026. za Hrvatsku ima 696 od 720 sati, pa ga stranica preskače i uzima zadnji potpuni mjesec. Uzrok rupe nije istražen.
 - [ ] **Objava povijesti cijena.** Ručni `energy-daily` s `price_months` = 27 (od 10. 2024.), uz zasebno odobrenje. Nakon spajanja PR-a 2 dnevni posao ionako sam počinje objavljivati zadnja dva mjeseca za sve zone, pa spajanje znači i pristanak na to.
 - [ ] Provjera uživo, HR i EN.
 

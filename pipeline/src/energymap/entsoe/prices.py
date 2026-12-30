@@ -2,13 +2,16 @@
 
 The live layer holds three days of prices and forgets them. The monthly reports want to say "in October
 the exchange price was zero or below on 6 days", so this keeps, per month, a handful of totals of the
-day-ahead auction in the home price zone: the hours and days at or below zero, the lowest hour and the
+day-ahead auction in each country's price zone: the hours and days at or below zero, the lowest hour and the
 average. Hourly values are the mean of what the auction reported for the hour (15-minute products since
 2025), the same way the live layer makes its hours, so "an hour at or below zero" means the same in both.
 
 Totals only, never hours: the document stays a few kilobytes however many years it covers. A month is
 used by the report only when every one of its hours has a price (``reported == hours``); the current
 month is stored as far as it has gone and refreshed daily. Nothing is estimated or filled in.
+
+Croatia's prices must arrive, since the monthly reports rest on them. Another country's failure is logged and
+its published months stay, so one silent zone does not hold back the rest.
 """
 
 from __future__ import annotations
@@ -19,10 +22,10 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Any, Protocol
 
-from energymap.entsoe.client import NoData
+from energymap.entsoe.client import EntsoeError, NoData
 from energymap.entsoe.energy import TIMEZONE
 from energymap.entsoe.live import PRICE_ZONES, _first_sequence, hourly, local_hours
-from energymap.entsoe.parse import Series
+from energymap.entsoe.parse import EntsoeParseError, Series
 from energymap.publish import ObjectMeta, ObjectStore
 
 log = logging.getLogger("energymap")
@@ -31,6 +34,25 @@ VERSION = 1
 KEY = "energy/prices.json"
 META = ObjectMeta("application/json; charset=utf-8", "public, max-age=3600, must-revalidate")
 HOME = "HR"
+# The price zone that stands for each country, as on the map (web/src/data/live.ts COUNTRY_PRICE_ZONE): Italy
+# has seven, and its northern one borders the region. Bosnia and Herzegovina has no day-ahead price there.
+COUNTRY_ZONES: dict[str, str] = {
+    country: PRICE_ZONES[name]
+    for country, name in (
+        ("HR", "HR"),
+        ("SI", "SI"),
+        ("HU", "HU"),
+        ("RS", "RS"),
+        ("ME", "ME"),
+        ("AT", "AT"),
+        ("IT", "IT_NORD"),
+        ("AL", "AL"),
+        ("XK", "XK"),
+    )
+}
+
+# a country's months, by "2026-10"
+Months = dict[str, dict[str, Any]]
 
 
 class PriceSource(Protocol):
@@ -81,10 +103,10 @@ def month_stats(series: list[Series], month: str) -> dict[str, Any] | None:
     }
 
 
-def collect(source: PriceSource, months: Sequence[str], country: str = HOME) -> dict[str, dict[str, Any]]:
+def collect(source: PriceSource, months: Sequence[str], country: str = HOME) -> Months:
     """The totals of each of ``months`` that the platform has prices for."""
-    zone = PRICE_ZONES[country]
-    found: dict[str, dict[str, Any]] = {}
+    zone = COUNTRY_ZONES[country]
+    found: Months = {}
     for month in months:
         start, end = month_bounds(month)
         try:
@@ -98,28 +120,56 @@ def collect(source: PriceSource, months: Sequence[str], country: str = HOME) -> 
     return found
 
 
-def merge(
-    published: dict[str, Any] | None, fresh: dict[str, dict[str, Any]], now: datetime, country: str = HOME
-) -> dict[str, Any]:
+def collect_all(source: PriceSource, months: Sequence[str]) -> dict[str, Months]:
+    """Every country's totals. Croatia's failure stops the run; another's leaves it out."""
+    found = {HOME: collect(source, months, HOME)}
+    for country in COUNTRY_ZONES:
+        if country == HOME:
+            continue
+        try:
+            found[country] = collect(source, months, country)
+        except (EntsoeError, EntsoeParseError) as error:
+            log.warning(
+                "no answer for a country's prices; keeping its published months",
+                extra={"country": country, "error": str(error)},
+            )
+    return found
+
+
+def _laid_over(before: Months, fresh: Months, country: str) -> Months:
     """The published months with the freshly fetched ones laid over them. A month that was complete stays
     as it is when the new answer for it has fewer hours: the platform dropping history must not undo it."""
-    months: dict[str, dict[str, Any]] = {}
-    if published and published.get("version") == VERSION:
-        months.update(published.get("zones", {}).get(country, {}).get("months", {}))
+    months = dict(before)
     for month, stats in fresh.items():
-        before = months.get(month)
-        if before is not None and before.get("reported", 0) > stats["reported"]:
+        known = months.get(month)
+        if known is not None and known.get("reported", 0) > stats["reported"]:
             log.warning(
-                "fewer priced hours than published; keeping the published month", extra={"month": month}
+                "fewer priced hours than published; keeping the published month",
+                extra={"country": country, "month": month},
             )
             continue
         months[month] = stats
+    return dict(sorted(months.items()))
+
+
+def merge(published: dict[str, Any] | None, fresh: dict[str, Months], now: datetime) -> dict[str, Any]:
+    """The published document with every country's fresh months laid over its own. A country that never had a
+    price is left out; Croatia stays even when empty, so that ``validate`` refuses the document."""
+    zones = published.get("zones", {}) if published and published.get("version") == VERSION else {}
+    laid = {
+        country: _laid_over(zones.get(country, {}).get("months", {}), fresh.get(country, {}), country)
+        for country in COUNTRY_ZONES
+    }
     return {
         "version": VERSION,
         "generatedAt": now.isoformat(),
         "source": "ENTSO-E Transparency Platform",
         "timezone": str(TIMEZONE),
-        "zones": {country: {"zone": PRICE_ZONES[country], "months": dict(sorted(months.items()))}},
+        "zones": {
+            country: {"zone": COUNTRY_ZONES[country], "months": months}
+            for country, months in laid.items()
+            if months or country == HOME
+        },
     }
 
 
@@ -151,10 +201,11 @@ def publish_prices(
         published = json.loads(stored) if stored is not None else None
     except ValueError:
         published = None
-    document = merge(published if isinstance(published, dict) else None, collect(source, months), now)
+    document = merge(published if isinstance(published, dict) else None, collect_all(source, months), now)
     validate(document)
     store.put_bytes(KEY, json.dumps(document, separators=(",", ":")).encode(), META)
     log.info(
-        "published monthly day-ahead price totals", extra={"months": len(document["zones"][HOME]["months"])}
+        "published monthly day-ahead price totals",
+        extra={"months": {country: len(zone["months"]) for country, zone in document["zones"].items()}},
     )
     return document

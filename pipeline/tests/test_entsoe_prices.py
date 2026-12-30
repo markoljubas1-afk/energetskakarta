@@ -10,8 +10,9 @@ import pytest
 
 from energymap import publish
 from energymap.entsoe import prices
-from energymap.entsoe.client import NoData
+from energymap.entsoe.client import EntsoeError, NoData
 from energymap.entsoe.energy import TIMEZONE
+from energymap.entsoe.live import PRICE_ZONES
 from energymap.entsoe.parse import Interval, Series
 
 NOW = datetime(2026, 11, 18, 9, 0, tzinfo=UTC)
@@ -104,7 +105,63 @@ def test_nothing_is_published_without_a_single_month(tmp_path: Path) -> None:
     assert not (tmp_path / "energy" / "prices.json").exists()
 
     contradictory = prices.merge(
-        None, {"2026-10": {**prices.collect(FakeAuction(), ["2026-10"])["2026-10"], "freeHours": 0}}, NOW
+        None,
+        {"HR": {"2026-10": {**prices.collect(FakeAuction(), ["2026-10"])["2026-10"], "freeHours": 0}}},
+        NOW,
     )
     with pytest.raises(prices.PriceDataError, match="contradict"):
         prices.validate(contradictory)
+
+
+class ByZone(FakeAuction):
+    """The same auction for every zone, except those that fail and those without a price."""
+
+    def __init__(self, *, failing: tuple[str, ...] = (), silent: tuple[str, ...] = ()) -> None:
+        super().__init__()
+        self.failing = {prices.COUNTRY_ZONES[country] for country in failing}
+        self.silent = {prices.COUNTRY_ZONES[country] for country in silent}
+
+    def prices(self, zone: str, start: datetime, end: datetime) -> list[Series]:
+        if zone in self.failing:
+            raise EntsoeError("the platform did not answer")
+        if zone in self.silent:
+            raise NoData("no prices")
+        return super().prices(zone, start, end)
+
+
+def test_every_country_has_its_zone_and_italy_its_northern_one(tmp_path: Path) -> None:
+    store = publish.DirectoryStore(tmp_path)
+    zones = prices.publish_prices(store, ByZone(silent=("ME",)), ["2026-10"], NOW)["zones"]
+    # a country that has never had a price is not in the document at all
+    assert sorted(zones) == ["AL", "AT", "HR", "HU", "IT", "RS", "SI", "XK"]
+    assert zones["IT"]["zone"] == PRICE_ZONES["IT_NORD"]
+    assert zones["SI"]["months"]["2026-10"]["average"] == zones["HR"]["months"]["2026-10"]["average"]
+    assert "BA" not in prices.COUNTRY_ZONES
+
+
+def test_a_country_that_does_not_answer_keeps_its_published_months(tmp_path: Path) -> None:
+    store = publish.DirectoryStore(tmp_path)
+    prices.publish_prices(store, ByZone(), ["2026-10"], NOW)
+    zones = prices.publish_prices(store, ByZone(failing=("SI",), silent=("HU",)), ["2026-11"], NOW)["zones"]
+    assert list(zones["SI"]["months"]) == ["2026-10"]
+    assert list(zones["HU"]["months"]) == ["2026-10"]
+    assert list(zones["AT"]["months"]) == ["2026-10", "2026-11"]
+
+
+def test_croatia_must_answer_and_a_failure_leaves_the_document_alone(tmp_path: Path) -> None:
+    store = publish.DirectoryStore(tmp_path)
+    prices.publish_prices(store, ByZone(), ["2026-10"], NOW)
+    before = (tmp_path / "energy" / "prices.json").read_bytes()
+    with pytest.raises(EntsoeError):
+        prices.publish_prices(store, ByZone(failing=("HR",)), ["2026-11"], NOW)
+    assert (tmp_path / "energy" / "prices.json").read_bytes() == before
+
+
+def test_the_document_published_with_croatia_alone_gains_the_other_countries(tmp_path: Path) -> None:
+    store = publish.DirectoryStore(tmp_path)
+    document = prices.publish_prices(store, ByZone(), ["2026-10"], NOW)
+    alone = {**document, "zones": {"HR": document["zones"]["HR"]}}
+    store.put_bytes(prices.KEY, json.dumps(alone).encode(), prices.META)
+    zones = prices.publish_prices(store, ByZone(), ["2026-11"], NOW)["zones"]
+    assert list(zones["HR"]["months"]) == ["2026-10", "2026-11"]
+    assert list(zones["RS"]["months"]) == ["2026-11"]

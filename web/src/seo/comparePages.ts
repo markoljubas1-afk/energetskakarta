@@ -7,6 +7,8 @@
  * its findings (compareFindings.ts) and the figures its rows, so the page and the app cannot say two things.
  * Each comparison links into the app set to that same comparison. No monthly data for Croatia, no page.
  */
+import { COUNTRY_PRICE_ZONE } from "../data/live";
+import { priceMonth, type PriceMonth } from "../data/priceMonths";
 import { krskoHalfOfPeriod, krskoNote } from "../data/krsko";
 import { createI18n, type I18n } from "../i18n";
 import {
@@ -31,14 +33,20 @@ import { ENERGY_AREAS, LANGS, type Lang } from "../state/url";
 import { CHART_COPY, rankBars, shareColumns, sourceBars, tableBehind } from "./charts";
 import { duelMarkup } from "./duelMarkup";
 import { ENERGY_COPY } from "./energyCopy";
-import { hasGenerationOverview, hasGenerationPage, largestSource, type PeriodRow } from "./energyPages";
+import {
+  hasGenerationOverview,
+  hasGenerationPage,
+  hasPrices,
+  largestSource,
+  type PeriodRow,
+} from "./energyPages";
 import { KOSOVO_NOTE } from "./kosovo";
 import { SOURCE_TERMS } from "./license";
 import { callout, escapeHtml as e, linkedTable, list, table } from "./markup";
 import { ogImage } from "./ogImages";
 import { hasTradePage } from "./tradePages";
 import { reportLinks, reportMonths, rowIntensity } from "./report";
-import { monthName, REPORT_COPY } from "./reportCopy";
+import { inMonth, monthName, REPORT_COPY } from "./reportCopy";
 import {
   homeCrumb,
   mapLink,
@@ -68,6 +76,24 @@ interface BordersCopy {
   physical: string;
 }
 
+/** The section on the exchange price of the newest whole month. */
+interface PricesCopy {
+  /** the page's head once the section is on it */
+  title: string;
+  description: string;
+  pageHeading: string;
+  heading: (month: string) => string;
+  /** after "U studenome 2026." / "In November 2026," */
+  home: (price: string) => string;
+  extremes: (dearest: string, cheapest: string) => string;
+  even: string;
+  chart: string;
+  yearBefore: (price: string) => string;
+  columns: [country: string, average: string, yearBefore: string, lowest: string, freeHours: string];
+  missing: (names: string) => string;
+  wholesale: string;
+}
+
 interface Copy {
   title: string;
   description: string;
@@ -87,6 +113,7 @@ interface Copy {
   countries: { heading: (year: string) => string; chart: string; country: string; largest: string };
   /** what a tile compares: its name, the change, and the two figures */
   borders: BordersCopy;
+  prices: PricesCopy;
   tiles: [string, string, string];
   incomplete: string;
   read: { heading: string; items: string[] };
@@ -147,6 +174,23 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
       },
       physical:
         "To je struja koja je stvarno prešla granicu, a ne trgovina. Dio samo prolazi kroz zemlju, pa se gleda razlika između ulaza i izlaza.",
+    },
+    prices: {
+      title: "Usporedbe struje: proizvodnja, razmjena i cijene",
+      description:
+        "Proizvodnja struje u Hrvatskoj godinu prema godini, a zemlje regije po obnovljivim izvorima, CO₂, struji preko granice i cijeni na burzi.",
+      pageHeading: "Usporedbe proizvodnje, razmjene i cijena struje",
+      heading: (month) => `Cijena struje na burzi: ${month}`,
+      home: (price) => `prosječna cijena struje na burzi u Hrvatskoj bila je ${price}.`,
+      extremes: (dearest, cheapest) => `Najviši prosjek: ${dearest}. Najniži prosjek: ${cheapest}.`,
+      even: "U svim zemljama u poretku bila je gotovo jednaka.",
+      chart:
+        "Prosječna cijena dan unaprijed; ispod nje isti mjesec godinu ranije. Sati s cijenom nula ili nižom su u tablici.",
+      yearBefore: (price) => `godinu ranije ${price}`,
+      columns: ["Zemlja", "Prosjek (€/MWh)", "Godinu ranije", "Najniži sat", "Sati na nuli ili niže"],
+      missing: (names) => `Nisu u poretku jer nemaju cijenu za svaki sat mjeseca: ${names}.`,
+      wholesale:
+        "To je veleprodajna cijena dan unaprijed, bez mrežarine, poreza i naknada, a ne cijena na računu kućanstva. Italija ima više zona; ovdje je sjeverna, koja graniči s regijom.",
     },
     tiles: ["Pokazatelj", "Promjena", "Prije → sada"],
     incomplete: "nepotpuno",
@@ -220,6 +264,23 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
       },
       physical:
         "This is electricity that actually crossed a border, not trade. Some of it only passes through a country, which is why the difference between in and out is shown.",
+    },
+    prices: {
+      title: "Electricity compared: generation, exchange and prices",
+      description:
+        "Croatia's electricity year against year, and the region's countries by renewable share, CO₂, electricity across borders and exchange price.",
+      pageHeading: "Electricity generation, exchange and prices compared",
+      heading: (month) => `Electricity price on the exchange: ${month}`,
+      home: (price) => `the average exchange price of electricity in Croatia was ${price}.`,
+      extremes: (dearest, cheapest) => `Highest average: ${dearest}. Lowest average: ${cheapest}.`,
+      even: "It was almost the same in every country in the ranking.",
+      chart:
+        "Average day-ahead price; under it the same month a year earlier. The hours at or below zero are in the table.",
+      yearBefore: (price) => `a year earlier ${price}`,
+      columns: ["Country", "Average (€/MWh)", "A year earlier", "Lowest hour", "Hours at or below zero"],
+      missing: (names) => `Not in the ranking, as they have no price for every hour of the month: ${names}.`,
+      wholesale:
+        "This is the wholesale day-ahead price, without grid fees, taxes and levies, not the price on a household's bill. Italy has several zones; this is the northern one, which borders the region.",
     },
     tiles: ["Measure", "Change", "Before → now"],
     incomplete: "incomplete",
@@ -569,6 +630,89 @@ function bordersSection(site: SiteData, lang: Lang, i18n: I18n, all: NetImports,
   };
 }
 
+/** Fewer countries than this with a price are no comparison. */
+const LEAST_PRICED = 3;
+/** averages closer than this (€/MWh) are said to be almost the same */
+const SAME_PRICE = 1;
+
+/** The countries by the average day-ahead price of the newest month Croatia has in full; null with too few. */
+function pricesSection(site: SiteData, lang: Lang, i18n: I18n, footnote: boolean): Section | null {
+  const copy = COMPARE_COPY[lang].prices;
+  const prices = site.priceMonths;
+  const month = Object.keys(prices?.zones[HOME]?.months ?? {})
+    .sort()
+    .findLast((each) => priceMonth(prices, HOME, each) !== null);
+  if (month === undefined) return null;
+  const before = `${String(Number(month.slice(0, 4)) - 1)}${month.slice(4)}`;
+  const named = (code: CountryCode): string =>
+    COUNTRY_PRICE_ZONE[code] === "IT_NORD"
+      ? ENERGY_COPY[lang].prices.northernItaly
+      : i18n.country(code) + (code === "XK" ? "*" : "");
+  const priced = SCOPE_COUNTRIES.flatMap(
+    (code): { code: CountryCode; now: PriceMonth; was: number | null }[] => {
+      const now = priceMonth(prices, code, month);
+      return now ? [{ code, now, was: priceMonth(prices, code, before)?.average ?? null }] : [];
+    },
+  ).sort((a, b) => b.now.average - a.now.average);
+  const [dearest] = priced;
+  const cheapest = priced.at(-1);
+  const home = priced.find((each) => each.code === HOME);
+  if (!dearest || !cheapest || !home || priced.length < LEAST_PRICED) return null;
+  const figure = (value: number): string => i18n.number(value, 1);
+  const unit = (value: number): string => `${figure(value)} €/MWh`;
+  // countries of one market can share the figure, and then share the place
+  const at = (value: number): string =>
+    `${priced
+      .filter((each) => figure(each.now.average) === figure(value))
+      .map((each) => named(each.code))
+      .join(", ")} (${unit(value)})`;
+  const compared =
+    dearest.now.average - cheapest.now.average < SAME_PRICE
+      ? copy.even
+      : copy.extremes(at(dearest.now.average), at(cheapest.now.average));
+  const missing = SCOPE_COUNTRIES.filter((code) => !priced.some((each) => each.code === code));
+  const notes = [
+    copy.wholesale,
+    ...(missing.length > 0 ? [copy.missing(missing.map(named).join(", "))] : []),
+    ...(footnote ? [`* ${KOSOVO_NOTE[lang]}`] : []),
+  ];
+  return {
+    heading: copy.heading(monthName(lang, month)),
+    html:
+      `<p>${e(`${inMonth(lang, month)} ${copy.home(unit(home.now.average))} ${compared}`)}</p>` +
+      `<p>${e(copy.chart)}</p>` +
+      rankBars(
+        priced.map(({ code, now, was }) => ({
+          name: e(named(code)),
+          // against the dearest country; a month at or below zero has no bar
+          value: dearest.now.average > 0 ? Math.max(0, now.average / dearest.now.average) : 0,
+          text: unit(now.average),
+          detail: was === null ? "" : copy.yearBefore(figure(was)),
+          own: code === HOME,
+        })),
+        true,
+      ) +
+      tableBehind(
+        CHART_COPY[lang].table,
+        table(
+          copy.columns,
+          priced.map(({ code, now, was }) => [
+            named(code),
+            figure(now.average),
+            was === null ? "" : figure(was),
+            figure(now.min),
+            i18n.number(now.freeHours),
+          ]),
+          copy.heading(monthName(lang, month)),
+        ),
+      ) +
+      notes.map((note) => `<p>${e(note)}</p>`).join("") +
+      (hasPrices(site)
+        ? list([`<a href="${PATHS[lang].prices}">${e(ENERGY_COPY[lang].prices.linkText)}</a>`])
+        : ""),
+  };
+}
+
 function comparePage(site: SiteData, lang: Lang, all: Shown): StaticPage {
   const copy = COMPARE_COPY[lang];
   const i18n = createI18n(lang);
@@ -583,6 +727,12 @@ function comparePage(site: SiteData, lang: Lang, all: Shown): StaticPage {
   const borders = site.exchange && site.energy ? netImports(site.exchange, site.energy) : null;
   // the countries' section carries the footnote on Kosovo for the whole page
   if (borders) sections.push(bordersSection(site, lang, i18n, borders, countries === null));
+  const prices = pricesSection(site, lang, i18n, countries === null && borders === null);
+  if (prices) sections.push(prices);
+  // the head promises prices only when the page has them
+  const head = prices
+    ? { ...copy.prices, heading: copy.prices.pageHeading }
+    : { title: copy.title, description: copy.description, heading: copy.heading };
   sections.push({ heading: copy.read.heading, html: list(copy.read.items.map((item) => e(item))) });
   const more = [
     ...reportLinks(site, lang, { latest: true }),
@@ -598,9 +748,9 @@ function comparePage(site: SiteData, lang: Lang, all: Shown): StaticPage {
     path,
     lang,
     alternatePath: PATHS[other(lang)].compare,
-    title: copy.title,
-    description: copy.description,
-    heading: copy.heading,
+    title: head.title,
+    description: head.description,
+    heading: head.heading,
     lead:
       `<p>${e(copy.lead)}</p>` +
       callout(copy.open.text, { href: mapLink(lang, { p: "compare" }), label: copy.open.label }),
@@ -609,13 +759,15 @@ function comparePage(site: SiteData, lang: Lang, all: Shown): StaticPage {
       {
         "@context": "https://schema.org",
         "@type": "Dataset",
-        name: copy.title,
-        description: copy.description,
+        name: head.title,
+        description: head.description,
         inLanguage: lang,
         isAccessibleForFree: true,
         temporalCoverage: `${complete[0]?.period ?? ""}/${complete.at(-1)?.period ?? ""}`,
         spatialCoverage: { "@type": "Place", name: i18n.country(HOME) },
-        variableMeasured: copy.variables.map((variable) => ({ "@type": "PropertyValue", name: variable })),
+        variableMeasured: [...copy.variables, ...(prices ? [copy.prices.columns[1]] : [])].map(
+          (variable) => ({ "@type": "PropertyValue", name: variable }),
+        ),
         isBasedOn: [ENTSOE_URL],
         license: SOURCE_TERMS.entsoe,
         publisher: publisher(site, i18n),
