@@ -317,6 +317,7 @@ class SplitPlant:
     """One plant whose units work for two countries, each connected to its own grid: a record per unit. The
     first part keeps the plant's id and page."""
 
+    #: the id of GEM's record; the plant is found by it also when it was matched to one of OpenStreetMap
     plant: str
     source: str
     #: the OpenStreetMap object the parts' positions are read from
@@ -845,11 +846,21 @@ def _town_provenance(town: Town) -> Provenance:
     )
 
 
+def _is_gem_record(source: Provenance, record_id: str) -> bool:
+    return source.source == "gem" and f"{GEM_ID_PREFIX}{source.source_id}" == record_id
+
+
 def split_plant(whole: PowerPlant, split: SplitPlant) -> list[PowerPlant]:
     """A record per part. Everything but the name, country, capacity and position is the whole plant's; the
     positions are OpenStreetMap's, which therefore joins the sources."""
-    kept = [source for source in whole.provenance if source.source != "gem"]
-    gem = next(source for source in whole.provenance if source.source == "gem")
+    gem = next(source for source in whole.provenance if _is_gem_record(source, split.plant))
+    kept = [
+        source
+        for source in whole.provenance
+        if source.source != "gem" and f"osm:{source.source_id}" != split.osm
+    ]
+    # the web sends the page of a record on to the plant that names it (moved.ts): only the first part does
+    others = [source for source in kept if f"osm:{source.source_id}" != whole.id]
     building = Provenance(
         source="openstreetmap",
         source_id=split.osm.removeprefix("osm:"),
@@ -867,7 +878,7 @@ def split_plant(whole: PowerPlant, split: SplitPlant) -> list[PowerPlant]:
                 "location": part.location,
                 "provenance": (
                     gem.model_copy(update={"source_id": part.id.removeprefix(GEM_ID_PREFIX)}),
-                    *kept,
+                    *(kept if part.id == split.plant else others),
                     building,
                 ),
             }
@@ -1118,15 +1129,28 @@ def conflate(
 
     # 8. after the capacities, which are of whole plants
     for split in overrides.split:
-        whole = result.plants.get(split.plant)
+        # by its source and not its id, which is OpenStreetMap's once that has the plant too (L-179)
+        whole = next(
+            (
+                plant
+                for plant in result.plants.values()
+                if any(_is_gem_record(source, split.plant) for source in plant.provenance)
+            ),
+            None,
+        )
         if whole is None or any(part.id in result.plants for part in split.parts[1:]):
             result.unused_overrides.append({"kind": "split", "plant": split.plant})
             continue
         parts = split_plant(whole, split)
+        if whole.id != split.plant:
+            del result.plants[whole.id]
+            for later in [p for p in result.plants.values() if p.expansion_of == whole.id]:
+                result.plants[later.id] = later.model_copy(update={"expansion_of": split.plant})
         result.plants.update({part.id: part for part in parts})
         result.split.append(
             {
-                "plant": whole.id,
+                "plant": split.plant,
+                "record": whole.id,
                 "name": whole.name,
                 "fromMw": whole.capacity_mw,
                 "parts": [

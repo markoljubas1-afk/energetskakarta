@@ -420,3 +420,23 @@ Pokrivenost sama ne hvata slučaj Crne Gore, pa treba i pravilo o zbroju.
 - „Hrvatska je prva po uvozu” lako se pročita kao ocjena. Zato uz brojku odmah stoji Krško i ograda o fizičkom toku, a naslov je neutralan.
 - Povijest cijena za sve zone od 10. 2024. nije još ispitana: izviđanje je potvrdilo Srbiju, Albaniju i Kosovo, a Sloveniju, Mađarsku, Austriju, Crnu Goru i sjevernu Italiju potvrđuje samo satni sloj, dakle današnji podaci. Zemlja bez povijesti nema usporedbu s prošlom godinom, a cjelina ostaje.
 - Uzrok neslaganja za Crnu Goru nije poznat; pravilo je drži izvan poretka dok se zbroj ne složi.
+
+## HE Dubrovnik opet kao dva agregata — PLAN 2026-12-30 (vlasnik: „pripremi ispravak za HE Dubrovnik”)
+
+**Cilj:** prije tjedne izgradnje 4. 1. 2027. Hrvatska i BiH opet imaju svaka svojih 126 MW. Bez ispravka bi objava svih 252 MW stavila pod Hrvatsku.
+
+**Nalaz:** `relation/19686395` u OSM-u je 29. 12. promijenjena iz `multipolygon` u `site`, pa je sada elektrana s točkom. GEM-ov zapis spojen je s njom i
+više nema svoj id, a odluka `split` tražila ga je upravo po njemu. Ostala je neiskorištena (`unusedOverrides`), bez pada izgradnje.
+
+**Pristup:** `split` traži elektranu po GEM-ovu izvoru, u kojem god je zapisu. Ako je to zapis iz OSM-a, dijelovi ga zamjenjuju, a proširenja se preusmjere na
+prvi dio. Adrese obiju stranica ostaju iste.
+
+**Odbačeno:** `never` i `same` za tu relaciju (vrijedi samo do sljedeće izmjene u OSM-u); `closed` (elektrana radi).
+
+**Datoteke:** `conflate.py`, `test_conflate.py`, bilješka u `conflation.yaml`.
+
+**Rizik:** ako se elektrana u OSM-u spoji s pogrešnim GEM-ovim zapisom, podjela ide za GEM-om, a ne za položajem; id-ovi i položaji dijelova i dalje su iz odluke.
+
+- [x] kod i testovi
+- [ ] CI i probna izgradnja bez objave: jedna podjela, nema neiskorištenih odluka, Hrvatska −126 MW, BiH +126 MW
+- [ ] spajanje uz odobrenje, provjera uživo nakon izgradnje 4. 1.
