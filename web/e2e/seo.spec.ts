@@ -42,6 +42,40 @@ test("the static pages fit the screen: a wide table scrolls in its own box, not 
   }
 });
 
+test("the quiz is played with the keyboard alone, and without a script every answer opens", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/edukacija/");
+  await page.getByRole("link", { name: "Kviz: koliko znaš o struji?" }).click();
+  await expect(page).toHaveURL(/\/edukacija\/kviz\/$/);
+  const question = page.getByRole("group", { name: /^Pitanje 1 od/ });
+  await expect(question).toBeVisible();
+  await expect(page.getByRole("group", { name: /^Pitanje/ })).toHaveCount(1);
+  // wrong, said in words, and the right one shown
+  await question.getByRole("button", { name: "10 MWh", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(question.getByRole("status")).toContainText("Netočno. Energija je snaga puta vrijeme");
+  await expect(question.getByRole("button", { name: "1000 MWh Točan odgovor" })).toBeVisible();
+  await question.getByRole("button", { name: "Sljedeće pitanje" }).press("Enter");
+  // the focus went along: one Tab leads to the first answer of the next question, which is right
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("group", { name: /^Pitanje 2 od/ }).getByRole("status")).toContainText(
+    "Točno.",
+  );
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  expect(wide).toBe(false);
+
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto("/edukacija/kviz/");
+  await plain.getByText("Kojom frekvencijom titra struja u kontinentalnoj Europi?").first().click();
+  await expect(plain.getByText("Točan odgovor: 50 Hz.")).toBeVisible();
+  await expect(plain.getByRole("button", { name: "Sljedeće pitanje" })).toHaveCount(0);
+  await context.close();
+});
+
 test("the learning page's grid answers its controls; without a script it is a picture with no dead controls", async ({
   page,
   browser,

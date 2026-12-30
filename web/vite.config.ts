@@ -36,8 +36,8 @@ export default defineConfig(({ command, mode, isSsrBuild }) => {
       // Small font subsets would be inlined as data: URLs, which the site's policy (font-src 'self') refuses:
       // fonts always stay files. Everything else keeps Vite's default limit.
       assetsInlineLimit: (filePath: string) => (/\.woff2?$/.test(filePath) ? false : undefined),
-      // The learning page's live box (src/widgets/learnLive.ts) and its grid to balance (gridBalance.ts) are the
-      // only scripts static pages have. They are built from the map's own modules and keep a fixed name, because the page that loads it is written by
+      // The learning page's live box (src/widgets/learnLive.ts), its grid to balance (gridBalance.ts) and the quiz
+      // (quiz.ts) are the only scripts static pages have. They are built from the map's own modules and keep a fixed name, because the page that loads it is written by
       // the prerender step, which knows no hashed file names. Not for the SSR builds (`npm run prerender`,
       // `notify:indexnow`): they name their own single entry on the command line.
       ...(isSsrBuild
@@ -50,11 +50,12 @@ export default defineConfig(({ command, mode, isSsrBuild }) => {
                 main: "index.html",
                 "learn-live": "src/widgets/learnLive.ts",
                 "learn-grid": "src/widgets/gridBalance.ts",
+                "learn-quiz": "src/widgets/quiz.ts",
                 sw: "src/pwa/sw.ts",
               },
               output: {
                 entryFileNames: (chunk: { name: string }) =>
-                  chunk.name === "learn-live" || chunk.name === "learn-grid"
+                  ["learn-live", "learn-grid", "learn-quiz"].includes(chunk.name)
                     ? "[name].js"
                     : chunk.name === "sw"
                       ? "sw.js"

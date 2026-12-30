@@ -275,3 +275,65 @@ primjenjuju.
 - [x] ispravci i testovi
 - [ ] probna izgradnja bez objave: svih osam ispravaka primijenjeno, nijedan nov neiskorišten unos
 - [ ] spajanje i objava podataka, svako uz zasebno odobrenje (redovna tjedna izgradnja je 4. 1.)
+
+## Plan: kviz i radni listovi u Edukaciji (2026-12-30, odobreno 30. 12.)
+
+**Cilj:** učenik na kraju Edukacije provjeri što je naučio, a nastavnik dobije listove koje može ispisati i koristiti na satu, s rješenjima. Oboje iz podataka i tekstova koje stranica već ima s izvorom.
+
+**Gdje:** zasebne stranice ispod Edukacije, a na `/edukacija/` samo dvije poveznice.
+
+| Stranica | HR | EN |
+|---|---|---|
+| Kviz | `/edukacija/kviz/` | `/en/learn/quiz/` |
+| Popis listova i upute nastavnicima | `/edukacija/radni-listovi/` | `/en/learn/worksheets/` |
+| Tri lista | `…/put-struje/`, `…/snaga-i-energija/`, `…/izvori-energije/` | `…/path-of-electricity/`, `…/power-and-energy/`, `…/energy-sources/` |
+| Rješenja | `…/rjesenja/` | `…/answers/` |
+
+**Alternative:** kviz u samoj Edukaciji (stranica već ima 134 kB i 17 cjelina, pa bi se izgubio); PDF umjesto stranice za ispis (još jedan alat u izgradnji i datoteke koje zastare, a preglednik sam sprema PDF); vanjski servis za kvizove (šalje podatke o učenicima trećoj strani).
+
+### Kviz: deset pitanja
+
+| # | Pitanje | Točan odgovor | Pogrešni | Odgovor |
+|---|---|---|---|---|
+| 1 | Elektrana od 100 MW radi deset sati punom snagom. Koliko energije proizvede? | 1000 MWh | 10 MWh, 100 MWh, 1000 MW | stalan |
+| 2 | Kojom frekvencijom titra struja u kontinentalnoj Europi? | 50 Hz | 60, 100, 230 Hz | stalan |
+| 3 | Zašto se struja na daljinu prenosi visokim naponom? | manji su gubici | brže stiže, sigurnije je za ljude, elektrane tada proizvode više | stalan |
+| 4 | Što traži pravilo N-1? | da mreža izdrži ispad jednog elementa | da jedan vod uvijek bude isključen, jedna elektrana u pričuvi, jedan vod po gradu | stalan |
+| 5 | Koja je najveća elektrana u Hrvatskoj po snazi? | HE Zakučac (576 MW) | RHE Velebit, TE Plomin, VE Senj | iz podataka |
+| 6 | U kojim zemljama na karti rade nuklearne elektrane? | Slovenija i Mađarska | Hrvatska i Slovenija, Austrija i Mađarska, Italija i Srbija | iz podataka |
+| 7 | U kojoj od ovih zemalja najveći dio snage čine sunčane elektrane? | Mađarska (4972 MW, plin 2832) | Srbija, Austrija, Slovenija | iz podataka |
+| 8 | Kojim je putem 2024. u Hrvatsku ušlo najviše plina? | terminal na Krku (69 %) | domaća polja, skladište Okoli, plinovodi iz susjedstva | stalan, uz godinu |
+| 9 | Što RHE Velebit radi kad struje ima previše? | pumpa vodu u gornji bazen | ispušta vodu u more, puni baterije, šalje vodu kroz turbinu | stalan |
+| 10 | Što znači negativna cijena struje na burzi? | prodavač plaća kupcu | račun kućanstva je negativan, struje nema dovoljno, struja se dijeli besplatno | stalan |
+
+- Pitanja 5 do 7 računaju se pri svakoj izgradnji iz istih podataka kao karta. Ako je prvi manje od 15 % ispred drugog, ako je izjednačeno ili podatak nedostaje, pitanje se u toj izgradnji izostavlja.
+- Izostavljeno jer podaci ne nose odgovor: poredak plina i vjetra u Hrvatskoj (1.101 i 1.146 MW, a sedam plinskih elektrana nema snagu), broj elektrana (mijenja se svaki tjedan), baterije i geotermalne elektrane po snazi.
+- Uz svaki odgovor: jedna rečenica zašto i poveznica na kartu ili cjelinu Edukacije.
+- Bez skripte: pitanje i odgovor iza `<details>`. Sa skriptom: radio-gumbi u `fieldset`, odmah točno ili netočno (riječju, ne samo bojom), zbroj na kraju i „Ponovi”. Tipkovnica i čitač zaslona. Ništa se ne sprema i ne šalje, nema imena ni ljestvice.
+
+### Tri radna lista (A4, jedna stranica, crno-bijeli ispis)
+
+1. **Put struje** (Tehnička kultura 8): dopuni shemu od elektrane do utičnice, spoji napon i dio mreže, pronađi na karti RHE Velebit i njezinu rijeku.
+2. **Snaga i energija** (Fizika 8): računi s MW i MWh; baterija od 60 MW i 120 MWh; 100 MWh kroz reverzibilnu elektranu uz povrat od 79 %; koliko kWp treba kućanstvu od 3500 kWh u Zagrebu.
+3. **Izvori energije** (Geografija 6, s težim zadacima za 2. razred gimnazije): razvrstaj izvore, usporedi stupce snage četiriju zemalja, obrazloži zašto snaga nije isto što i proizvodnja.
+
+- Brojke na listovima su stalne i imaju godinu ili datum, da rješenja vrijede i kad se karta osvježi. Zadaci na karti traže samo ono što se ne mijenja. Na svakom listu: datum podataka, izvori i adresa.
+- Crteži su naši, bez isječka karte (uvjeti MapTilera).
+- Rješenja su na zasebnoj stranici. Javna su, pa ih mogu naći i učenici; to piše u uputama nastavniku.
+- Listovi se za nastavu smiju slobodno umnožavati uz navođenje GridAtlasa i izvora.
+
+**Kurikulum** (Narodne novine 7/2019 i 10/2019, pročitano 30. 12.): TK OŠ B.8.2, FIZ OŠ D.7.6 i D.8.3, GEO OŠ C.6.4, GEO SŠ B.C.2.8. Piše „povezano s ishodima”, nikad „odobreno” ni „usklađeno s Ministarstvom”. Prije objave provjeriti kasnije izmjene. Engleske stranice nemaju oznake, nego dob i predmet.
+
+**Datoteke:** `seo/site.ts` (putanje), `seo/pages.ts`, novi `seo/quizPages.ts` i `seo/worksheetPages.ts`, `seo/learnPages.ts` i `seo/pageDoors.ts` (poveznice), `seo/style.ts` (kviz i pravila za ispis A4), `seo/sitemap.ts` (i `llms.txt`), novi `widgets/quiz.ts` i oba mjesta u `vite.config.ts`, `seo/markdown.ts` ako kopija stranice traži drukčiji prikaz odgovora; testovi jedinica i `e2e/seo.spec.ts`.
+
+**Isporuka, svako spajanje uz zasebno odobrenje**
+- [x] PR 1: kviz, HR i EN (kod gotov 30. 12., čeka CI i odobrenje za spajanje). Odstupanja od plana:
+  - umjesto radio-gumba obični gumbi u `fieldset`, kao u skici: strelice na tipkovnici kod radio-gumba odmah biraju, pa bi prvi pritisak već bio odgovor;
+  - pitanje 5 nudi najveću elektranu i najveće iz tri druge vrste, iz podataka, a ne stalna imena (danas Zakučac, TE-TO Zagreb, TE Rijeka i RHE Velebit);
+  - pitanje 7 pita gdje sunčane elektrane imaju veću snagu od svake druge vrste („najveći dio” moglo se shvatiti kao više od pola);
+  - kad se neko pitanje izostavi, uvod i opis stranice kažu stvaran broj pitanja.
+- [ ] PR 2: radni listovi, rješenja i upute, HR i EN
+
+**Provjera:** svaki točan odgovor stoji u tekstu ili podacima iz kojih je uzet (test); test s izjednačenim i praznim podacima izostavlja pitanje; kviz radi bez skripte i samo tipkovnicom; rješenja se u testu računaju iz brojki na listu; svaki list stane na jednu stranicu A4 u ispisu, i iz tamne teme; 320, 390 i 1366 px.
+
+**Rizici:** podatak se promijeni i odgovor više ne vrijedi (zato izračun pri izgradnji i datum na listu); prelagano ili preteško za razred (jedan nastavnik neka pogleda listove prije PR-a 2, ako ga vlasnik ima); ispis ovisi o pregledniku (provjera u Chromiumu, Firefoxu i WebKitu).

@@ -220,6 +220,8 @@ export interface Crumb {
 interface Paths {
   about: string;
   learn: string;
+  /** the learning corner's quiz (seo/quizPages.ts) */
+  quiz: string;
   author: string;
   api: string;
   cities: string;
@@ -311,6 +313,7 @@ export const PATHS: Record<Lang, Paths> = {
   hr: {
     about: "/o-karti/",
     learn: "/edukacija/",
+    quiz: "/edukacija/kviz/",
     author: "/tko-stoji-iza/",
     api: "/api/",
     cities: "/gradovi/",
@@ -346,6 +349,7 @@ export const PATHS: Record<Lang, Paths> = {
   en: {
     about: "/en/about/",
     learn: "/en/learn/",
+    quiz: "/en/learn/quiz/",
     author: "/en/who-is-behind/",
     api: "/en/api/",
     cities: "/en/cities/",

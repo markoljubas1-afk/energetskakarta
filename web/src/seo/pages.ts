@@ -54,6 +54,7 @@ import { chargerPages } from "./chargerPages";
 import { motorwayPages } from "./motorwayPages";
 import { promisePages } from "./promisePages";
 import { pressPages } from "./pressPages";
+import { quizPages } from "./quizPages";
 import { unionPages } from "./unionPages";
 
 /** Every static page of a release, both languages: about, API, cities, the largest plants, countries with
@@ -98,5 +99,6 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...geothermalPages(site));
   pages.push(...supportPages(site));
   pages.push(...pressPages(site));
+  pages.push(...quizPages(site));
   return pages;
 }
