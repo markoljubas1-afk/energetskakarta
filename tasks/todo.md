@@ -540,7 +540,7 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 
 **Zahvaćeno:** `pipeline/src/energymap/geo/` (nova `counties.py` i datoteka granica), `build.py`, `publish.py`, `pipeline/scripts/web_fixture.py`; `web/src/data/` (nova `counties.ts`), `web/src/seo/` (nova `countyPages.ts`, `site.ts`, `pages.ts`, `sitemap.ts`, `countryPages.ts`, `assetPages.ts`), testovi.
 
-## Plan: HEP-ove sunčane elektrane: Cres, Lipik, Radosavci, Črnkovci i Jambrek (2026-12-30, čeka odobrenje)
+## Plan: HEP-ove sunčane elektrane: Cres, Lipik, Radosavci, Črnkovci i Jambrek (2026-12-30, odobreno: „da, odobren plan, kreni s kodom i pripremi PR”)
 
 **Cilj:** pet HEP-ovih elektrana na karti ima pravo ime, snagu i stanje prema stranici vlasnika (https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422, pročitano 2026-12-30).
 
@@ -552,7 +552,7 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 | Lipik | nema je; najbliži zapis je planirana elektrana od 96 MW, 4,7 km dalje | 5 MW, probni rad od 12/2025 | 17,1315, 45,4176: Dobrovac, novo polje uz prugu, oko 740 × 100 m |
 | Radosavci | `gem:L100001007155:operating` „Virovitica-Podravina County solar project I”, 10 MW, 2023. | 9,99 MW, probni rad od 8/2026 | GEM-ova točka je na elektrani |
 | Črnkovci | `gem:L100001052748:operating` „Osijek-Baranja County solar project III”, 11,1 MW, 2024. | 8,5 MW, redovni pogon od 8/2025 | GEM-ova točka je na elektrani |
-| Jambrek | `gem:L100001007164:operating` „Varaždin County solar project V”, 5,5 MW, 2022. | 4,99 MW, redovni pogon od 9/2025 | elektrana je u Vinici kod GEM-ove točke; vezu treba još potvrditi |
+| Jambrek | `gem:L100001007164:operating` „Varaždin County solar project V”, 5,5 MW, 2022. | 4,99 MW, redovni pogon od 9/2025 | GEM-ova točka je na elektrani; jedino sunčano polje u 6 × 6 km oko Vinice |
 
 **Pristup**
 1. `capacity` u `overrides/conflation.yaml` dobiva neobavezno `name`: ime prema javnom izvoru, za zapise kojima je GEM dao samo ime županije. Adresa zapisa ostaje ista.
@@ -569,8 +569,8 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 
 **Izvan opsega:** SE Bukovica ostaje „u radu” dok vlasnik ne potvrdi stanje; SE Čakovec tek se priključuje.
 
-- [ ] odobrenje plana
-- [ ] potvrditi da je „Varaždin County solar project V” Jambrek
-- [ ] kod i testovi
-- [ ] upisi i probna izgradnja
+- [x] odobrenje plana
+- [x] „Varaždin County solar project V” je Jambrek: ista općina, slična snaga, jedino polje na snimkama
+- [x] kod, testovi i upisi
+- [ ] probna izgradnja
 - [ ] spajanje uz odobrenje

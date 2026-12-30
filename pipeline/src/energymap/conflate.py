@@ -289,7 +289,7 @@ class OverridesError(ValueError):
 @dataclass(frozen=True, slots=True)
 class KnownCapacity:
     """The capacity of a plant on the map as its owner gives it, where the sources have it wrong; or its
-    technology or status, when that is what is wrong."""
+    technology, status or name, when that is what is wrong."""
 
     plant: str
     source: str
@@ -301,6 +301,8 @@ class KnownCapacity:
     technology: Technology | None = None
     #: ``operating`` or ``construction``: GEM still has the plant one step or more behind
     status: Status | None = None
+    #: the plant's own name, where GEM has only its county ("Osijek-Baranja County solar project III")
+    name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -351,8 +353,8 @@ class Overrides:
         ``{osm: <osm id>, source: <https link>}`` (or ``gem`` in place of ``osm``), a ``nowhere`` list of
         ``{lat, lon}`` and a ``capacity``
         list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` or ``technology`` if that
-        is wrong too; an entry may also have only the ``technology`` or ``status: operating``. A ``split``
-        list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>,
+        is wrong too; an entry may also have only the ``technology``, ``status: operating`` or the
+        ``name``. A ``split`` list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>,
         parts: [{id, name, country, mw, lon, lat}, …]}``. The ``added`` list is described by
         ``added_plants.AddedPlant``."""
         if path is None or not path.exists():
@@ -429,11 +431,11 @@ class Overrides:
             for item in items:
                 entry = item if isinstance(item, dict) else {}
                 plant, mw, source, year = (entry.get(key) for key in ("plant", "mw", "source", "year"))
-                kind, status = entry.get("technology"), entry.get("status")
+                kind, status, own_name = (entry.get(key) for key in ("technology", "status", "name"))
                 no_year = "year" in entry and year is None
                 if (
                     not isinstance(plant, str)
-                    or (mw is None and kind is None and status is None and not no_year)
+                    or (mw is None and kind is None and status is None and own_name is None and not no_year)
                     or isinstance(mw, bool)
                     or not isinstance(mw, (int, float, type(None)))
                     or not (mw is None or 0 < mw < float("inf"))
@@ -442,12 +444,13 @@ class Overrides:
                     or not isinstance(source, str)
                     or not source.startswith("https://")
                     or not (year is None or type(year) is int)
-                    or not entry.keys() <= {"plant", "mw", "source", "year", "technology", "status"}
+                    or not (own_name is None or (isinstance(own_name, str) and own_name.strip()))
+                    or not entry.keys() <= {"plant", "mw", "source", "year", "technology", "status", "name"}
                 ):
                     raise OverridesError(
                         f"{path}: every '{name}' entry needs a 'plant', its 'mw' above 0 or a known "
-                        f"'technology' or the 'status' operating or construction or 'year: null', an https "
-                        f"link as its 'source' and at most a 'year': {item!r}"
+                        f"'technology' or the 'status' operating or construction or its 'name' or "
+                        f"'year: null', an https link as its 'source' and at most a 'year': {item!r}"
                     )
                 if plant in result:
                     raise OverridesError(f"{path}: '{name}' has {plant} twice")
@@ -459,6 +462,7 @@ class Overrides:
                     no_year,
                     None if kind is None else Technology(kind),
                     None if status is None else Status(status),
+                    None if own_name is None else own_name.strip(),
                 )
             return tuple(result.values())
 
@@ -723,8 +727,8 @@ def add_plants(
     today: date,
 ) -> list[dict[str, Any]]:
     """Put the hand-kept plants on the map, in place. Returns a row for each, with the plants of the sources
-    that may be the same project by now: of one family, not yet running, and near or with a like name. A
-    person decides then; nothing is merged or left out by itself."""
+    that may be the same project by now: of one family, at a stage it can be at, and near or with a like name.
+    A person decides then; nothing is merged or left out by itself."""
     of_sources = tuple(plants.values())
     rows: list[dict[str, Any]] = []
     for entry in added:
@@ -733,10 +737,12 @@ def add_plants(
             log.warning("hand-kept plant outside the region", extra={"entry": entry.id, "country": country})
             continue
         plant = entry.plant(country)
+        # a source may be a step behind with a plant that runs, but one only planned nearby is another project
+        other_stage = Status.PLANNED if plant.status is Status.OPERATING else Status.OPERATING
         alike = sorted(
             other.id
             for other in of_sources
-            if other.status is not Status.OPERATING
+            if other.status is not other_stage
             and other.country == country
             and _family(other.technology) == _family(plant.technology)
             and (
@@ -1101,13 +1107,14 @@ def conflate(
             "commissioning_year": known.year,
             "technology": known.technology,
             "status": known.status,
+            "name": known.name,
         }
-        right: dict[str, Any] = {name: value for name, value in given.items() if value is not None}
+        right: dict[str, Any] = {field: value for field, value in given.items() if value is not None}
         if known.status not in (None, Status.PLANNED):
             right["planned_phase"] = None
         if known.no_year:
             right["commissioning_year"] = None
-        if wrong is None or all(getattr(wrong, name) == value for name, value in right.items()):
+        if wrong is None or all(getattr(wrong, field) == value for field, value in right.items()):
             result.unused_overrides.append({"kind": "capacity", "plant": known.plant})
             continue
         fixed = PowerPlant.model_validate({**dict(wrong), **right})
@@ -1116,6 +1123,7 @@ def conflate(
             {
                 "plant": wrong.id,
                 "name": wrong.name,
+                "toName": fixed.name,
                 "fromMw": wrong.capacity_mw,
                 "toMw": fixed.capacity_mw,
                 "fromTechnology": wrong.technology,
