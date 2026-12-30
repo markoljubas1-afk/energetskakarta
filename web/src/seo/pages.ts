@@ -55,6 +55,7 @@ import { motorwayPages } from "./motorwayPages";
 import { promisePages } from "./promisePages";
 import { pressPages } from "./pressPages";
 import { quizPages } from "./quizPages";
+import { worksheetPages } from "./worksheetPages";
 import { unionPages } from "./unionPages";
 
 /** Every static page of a release, both languages: about, API, cities, the largest plants, countries with
@@ -100,5 +101,6 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...supportPages(site));
   pages.push(...pressPages(site));
   pages.push(...quizPages(site));
+  pages.push(...worksheetPages(site));
   return pages;
 }

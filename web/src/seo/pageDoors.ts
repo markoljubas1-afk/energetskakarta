@@ -6,6 +6,7 @@
 import {
   Building2,
   CircleHelp,
+  FileText,
   GraduationCap,
   House,
   Map as MapIcon,
@@ -30,6 +31,7 @@ const ICONS = {
   map: icon(MapIcon),
   learn: icon(GraduationCap),
   quiz: icon(CircleHelp),
+  sheets: icon(FileText),
   cities: icon(Building2),
   capacity: icon(Zap),
   sun: icon(Sun),
@@ -83,6 +85,21 @@ export const quizDoor = (lang: Lang): Door =>
     lang,
     PATHS[lang].quiz,
     ICONS.quiz,
+  );
+
+/** On the learning page: the sheets to print for the classroom. */
+export const worksheetsDoor = (lang: Lang): Door =>
+  door(
+    {
+      hr: ["Radni listovi za nastavu", "tri lista za ispis na A4, s rješenjima i uputama za nastavnike"],
+      en: [
+        "Worksheets for the classroom",
+        "three sheets to print on A4, with answers and notes for teachers",
+      ],
+    },
+    lang,
+    PATHS[lang].worksheets,
+    ICONS.sheets,
   );
 
 export const citiesDoor = (lang: Lang): Door =>

@@ -25,7 +25,7 @@ import { TIME_MACHINE_START, type Lang } from "../state/url";
 import type { StoryKey } from "../stories/keys";
 import { STORIES, STORY_KEYS } from "../stories/stories";
 import { callout, doors, e, glossary, list, steps, type Door } from "./markup";
-import { homeDoor, icon, quizDoor } from "./pageDoors";
+import { homeDoor, icon, quizDoor, worksheetsDoor } from "./pageDoors";
 import { home, mapLink, other, PATHS, publisher, type Chapter, type SiteData, type StaticPage } from "./site";
 import { gridPlay } from "./gridPlay";
 import { n1Figures, type FiguresCopy } from "./gridN1";
@@ -1139,7 +1139,7 @@ export function learnPage(site: SiteData, lang: Lang): StaticPage {
     description: copy.description,
     heading: copy.title,
     lead: copy.lead.map((p) => `<p>${e(p)}</p>`).join(""),
-    doors: [quizDoor(lang)],
+    doors: [quizDoor(lang), worksheetsDoor(lang)],
     figures: gridPlay(lang),
     chapters: { heading: copy.chaptersHeading, list: chapters },
     sections: [

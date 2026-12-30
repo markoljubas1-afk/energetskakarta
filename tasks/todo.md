@@ -327,12 +327,17 @@ primjenjuju.
 **Datoteke:** `seo/site.ts` (putanje), `seo/pages.ts`, novi `seo/quizPages.ts` i `seo/worksheetPages.ts`, `seo/learnPages.ts` i `seo/pageDoors.ts` (poveznice), `seo/style.ts` (kviz i pravila za ispis A4), `seo/sitemap.ts` (i `llms.txt`), novi `widgets/quiz.ts` i oba mjesta u `vite.config.ts`, `seo/markdown.ts` ako kopija stranice traži drukčiji prikaz odgovora; testovi jedinica i `e2e/seo.spec.ts`.
 
 **Isporuka, svako spajanje uz zasebno odobrenje**
-- [x] PR 1: kviz, HR i EN (kod gotov 30. 12., čeka CI i odobrenje za spajanje). Odstupanja od plana:
+- [x] PR 1: kviz, HR i EN (#335, spojen 30. 12.). Odstupanja od plana:
   - umjesto radio-gumba obični gumbi u `fieldset`, kao u skici: strelice na tipkovnici kod radio-gumba odmah biraju, pa bi prvi pritisak već bio odgovor;
   - pitanje 5 nudi najveću elektranu i najveće iz tri druge vrste, iz podataka, a ne stalna imena (danas Zakučac, TE-TO Zagreb, TE Rijeka i RHE Velebit);
   - pitanje 7 pita gdje sunčane elektrane imaju veću snagu od svake druge vrste („najveći dio” moglo se shvatiti kao više od pola);
   - kad se neko pitanje izostavi, uvod i opis stranice kažu stvaran broj pitanja.
-- [ ] PR 2: radni listovi, rješenja i upute, HR i EN
+- [ ] PR 2: radni listovi, rješenja i upute, HR i EN (kod gotov 30. 12., čeka CI i odobrenje za spajanje). Odstupanja od plana:
+  - brojke u trećem listu su za četiri vrste s najvećom snagom u svakoj zemlji, zaokružene na 10 MW i s datumom 28. 12. 2026.; test traži da je prva vrsta barem 15 % ispred druge;
+  - ispis je provjeren samo u Chromiumu, jer Firefox i WebKit ovdje nisu instalirani; prije dijeljenja školama isprobati ispis u Firefoxu i Safariju;
+  - kasnije izmjene kurikuluma: za Tehničku kulturu pročitana odluka NN 69/2019, br. 1435 (na zakon.hr): mijenja samo grupiranje učenika, ne ishode; za Fiziku i Geografiju dvije pretrage i stranice Narodnih novina ne pokazuju izmjenu, ali to nije potvrda da je nema;
+  - početna stranica dobila je običnu poveznicu na Edukaciju, da su i listovi najviše tri klika od nje (postojeće pravilo u testu);
+  - listove još nije pogledao nastavnik.
 
 **Provjera:** svaki točan odgovor stoji u tekstu ili podacima iz kojih je uzet (test); test s izjednačenim i praznim podacima izostavlja pitanje; kviz radi bez skripte i samo tipkovnicom; rješenja se u testu računaju iz brojki na listu; svaki list stane na jednu stranicu A4 u ispisu, i iz tamne teme; 320, 390 i 1366 px.
 
