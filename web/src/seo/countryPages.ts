@@ -54,6 +54,7 @@ import { energyLinks } from "./energyPages";
 import { projectionLinks } from "./projectionPages";
 import { oilLinks } from "./oilPages";
 import { chargerLinks } from "./chargerPages";
+import { countiesLinks } from "./countyPages";
 import { motorwayLinks } from "./motorwayPages";
 import { promiseLinks } from "./promisePages";
 import { unionLinks } from "./unionPages";
@@ -244,6 +245,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
               ...transitionLinks(site, lang),
               ...gasLinks(site, lang),
               ...oilLinks(site, lang),
+              ...countiesLinks(site, lang),
               ...chargerLinks(site, lang),
               ...motorwayLinks(site, lang),
             ]
@@ -263,6 +265,7 @@ export function countryPage(site: SiteData, lang: Lang, code: CountryCode, hubs:
                       ...transitionLinks(site, lang),
                       ...gasLinks(site, lang),
                       ...oilLinks(site, lang),
+                      ...countiesLinks(site, lang),
                       ...chargerLinks(site, lang),
                       ...motorwayLinks(site, lang),
                     ]

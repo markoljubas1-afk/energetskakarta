@@ -14,6 +14,7 @@ import { gunzipSync } from "node:zlib";
 import { z } from "zod";
 
 import { CityRegisterSchema } from "../data/cities";
+import { CountiesSchema } from "../data/counties";
 import { CurrentSchema, type Current } from "../data/current";
 import { DiffSchema } from "../data/diff";
 import { checkYearFile, EnergyPointerSchema, PeriodsSchema, YearFileSchema } from "../data/energy";
@@ -201,6 +202,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     motorwayChargers,
     promises,
     plannedYears,
+    counties,
   ] = await Promise.all([
     loadJson(options, current.stats, StatsSchema),
     loadJson(options, current.search, SearchIndexSchema),
@@ -243,6 +245,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     current.plannedYears
       ? loadJson(options, current.plannedYears, PlannedYearsSchema)
       : Promise.resolve(null),
+    current.counties ? loadJson(options, current.counties, CountiesSchema) : Promise.resolve(null),
   ]);
   // the pointer names the file with monthly and yearly totals; once it exists, that file must load
   const energy = energyPointer ? await loadJson(options, energyPointer.periods.key, PeriodsSchema) : null;
@@ -294,6 +297,7 @@ export async function loadSiteData(options: PrerenderOptions): Promise<SiteData>
     motorwayChargers,
     promises,
     plannedYears,
+    counties,
     oilStocks,
     oilSites,
     energyUpdatedAt: energyPointer?.updatedAt ?? null,

@@ -30,6 +30,7 @@ import type { Springs } from "../data/springs";
 import type { FastChargers } from "../data/fastChargers";
 import type { MotorwayChargers } from "../data/motorwayChargers";
 import type { PlannedYears, Promises } from "../data/promises";
+import type { Counties } from "../data/counties";
 import type { UnionProjects } from "../data/unionProjects";
 import type { HepHistory, HepRelease } from "../data/hep";
 import type { Live } from "../data/live";
@@ -117,6 +118,8 @@ export interface SiteData {
   /** public dates of new plants and what came of them, and the years kept from build to build */
   promises?: Promises | null;
   plannedYears?: PlannedYears | null;
+  /** what stands in each Croatian county, from a build that has it */
+  counties?: Counties | null;
   /** oil stocks by country and month (Eurostat), when the bucket has them */
   oilStocks?: OilStocks | null;
   /** oil terminals and refineries; null in builds made before the list */
@@ -262,6 +265,9 @@ interface Paths {
   /** what was promised for new power plants and what is built (seo/promisePages.ts), and its CSV */
   promises: string;
   promisesCsv: string;
+  /** the list of Croatia's counties, and one county: "splitsko-dalmatinska" (seo/countyPages.ts) */
+  counties: string;
+  county: (slug: string) => string;
   /** for journalists and researchers (seo/pressPages.ts) */
   press: string;
   /** oil stocks by country (seo/oilPages.ts) */
@@ -353,6 +359,8 @@ export const PATHS: Record<Lang, Paths> = {
     motorways: "/punionice-na-autocestama/",
     promises: "/obecano-i-izgradeno/",
     promisesCsv: "/obecano-i-izgradeno/podaci.csv",
+    counties: "/zupanije/",
+    county: (slug) => `/zupanije/${slug}/`,
     press: "/za-novinare/",
     oil: "/zalihe-nafte/",
     country: (code) => `/zemlja/${code}/`,
@@ -392,6 +400,8 @@ export const PATHS: Record<Lang, Paths> = {
     motorways: "/en/motorway-charging/",
     promises: "/en/promised-and-built/",
     promisesCsv: "/en/promised-and-built/data.csv",
+    counties: "/en/counties/",
+    county: (slug) => `/en/counties/${slug}/`,
     press: "/en/press/",
     oil: "/en/oil-stocks/",
     country: (code) => `/en/country/${code}/`,

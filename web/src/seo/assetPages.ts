@@ -16,6 +16,7 @@ import { definitions, e, list, scrollable, table } from "./markup";
 import { citiesDoor, homeDoor, homeLink } from "./pageDoors";
 import { API_PATHS } from "./paths";
 import { projectLink } from "./promisePages";
+import { countyLink } from "./countyPages";
 import {
   absolute,
   ASSET_PAGE_MIN_KV,
@@ -268,6 +269,7 @@ export function assetPage(
       : []),
     ...extras.links,
     ...projectLink(site, lang, hit.id),
+    ...countyLink(site, lang, hit.id),
     ...(hub && hit.country
       ? [`<a href="${hub.path}">${e(copy.hub.plural[hub.key])} ${e(copy.hub.inCountry[hit.country])}</a>`]
       : []),

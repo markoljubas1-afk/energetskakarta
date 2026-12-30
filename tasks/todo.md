@@ -438,5 +438,76 @@ prvi dio. Adrese obiju stranica ostaju iste.
 **Rizik:** ako se elektrana u OSM-u spoji s pogrešnim GEM-ovim zapisom, podjela ide za GEM-om, a ne za položajem; id-ovi i položaji dijelova i dalje su iz odluke.
 
 - [x] kod i testovi
-- [ ] CI i probna izgradnja bez objave: jedna podjela, nema neiskorištenih odluka, Hrvatska −126 MW, BiH +126 MW
-- [ ] spajanje uz odobrenje, provjera uživo nakon izgradnje 4. 1.
+- [x] CI i probna izgradnja bez objave: jedna podjela, nema neiskorištenih odluka, Hrvatska −126 MW, BiH +126 MW, ništa drugo se nije promijenilo
+- [x] spajanje uz odobrenje (#340, 30. 12.)
+- [ ] provjera uživo nakon izgradnje 4. 1.
+
+## Plan: dosje županije (2026-12-30, odobreno 30. 12.)
+
+**Cilj:** jedna stranica po županiji koja na jednom mjestu kaže koje elektrane i mreža ondje postoje, što se planira i kakvi su punionice i zrak. Za građane i lokalne novinare, s brojkama i poveznicama koje se mogu navesti.
+
+**Zašto županija, a ne općina:** izmjereno 30. 12. na objavljenim imenovanim objektima (izgradnja 20261228T220625Z) i granicama iz OSM-a:
+
+| Razina | Jedinica | S barem jednom elektranom | Napomena |
+|---|---|---|---|
+| općina ili grad | 557 | 150 | samo 34 imaju pet ili više objekata bilo koje vrste |
+| županija (i Grad Zagreb) | 21 | 21 | od 3 elektrane (Zagreb) do 38 (Splitsko-dalmatinska) |
+
+Stotine gotovo praznih stranica nikome ne pomažu. Općina se zato javlja samo kao podatak uz elektranu, i to tek ako se županije pokažu korisnima.
+
+**Adrese:** popis `/zupanije/` i `/en/counties/`; županija `/zupanije/splitsko-dalmatinska/` i `/en/counties/split-dalmatia/`. Ukupno 44 stranice.
+
+**Na stranici županije**
+1. Rečenica s nalazom: broj i snaga elektrana u radu, najveća elektrana, udio obnovljivih izvora u snazi.
+2. Elektrane u radu po vrsti (traka i tablica), najveće s poveznicom na svoju stranicu. Elektrane bez poznate snage broje se i navode zasebno.
+3. U gradnji i u planu, s poveznicom na „Obećano i izgrađeno” gdje projekt ondje postoji.
+4. Mreža: trafostanice po naponu; slobodni kapacitet HEP ODS-a poveznicom na postojeće stranice, bez zbrajanja.
+5. Punionice za aute: broj i koliko ih je sigurno brzih.
+6. Gradovi u županiji koji imaju stranicu o zraku ili podatke o potrošnji.
+7. Gumb „Otvori na karti”, izvori, datum podataka i citat.
+
+Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
+
+**Što stranica ne tvrdi**
+- proizvodnju ni potrošnju po županiji: te podatke nemamo, pa piše „snaga”, nikad „proizvodi”
+- snagu po stanovniku: treba popis stanovništva s provjerenim izvorom, nije u ovom planu
+- potpunost: naša karta prikazuje ono što je u izvorima, a male krovne elektrane nedostaju
+
+**Pristup**
+- Granice: 21 jedinica iz OSM-a (`admin_level=4`, oznaka `ISO3166-2`), jednom pojednostavnjene i spremljene u repozitorij, uz skriptu koja ih ponovno izrađuje. Mijenjaju se iznimno rijetko.
+- Pipeline svakom hrvatskom objektu odredi županiju i objavi malu datoteku `counties.json` (županija → oznake objekata i zbrojevi). Stranice čitaju nju; karta se ne mijenja.
+- Objekt izvan svih županija stvarno je u susjednoj zemlji i ne dodjeljuje se nijednoj, nego se navodi u `outside` (prvotno pravilo „najbliža do 3 km” odbačeno je nakon mjerenja, vidi PR 1).
+
+**Razmotreno i odbačeno**
+- granice iz tjednog OSM isječka: svaki tjedan nova prilika da se granica pokvari, a korist nikakva
+- Natural Earth: već su državne granice pomaknute i do 2,8 km
+- računanje pri izgradnji stranica: isti posao u dva jezika i dva alata; pipeline već ima geometrijske alate
+- županija kao svojstvo u kartografskim pločicama: povećava pločice, a karta je ne treba
+
+**Rizici**
+- približan položaj elektrane može je smjestiti u susjednu županiju: takva se označava na stranici, kao i na karti
+- elektrana na granici dviju županija ili s dijelovima u obje pripada onoj u kojoj je njezina točka; stranica to kaže
+- slične stranice tražilice mogu smatrati dvojnicima: nalaz, tablice i opis računaju se iz podataka svake županije
+- županije s malo elektrana (Zagreb, Dubrovačko-neretvanska) imaju kratku stranicu; prazne cjeline se izostavljaju
+
+**Isporuka, svako spajanje i svaka objava uz zasebno odobrenje**
+- [x] skica jedne velike (Splitsko-dalmatinska) i jedne male (Požeško-slavonska) županije s pravim podacima (odobrena 30. 12.). Nalazi:
+  - 297 od 302 elektrane je u nekoj županiji (skica je pogrešno dodijelila i preostalih pet, koje su preko granice); poznata snaga elektrana u radu zbrojeno je 5.456 MW, od 3,9 (Požeško-slavonska) do 1.307 (Splitsko-dalmatinska);
+  - približan položaj ima 46 od 302 elektrane; u ove dvije županije samo planirane;
+  - granice primorskih županija u OSM-u obuhvaćaju i more: za obris na stranici treba obala, za pripadnost ne;
+  - brzina je nepoznata za 35 od 49 punionica u Splitsko-dalmatinskoj, pa stranica mora pokazati i taj broj.
+- [x] PR 1, podaci: granice, `counties.json`, testovi, probna izgradnja bez objave (#339, spojen 30. 12.)
+  - Nalaz: pet sunčanih elektrana i dvije punionice (Središče ob Dravi, Terme Olimia) na karti se vode kao hrvatske, a stoje 0,2 do 1,8 km u Mađarskoj ili Sloveniji. Obrnuto, 11 trafostanica i dvije punionice (jedna u Metkoviću) vode se kao strane, a unutar su hrvatskih županija. Uzrok: pojednostavnjene državne granice (Natural Earth). HE Dubrovnik B namjerno je pod BA.
+- [ ] zasebno, bez odluke vlasnika: državu objekata uz hrvatsku granicu određivati prema granicama iz OSM-a. Mijenja zbrojeve na karti, pa traži svoj plan
+- [ ] objava podataka
+- [ ] PR 2, stranice HR i EN, popis, poveznice s naslovnice, sa stranice Hrvatske i sa stranica elektrana, sitemap (grana `zupanije-stranice`). Bez `counties.json` u izgradnji nema ni stranica ni poveznica. Odluke uz skicu:
+  - slika županije nema natpise elektrana jer su na mobitelu nečitljivi; ime i snaga su u opisu kruga i u tablici;
+  - obrisi za sliku (`countyOutlines.json`) su granice iz OSM-a bez mora, po kopnu iz Natural Eartha; pripadnost se i dalje određuje po cijelim granicama;
+  - gradovi su vezani uz županije popisom u kodu, jer su točke u registru potrošnje grube (Dugo Selo leži u Zagrebu);
+  - baterijski spremnici broje se među elektrane kao i na karti, uz napomenu na stranici.
+- [ ] zasebno, bez odluke vlasnika: mogući dvojnici koje su stranice pokazale (SE Hrvatska I i SE Koljane, SE Kosore Jug i SE Splitsko-dalmatinska županija II, svaki par do 100 m)
+- [ ] provjera uživo
+
+**Provjera:** svaki hrvatski objekt u najviše jednoj županiji, a zbroj županija i neraspoređenih jednak zbroju za Hrvatsku; ručna provjera deset elektrana, među njima onih uz granicu županije; brojke jednake onima na stranicama elektrana; slike na 320, 390 i 1366 px, svijetlo i tamno; pytest, mypy, ruff, vitest, tsc, eslint, e2e.
+
+**Zahvaćeno:** `pipeline/src/energymap/geo/` (nova `counties.py` i datoteka granica), `build.py`, `publish.py`, `pipeline/scripts/web_fixture.py`; `web/src/data/` (nova `counties.ts`), `web/src/seo/` (nova `countyPages.ts`, `site.ts`, `pages.ts`, `sitemap.ts`, `countryPages.ts`, `assetPages.ts`), testovi.

@@ -65,6 +65,8 @@ export const CurrentSchema = z.object({
   motorwayChargers: z.string().optional(),
   /** public dates of new plants and what came of them (data/promises.ts); absent in older builds */
   promises: z.string().optional(),
+  /** what stands in each Croatian county (data/counties.ts); absent in older builds */
+  counties: z.string().optional(),
   /** the years the sources give planned plants, kept from build to build (data/promises.ts) */
   plannedYears: z.string().optional(),
   /** routes along real lines for the guided stories (data/routes.ts); absent when the lines make none */

@@ -53,6 +53,7 @@ import { oilPages } from "./oilPages";
 import { chargerPages } from "./chargerPages";
 import { motorwayPages } from "./motorwayPages";
 import { promisePages } from "./promisePages";
+import { countyPages } from "./countyPages";
 import { pressPages } from "./pressPages";
 import { quizPages } from "./quizPages";
 import { worksheetPages } from "./worksheetPages";
@@ -87,6 +88,7 @@ export function buildPages(site: SiteData): StaticPage[] {
   pages.push(...projectionPages(site));
   pages.push(...unionPages(site));
   pages.push(...promisePages(site));
+  pages.push(...countyPages(site));
   pages.push(...chargerPages(site));
   pages.push(...motorwayPages(site));
   pages.push(...gasPages(site));

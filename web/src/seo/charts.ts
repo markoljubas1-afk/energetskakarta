@@ -113,9 +113,13 @@ export function sourceBars(rows: readonly SourceBar[], legend: { now: string; be
       )}</span><span class="sval"><b>${e(row.amount)}</b> <small>${e(row.share)}</small></span><span class="schg">${e(row.change)}</span></div>`,
   );
   const was = legend.before && rows.some((row) => row.before !== null);
-  return `<div class="sources" aria-hidden="true">${items.join("")}<div class="key"><span><i class="cur"></i>${e(legend.now)}</span>${
-    was ? `<span><i class="was"></i>${e(legend.before)}</span>` : ""
-  }</div></div>`;
+  // with nothing to compare there is one kind of bar, and it needs no key
+  const key = legend.now
+    ? `<div class="key"><span><i class="cur"></i>${e(legend.now)}</span>${
+        was ? `<span><i class="was"></i>${e(legend.before)}</span>` : ""
+      }</div>`
+    : "";
+  return `<div class="sources" aria-hidden="true">${items.join("")}${key}</div>`;
 }
 
 export interface Column {

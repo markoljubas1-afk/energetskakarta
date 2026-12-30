@@ -376,6 +376,27 @@ test("the page about promised dates is reached from Croatia's page, leads to a p
   }
 });
 
+test("a county is reached from Croatia's page through the list and fits the narrowest phone", async ({
+  page,
+}) => {
+  await page.goto("/zemlja/hr/");
+  await page.getByRole("link", { name: "Elektrane po županijama" }).click();
+  await expect(page).toHaveURL(/\/zupanije\/$/);
+  await page.locator("main .content").getByRole("link", { name: "Grad Zagreb" }).first().click();
+  await expect(page).toHaveURL(/\/zupanije\/grad-zagreb\/$/);
+  await expect(page.locator("h1")).toHaveText("Energija: Grad Zagreb");
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const address of [
+    "/zupanije/",
+    "/en/counties/",
+    "/zupanije/splitsko-dalmatinska/",
+    "/en/counties/split-dalmatia/",
+  ]) {
+    await page.goto(address);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(320);
+  }
+});
+
 test("the page for journalists is reached from the footer, leads to its figures and fits the narrowest phone", async ({
   page,
 }) => {

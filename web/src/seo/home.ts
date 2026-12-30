@@ -20,6 +20,7 @@ import { airLinks } from "./airPages";
 import { compareLinks } from "./comparePages";
 import { chargerLinks } from "./chargerPages";
 import { promiseLinks } from "./promisePages";
+import { countiesLinks } from "./countyPages";
 import { unionLinks } from "./unionPages";
 import { oilLinks } from "./oilPages";
 import { gasLinks } from "./gasPages";
@@ -111,6 +112,7 @@ export function homeBody(site: SiteData, lang: Lang = "hr"): string {
     ...geothermalLinks(site, lang),
     ...unionLinks(site, lang, null),
     ...promiseLinks(site, lang, null),
+    ...countiesLinks(site, lang),
     ...chargerLinks(site, lang),
     `<a href="${PATHS[lang].api}">${e(copy.api.title)}</a>`,
   ];
