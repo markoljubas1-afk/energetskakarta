@@ -5,6 +5,7 @@
  */
 import {
   Building2,
+  CircleHelp,
   GraduationCap,
   House,
   Map as MapIcon,
@@ -28,6 +29,7 @@ export const icon = (Icon: LucideIcon, size = 18): string =>
 const ICONS = {
   map: icon(MapIcon),
   learn: icon(GraduationCap),
+  quiz: icon(CircleHelp),
   cities: icon(Building2),
   capacity: icon(Zap),
   sun: icon(Sun),
@@ -63,6 +65,24 @@ export const learnDoor = (lang: Lang): Door =>
     lang,
     PATHS[lang].learn,
     ICONS.learn,
+  );
+
+/** On the learning page: the quiz about what it explains. */
+export const quizDoor = (lang: Lang): Door =>
+  door(
+    {
+      hr: [
+        "Kviz: koliko znaš o struji?",
+        "kratka pitanja o ovome što se ovdje uči, uz objašnjenje svakog odgovora",
+      ],
+      en: [
+        "Quiz: how much do you know?",
+        "short questions on what this page teaches, with every answer explained",
+      ],
+    },
+    lang,
+    PATHS[lang].quiz,
+    ICONS.quiz,
   );
 
 export const citiesDoor = (lang: Lang): Door =>

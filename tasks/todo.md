@@ -276,7 +276,7 @@ primjenjuju.
 - [ ] probna izgradnja bez objave: svih osam ispravaka primijenjeno, nijedan nov neiskorišten unos
 - [ ] spajanje i objava podataka, svako uz zasebno odobrenje (redovna tjedna izgradnja je 4. 1.)
 
-## Plan: kviz i radni listovi u Edukaciji (2026-12-30, čeka odobrenje)
+## Plan: kviz i radni listovi u Edukaciji (2026-12-30, odobreno 30. 12.)
 
 **Cilj:** učenik na kraju Edukacije provjeri što je naučio, a nastavnik dobije listove koje može ispisati i koristiti na satu, s rješenjima. Oboje iz podataka i tekstova koje stranica već ima s izvorom.
 
@@ -327,7 +327,11 @@ primjenjuju.
 **Datoteke:** `seo/site.ts` (putanje), `seo/pages.ts`, novi `seo/quizPages.ts` i `seo/worksheetPages.ts`, `seo/learnPages.ts` i `seo/pageDoors.ts` (poveznice), `seo/style.ts` (kviz i pravila za ispis A4), `seo/sitemap.ts` (i `llms.txt`), novi `widgets/quiz.ts` i oba mjesta u `vite.config.ts`, `seo/markdown.ts` ako kopija stranice traži drukčiji prikaz odgovora; testovi jedinica i `e2e/seo.spec.ts`.
 
 **Isporuka, svako spajanje uz zasebno odobrenje**
-- [ ] PR 1: kviz, HR i EN
+- [x] PR 1: kviz, HR i EN (kod gotov 30. 12., čeka CI i odobrenje za spajanje). Odstupanja od plana:
+  - umjesto radio-gumba obični gumbi u `fieldset`, kao u skici: strelice na tipkovnici kod radio-gumba odmah biraju, pa bi prvi pritisak već bio odgovor;
+  - pitanje 5 nudi najveću elektranu i najveće iz tri druge vrste, iz podataka, a ne stalna imena (danas Zakučac, TE-TO Zagreb, TE Rijeka i RHE Velebit);
+  - pitanje 7 pita gdje sunčane elektrane imaju veću snagu od svake druge vrste („najveći dio” moglo se shvatiti kao više od pola);
+  - kad se neko pitanje izostavi, uvod i opis stranice kažu stvaran broj pitanja.
 - [ ] PR 2: radni listovi, rješenja i upute, HR i EN
 
 **Provjera:** svaki točan odgovor stoji u tekstu ili podacima iz kojih je uzet (test); test s izjednačenim i praznim podacima izostavlja pitanje; kviz radi bez skripte i samo tipkovnicom; rješenja se u testu računaju iz brojki na listu; svaki list stane na jednu stranicu A4 u ispisu, i iz tamne teme; 320, 390 i 1366 px.

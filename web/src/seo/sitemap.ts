@@ -23,6 +23,7 @@ import { motorwayPages } from "./motorwayPages";
 import { promisePages } from "./promisePages";
 import { unionPages } from "./unionPages";
 import { pressPages } from "./pressPages";
+import { quizPages } from "./quizPages";
 
 /** Sitemaps are capped at 50 000 URLs; the pages are split into files of this many, home first. */
 export const SITEMAP_CHUNK = 5000;
@@ -185,6 +186,7 @@ export function llmsTxt(site: SiteData): string {
       ...motorwayPages(site),
       ...oilPages(site),
       ...pressPages(site),
+      ...quizPages(site),
     ]
       .filter((page) => page.lang === "en")
       .map((page) => `- [${page.heading}](${base}${page.path}): ${page.description}`),

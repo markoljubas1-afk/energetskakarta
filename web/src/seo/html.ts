@@ -1,5 +1,5 @@
 /**
- * Renders a static page model as a complete HTML document: no script (but the learning page's two), one small inline stylesheet, and
+ * Renders a static page model as a complete HTML document: no script (but the learning corner's three), one small inline stylesheet, and
  * everything a crawler wants in <head>. The look follows the app's tokens so the two feel like one site.
  */
 import { hasAirPages } from "./airPages";
