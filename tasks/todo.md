@@ -342,3 +342,79 @@ primjenjuju.
 **Provjera:** svaki točan odgovor stoji u tekstu ili podacima iz kojih je uzet (test); test s izjednačenim i praznim podacima izostavlja pitanje; kviz radi bez skripte i samo tipkovnicom; rješenja se u testu računaju iz brojki na listu; svaki list stane na jednu stranicu A4 u ispisu, i iz tamne teme; 320, 390 i 1366 px.
 
 **Rizici:** podatak se promijeni i odgovor više ne vrijedi (zato izračun pri izgradnji i datum na listu); prelagano ili preteško za razred (jedan nastavnik neka pogleda listove prije PR-a 2, ako ga vlasnik ima); ispis ovisi o pregledniku (provjera u Chromiumu, Firefoxu i WebKitu).
+
+---
+
+## Plan: cijene struje te uvoz i izvoz u Usporedbama (2026-12-30, odobreno 30. 12.)
+
+**Cilj:** `/usporedbe/` danas uspoređuje samo proizvodnju. Čitatelj treba na istoj stranici vidjeti i koliko koja zemlja ovisi o struji preko granice te gdje je struja na burzi skuplja.
+
+**Stanje podataka (izmjereno 30. 12. na objavljenim datotekama)**
+
+| | Razmjena (`energy/exchange.json`) | Cijene (`energy/prices.json`) |
+|---|---|---|
+| Zemlje | svih deset, po granicama | **samo Hrvatska** |
+| Razdoblje | mjeseci od 2015. do 11. 2026. | mjeseci od 10. 2024. |
+| Novi dohvat | ne treba | treba, isti izvor (ENTSO-E, A44) koji satni sloj već koristi za devet zemalja |
+
+BiH nema cijenu ni u satnom sloju. Italija nema jednu cijenu nego sedam zona; kao i na `/cijene-struje/` uzima se sjeverna i tako se naziva.
+
+**Neto uvoz kao udio potrošnje, 12. 2025. – 11. 2026.** Provjera: proizvodnja i neto uvoz zajedno trebaju dati približno potrošnju.
+
+| Zemlja | Neto uvoz (GWh) | Udio potrošnje | (proizvodnja + neto uvoz) / potrošnja | Ide u poredak |
+|---|---|---|---|---|
+| Hrvatska | 5.818 | 31,3 % | 101,6 % | da |
+| Mađarska | 11.306 | 25,7 % | 100,4 % | da |
+| Kosovo* | 1.458 | 21,6 % | 93,6 % | da |
+| Austrija | 9.788 | 16,5 % | 104,9 % | da |
+| Srbija | 4.409 | 12,8 % | 105,3 % | ne: jednom mjesecu nedostaje dio proizvodnje |
+| Slovenija | 578 | 4,3 % | 103,7 % | da |
+| Italija | – | – | – | ne: dva mjeseca razmjene nisu potpuna |
+| Crna Gora | 348 | 10,9 % | **114,1 %** | ne: zbroj se ne slaže (2025. čak 136 %, iako je pokrivenost svih granica 100 %) |
+| BiH | −2.589 | – | – | ne: potrošnja potpuna samo 8 od 12 mjeseci |
+| Albanija | −2.699 | – | – | ne: proizvodnja potpuna samo 5 od 12 mjeseci |
+
+Pokrivenost sama ne hvata slučaj Crne Gore, pa treba i pravilo o zbroju.
+
+### Što se dodaje na `/usporedbe/` i `/en/…`
+
+1. **„Koliko struje dolazi preko granice”**, zadnjih dvanaest potpunih mjeseci.
+   - Rečenica s nalazom, pa poredak s trakom (`rankBars`): neto uvoz kao udio potrošnje, ispod njega ušlo, izašlo i razlika u GWh. Neto izvoznik ima oznaku „izvozi”, a ne negativnu traku. Tablica iza „Tablica s brojkama”.
+   - Zemlja ulazi samo ako su razmjena, proizvodnja i potrošnja potpune svih dvanaest mjeseci i ako zbroj iz gornje tablice daje 90–110 %. Ostale su imenovane s razlogom.
+   - Napomene: to je fizički tok, a ne trgovina, i dio samo prolazi kroz zemlju; hrvatska polovica Krškog ulazi u uvoz iz Slovenije (s brojkom, postojeći `krskoHalfOfPeriod`); fusnota za Kosovo.
+   - Poveznica na „Uvoz i izvoz” te zemlje.
+2. **„Cijena struje na burzi”**, zadnji potpuni mjesec.
+   - Rečenica: najniža i najviša prosječna cijena i Hrvatska prema njima. Razlika manja od 1 €/MWh kaže se kao „gotovo jednako”.
+   - Poredak s trakom u €/MWh; ispod svake zemlje isti mjesec godinu prije i broj sati s cijenom nula ili nižom.
+   - Zemlja bez cijene za svaki sat mjeseca nije u poretku. Cjelina se ne prikazuje s manje od tri zemlje.
+   - Napomena: to je veleprodajna cijena dan unaprijed, bez mrežarine, poreza i naknada, dakle ne račun kućanstva.
+3. **Naslov, opis i uvod stranice** šire se s proizvodnje na cijene i razmjenu. Adresa ostaje ista.
+4. **Aplikacija:** kartica „Zemlje usporedno” već ima stupac cijene, danas popunjen samo za Hrvatsku. Popunit će se sam, a ispravlja se napomena „zasad samo za Hrvatsku”.
+
+**Odbačeno**
+- *Eurostatova razmjena umjesto ENTSO-E-ove:* ima trgovinu po partneru, ali je za većinu zemalja zadnja godina 2024.
+- *Poredak po GWh:* veličina zemlje odlučuje, pa Italija uvijek pobjeđuje.
+- *Zbroj uvoza bez odbitka izvoza:* tranzitne zemlje izgledale bi kao da ovise o uvozu.
+- *Cijena kućanstva:* drugo pitanje i drugi izvor; ovdje bi se miješala s burzom.
+- *Zasebna stranica:* cijene i razmjena već imaju svoje; ovdje treba samo usporedba.
+- *Novi stupac razmjene u aplikaciji:* zasad ne; prvo vidjeti koristi li se cjelina na stranici.
+
+### Isporuka, svako spajanje uz zasebno odobrenje
+
+- [ ] **PR 1: razmjena** (kod gotov 30. 12., čeka CI i odobrenje za spajanje). Bez novih podataka. Odstupanja od plana:
+  - izračun je u novoj datoteci `web/src/reports/netImport.ts`, a ne u `data/exchange.ts`: treba i proizvodnju i potrošnju;
+  - razdoblje je zadnjih dvanaest mjeseci u kojima Hrvatska može u poredak; ako joj neki mjesec nedostaje, uzima se ranije razdoblje, a piše koje;
+  - naslov i opis spominju razmjenu, a cijene tek s PR-om 2;
+  - razlika u GWh je u tablici, a ne ispod trake, jer se na mobitelu lomila u dva retka.
+- [ ] **PR 2: cijene, dohvat i prikaz.** `pipeline/src/energymap/entsoe/prices.py`: `collect` i `merge` za više zona (danas `merge` zapisuje samo jednu zemlju), `cli.py`, testovi; `comparePages.ts`; `web/src/i18n/{hr,en}.ts` (napomena).
+  - Ako dohvat jedne strane zone ne uspije, ostaju njezini objavljeni mjeseci i piše se upozorenje; Hrvatska i dalje mora uspjeti, jer o njoj ovise izvještaji.
+  - Postojeći čitači uzimaju `zones.HR`, pa se oblik datoteke ne mijenja.
+- [ ] **Objava povijesti cijena.** Ručni `energy-daily` s `price_months` = 27 (od 10. 2024.), uz zasebno odobrenje. Nakon spajanja PR-a 2 dnevni posao ionako sam počinje objavljivati zadnja dva mjeseca za sve zone, pa spajanje znači i pristanak na to.
+- [ ] Provjera uživo, HR i EN.
+
+**Provjera:** testovi za neto izvoznika, nepotpun mjesec, granicu 90 i 110 %, zemlju bez podataka i manje od tri cijene; zona koja ne odgovori ne briše objavljeno; prosjek i satovi ispod nule ručno provjereni za dva mjeseca u dvije zone prema ENTSO-E-u; broj na stranici jednak broju na `/uvoz-izvoz/…`; slike na 320, 390 i 1366 px, svijetlo i tamno; tsc, eslint, prettier, vitest, mypy, ruff, pytest, e2e.
+
+**Rizici**
+- „Hrvatska je prva po uvozu” lako se pročita kao ocjena. Zato uz brojku odmah stoji Krško i ograda o fizičkom toku, a naslov je neutralan.
+- Povijest cijena za sve zone od 10. 2024. nije još ispitana: izviđanje je potvrdilo Srbiju, Albaniju i Kosovo, a Sloveniju, Mađarsku, Austriju, Crnu Goru i sjevernu Italiju potvrđuje samo satni sloj, dakle današnji podaci. Zemlja bez povijesti nema usporedbu s prošlom godinom, a cjelina ostaje.
+- Uzrok neslaganja za Crnu Goru nije poznat; pravilo je drži izvan poretka dok se zbroj ne složi.
