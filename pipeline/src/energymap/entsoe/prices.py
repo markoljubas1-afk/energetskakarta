@@ -11,7 +11,8 @@ used by the report only when every one of its hours has a price (``reported == h
 month is stored as far as it has gone and refreshed daily. Nothing is estimated or filled in.
 
 Croatia's prices must arrive, since the monthly reports rest on them. Another country's failure is logged and
-its published months stay, so one silent zone does not hold back the rest.
+its published months stay, so one silent zone does not hold back the rest; so do totals of its that contradict
+one another.
 """
 
 from __future__ import annotations
@@ -103,6 +104,22 @@ def month_stats(series: list[Series], month: str) -> dict[str, Any] | None:
     }
 
 
+def gaps(series: list[Series], month: str) -> dict[str, dict[str, int]]:
+    """The days with hours without a price before the month's last priced hour: how many, and how many
+    of them another sequence of the answer does price: whether the platform lacks them or the choice does."""
+    hours = local_hours(*month_bounds(month))
+    values = hourly(_first_sequence(series), hours, complete=False)
+    anywhere = hourly([interval for each in series for interval in each.intervals], hours, complete=False)
+    last = max((index for index, value in enumerate(values) if value is not None), default=0)
+    found: dict[str, dict[str, int]] = {}
+    for hour, value, other in zip(hours[:last], values[:last], anywhere[:last], strict=True):
+        if value is None:
+            day = found.setdefault(hour.date().isoformat(), {"missing": 0, "elsewhere": 0})
+            day["missing"] += 1
+            day["elsewhere"] += other is not None
+    return found
+
+
 def collect(source: PriceSource, months: Sequence[str], country: str = HOME) -> Months:
     """The totals of each of ``months`` that the platform has prices for."""
     zone = COUNTRY_ZONES[country]
@@ -110,12 +127,18 @@ def collect(source: PriceSource, months: Sequence[str], country: str = HOME) -> 
     for month in months:
         start, end = month_bounds(month)
         try:
-            stats = month_stats(source.prices(zone, start, end), month)
+            series = source.prices(zone, start, end)
         except NoData:
-            stats = None
+            series = []
+        stats = month_stats(series, month)
         if stats is None:
             log.warning("no day-ahead prices for the month", extra={"country": country, "month": month})
             continue
+        if without := gaps(series, month):
+            log.warning(
+                "hours without a day-ahead price",
+                extra={"country": country, "month": month, "days": without},
+            )
         found[month] = stats
     return found
 
@@ -127,12 +150,16 @@ def collect_all(source: PriceSource, months: Sequence[str]) -> dict[str, Months]
         if country == HOME:
             continue
         try:
-            found[country] = collect(source, months, country)
+            answer = collect(source, months, country)
         except (EntsoeError, EntsoeParseError) as error:
             log.warning(
                 "no answer for a country's prices; keeping its published months",
                 extra={"country": country, "error": str(error)},
             )
+            continue
+        found[country] = {month: stats for month, stats in answer.items() if consistent(stats)}
+        if dropped := sorted(answer.keys() - found[country].keys()):
+            log.warning("price totals contradict one another", extra={"country": country, "months": dropped})
     return found
 
 
@@ -173,6 +200,16 @@ def merge(published: dict[str, Any] | None, fresh: dict[str, Months], now: datet
     }
 
 
+def consistent(stats: dict[str, Any]) -> bool:
+    """Whether a month's totals can all be true at once."""
+    ordered = 0 < stats["reported"] <= stats["hours"] and 0 <= stats["freeDays"] <= stats["freeHours"]
+    return bool(
+        ordered
+        and stats["freeHours"] <= stats["reported"]
+        and (stats["min"] <= 0) == (stats["freeHours"] > 0)
+    )
+
+
 def validate(document: dict[str, Any]) -> None:
     zones = document.get("zones")
     if document.get("version") != VERSION or not isinstance(zones, dict) or not zones:
@@ -182,12 +219,7 @@ def validate(document: dict[str, Any]) -> None:
         if not isinstance(months, dict) or not months:
             raise PriceDataError(f"{name}: no month has prices; keeping what is published")
         for month, stats in months.items():
-            ordered = 0 < stats["reported"] <= stats["hours"] and 0 <= stats["freeDays"] <= stats["freeHours"]
-            if (
-                not ordered
-                or stats["freeHours"] > stats["reported"]
-                or (stats["min"] <= 0) != (stats["freeHours"] > 0)
-            ):
+            if not consistent(stats):
                 raise PriceDataError(f"{name} {month}: the totals contradict one another")
 
 

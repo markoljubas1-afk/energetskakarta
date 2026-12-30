@@ -298,6 +298,9 @@ describe("the comparisons page", () => {
         "U rujnu 2026. prosječna cijena struje na burzi u Hrvatskoj bila je 100 €/MWh. Najviši prosjek: Mađarska (125 €/MWh). Najniži prosjek: Kosovo*, Albanija (90 €/MWh).",
       );
       expect(text).toContain("<small>godinu ranije 80</small>");
+      // the others have no year before yet: no empty line under them, and the text says so
+      expect(text).toContain("gdje je objavljen");
+      expect(text).not.toContain("<small></small>");
       // average, a year earlier, the lowest hour, the hours at or below zero
       expect(text).toMatch(/Hrvatska<[^]*?>100<[^]*?>80<[^]*?>[-−]4<[^]*?>12</);
       const names = [...text.matchAll(/class="rname">([^<]+)</g)].map(([, name]) => name).slice(-5);
@@ -317,6 +320,9 @@ describe("the comparisons page", () => {
       const text = html(page("/usporedbe/", priced({ HR, HU: near, SI: near })));
       expect(text).toContain("U svim zemljama u poretku bila je gotovo jednaka.");
       expect(text).not.toContain("Najviši prosjek");
+      const fresh = { "2026-09": stats(100) };
+      const young = html(page("/usporedbe/", priced({ HR: fresh, HU: near, SI: near })));
+      expect(young).toContain("Prosječna cijena dan unaprijed. Sati");
     });
 
     it("is left out with fewer than three countries or without Croatia, and the title promises no prices", () => {

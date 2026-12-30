@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -146,6 +147,36 @@ def test_a_country_that_does_not_answer_keeps_its_published_months(tmp_path: Pat
     assert list(zones["SI"]["months"]) == ["2026-10"]
     assert list(zones["HU"]["months"]) == ["2026-10"]
     assert list(zones["AT"]["months"]) == ["2026-10", "2026-11"]
+
+
+def test_contradictory_totals_of_another_country_are_dropped_and_croatia_still_published(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    honest = prices.collect
+
+    def twisted(source: prices.PriceSource, months: Sequence[str], country: str = "HR") -> prices.Months:
+        found = honest(source, months, country)
+        return {m: {**s, "freeDays": 99} for m, s in found.items()} if country == "SI" else found
+
+    store = publish.DirectoryStore(tmp_path)
+    prices.publish_prices(store, ByZone(), ["2026-10"], NOW)
+    monkeypatch.setattr(prices, "collect", twisted)
+    zones = prices.publish_prices(store, ByZone(), ["2026-11"], NOW)["zones"]
+    assert list(zones["SI"]["months"]) == ["2026-10"]
+    assert list(zones["HR"]["months"]) == ["2026-10", "2026-11"]
+
+
+def test_a_day_without_prices_is_named_and_whether_another_sequence_has_it() -> None:
+    start, _ = prices.month_bounds("2026-11")
+    day = timedelta(days=1)
+    first = auction(start, [100.0] * 24)
+    third = auction(start + 2 * day, [100.0] * 24)
+    second = Series(None, False, auction(start + day, [90.0] * 24).intervals, sequence=2)
+    assert prices.gaps([first, third], "2026-11") == {"2026-11-02": {"missing": 24, "elsewhere": 0}}
+    assert prices.gaps([first, second, third], "2026-11") == {"2026-11-02": {"missing": 24, "elsewhere": 24}}
+    # the days still to come are not a gap
+    assert prices.gaps([first], "2026-11") == {}
+    assert prices.gaps([], "2026-11") == {}
 
 
 def test_croatia_must_answer_and_a_failure_leaves_the_document_alone(tmp_path: Path) -> None:

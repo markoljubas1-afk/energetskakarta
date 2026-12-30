@@ -87,7 +87,8 @@ interface PricesCopy {
   home: (price: string) => string;
   extremes: (dearest: string, cheapest: string) => string;
   even: string;
-  chart: string;
+  /** over the bars; whether any of them has the year before */
+  chart: (withYearBefore: boolean) => string;
   yearBefore: (price: string) => string;
   columns: [country: string, average: string, yearBefore: string, lowest: string, freeHours: string];
   missing: (names: string) => string;
@@ -184,8 +185,8 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
       home: (price) => `prosječna cijena struje na burzi u Hrvatskoj bila je ${price}.`,
       extremes: (dearest, cheapest) => `Najviši prosjek: ${dearest}. Najniži prosjek: ${cheapest}.`,
       even: "U svim zemljama u poretku bila je gotovo jednaka.",
-      chart:
-        "Prosječna cijena dan unaprijed; ispod nje isti mjesec godinu ranije. Sati s cijenom nula ili nižom su u tablici.",
+      chart: (withYearBefore) =>
+        `Prosječna cijena dan unaprijed${withYearBefore ? "; ispod nje isti mjesec godinu ranije, gdje je objavljen" : ""}. Sati s cijenom nula ili nižom su u tablici.`,
       yearBefore: (price) => `godinu ranije ${price}`,
       columns: ["Zemlja", "Prosjek (€/MWh)", "Godinu ranije", "Najniži sat", "Sati na nuli ili niže"],
       missing: (names) => `Nisu u poretku jer nemaju cijenu za svaki sat mjeseca: ${names}.`,
@@ -274,8 +275,8 @@ export const COMPARE_COPY: Record<Lang, Copy> = {
       home: (price) => `the average exchange price of electricity in Croatia was ${price}.`,
       extremes: (dearest, cheapest) => `Highest average: ${dearest}. Lowest average: ${cheapest}.`,
       even: "It was almost the same in every country in the ranking.",
-      chart:
-        "Average day-ahead price; under it the same month a year earlier. The hours at or below zero are in the table.",
+      chart: (withYearBefore) =>
+        `Average day-ahead price${withYearBefore ? "; under it the same month a year earlier, where published" : ""}. The hours at or below zero are in the table.`,
       yearBefore: (price) => `a year earlier ${price}`,
       columns: ["Country", "Average (€/MWh)", "A year earlier", "Lowest hour", "Hours at or below zero"],
       missing: (names) => `Not in the ranking, as they have no price for every hour of the month: ${names}.`,
@@ -680,7 +681,7 @@ function pricesSection(site: SiteData, lang: Lang, i18n: I18n, footnote: boolean
     heading: copy.heading(monthName(lang, month)),
     html:
       `<p>${e(`${inMonth(lang, month)} ${copy.home(unit(home.now.average))} ${compared}`)}</p>` +
-      `<p>${e(copy.chart)}</p>` +
+      `<p>${e(copy.chart(priced.some((each) => each.was !== null)))}</p>` +
       rankBars(
         priced.map(({ code, now, was }) => ({
           name: e(named(code)),
