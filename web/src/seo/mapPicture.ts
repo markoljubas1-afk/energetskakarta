@@ -36,6 +36,10 @@ export interface PictureDot {
   tech: Technology | null;
   /** sizes the dot; null or 0 draws the smallest */
   mw: number | null;
+  /** a plant that does not run yet: a ring instead of a disc */
+  planned?: boolean;
+  /** what a pointer over the dot reads; for pictures with few dots, because every name is in the page twice */
+  title?: string;
 }
 
 const COPY: Record<
@@ -171,11 +175,50 @@ export function mapPicture(
 ): string {
   const own = outlines.countries[code];
   if (!own || own.length === 0) return "";
-  const frame = frameOf(own, outlines.bbox);
-  const neighbours = Object.entries(outlines.countries)
-    .filter(([other]) => other !== code)
-    .map(([, rings]) => paths(rings, "nb", frame))
-    .join("");
+  const neighbours = Object.entries(outlines.countries).flatMap(([other, rings]) =>
+    other === code ? [] : [rings],
+  );
+  const { svg, shown, inside } = drawn(own, neighbours, outlines.bbox, dots, label);
+  const i18n = createI18n(lang);
+  const copy = COPY[lang];
+  const largest = shown[0]?.mw ?? 0;
+  const caption = [
+    ...(inside === 0
+      ? []
+      : [
+          shown.length < inside
+            ? copy.some(i18n.number(shown.length), i18n.number(inside))
+            : copy.all(i18n.number(inside)),
+        ]),
+    ...(largest > 0 && shown.length < inside ? [copy.largest] : []),
+    ...(largest > 0 ? [copy.sized] : []),
+  ].join(" ");
+  return figure(svg, caption);
+}
+
+/** The figure for an area inside a country, over the outlines of all the countries around it. */
+export function areaPicture(
+  outlines: Outlines,
+  own: readonly Ring[],
+  dots: readonly PictureDot[],
+  { label, caption }: { label: string; caption: string },
+): string {
+  if (own.length === 0) return "";
+  return figure(drawn(own, Object.values(outlines.countries), outlines.bbox, dots, label).svg, caption);
+}
+
+const figure = (svg: string, caption: string): string =>
+  `<figure class="mapfig">${svg}${caption ? `<figcaption>${e(caption)}</figcaption>` : ""}</figure>`;
+
+function drawn(
+  own: readonly Ring[],
+  around: readonly (readonly Ring[])[],
+  limit: Outlines["bbox"],
+  dots: readonly PictureDot[],
+  label: string,
+): { svg: string; shown: PictureDot[]; inside: number } {
+  const frame = frameOf(own, limit);
+  const neighbours = around.map((rings) => paths(rings, "nb", frame)).join("");
   const inside = dots
     .filter(
       (dot) =>
@@ -192,26 +235,14 @@ export function mapPicture(
           : largest > 0
             ? MIN_RADIUS
             : POINT_RADIUS;
-      return `<circle class="${dot.tech ? `t-${dot.tech}` : "dot"}" cx="${String(frame.x(dot.lon))}" cy="${String(frame.y(dot.lat))}" r="${String(Math.round(r * 10) / 10)}"/>`;
+      const place = `class="${dot.tech ? `t-${dot.tech}` : "dot"}${dot.planned ? " plan" : ""}" cx="${String(frame.x(dot.lon))}" cy="${String(frame.y(dot.lat))}" r="${String(Math.round(r * 10) / 10)}"`;
+      return dot.title === undefined
+        ? `<circle ${place}/>`
+        : `<circle ${place}><title>${e(dot.title)}</title></circle>`;
     })
     .join("");
-  const i18n = createI18n(lang);
-  const copy = COPY[lang];
-  const caption = [
-    ...(inside.length === 0
-      ? []
-      : [
-          shown.length < inside.length
-            ? copy.some(i18n.number(shown.length), i18n.number(inside.length))
-            : copy.all(i18n.number(inside.length)),
-        ]),
-    ...(largest > 0 && shown.length < inside.length ? [copy.largest] : []),
-    ...(largest > 0 ? [copy.sized] : []),
-  ].join(" ");
-  return (
-    `<figure class="mapfig"><svg viewBox="0 0 ${String(WIDTH)} ${String(frame.height)}" width="${String(WIDTH)}" height="${String(frame.height)}" role="img" focusable="false">` +
-    `<title>${e(label)}</title>${neighbours}${paths(own, "own", frame)}${circles}</svg>` +
-    (caption ? `<figcaption>${e(caption)}</figcaption>` : "") +
-    `</figure>`
-  );
+  const svg =
+    `<svg viewBox="0 0 ${String(WIDTH)} ${String(frame.height)}" width="${String(WIDTH)}" height="${String(frame.height)}" role="img" focusable="false">` +
+    `<title>${e(label)}</title>${neighbours}${paths(own, "own", frame)}${circles}</svg>`;
+  return { svg, shown, inside: inside.length };
 }

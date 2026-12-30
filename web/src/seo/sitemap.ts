@@ -21,6 +21,7 @@ import { oilPages } from "./oilPages";
 import { chargerPages } from "./chargerPages";
 import { motorwayPages } from "./motorwayPages";
 import { promisePages } from "./promisePages";
+import { countyPages } from "./countyPages";
 import { unionPages } from "./unionPages";
 import { pressPages } from "./pressPages";
 import { quizPages } from "./quizPages";
@@ -183,6 +184,8 @@ export function llmsTxt(site: SiteData): string {
       ...airPages(site),
       ...unionPages(site),
       ...promisePages(site),
+      // the list of the counties; it links the rest
+      ...countyPages(site).filter((page) => page.path === PATHS.en.counties),
       ...chargerPages(site),
       ...motorwayPages(site),
       ...oilPages(site),

@@ -115,9 +115,11 @@ export function pageMarkdown(page: StaticPage, site: SiteData): string {
     page.description,
     blocks(page.lead, base),
     page.doors && page.doors.length > 0 ? blocks(doors(page.doors), base) : "",
-    ...[...page.sections, ...(page.nav ? [page.nav] : [])].map(
-      (section) => `## ${section.heading}\n\n${blocks(section.html, base)}`,
-    ),
+    ...[...page.sections, ...(page.nav ? [page.nav] : [])].flatMap((section) => {
+      const text = blocks(section.html, base);
+      // a section that is only a picture has nothing to say here
+      return text === "" ? [] : [`## ${section.heading}\n\n${text}`];
+    }),
     `---\n\n${copy.siteTitle}\n\n${footer.map((line) => `- ${line}`).join("\n")}`,
   ]
     .filter((part) => part.trim() !== "")

@@ -605,3 +605,7 @@ export function airCityFinding(site: SiteData, lang: Lang, id: string): string |
 /** A link to the air overview for other pages' lists; nothing when the pages do not exist. */
 export const airLinks = (site: SiteData, lang: Lang): string[] =>
   hasAirPages(site) ? [`<a href="${e(PATHS[lang].air)}">${e(AIR_COPY[lang].hub)}</a>`] : [];
+
+/** Whether this city has a page of its own: only one with at least one whole winter does. */
+export const hasAirPage = (site: SiteData, id: string): boolean =>
+  site.air?.cities.some((patterns) => patterns.city.id === id && wholeWinters(patterns).length > 0) ?? false;

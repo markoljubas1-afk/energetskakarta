@@ -9,3 +9,5 @@ package-lock.json
 .prerender-notify
 # generated test data (Natural Earth extract), kept compact
 src/test/fixtures/scope-countries.json
+# the counties as the pages draw them (pipeline/scripts/county_outlines.py), kept compact
+src/seo/countyOutlines.json
