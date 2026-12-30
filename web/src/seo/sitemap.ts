@@ -24,6 +24,7 @@ import { promisePages } from "./promisePages";
 import { unionPages } from "./unionPages";
 import { pressPages } from "./pressPages";
 import { quizPages } from "./quizPages";
+import { worksheetPages } from "./worksheetPages";
 
 /** Sitemaps are capped at 50 000 URLs; the pages are split into files of this many, home first. */
 export const SITEMAP_CHUNK = 5000;
@@ -187,6 +188,8 @@ export function llmsTxt(site: SiteData): string {
       ...oilPages(site),
       ...pressPages(site),
       ...quizPages(site),
+      // the list of the sheets; it links the rest
+      ...worksheetPages(site).filter((page) => page.path === PATHS.en.worksheets),
     ]
       .filter((page) => page.lang === "en")
       .map((page) => `- [${page.heading}](${base}${page.path}): ${page.description}`),

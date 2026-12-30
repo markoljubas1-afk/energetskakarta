@@ -97,6 +97,7 @@ export function homeBody(site: SiteData, lang: Lang = "hr"): string {
   });
   const c = copy.home.columns;
   const links = [
+    `<a href="${PATHS[lang].learn}">${e(copy.nav.learn)}</a>`,
     `<a href="${PATHS[lang].largest}">${e(copy.largest.linkText)}</a>`,
     ...(site.cities ? [`<a href="${PATHS[lang].cities}">${e(copy.cities.title)}</a>`] : []),
     ...(site.capacity ? [`<a href="${PATHS[lang].capacity}">${e(CAPACITY_COPY[lang].linkText)}</a>`] : []),
@@ -125,7 +126,7 @@ export function homeBody(site: SiteData, lang: Lang = "hr"): string {
     `<table><thead><tr><th>${e(c.country)}</th><th>${e(c.operating)}</th><th>${e(c.plants)}</th></tr></thead><tbody>${rows.join("")}</tbody></table>`,
     `<h2>${e(copy.home.more)}</h2>`,
     `<ul>${links.map((link) => `<li>${link}</li>`).join("")}</ul>`,
-    `<p lang="${twin}">${twinLabel}: ${inTwin} · <a href="${PATHS[twin].largest}">${e(COPY[twin].largest.linkText)}</a></p>`,
+    `<p lang="${twin}">${twinLabel}: ${inTwin} · <a href="${PATHS[twin].largest}">${e(COPY[twin].largest.linkText)}</a> · <a href="${PATHS[twin].learn}">${e(COPY[twin].nav.learn)}</a></p>`,
     `<p>${e(i18n.t("dataVersion", { date: i18n.date(site.current.createdAt) }))}</p>`,
   ].join("\n        ");
 }

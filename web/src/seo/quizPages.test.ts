@@ -187,7 +187,7 @@ describe("the quiz's page", () => {
     expect(hr.sections[0]?.html).toContain("Global Energy Monitor");
     expect(page(bareSite(), "hr").sections[0]?.html).not.toContain("Global Energy Monitor");
     for (const lang of LANGS)
-      expect(learnPage(site(), lang).doors?.map(({ href }) => href)).toEqual([page(site(), lang).path]);
+      expect(learnPage(site(), lang).doors?.map(({ href }) => href)).toContain(page(site(), lang).path);
     expect(llmsTxt(site())).toContain("/en/learn/quiz/");
   });
 

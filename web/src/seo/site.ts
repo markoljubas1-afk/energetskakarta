@@ -19,6 +19,7 @@ import type { Outlines } from "../data/outlines";
 import type { StorageMonths } from "../data/storageMonths";
 import type { Door } from "./markup";
 import type { CityRegister } from "../data/cities";
+import type { SheetKey } from "./worksheets";
 import { regionBounds, type Current } from "../data/current";
 import type { Diff } from "../data/diff";
 import type { Periods, YearFile } from "../data/energy";
@@ -222,6 +223,10 @@ interface Paths {
   learn: string;
   /** the learning corner's quiz (seo/quizPages.ts) */
   quiz: string;
+  /** its worksheets (seo/worksheetPages.ts): the list, one sheet, all the answers */
+  worksheets: string;
+  worksheet: (key: SheetKey) => string;
+  worksheetAnswers: string;
   author: string;
   api: string;
   cities: string;
@@ -309,11 +314,19 @@ export const HUB_SLUGS: Record<Lang, Record<HubKey, string>> = {
 /** Topic pages in a fixed order: plant technologies first (as in the legend), then the other kinds. */
 export const HUB_KEYS: readonly HubKey[] = [...TECHNOLOGIES, "substations", "datacenters", "extraction"];
 
+const SHEET_SLUGS: Record<Lang, Record<SheetKey, string>> = {
+  hr: { path: "put-struje", energy: "snaga-i-energija", sources: "izvori-energije" },
+  en: { path: "path-of-electricity", energy: "power-and-energy", sources: "energy-sources" },
+};
+
 export const PATHS: Record<Lang, Paths> = {
   hr: {
     about: "/o-karti/",
     learn: "/edukacija/",
     quiz: "/edukacija/kviz/",
+    worksheets: "/edukacija/radni-listovi/",
+    worksheet: (key) => `/edukacija/radni-listovi/${SHEET_SLUGS.hr[key]}/`,
+    worksheetAnswers: "/edukacija/radni-listovi/rjesenja/",
     author: "/tko-stoji-iza/",
     api: "/api/",
     cities: "/gradovi/",
@@ -350,6 +363,9 @@ export const PATHS: Record<Lang, Paths> = {
     about: "/en/about/",
     learn: "/en/learn/",
     quiz: "/en/learn/quiz/",
+    worksheets: "/en/learn/worksheets/",
+    worksheet: (key) => `/en/learn/worksheets/${SHEET_SLUGS.en[key]}/`,
+    worksheetAnswers: "/en/learn/worksheets/answers/",
     author: "/en/who-is-behind/",
     api: "/en/api/",
     cities: "/en/cities/",

@@ -76,6 +76,39 @@ test("the quiz is played with the keyboard alone, and without a script every ans
   await context.close();
 });
 
+test("every worksheet prints on one A4 page, black on white from the dark theme too, and fits a phone", async ({
+  page,
+}) => {
+  await page.goto("/edukacija/");
+  await page.getByRole("link", { name: "Radni listovi za nastavu" }).click();
+  await expect(page).toHaveURL(/\/edukacija\/radni-listovi\/$/);
+  await expect(page.getByRole("link", { name: "Rješenja svih listova" })).toBeVisible();
+  for (const path of [
+    "/edukacija/radni-listovi/put-struje/",
+    "/edukacija/radni-listovi/snaga-i-energija/",
+    "/edukacija/radni-listovi/izvori-energije/",
+    "/en/learn/worksheets/path-of-electricity/",
+    "/en/learn/worksheets/power-and-energy/",
+    "/en/learn/worksheets/energy-sources/",
+  ]) {
+    await page.emulateMedia({ media: null, colorScheme: "dark" });
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(wide, path).toBe(false);
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    // the margins are the sheet's own (@page in seo/style.ts)
+    const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
+    expect(pdf.match(/\/Type\s*\/Page\b/g), path).toHaveLength(1);
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    await expect(page.getByRole("banner")).toBeHidden();
+    await expect(page.getByRole("contentinfo")).toBeHidden();
+    await expect(page.locator(".task").first()).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  }
+});
+
 test("the learning page's grid answers its controls; without a script it is a picture with no dead controls", async ({
   page,
   browser,
