@@ -421,6 +421,33 @@ Pokrivenost sama ne hvata slučaj Crne Gore, pa treba i pravilo o zbroju.
 - Povijest cijena za sve zone od 10. 2024. nije još ispitana: izviđanje je potvrdilo Srbiju, Albaniju i Kosovo, a Sloveniju, Mađarsku, Austriju, Crnu Goru i sjevernu Italiju potvrđuje samo satni sloj, dakle današnji podaci. Zemlja bez povijesti nema usporedbu s prošlom godinom, a cjelina ostaje.
 - Uzrok neslaganja za Crnu Goru nije poznat; pravilo je drži izvan poretka dok se zbroj ne složi.
 
+## Plan: dvostruke sunčane elektrane u hrvatskim županijama (2026-12-30, odobreno: „da, napiši plan i pripremi PR s ispravkom”)
+
+**Cilj:** prije tjedne izgradnje 4. 1. 2027. svaka je hrvatska sunčana elektrana na karti jednom, pa stranice županija ne počinju s uvećanim zbrojevima.
+
+**Nalaz** (probna izgradnja 20261230T192837Z, svi parovi iste vrste do 3 km):
+- 21 par na istom mjestu (do 170 m): GEM male elektrane naziva po županiji, OSM pravim imenom, pa ih pravilo ne spaja. `suspectedDoubles` ih ne javlja jer je prag za sunčane 10 MW.
+- SE Novalja, 21 MW, tri puta: dva obrisa u OSM-u, oba sa snagom cijele elektrane, i GEM-ov zapis „u gradnji”. Radi od svibnja 2026.
+- SE Korlat, 99 MW, dva puta: OSM „u radu”, GEM „u gradnji”. HEP: u redovnom pogonu od lipnja 2026.
+
+**Pristup:** samo ručne odluke u `overrides/conflation.yaml`, bez promjene koda: 21 `force`, tri `same`, četiri snage prema vlasniku (Kaštelir 2, Marići, Kosore Jug, Virje). Bez vlasnikova podatka vrijedi snaga iz GEM-a, kao i dosad. Spojeni zapis zadržava ime i adresu iz OSM-a, a stara GEM-ova adresa preusmjerava se na njega.
+
+**Odbačeno:** novo pravilo „isto mjesto = ista elektrana” za sve sunčane: pogodilo bi još oko 90 parova u drugim zemljama koji nisu pregledani, a Selnik pokazuje da uz jednu GEM-ovu točku mogu stajati dvije elektrane.
+
+**Rizici:** dokaz za većinu parova je položaj, ne neovisna potvrda; snage se u nekim parovima dosta razlikuju (Jumasol 0,3 i 1,8 MW), a koja je točna, nije poznato.
+
+**Izvan ovog PR-a, bez odluke vlasnika**
+- isti obrazac u drugim zemljama: oko 90 parova do 200 m (HU 48, AT 26, SI 9, BA 4, XK 3)
+- Selnik: GEM 1,4 MW, a u OSM-u dvije elektrane od 0,2 MW različitih vlasnika
+- SE Bukovica: bura ju je teško oštetila u prosincu 2024.; je li obnovljena i radi li, nije potvrđeno
+- SE Cres: HEP je navodi u probnom radu od listopada 2026., a na karti je u gradnji
+
+**Provjera:** testovi; probna izgradnja bez objave: 21 novo spajanje, tri nova dvojnika, nema neiskorištenih odluka, Hrvatska 249 → 227 elektrana u radu i −66,4 MW, u gradnji −120 MW, ostale zemlje bez promjene (osim novih izmjena u OSM-u).
+
+- [x] odluke upisane
+- [ ] CI i probna izgradnja
+- [ ] spajanje uz odobrenje; provjera uživo nakon izgradnje 4. 1.
+
 ## HE Dubrovnik opet kao dva agregata — PLAN 2026-12-30 (vlasnik: „pripremi ispravak za HE Dubrovnik”)
 
 **Cilj:** prije tjedne izgradnje 4. 1. 2027. Hrvatska i BiH opet imaju svaka svojih 126 MW. Bez ispravka bi objava svih 252 MW stavila pod Hrvatsku.
