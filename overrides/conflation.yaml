@@ -586,16 +586,17 @@ capacity:
     mw: 9.99
     year: 2026
     source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
-  - plant: gem:L100001052748:operating # GEM: Osijek-Baranja County solar project III, 11.1 MW, 2024
+  - plant: gem:L100001052748:operating # GEM: Osijek-Baranja County solar project III, 11.1 MW; its 2024 stays, for
+    # HEP gives only the regular operation (August 2025) and not when the trial began
     name: Sunčana elektrana Črnkovci
     mw: 8.5
-    year: 2025
     source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
   # the only solar farm around Vinica in the pictures, and HEP's is in that municipality
   - plant: gem:L100001007164:operating # GEM: Varaždin County solar project V, 5.5 MW, 2022
     name: Sunčana elektrana Jambrek
     mw: 4.99
-    year: 2025
+    # in trial operation since 2024: https://www.dnevno.hr/gospodarstvo-i-turizam/gradi-se-najveca-suncana-elektrana-u-hrvatskoj-2714394/
+    year: 2024
     source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
 
 # a plant whose units work for two countries, each on its own grid: a record per unit, so that each country's

@@ -1271,3 +1271,8 @@
 - What happened: podjela HE Dubrovnik na dva agregata nije se primijenila u probnoj izgradnji, pa je BiH ostala bez 126 MW. Nađeno je slučajno, provjerom županija; javljala ju je samo stavka u `unusedOverrides`.
 - Root cause: odluka je elektranu tražila po id-u zapisa na karti. Kad je OSM promijenio vrstu relacije, zapis je dobio drugi id, iako je elektrana ista.
 - Rule going forward: ručna odluka traži objekt po njegovu izvoru, ne po id-u koji ovisi o spajanju. U svakoj probnoj i tjednoj izgradnji pogledati je li `unusedOverrides` prazan.
+
+### L-180 — „Nema je na karti” zaključeno na krivom mjestu (2026-12-30)
+- What happened: vlasniku je javljeno da nedostaju tri HEP-ove elektrane, a dvije su bile na karti, 0,7 i 0,8 km od svojih naselja, pod GEM-ovim imenima po županiji. Usto je #342 Stankovcima ostavio 1,8 MW, iako je HEP-ovih 2,5 MW već bilo pročitano.
+- Root cause: pretraga je krenula od koordinata procijenjenih napamet i od imena koje GEM nema. Pri spajanju parova snaga vlasnika provjerena je samo za neke.
+- Rule going forward: prije tvrdnje da nešto nedostaje, položaj naselja uzeti iz izvora i tražiti po vrsti i udaljenosti, ne po imenu. Nakon spajanja svaku novu snagu usporediti s vlasnikovom ako je poznata.
