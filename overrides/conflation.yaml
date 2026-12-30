@@ -157,6 +157,52 @@ force:
   - osm: osm:way/102861659 # Centrale idroelettrica di Cadarese, Enel Green Power, 1929, 4 km
     gem: L100001023101:operating # Cadarese hydroelectric plant, Enel Green Power, 68 MW, 1929
 
+  # small Croatian solar farms GEM names after their county, on the spot of one OpenStreetMap has by its own name
+  # (dvostruke sunčane elektrane u županijama, 2026-12-30). Selnik (L100001052752) is not here: two plants of
+  # two owners stand around GEM's one point
+  - osm: osm:relation/17040179 # Sunčana elektrana Bulinac, no capacity, 0.17 km
+    gem: L100001007165:operating # Bjelovar-Bilogora County solar project, 4.9 MW
+  - osm: osm:way/1430407168 # Sunčana elektrana Severin, no capacity, 0.02 km
+    gem: L100001052762:operating # Bjelovar-Bilogora County solar project II, 2.2 MW
+  - osm: osm:way/1044716705 # Fotonaponska elektrana Marići, 1 MW, 0.05 km
+    gem: L100001052761:operating # Istria County solar project V, 1.6 MW
+  - osm: osm:way/1088108669 # Sunčana elektrana Kaštelir 2, 2 MW, 0.04 km
+    gem: L100001007143:operating # Istria County solar project I, 4.2 MW
+  - osm: osm:way/1354672549 # Sunčana elektrana Kršan, 4 MW, 0.02 km
+    gem: L100001052764:operating # Istria County solar project VI, 2.9 MW
+  - osm: osm:way/545435920 # Sunčana elektrana Ladenci/Batelići Cere, 0.48 MW, 0.01 km
+    gem: L100001052771:operating # Istria County solar project VII, 1.3 MW
+  - osm: osm:way/864143084 # Sunčeva fotonaponska elektrana Barban, 0.57 MW, 0.03 km
+    gem: L100001052751:operating # Istria County solar project IV, 1.2 MW
+  - osm: osm:relation/16285496 # Sunčana elektrana Virje, 9 MW, 0.10 km
+    gem: L100001007153:operating # Koprivnica-Križevci County solar project, 7.2 MW
+  - osm: osm:relation/16285558 # Sunčana elektrana Zlatar Bistrica, 1 MW, 0.06 km
+    gem: L100001007141:operating # Krapina-Zagorje County solar project I, 3 MW
+  - osm: osm:way/1568546945 # Sunčana elektrana Kotoriba, 4 MW, 0.01 km
+    gem: L100001007144:operating # Međimurje County solar project I, 1.9 MW
+  - osm: osm:way/1088112776 # Sunčana elektrana Jumasol, 0.3 MW, 0.01 km
+    gem: L100001052750:operating # Osijek-Baranja County solar project IV, 1.8 MW
+  - osm: osm:way/1042217862 # Solarna elektrana Koljane, 6.83 MW, 0.11 km
+    gem: L100001007138:operating # Croatia solar project I, 8.3 MW
+  - osm: osm:way/1126479588 # Sunčana elektrana Kosore Jug, 2.1 MW, 0.01 km
+    gem: L100001052745:operating # Split-Dalmatia County solar project II, 1.8 MW
+  - osm: osm:relation/12691345 # Sunčana elektrana Lepoglava, no capacity, 0.15 km
+    gem: L100001052746:operating # Varaždin County solar project VII, 1.8 MW
+  - osm: osm:way/1205465461 # Sunčana elektrana Lovrečan, 2.4 MW, 0.01 km
+    gem: L100001007149:operating # Varaždin County solar project II, 3.1 MW
+  - osm: osm:way/908139997 # Sunčana elektrana Mrazovica, 1.5 MW, 0.01 km
+    gem: L100001007146:operating # Varaždin County solar project I, 2.5 MW
+  - osm: osm:way/1144181861 # Sunčana elektrana Medinci, 0.5 MW, 0.01 km
+    gem: L100001052760:operating # Virovitica-Podravina County solar project V, 1.3 MW
+  - osm: osm:way/311388123 # Sunčana elektrana Orahovica, 0.5 MW, 0.01 km
+    gem: L100001052744:operating # Virovitica-Podravina County solar project III, 1.2 MW
+  - osm: osm:way/845505208 # Fotonaponska elektrana Županja, 1.3 MW, 0.01 km
+    gem: L100001007139:operating # Vukovar-Srijem County solar project, 2.8 MW
+  - osm: osm:way/1331175543 # Solarna elektrana Bukovica, 6.25 MW, 0.00 km
+    gem: L100001007158:operating # Zadar County solar project III, 4.8 MW
+  - osm: osm:way/772989531 # Solarna elektrana Stankovci, 1 MW, 0.01 km
+    gem: L100001052777:operating # Zadar County solar project, 1.8 MW
+
 # plants OpenStreetMap (osm) or GEM (gem) has as running that do not run, or as planned that will not be built
 # as such; one in both needs an entry for each.
 # Delete an entry once the source has it right, or when the plant runs again
@@ -303,6 +349,18 @@ same:
   # GEM's Travale is units 3 and 4, 20 + 40 MW; OpenStreetMap has each apart
   - keep: osm:way/602187167 # Travale 4, 40 MW
     double: gem:L100000700180:operating # Travale geothermal power plant, 60 MW
+
+  # RP Global's one plant of 21 MW on Pag, commissioned in May 2026, in two outlines that both carry the whole
+  # capacity; GEM still has it under construction, at an approximate place:
+  # https://serbia-energy.eu/croatia-rp-global-launches-21-mw-novalja-solar-plant-expanding-its-renewable-energy-presence/
+  - keep: osm:way/1584578233 # Solarna elektrana Novalja
+    double: osm:way/1584578234 # Solarna elektrana Novalja, 0.5 km
+  - keep: osm:way/1584578233
+    double: gem:L100001049554:construction # Novalja solar farm, 0.7 km
+  # in regular operation since June 2026; GEM still has it under construction, at an approximate place:
+  # https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+  - keep: osm:way/1429184957 # Sunčana elektrana Korlat, 99 MW
+    double: gem:L100000806459:construction # Korlat solar farm, 1.6 km
 
 # where GEM puts plants it knows only the country of; they stay off the map until it has their place
 nowhere:
@@ -502,6 +560,19 @@ capacity:
   - plant: osm:way/1523050380 # International Airport Zayed, Kukës, all six outlines; GEM 4.7
     mw: 12.5
     source: https://vegagroup.al/portfolio-item/international-airport-zayed/
+  # Croatian solar farms joined with GEM above (2026-12-30)
+  - plant: osm:way/1088108669 # Kaštelir 2; GEM's 4.2 look like both phases, and the map has the first (1 MW) apart
+    mw: 2
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+  - plant: osm:way/1044716705 # Marići; GEM 1.6
+    mw: 1
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+  - plant: osm:way/1126479588 # Kosore Jug, to the grid; GEM 1.8
+    mw: 2.1
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+  - plant: osm:relation/16285496 # Virje, to the grid, 10.2 MW of panels; GEM 7.2
+    mw: 9
+    source: https://ina.hr/en/announcement/ina-becomes-a-producer-of-electrical-energy-from-renewable-sources
 
 # a plant whose units work for two countries, each on its own grid: a record per unit, so that each country's
 # sum has its own; the first keeps the plant's id. The positions are the two ends of the building. The plant is
