@@ -557,7 +557,7 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 **Pristup**
 1. `capacity` u `overrides/conflation.yaml` dobiva neobavezno `name`: ime prema javnom izvoru, za zapise kojima je GEM dao samo ime županije. Adresa zapisa ostaje ista.
 2. Popis `added` prima i `status: operating`, ali samo uz izvor. Postojeća provjera već javlja kad neki izvor dobije elektranu u blizini, pa se ručni zapis tada briše. Opis u `added_plants.py`, koji to sada izričito isključuje, mijenja se u istom PR-u.
-3. Upisi: Cres (u radu, 2026.), Lipik (dodan, 2025.), Radosavci, Črnkovci i Jambrek (ime, snaga, godina), Stankovci (2,5 MW prema HEP-u; #342 je ostavio GEM-ovih 1,8). Godina je početak probnog rada; za Črnkovce nije objavljen, pa ostaje GEM-ova 2024.
+3. Upisi: Cres (u radu, 2026.), Lipik (dodan, 2025.), Radosavci, Črnkovci i Jambrek (ime, snaga, godina). Stankovci se ne mijenjaju: HEP-ova elektrana (`osm:way/1173238389`) već ima svojih 2,5 MW, a ona iz #342 (`osm:way/772989531`) pripada tvrtki Soltech. Godina je početak probnog rada; za Črnkovce nije objavljen, pa ostaje GEM-ova 2024.
 
 **Razmotreno:** ucrtati Lipik u OpenStreetMap umjesto ručnog zapisa. Dugoročno je bolje jer koristi svima, ali traži korisnički račun vlasnika; može i naknadno, pa se ručni zapis briše. Dodavanje Radosavaca i Črnkovaca kao novih zapisa odbačeno je jer bi nastali dvojnici.
 
@@ -565,7 +565,7 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 
 **Rizici:** HEP navodi priključnu, a GEM vjerojatno instaliranu snagu; vrijedi priključna, kao i kod ostalih ispravaka. Položaj Lipika određen je sa snimke, ne iz HEP-ova dokumenta: poklapaju se zona, veličina i vrijeme gradnje.
 
-**Provjera:** testovi (ime se mijenja, prazno ime i nepoznat zapis ruše izgradnju, `operating` prolazi); probna izgradnja bez objave: Hrvatska +2 elektrane u radu i oko +9,1 MW (Cres +6,5; Lipik +5; Stankovci +0,7; Črnkovci −2,6; Jambrek −0,51; Radosavci −0,01), u gradnji −6,5 MW, ostale zemlje bez promjene.
+**Provjera:** testovi (ime se mijenja, prazno ime i nepoznat zapis ruše izgradnju, `operating` prolazi); probna izgradnja bez objave: Hrvatska +2 elektrane u radu i oko +8,4 MW (Cres +6,5; Lipik +5; Črnkovci −2,6; Jambrek −0,51; Radosavci −0,01), u gradnji −6,5 MW, ostale zemlje bez promjene.
 
 **Izvan opsega:** SE Bukovica ostaje „u radu” dok vlasnik ne potvrdi stanje; SE Čakovec tek se priključuje.
 

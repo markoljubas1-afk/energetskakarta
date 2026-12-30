@@ -573,9 +573,6 @@ capacity:
   - plant: osm:relation/16285496 # Virje, to the grid, 10.2 MW of panels; GEM 7.2
     mw: 9
     source: https://ina.hr/en/announcement/ina-becomes-a-producer-of-electrical-energy-from-renewable-sources
-  - plant: osm:way/772989531 # Stankovci, to the grid; GEM 1.8
-    mw: 2.5
-    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
   # solar farms of HEP, to the grid (2026-12-30). GEM's points are on the plants in Sentinel-2 pictures
   - plant: osm:way/773198692 # Cres, in trial operation since October 2026
     status: operating
