@@ -53,8 +53,8 @@ COUNTRY_ZONES: dict[str, str] = {
     )
 }
 
-# Countries asked side by side. A month takes the platform about 20 seconds, so 27 months of nine countries one
-# after another did not fit in an hour (30 December 2026); the client keeps to the request rate for all of them.
+# Countries asked side by side. A month takes the platform about 20 seconds, so 27 months of nine countries,
+# one after another, did not fit in an hour (30 December 2026). The client keeps to the request rate for all.
 WORKERS = 4
 
 # a country's months, by "2026-10"
