@@ -21,7 +21,7 @@ PROVENANCE = [
 ]
 SPLIT = (16.44, 43.52)
 POZEGA = (17.68, 45.34)
-IN_ITALY = (12.5, 42.0)
+ACROSS_THE_DRAVA = (17.4296, 45.9523)  # a solar plant in Barcs, Hungary
 
 
 def plant(number: int, location: tuple[float, float], **changes: Any) -> PowerPlant:
@@ -80,7 +80,7 @@ def test_known_places_are_in_their_county(place: tuple[float, float], code: str)
     assert croatian_counties().of(*place) == code
 
 
-def test_a_point_just_over_the_border_goes_to_the_nearest_county_and_a_far_one_to_none() -> None:
+def test_a_point_on_the_very_border_is_in_and_one_across_it_is_abroad() -> None:
     borders = croatian_counties()
     east = next(county.area for county in borders.counties if county.code == "HR-16").bounds[2]
     edge = max(
@@ -88,8 +88,8 @@ def test_a_point_just_over_the_border_goes_to_the_nearest_county_and_a_far_one_t
         key=lambda point: point[0],
     )
     assert edge[0] == east
-    assert borders.of(edge[0] + 0.02, edge[1]) == "HR-16"  # about 1.6 km
-    assert borders.of(edge[0] + 0.06, edge[1]) is None  # about 4.7 km
+    assert borders.of(edge[0] + 0.0005, edge[1]) == "HR-16"  # about 40 m
+    assert borders.of(edge[0] + 0.003, edge[1]) is None  # about 230 m
 
 
 def test_every_croatian_plant_is_in_one_county_or_named_outside() -> None:
@@ -97,7 +97,7 @@ def test_every_croatian_plant_is_in_one_county_or_named_outside() -> None:
         [
             plant(1, SPLIT, name="Sunčana elektrana", technology="solar", capacity_mw=None),
             plant(2, POZEGA, status="planned", planned_phase="announced", location_accuracy="approximate"),
-            plant(3, IN_ITALY),
+            plant(3, ACROSS_THE_DRAVA),
             plant(4, (15.05, 46.05), country="SI"),
         ],
         [],

@@ -2,8 +2,9 @@
 
 For the counties' own pages (plan „dosje županije”). The county is a matter of geometry: the record's point
 against borders kept in the repository (geo/croatian_counties.geojson, made by scripts/croatian_counties.py).
-A point outside them all, such as a plant on a river that is the border, goes to the nearest county within
-3 km; one farther away is listed under ``outside`` rather than dropped in silence.
+A record that is Croatian by the map's own, generalised country borders and yet in no county really stands
+abroad: on 30 December 2026 these were five solar plants and two charging stations in Hungary and Slovenia,
+0.2 to 1.8 km over the border. It is listed under ``outside``, never given to the nearest county.
 
 What goes in, per county:
 
@@ -41,9 +42,8 @@ COUNTIES_VERSION = 1
 COUNTIES_FILE = "counties.json"
 COUNTRY = "HR"
 BORDERS_FILE = Path(__file__).parent / "geo" / "croatian_counties.geojson"
-#: the borders are simplified to about 50 m, but the country's own, by which a record is Croatian, are out by
-#: up to 2.8 km
-MAX_DISTANCE_KM = 3.0
+#: what the simplification of the borders may take from a county, and no more
+MAX_DISTANCE_KM = 0.1
 #: the voltage classes of the transmission grid, kV
 VOLTAGES = (400, 220, 110)
 PLANT_FIELDS = (
@@ -75,7 +75,7 @@ class Counties:
         return cls(found, data["retrievedAt"])
 
     def of(self, lon: float, lat: float) -> str | None:
-        """The code of the county the point is in, or of the nearest within ``MAX_DISTANCE_KM``."""
+        """The code of the county the point is in, or of one whose border it all but touches."""
         point = Point(lon, lat)
         for county in self.counties:
             if county.area.intersects(point):
