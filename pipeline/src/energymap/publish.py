@@ -15,6 +15,7 @@ Key layout in the bucket:
     builds/<build_id>/routes.json            immutable; routes along real lines, for the guided stories
     builds/<build_id>/nearby.json            immutable; each plant's nearest substation and its lines
     builds/<build_id>/outlines.json          immutable; simplified country outlines, for the static pages
+    builds/<build_id>/counties.json          immutable; what stands in each Croatian county
     builds/<build_id>/<layer>.ndjson.gz      immutable; the ODbL database download
     current.json                             tiny pointer, short cache, written LAST
 
@@ -73,6 +74,7 @@ OPTIONAL_PRODUCTS: tuple[str, ...] = (
     "oilsites.json",
     "motorwaychargers.json",
     "promises.json",
+    "counties.json",
     PLANNED_YEARS_FILE,
 )
 
@@ -392,6 +394,7 @@ def pointer_document(
             {"motorwayChargers": base + "motorwaychargers.json"} if "motorwaychargers.json" in present else {}
         ),
         **({"promises": base + "promises.json"} if "promises.json" in present else {}),
+        **({"counties": base + "counties.json"} if "counties.json" in present else {}),
         **({"plannedYears": base + PLANNED_YEARS_FILE} if PLANNED_YEARS_FILE in present else {}),
     }
 
