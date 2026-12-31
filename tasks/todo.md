@@ -379,7 +379,7 @@ Svih pet elektrana su sunčane i **nemaju upisanu snagu**: zbroj megavata ne mij
 
 **Datoteke:** `pipeline/src/energymap/geo/countries.py`, `build.py`, testovi; `tasks/`.
 
-### PR 2: dalekovodi (plan dopunjen 2026-12-31, čeka odobrenje; kod nakon PR-a 1)
+### PR 2: dalekovodi (2026-12-31, odobren 31. 12.; nastavlja se na PR 1)
 
 **Problem:** interkonektorom se danas smatra svaki komad voda koji barem 500 m prolazi kroz dvije zemlje. To griješi na tri načina:
 - vod je u OSM-u podijeljen na samoj granici, pa je svaki komad „domaći” (400 kV Žerjavinec prema Mađarskoj, 220 kV Pehlin prema Sloveniji);
@@ -404,7 +404,7 @@ Svih pet elektrana su sunčane i **nemaju upisanu snagu**: zbroj megavata ne mij
 - Duljine po zemljama (110 kV naviše) mijenjaju se: HR oko +25 km, BA −21, SI −12, RS +6, HU +2. Na Dunavu dva voda prelaze po oko 6 km iz HR u RS; granica je ondje sporna, a slijedimo OSM.
 - Prag od 500 m za spoj: s točnim granicama su svi spojevi hrvatskih vodova na samoj granici unutar 240 m, a s 1000 m Hrvatska ne dobiva nijedan više.
 
-**Kod:** `geo/countries.py` (hrvatska međa i za vodove, udaljenosti i dalje po Natural Earthu, jer je na njima izmjeren prag za GEM), pravilo spoja u `build.py` nakon spajanja svih isječaka (dva komada mogu doći iz različitih), `schema.py` (interkonektor traži barem dvije zemlje, ali dvije zemlje više ne znače interkonektor), `osm/extract.py`, `products.py`, testovi.
+**Kod:** `geo/countries.py` (hrvatska međa i za vodove, udaljenosti i dalje po Natural Earthu, jer je na njima izmjeren prag za GEM), pravilo spoja u novom `interconnectors.py`, pozvano iz `build.py` nakon spajanja svih isječaka (dva komada mogu doći iz različitih), `schema.py` (interkonektor traži barem dvije zemlje, ali dvije zemlje više ne znače interkonektor), `osm/extract.py`, `products.py`, testovi.
 
 **Provjera:** testovi za sva tri slučaja, spoj izvan 500 m, spoj manjih napona i podmorski kabel (Italija – Crna Gora ostaje); probna izgradnja bez objave i popis svih vodova koji mijenjaju oznaku, uspoređen s gornjim; ukupna duljina vodova jednaka; stranice zemalja i vođena priča „Prijelazi” pregledane na slikama.
 
@@ -425,5 +425,6 @@ Svih pet elektrana su sunčane i **nemaju upisanu snagu**: zbroj megavata ne mij
 - [x] PR 1: probna izgradnja bez objave (52949406151): samo objekti iz tablice promijenili su državu, HR 229 → 224 elektrane i jednakih 5398,29 MW, `outside` prazan, obrisi, dalekovodi i plinovodi bez promjene države
 - [ ] spajanje uz odobrenje, nakon provjere izgradnje 4. 1.
 - [x] PR 2: istraženo i plan dopunjen (31. 12.)
-- [ ] odobrenje plana za PR 2
-- [ ] PR 2: kod, testovi i probna izgradnja, nakon spajanja PR-a 1
+- [x] odobrenje plana za PR 2 (31. 12.)
+- [x] PR 2: kod i testovi; na vodovima izgradnje 20261231T105716Z daje točno gornje brojke
+- [ ] PR 2: probna izgradnja bez objave, slike, spajanje nakon PR-a 1

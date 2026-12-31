@@ -118,11 +118,7 @@ def test_the_exact_area_says_nothing_at_sea(index: CountryIndex, exact_index: Co
         assert exact_index.country_of_point(lon, lat) == index.country_of_point(lon, lat)
 
 
-def test_lines_and_distances_keep_the_generalised_borders(
-    index: CountryIndex, exact_index: CountryIndex
-) -> None:
-    line = LineString([(14.8, 45.2), (15.05, 45.2)])
-    assert exact_index.countries_of_line(line) == index.countries_of_line(line) == ("SI", "HR")
+def test_distances_keep_the_generalised_borders(exact_index: CountryIndex) -> None:
     assert exact_index.distance_km("HR", 15.05, 45.2) == 0.0
 
 

@@ -480,7 +480,8 @@ def _add_line(
     if len(deduped) < 2:
         result.stats["degenerate_line"] += 1
         return
-    countries = ctx.index.countries_of_line(LineString(deduped))
+    route = LineString(deduped)
+    countries = ctx.index.countries_of_line(route)
     if not ctx.scope.intersection(countries):
         result.stats["outside_scope"] += 1
         return
@@ -497,7 +498,7 @@ def _add_line(
         circuits=t.parse_circuits(tags.get("circuits")),
         is_hvdc=tags.get("frequency", "").strip() == "0",
         countries=countries,
-        is_interconnector=len(countries) >= 2,
+        is_interconnector=ctx.index.joins_countries(route, countries),
         geometry=tuple((round(lon, 6), round(lat, 6)) for lon, lat in deduped),
     )
 
