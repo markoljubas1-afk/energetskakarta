@@ -455,7 +455,15 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 - [x] PR 1: kod i testovi
 - [ ] PR 1: CI i probna izgradnja
 - [ ] PR 1: spajanje uz odobrenje, nakon #349
-- [ ] PR 2: izvori, snage, probna izgradnja, spajanje uz odobrenje
+- [x] PR 2: izvori za 15 parkova (31. 12.), vidi nalaz ispod
+- [ ] PR 2: upis snaga, probna izgradnja, spajanje uz odobrenje
 - [ ] provjera uživo nakon objave podataka
+
+**Nalaz za 15 parkova (PR 2):**
+- **OSM-ova je snaga točna (8):** Selnik (dvije po 200 kW, popis HROTE-a), Bátmonostor (607 kWp, Optimum Solar), Dány (498 kVA, 2108 panela, Energy Hungary), Oberwaltersdorf (500 kWp, Lightcraft), Liesing II (494 kWp, Wien Energie), Zwentendorf (oko 450 kW, općina), Untermühlbach (ORF: 15 GWh u 13 godina, što odgovara 1 MW), Bicske (jedna MVM-ova elektrana od najviše 0,5 MW).
+- **Treba ispraviti (3):** Győrvár relation/13559199 → 1,0 MW i Öskü way/764465571 → 1,0 MW (po dvije elektrane od 0,5 MW, popis MVM Zöld Generáció); Baktakék way/1196368279 → 0,96 MW (tri elektrane po 480 kW, Pannonwatt; dvije su na većem obrisu od 2,5 ha, što je zaključeno iz površine).
+- **Bez izvora (4), ostaje OSM-ova:** Somogyhatvan (upis s terena), Tiszasüly, Mezőhegyes (izvođač navodi jednu elektranu do 500 kW, ali ondje ih ima više) i Kiskunhalas (OSM navodi 2080 panela, što odgovara 0,5 MW).
+- Usput: Csókakő way/764460593, Csorna way/764589214 i Kajárpéc way/806570356 (MVM, po 0,5 MW) te Szigetbecse way/1090305727 (200 kW u imenu) u OSM-u nemaju snagu, pa bi u PR-u 1 dobili GEM-ovih 1,0 do 1,3 MW.
+- Pouka: mala snaga na velikoj površini nije dokaz greške; stariji parkovi imaju i 0,2 do 0,3 MW/ha.
 
 **Izvan plana:** „Attila” (57 MW na 20 ha) i Kira u Királyegyházi (57,47 MWp, radi od 2024.), mjesto Iberdrolina Montalta, Reißeck II plus (45 MW, 2025.), točne granice ostalih zemalja.
