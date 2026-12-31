@@ -395,6 +395,6 @@ Broj se odnosi na vodove od 110 kV naviše u radu.
 - [x] odobrenje plana za PR 1 (31. 12.)
 - [x] provjera šest objekata uz samu granicu (pet trafostanica i punionica): prema nepojednostavnjenoj granici iz OSM-a svi su u Hrvatskoj
 - [x] PR 1: kod i testovi; pravilo isprobano na svim točkama izgradnje 20261230T215432Z, rezultat jednak tablici
-- [ ] PR 1: probna izgradnja bez objave
+- [x] PR 1: probna izgradnja bez objave (52949406151): samo objekti iz tablice promijenili su državu, HR 229 → 224 elektrane i jednakih 5398,29 MW, `outside` prazan, obrisi, dalekovodi i plinovodi bez promjene države
 - [ ] spajanje uz odobrenje, nakon provjere izgradnje 4. 1.
 - [ ] odluka o PR-u 2

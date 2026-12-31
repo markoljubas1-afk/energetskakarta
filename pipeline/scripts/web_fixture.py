@@ -27,6 +27,7 @@ from shapely.geometry import box
 
 from energymap import build, config, diff, publish, tiles
 from energymap.baseline import iter_local_layer
+from energymap.counties import Counties, County
 from energymap.entsoe import live as energy_live
 from energymap.entsoe import records as live_records
 from energymap.entsoe import release as energy_release
@@ -55,6 +56,10 @@ def main() -> int:
     parser.add_argument("out", type=Path)
     parser.add_argument("--borders", type=Path, default=FIXTURES / "countries.geojson")
     args = parser.parse_args()
+    if args.borders == FIXTURES / "countries.geojson":
+        # its countries are boxes, which the real, exact Croatia would correct (build.load_index)
+        croatia = Counties((County("HR-01", "Made up", box(15.0, 45.0, 17.0, 46.0)),), "")
+        build.croatian_counties = lambda: croatia
 
     with tempfile.TemporaryDirectory(prefix="energymap-fixture-") as tmp:
         paths = config.Paths(Path(tmp))

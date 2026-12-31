@@ -1281,3 +1281,8 @@
 - What happened: vlasniku je rečeno da pet elektrana s krivom državom kvari zbrojeve snage triju zemalja i stranice županija. Mjerenje je pokazalo da nijedna nema upisanu snagu, a stranice županija ih već izostavljaju.
 - Root cause: posljedica je zaključena iz starog nalaza, bez pogleda u same zapise.
 - Rule going forward: prije nego što se popravak predloži zbog učinka, učinak izmjeriti na zapisima (koliko objekata, koliko megavata, na kojoj stranici se vidi).
+
+### L-182 — Testni podaci stranice imaju svoj ulaz u izgradnju (2026-12-31)
+- What happened: #346 je pao u `e2e`, iako su lokalno prošli pytest i mypy. `pipeline/scripts/web_fixture.py` gradi kartu s izmišljenim državama, a novo pravilo ispravljalo ih je pravom Hrvatskom.
+- Root cause: ista smetnja već je bila popravljena u `conftest.py`, ali nisu potraženi drugi pozivi `build.build` izvan testova.
+- Rule going forward: kad se mijenja što izgradnja uzima samo od sebe, pregledati sve pozive `build.build` i `load_index`, i u `pipeline/scripts`, te lokalno pokrenuti `web_fixture.py` (na Windowsima smije stati tek na `tippecanoe`).
