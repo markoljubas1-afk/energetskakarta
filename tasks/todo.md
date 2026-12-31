@@ -405,7 +405,7 @@ Stolca. Snaga: RS −15,7; XK −7; AT oko −5; HR −4,6; SI −4,3; BA ista.
 **Ostaje otvoreno:** „Attila” kod Záhonyja (57 MW na 20 ha; možda je to Kira u Királyegyházi, 57,47 MWp, gdje je oko 90 ha obrisa bez snage), Traiskirchen (2,9 i 4,4 MW),
 Montalto di Castro (Iberdrolinih 23 MW na točki parka od 84 MW) te manji dvojnici: 57 zapisa tik uz obris koji već ima snagu, s ovdje riješenima.
 
-## Plan: dvostruke sunčane elektrane (2026-12-31, vlasnik: „napiši plan za dvojnike”; ČEKA ODOBRENJE)
+## Plan: dvostruke sunčane elektrane (2026-12-31, ODOBRENO: „da, odobren plan, kreni s kodom za prvi PR”)
 
 **Cilj:** park koji je ucrtan u OSM-u i još jednom stoji kao GEM-ov zapis s općim imenom („Pest solar project IV”) na karti je jednom, s vjerodostojnom snagom.
 
@@ -422,14 +422,14 @@ Montalto di Castro (Iberdrolinih 23 MW na točki parka od 84 MW) te manji dvojni
 - Nisu dvojnici: Borsod XL (L100001051816, zaseban park na snimci), Iberdrolin Montalto (L100001004204, stvarna elektrana na krivom mjestu). Nejasno: Beč III (L100001073956, 316 m od obrisa).
 
 **Pravilo**
-1. GEM-ov sunčani zapis koji nije našao par, ima točan položaj i opće ime spaja se s OSM-ovim parkom **ako mu je točka unutar obrisa**, status je isti, i u tom obrisu nema drugog GEM-ova zapisa.
+1. GEM-ov sunčani zapis koji nije našao par, ima točan položaj i opće ime spaja se s OSM-ovim parkom **ako mu je točka unutar obrisa**, status je isti, i u tom obrisu nema drugog GEM-ova zapisa. Park koji je svoj GEM-ov zapis već našao uzima još jedan samo ako im je snaga ista (Kosovo III i Srbija IV).
 2. Ostaje OSM-ov zapis sa svojim imenom, snagom i godinom; GEM popunjava samo ono čega nema (`_absorb`, kao i kod dosadašnjih dvojnika). GEM ostaje naveden kao izvor, a stara stranica vodi na park.
 3. Svako spajanje ide u izvješće `conflation.json` (`doubles`), a `never` ga može zaustaviti.
 
 Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu bili pregledani i jer uz točku kod Selnika stoje dvije elektrane. Ovo je uže: traži obris, a ne udaljenost, pa Selnik ostaje ručna odluka.
 
 **Ručne odluke** (`overrides/conflation.yaml`)
-- `same`: Győrvár (relation/13559199 – L100001051933), Somogyhatvan (way/759394620 – L100001051832), Selnik (way/908150674 – L100001052752), Eling (way/1039461402 – L100001073909), Trumau (way/951654529 – L100001074045). Krenica, Euratsfeld i „Solarni paneli” way/1293504197 (bez snage, 1 do 150 m) prvo pogledati na snimci.
+- `same`: Győrvár (relation/13559199 – L100001051933), Somogyhatvan (way/759394620 – L100001051832), Selnik (way/908150674 – L100001052752), Eling (way/1039461402 – L100001073909), Trumau (way/951654529 – L100001074045). Krenica, Euratsfeld i „Solarni paneli” way/1293504197 ostaju zasebni: u OSM-u nemaju snagu, pa se ništa ne broji dvaput, a kod druga dva uz jednu GEM-ovu točku stoje po dva parka.
 - `capacity`: Guntramsdorf way/391383538 3,39 MW (Wien Energie, 2019.); Ganna way/1019988924 1,5 MW (veol.hu, 2018.); Zorenci way/1343176752 1,309 MW (0,546 + 0,763, Moja elektrarna).
 - Traiskirchen: GEM L100001073996 (4,4 MW) prebaciti s way/1030335344 na relation/13791958; ostaje 2,9 MW (Wien Energie), a dio krova bez snage.
 - **15 parkova s premalom OSM-ovom snagom** (0,16 do 0,33 MW/ha, uobičajeno 0,76): Baktakék, Untermühlbach, Győrvár, Öskü, Somogyhatvan, Tiszasüly, Mezőhegyes, Kiskunhalas, Bátmonostor, Selnik, Oberwaltersdorf, Liesing II, Bicske, Dány, Zwentendorf. Za svaki tražiti izvor; gdje ga nema, **preporuka je ostaviti OSM-ovu snagu**: premala je, ali je nečiji upis, a GEM-ova je procjena.
@@ -451,8 +451,9 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 
 **Rizici:** krivo spojena dva parka (zato traži točku u obrisu i samo jedan GEM-ov zapis); „200KW” u imenu Szigetbecse uz GEM-ov 1,0 MW i slični slučajevi bez OSM-ove snage dobili bi GEM-ovu procjenu, koju karta ionako već pokazuje.
 
-- [ ] odobrenje plana i odluka o 15 parkova
-- [ ] PR 1: kod, testovi, probna izgradnja
+- [x] odobrenje plana (31. 12.); za 15 parkova ostaje OSM-ova snaga gdje izvora nema
+- [x] PR 1: kod i testovi
+- [ ] PR 1: CI i probna izgradnja
 - [ ] PR 1: spajanje uz odobrenje, nakon #349
 - [ ] PR 2: izvori, snage, probna izgradnja, spajanje uz odobrenje
 - [ ] provjera uživo nakon objave podataka

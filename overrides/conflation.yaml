@@ -259,6 +259,18 @@ closed:
 # two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell; or one in
 # EMODnet; its wind farms go by their names, because EMODnet numbers them anew from one release to the next
 same:
+  # solar farms whose GEM point is beside the outline or between two parts, so the rule for points inside it
+  # (conflate.merge_outlined) leaves them (2026-12-31)
+  - keep: osm:relation/13559199 # Győrvári napelempark, two fields, 0.5 MW
+    double: gem:L100001051933:operating # Vas solar project XV, 2.4 MW, between the fields
+  - keep: osm:way/759394620 # Somogyhatvan, southern of two fields, 0.5 MW each
+    double: gem:L100001051832:operating # Baranya solar project XLVIII, 2.3 MW, between the fields
+  - keep: osm:way/908150674 # Sunčana elektrana Selnik SONET, 0.2 MW; JAVA Selnik, 0.2 MW, stands beside it
+    double: gem:L100001052752:operating # Varaždin County solar project VIII, 1.4 MW, between the two
+  - keep: osm:way/1039461402 # Eling, 0.48 MW
+    double: gem:L100001073909:operating # Serbia solar project III, 1.3 MW, 7 m from the outline
+  - keep: osm:way/951654529 # Trumau, 0.3 MW; the one at the sewage works, 0.22 MW, stands beside it
+    double: gem:L100001074045:operating # Bezirk Baden solar project VIII, 1.4 MW, between the two
   # one farm of 27 MW, in two units: https://balkangreenenergynews.com/nofar-energy-commissions-serbias-largest-solar-park
   - keep: osm:way/1475249898 # Ada PVPP Solar Energy Plant, 27 MW
     double: gem:L100001073921:operating # Ada Municipality solar project, 15.7 MW, 0.01 km

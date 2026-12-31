@@ -10,6 +10,8 @@ Rules (tasks/todo.md, Faza 2):
   on the other side fits it as well (two neighbouring solar parks of the same size);
 * accepted pairs are matched one-to-one, best score first;
 * OSM keeps the id and position, GEM provides capacity, status, year and operator;
+* a solar record of GEM that found no match, has a generic name ("Pest solar project IV") and stands inside
+  the outline of a farm in OpenStreetMap is that farm (``merge_outlined``): OSM's own capacity stays;
 * near misses are reported for review and never merged automatically;
 * manual overrides (force / never) are applied first and survive every update;
 * a plant mapped as an OSM site relation that GEM did not match is left out when another plant of its
@@ -34,6 +36,9 @@ from typing import Any
 
 import yaml
 from pydantic import ValidationError
+from shapely.geometry import Point
+from shapely.geometry.base import BaseGeometry
+from shapely.strtree import STRtree
 
 from energymap.added_plants import AddedPlant
 from energymap.gem.normalize import GemPlant
@@ -186,6 +191,8 @@ def evaluate(osm: PowerPlant, gem: GemPlant) -> Candidate | None:
 _IN_PIECES = frozenset({Technology.SOLAR, Technology.WIND, Technology.BATTERY})
 #: two records of one plant in OpenStreetMap measured at most 0.15 km apart (December 2026)
 DOUBLE_KM = 0.2
+#: what GEM calls a solar farm it found on satellite pictures and knows no name of
+_GENERIC_SOLAR = re.compile(r" solar project( [IVXLC]+)?$")
 _ROMAN = frozenset({"i", "ii", "iii", "iv", "v"})
 
 
@@ -275,6 +282,40 @@ def merge_doubles(plants: dict[str, PowerPlant]) -> list[dict[str, Any]]:
             grid[x, y].append(plant)
         else:
             rows.append(_merge(plants, kept, plant))
+    return rows
+
+
+def merge_outlined(
+    plants: dict[str, PowerPlant], outlines: Mapping[str, BaseGeometry], never: frozenset[tuple[str, str]]
+) -> list[dict[str, Any]]:
+    """Merge (in place) GEM's nameless solar farms into the OpenStreetMap farm whose outline they stand in.
+    Returns a report row per merged record. GEM estimates their capacity from pictures, on the high side, so
+    OpenStreetMap's stays where it has one. The outline must hold no other record of GEM's; a farm that
+    already has its GEM record takes a second one only when the capacity is the same."""
+    ids = [key for key in outlines if key in plants]
+    tree = STRtree([outlines[key] for key in ids])
+    inside: defaultdict[str, list[PowerPlant]] = defaultdict(list)
+    for plant in plants.values():
+        if (
+            plant.id.startswith(GEM_ID_PREFIX)
+            and plant.technology is Technology.SOLAR
+            and plant.location_accuracy is LocationAccuracy.EXACT
+        ):
+            for i in tree.query(Point(plant.location), predicate="intersects"):
+                inside[ids[int(i)]].append(plant)
+    rows: list[dict[str, Any]] = []
+    for key, found in sorted(inside.items()):
+        farm, record = plants[key], found[0]
+        if (
+            len(found) == 1
+            and record.id in plants  # outlines that overlap: the first one took it
+            and record.operator is None
+            and _GENERIC_SOLAR.search(record.name or "")
+            and record.status == farm.status
+            and (key, record.id.removeprefix(GEM_ID_PREFIX)) not in never
+            and (not _has_gem(farm) or same_capacity(farm.capacity_mw, record.capacity_mw))
+        ):
+            rows.append(_merge(plants, farm, record))
     return rows
 
 
@@ -925,6 +966,7 @@ def conflate(
     scope: frozenset[str],
     retrieved_at: datetime,
     overrides: Overrides | None = None,
+    outlines: Mapping[str, BaseGeometry] | None = None,
 ) -> ConflationResult:
     overrides = overrides or Overrides()
     gems = {gem.key: gem for gem in gem_plants}
@@ -1097,6 +1139,9 @@ def conflate(
     result.doubles, unused = merge_same(result.plants, overrides.same)
     result.unused_overrides += unused
     result.doubles += merge_doubles(result.plants)
+    outlined = merge_outlined(result.plants, outlines or {}, overrides.never)
+    result.stats["merged_by_outline"] = len(outlined)
+    result.doubles += outlined
     result.stats["doubles"] = len(result.doubles)
 
     # 7. last, so that a corrected capacity never decides which records are one plant
