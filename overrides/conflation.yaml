@@ -775,6 +775,25 @@ capacity:
   - plant: osm:way/180233569 # HE Trebinje I, 2 x 54 + 60 MW; GEM 100
     mw: 168
     source: https://henatrebisnjici.com/sistem/he-trebinje-1/
+  # Bosnia and Herzegovina, by the lists of the regulator (DERK, end of 2025) and of the grid operator (NOSBiH,
+  # April 2026). HE Trebinje I stays at the 168 MW of its owner; both lists have 63 MW for the third unit, 171 in all
+  - plant: osm:relation/19672662 # HE Jajce I, 2 x 30 MW, as its owner has it; GEM 48
+    mw: 60
+    source: https://www.derk.ba/DocumentsPDFs/Indikativni-plan-razvoja-proizvodnje-2027-2036.pdf
+  - plant: osm:relation/17688669 # HE Rama, 80 + 90 MW; GEM 160, and its owner has both 160 and 180
+    mw: 170
+    source: https://www.derk.ba/DocumentsPDFs/Indikativni-plan-razvoja-proizvodnje-2027-2036.pdf
+  - plant: gem:L100000914694:planned # VE Hrgud, 10 x 6 MW, builder chosen in November 2026; GEM 48
+    mw: 60
+    source: https://www.derk.ba/DocumentsPDFs/Indikativni-plan-razvoja-proizvodnje-2027-2036.pdf
+  # the only solar field of this size at Polog near Mostar, so the plants there are taken to be this one: Plavo
+  # sunce 1 and 2 (40 MW) and Polog 1-8 (7.99), both since 2025, and Liwno 1-6 (27.6), since 2026. Despite its
+  # name the last is not at Livno: https://portal.sef.ba/bih-ima-gotovo-1-gw-solarnih-elektrana-a-u-pripremi-je-cak-13-500-mw-novih-projekata/
+  - plant: osm:way/1443785291
+    name: Sunčana elektrana Polog
+    mw: 75.6
+    year: 2025
+    source: https://www.derk.ba/DocumentsPDFs/Indikativni-plan-razvoja-proizvodnje-2027-2036.pdf
   - plant: osm:way/1171270599 # HE Doblar 1; GEM 70 MW with Doblar 2
     mw: 30
     source: https://www.seng.si/hidroelektrarne/velike-hidroelektrarne/
@@ -921,6 +940,33 @@ added:
     location: [15.909, 44.413]
     approximate: false
     source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+    checked: 2026-12-31
+  # 6 x 4.8 MW on Oštrc above Posušje, licensed on 29 October 2026; the point is the middle of the row of sites in
+  # the picture of 28 October 2026 (Sentinel-2)
+  - id: ve-ostrc
+    name: Vjetroelektrana Oštrc
+    technology: wind
+    status: operating
+    mw: 28.8
+    operator: Relaks d.o.o.
+    year: 2025
+    location: [17.312, 43.5475]
+    approximate: false
+    source: https://www.derk.ba/DocumentsPDFs/Indikativni-plan-razvoja-proizvodnje-2027-2036.pdf
+    checked: 2026-12-31
+  # the first phase, in temporary operation since early 2026; the second was planned for 2026 and is not confirmed.
+  # The point is the middle of the 16 sites of the environmental study, which the picture of 28 October 2026
+  # (Sentinel-2) shows built: https://fmoit.gov.ba/wp-content/uploads/dokumenti/ZPPUO_VE-Baljci_novembar-2021-1-41.pdf
+  - id: ve-baljci
+    name: Vjetroelektrana Baljci
+    technology: wind
+    status: operating
+    mw: 48
+    operator: Tomkup d.o.o.
+    year: 2026
+    location: [17.218, 43.851]
+    approximate: false
+    source: https://www.derk.ba/DocumentsPDFs/Indikativni-plan-razvoja-proizvodnje-2027-2036.pdf
     checked: 2026-12-31
   # the southern of the two farms at Tijarica, 1.7 km from the other, which GEM has; the point is the middle of the
   # field in the picture of 17 October 2026 (Sentinel-2). The operator's list gives the month of the grid contract
