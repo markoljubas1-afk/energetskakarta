@@ -596,7 +596,7 @@ Izvori: HEP, Informacije za javnost, TE-TO Zagreb 2026.: https://www.hep.hr/proi
 
 HOPS-ov zbroj za TE-TO (526,5 MW) nije objašnjen: ni priključak (459) ni raspoloživa snaga (410) ne idu do njega, pa vrijedi vlasnikov podatak po blokovima.
 
-## Nalaz: elektrane u BiH prema službenim popisima (31. 12. 2026.) - ČEKA ODLUKU
+## Nalaz: elektrane u BiH prema službenim popisima (31. 12. 2026.) - PLAN ODOBREN, PR
 
 **Izvori:** DERK, izvještaj za 2025., prilog A: http://www.derk.ba/DocumentsPDFs/Osnovni-podaci-o-EE-sistemu-BiH-en.pdf ; NOSBiH, Indikativni plan razvoja proizvodnje 2027-2036 (travanj 2026.): https://www.derk.ba/DocumentsPDFs/Indikativni-plan-razvoja-proizvodnje-2027-2036.pdf ; snimke Sentinel-2 od 29. 7. 2026. Karta: izgradnja #353.
 
@@ -607,7 +607,7 @@ HOPS-ov zbroj za TE-TO (526,5 MW) nije objašnjen: ni priključak (459) ni raspo
 | Polog kod Mostara (way/1443785291) | bez snage i imena | Plavo sunce 1 i 2 (40) i Polog 1-8 (7,99) od 2025., Liwno 1-6 (27,6) od 2026. = 75,6 MW | jedan zapis; na snimci su dva susjedna polja |
 | HE Jajce I | 48 | 2 × 30 = 60 | snaga; isto navodi vlasnik |
 | HE Rama | 160 | 80 + 90 = 170 | snaga; vlasnikova stranica navodi i 160 i 180 |
-| HE Trebinje I | 168 | 2 × 54 + 63 = 171 | snaga |
+| HE Trebinje I | 168 | 2 × 54 + 63 = 171 | **ništa**: vlasnik navodi 2 × 54 + 60 = 168, što već imamo |
 | VE Hrgud (planirana) | 48 | 10 × 6 = 60 | snaga |
 
 Vjetar u pogonu: 244 → 320,8 MW; službeno 272,4 na kraju 2025. i 48 iz 2026. = 320,4.
@@ -615,3 +615,12 @@ Vjetar u pogonu: 244 → 320,8 MW; službeno 272,4 na kraju 2025. i 48 iz 2026. 
 **Bez ispravka:** termoelektrane (za Tuzlu DERK 615, NOSBiH 623, vlasnik 640 za blokove 4 do 6), ostale hidroelektrane, Čapljina (DERK 420, NOSBiH i GEM 440). Sunčane Petnjik 45, Bileća 60, Hodovo i Stolac 156,5 i Deling Invest 37 MW na karti su snaga panela; službeno je snaga prema mreži 29,9, 55, 104,5 i 29,75.
 
 **Nerazjašnjeno:** pet vjetroagregata kod [18.083, 43.235] (OSM node/12895373690 do 94) vidi se i na snimci, ali ih službeni popisi nemaju; Komanje brdo (priključak planiran 2026.) i Deling Invest 2: nema potvrde da rade.
+
+### Plan (odobren 31. 12. 2026.: „pripremi plan i PR za BiH”)
+
+- **Cilj:** snaga i popis elektrana u BiH u skladu sa službenim popisima, bez promjene koda.
+- **Pristup:** šest unosa u `overrides/conflation.yaml`: četiri u `capacity` (Jajce I 60, Rama 170, Hrgud 60, Polog 75,6 s imenom) i dva u `added` (`ve-ostrc` 28,8, `ve-baljci` 48).
+- **Razmotreno:** tri zapisa za Polog umjesto jednoga; odbačeno jer granice među njima nisu objavljene. Trebinje I na 171; odbačeno jer vlasnik navodi 168.
+- **Rizik:** GEM ili OpenStreetMap kasnije dodaju Oštrc ili Baljke. Tada ih provjera dvojnika prijavi u `maybeSameAs`. Rad Baljaka potvrđuje samo NOSBiH.
+- **Provjera:** ruff, mypy i testovi; probna izgradnja bez objave prema onoj iz #354 (53010895415). Očekivano: BiH +2 zapisa i u pogonu +174,4 MW (vjetar +76,8, sunce +75,6, voda +22), planirano +12 MW, `unusedOverrides` prazan, druge zemlje i slojevi isti.
+- **Redoslijed:** složeno na #354; spajanje nakon njega, uz odobrenje.
