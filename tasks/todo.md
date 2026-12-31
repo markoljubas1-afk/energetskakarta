@@ -458,7 +458,7 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 - [x] PR 2: izvori za 15 parkova (31. 12.), vidi nalaz ispod
 - [x] PR 1: spajanje odobreno 31. 12., nakon #349 i provjere 4. 1.
 - [x] PR 2: upis snaga (11 parkova). Očekivano prema izgradnji 20261231T144456Z: Guntramsdorf 2,034 → 3,39; Traiskirchen ostaje 2,9, a dio krova gubi 4,4; Ganna 0,5 → 1,5; Zorenci 0,546 → 1,309; Győrvár 0,5 → 1; Öskü 0,5 → 1; Baktakék 0,48 → 0,96; Csókakő 1,3 → 0,5; Csorna 1,0 → 0,5; Kajárpéc 1,1 → 0,5; Szigetbecse 1,0 → 0,22. Ukupno AT −3,044, HU −0,2, SI +0,763 MW; Hrvatska bez promjene
-- [ ] PR 2: probna izgradnja, spajanje uz odobrenje
+- [x] PR 2: probna izgradnja (52989372279) točno po planu; spajanje odobreno 31. 12., nakon #350
 - [ ] provjera uživo nakon objave podataka
 
 **Probna izgradnja PR-a 1 (52980924450, uspoređena s 20261231T134916Z):** spojeno 80 GEM-ovih zapisa (75 po pravilu, 5 ručno), svi s općim imenom, nijedan OSM-ov; −138,8 MW (HU −86,7, AT −40,3, SI −6,3, XK −4,1, HR −1,4); 31 park bez snage dobio je GEM-ovu. Jedan manje od očekivanog: CSP2 SOLINPAR kod GEM-a je u gradnji, a park u OSM-u radi, pa ih pravilo s razlogom ne spaja. Ostali slojevi isti.
@@ -474,7 +474,7 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 
 ## Plan: četiri elektrane na krivom mjestu ili izvan karte (31. 12. 2026.)
 
-**Status: čeka odobrenje vlasnika.** Mijenja samo `overrides/conflation.yaml`; PR ide na main nakon spajanja #346 do #351.
+**Status: odobreno 31. 12. 2026.** Mijenja samo `overrides/conflation.yaml`; PR ide na main nakon spajanja #346 do #351.
 
 **Nalaz**
 - **„Attila” (HU):** 57 MW je zbroj triju Enlightovih parkova: Tuzsér, Nádasd i Kapuvár (index.hu, 19. 2. 2020.). Nádasd (14,7 MW) i Kapuvár (25 MW) već su na karti, pa se 39,5 MW broji dvaput. Na obrisu way/562599408 (20 ha) stoji samo Tuzsér: 17,5 MWp, 2019. (bnrg.eu, izvođač).
@@ -500,7 +500,8 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 - `Overrides.load`, testovi pipelinea, `unusedOverrides` prazno;
 - probna izgradnja bez objave i usporedba zapis po zapis s izgradnjom #351: samo gore navedeni zapisi; ostali slojevi isti.
 
-- [ ] odobrenje plana
-- [ ] upisi, PR, CI i probna izgradnja
+- [x] odobrenje plana (31. 12.)
+- [x] upisi i PR
+- [ ] CI i probna izgradnja
 - [ ] spajanje uz odobrenje, nakon #351
 - [ ] provjera uživo nakon objave podataka
