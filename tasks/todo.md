@@ -175,7 +175,8 @@ Pokrivenost sama ne hvata slučaj Crne Gore, pa treba i pravilo o zbroju.
   - Broj sati s cijenom nula ili nižom je u tablici, a ne ispod trake, jer se redak lomio.
   - Objavljeni studeni 2026. za Hrvatsku ima 696 od 720 sati, pa ga stranica preskače i uzima zadnji potpuni mjesec.
   - **Nalaz 31. 12.:** nedostaje cijeli 20. 11., i to u HR, SI, HU i AT. ENTSO-E za HR, SI i HU nema nijednu cijenu za taj dan. Austrija je ima samo u drugom nizu (`classificationSequence` 2), a to je po svemu sudeći zasebna aukcija EXAA u 10:15, ne zajednička europska (SDAC) u 12:00. Izvor je održavatelj alata entsoe-py (fboerman/entsoe-py, #518 i #521); službena potvrda ENTSO-E-a nije nađena, a u #518 drugi korisnik tvrdi suprotno. Zato kod i dalje uzima samo prvi niz (`_first_sequence`), a rupa se ne popunjava cijenama druge aukcije. Zašto cijena nema, nije poznato: CROPEX, EXAA, BSP i NEMO Committee na pregledanim stranicama nemaju obavijest o smetnji.
-- [ ] **Objava povijesti cijena.** Ručni `energy-daily` s `price_months` = 27 (od 10. 2024.), uz zasebno odobrenje (dobiveno i pokrenuto 31. 12., posao 52936543792; označiti nakon provjere uživo). Nakon spajanja PR-a 2 dnevni posao ionako sam počinje objavljivati zadnja dva mjeseca za sve zone, pa spajanje znači i pristanak na to.
+  - Nakon objave povijesti nađena je i albanska rupa: 14. 9. 2026. nema nijedne cijene, pa se preskače i rujan za Albaniju.
+- [x] **Objava povijesti cijena.** Ručni `energy-daily` s `price_months` = 27 (od 10. 2024.), uz zasebno odobrenje (dobiveno 31. 12., posao 52936543792; provjereno uživo, HR i EN: svih devet zemalja ima 27 mjeseci i lanjski prosinac). Nakon spajanja PR-a 2 dnevni posao ionako sam počinje objavljivati zadnja dva mjeseca za sve zone, pa spajanje znači i pristanak na to.
 - [x] Provjera uživo cijena, HR i EN (31. 12.): prosinac 2026. potpun za svih devet zemalja, stranice bez grešaka. Usporedba s neovisnim izvorom nije uspjela (Energy-Charts nije odgovarao).
 
 **Provjera:** testovi za neto izvoznika, nepotpun mjesec, granicu 90 i 110 %, zemlju bez podataka i manje od tri cijene; zona koja ne odgovori ne briše objavljeno; prosjek i satovi ispod nule ručno provjereni za dva mjeseca u dvije zone prema ENTSO-E-u; broj na stranici jednak broju na `/uvoz-izvoz/…`; slike na 320, 390 i 1366 px, svijetlo i tamno; tsc, eslint, prettier, vitest, mypy, ruff, pytest, e2e.
@@ -290,7 +291,7 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
   - brzina je nepoznata za 35 od 49 punionica u Splitsko-dalmatinskoj, pa stranica mora pokazati i taj broj.
 - [x] PR 1, podaci: granice, `counties.json`, testovi, probna izgradnja bez objave (#339, spojen 30. 12.)
   - Nalaz: pet sunčanih elektrana i dvije punionice (Središče ob Dravi, Terme Olimia) na karti se vode kao hrvatske, a stoje 0,2 do 1,8 km u Mađarskoj ili Sloveniji. Obrnuto, 11 trafostanica i dvije punionice (jedna u Metkoviću) vode se kao strane, a unutar su hrvatskih županija. Uzrok: pojednostavnjene državne granice (Natural Earth). HE Dubrovnik B namjerno je pod BA.
-- [ ] zasebno, bez odluke vlasnika: državu objekata uz hrvatsku granicu određivati prema granicama iz OSM-a. Mijenja zbrojeve na karti, pa traži svoj plan
+- [ ] država objekata uz hrvatsku granicu prema granicama iz OSM-a: vidi plan „država objekata uz hrvatsku granicu” na dnu
 - [ ] objava podataka
 - [x] PR 2 (#341, spojen 30. 12.), stranice HR i EN, popis, poveznice s naslovnice, sa stranice Hrvatske i sa stranica elektrana, sitemap (grana `zupanije-stranice`). Bez `counties.json` u izgradnji nema ni stranica ni poveznica. Odluke uz skicu:
   - slika županije nema natpise elektrana jer su na mobitelu nečitljivi; ime i snaga su u opisu kruga i u tablici;
@@ -340,3 +341,59 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 - [x] spajanje uz odobrenje (#343, 30. 12.)
 - [ ] provjera uživo nakon izgradnje 4. 1.
 - [ ] SE Bukovica: pitati vlasnika radi li i kolika joj je priključna snaga (OSM 6,25 MW, GEM 4,8 MW)
+
+---
+
+## Plan: država objekata uz hrvatsku granicu (2026-12-31, čeka odobrenje)
+
+**Problem:** državu objekta određuju državne granice iz Natural Eartha, koje su uz Hrvatsku mjestimice pomaknute i do 2,8 km. Točne granice Hrvatske (županije iz OSM-a, `geo/croatian_counties.geojson`) već su u repozitoriju, ali služe samo stranicama županija.
+
+**Izmjereno 31. 12.** na probnoj izgradnji 20261230T215432Z (#343):
+
+| Objekti | Sada HR, a stoje vani | Sada vani, a stoje u HR |
+|---|---|---|
+| elektrane | 5 (HU 3, SI 2) | 0 (HE Dubrovnik B namjerno je BA) |
+| trafostanice | 0 | 11 (BA 6, SI 5), među njima TS Straža 110 kV i EVP Ličko Dugo Polje |
+| punionice | 2 (Središče ob Dravi i jedna bez imena) | 2 (Metković i jedna bez imena) |
+| bušotine | 0 | 5 (HU) |
+| distribucijske trafostanice | 3 (SI 2, HU 1) | 3 (BA 2, RS 1) |
+
+Svih pet elektrana su sunčane i **nemaju upisanu snagu**: zbroj megavata ne mijenja se ni u jednoj zemlji, samo broj elektrana. Stranice županija ne griješe, jer te elektrane već izostavljaju (`outside`), ali im nedostaju trafostanice i punionice iz desnog stupca.
+
+### PR 1: točke
+1. `CountryIndex.country_of_point` (`geo/countries.py`), samo kad je točka u nekom poligonu Natural Eartha:
+   - unutar točnih granica Hrvatske → HR;
+   - Natural Earth kaže HR, a točka je izvan njih → najbliža susjedna zemlja;
+   - inače kao dosad. Točka na moru ili obali izvan svih poligona ide postojećim putem, pa se platforme ne pomiču.
+2. Točne granice daje postojeći `counties.croatian_counties()`, spojen u jedan lik i predan pri `load_index`; nema novog preuzimanja ni nove datoteke.
+3. Udaljenosti (`distance_km`), dalekovodi, plinovodi i nacrtana granica ostaju na Natural Earthu. Prag od 1,5 km za GEM izmjeren je na njemu, pa se ne dira.
+
+**Očekivano:** elektrane u HR 229 → 224, HU +3, SI +2, bez promjene megavata; ostalo prema tablici; `outside` u `counties.json` prazan; dalekovodi, plinovodi, oznake interkonektora i obrisi jednaki.
+
+**Provjera:** testovi (točka u svakom od četiri slučaja, more, HE Dubrovnik B ostaje BA); ruff, mypy, pytest; probna izgradnja bez objave i usporedba s prethodnom, zapis po zapis. Prije koda: pet objekata manje od 100 m od granice (četiri trafostanice, među njima TS Straža, i jedna punionica) usporediti s nepojednostavnjenom granicom iz OSM-a, jer je naša pojednostavnjena na oko 50 m.
+
+**Rizici**
+- Granica s Srbijom na Dunavu je sporna. OSM bilježi stanje na terenu, a mi ga već koristimo za županije. U PR-u 1 mijenja se samo jedna distribucijska trafostanica (RS → HR); navesti je u opisu PR-a da je vlasnik vidi.
+- Nacrtana granica ostaje gruba, pa ispravljen objekt može stajati s „krive” strane naše crte.
+- Mijenja se broj elektrana, pa spajanje tek nakon provjere izgradnje 4. 1., koja očekuje 229.
+
+**Datoteke:** `pipeline/src/energymap/geo/countries.py`, `build.py`, testovi; `tasks/`.
+
+### PR 2: dalekovodi (zasebna odluka, nakon PR-a 1)
+Broj se odnosi na vodove od 110 kV naviše u radu.
+- Uz točne granice 13 vodova gubi oznaku interkonektora s Hrvatskom. Šest se preko granice ne nastavlja, pa su danas po svemu sudeći pogrešno označeni. Drugih sedam jesu prekogranični, ali su u OSM-u podijeljeni na samoj granici (četiri su 400 kV), pa bi im oznaka nestala pogrešno.
+- Neki takvi parovi nemaju oznaku ni danas (`way/89823799` i `way/1074821540` prema Mađarskoj, `way/130796263` i `way/105899469` prema Sloveniji).
+- Zato prvo treba pravilo: vod koji završava uz granicu i ondje se spaja s vodom u drugoj zemlji je interkonektor. Tek onda točne granice.
+- Duljine po zemljama promijenile bi se za HR oko +25 km, BA −21, SI −12, RS +6, HU +2 (110 kV naviše). Na Dunavu dva voda (400 i 110 kV) prelaze po oko 6 km iz HR u RS.
+- Plinovodi nisu izmjereni.
+
+**Razmotreno**
+- zamijeniti granice Hrvatske u cijelom indeksu odjednom: odbačeno, jer bi pokvarilo oznake interkonektora i pomaknulo pragove za GEM;
+- točne granice za svih deset zemalja: iste greške vjerojatno postoje i drugdje (unutar oko 1 km od ostalih granica je 56 elektrana, 106 trafostanica i 102 punionice), ali koliko ih je pogrešno ne zna se bez novih granica. Zaseban korak ako se PR 1 pokaže dobrim;
+- ručni popis iznimaka: odbačeno, jer ne hvata nove objekte.
+
+- [ ] odobrenje plana za PR 1
+- [ ] provjera pet objekata uz samu granicu
+- [ ] PR 1: kod, testovi, probna izgradnja
+- [ ] spajanje uz odobrenje, nakon provjere izgradnje 4. 1.
+- [ ] odluka o PR-u 2
