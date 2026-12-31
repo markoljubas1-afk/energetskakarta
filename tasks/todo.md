@@ -459,6 +459,8 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 - [ ] PR 2: upis snaga, probna izgradnja, spajanje uz odobrenje
 - [ ] provjera uživo nakon objave podataka
 
+**Probna izgradnja PR-a 1 (52980924450, uspoređena s 20261231T134916Z):** spojeno 80 GEM-ovih zapisa (75 po pravilu, 5 ručno), svi s općim imenom, nijedan OSM-ov; −138,8 MW (HU −86,7, AT −40,3, SI −6,3, XK −4,1, HR −1,4); 31 park bez snage dobio je GEM-ovu. Jedan manje od očekivanog: CSP2 SOLINPAR kod GEM-a je u gradnji, a park u OSM-u radi, pa ih pravilo s razlogom ne spaja. Ostali slojevi isti.
+
 **Nalaz za 15 parkova (PR 2):**
 - **OSM-ova je snaga točna (8):** Selnik (dvije po 200 kW, popis HROTE-a), Bátmonostor (607 kWp, Optimum Solar), Dány (498 kVA, 2108 panela, Energy Hungary), Oberwaltersdorf (500 kWp, Lightcraft), Liesing II (494 kWp, Wien Energie), Zwentendorf (oko 450 kW, općina), Untermühlbach (ORF: 15 GWh u 13 godina, što odgovara 1 MW), Bicske (jedna MVM-ova elektrana od najviše 0,5 MW).
 - **Treba ispraviti (3):** Győrvár relation/13559199 → 1,0 MW i Öskü way/764465571 → 1,0 MW (po dvije elektrane od 0,5 MW, popis MVM Zöld Generáció); Baktakék way/1196368279 → 0,96 MW (tri elektrane po 480 kW, Pannonwatt; dvije su na većem obrisu od 2,5 ha, što je zaključeno iz površine).
