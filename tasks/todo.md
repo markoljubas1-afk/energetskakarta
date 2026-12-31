@@ -505,3 +505,25 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 - [ ] CI i probna izgradnja
 - [ ] spajanje uz odobrenje, nakon #351
 - [ ] provjera uživo nakon objave podataka
+
+## Nalaz: 21 veliki sunčani park bez snage izvan Mađarske i Italije (31. 12. 2026.) - ČEKA ODLUKU
+
+Obrisi od barem 10 ha bez snage u HR, BA, AL, AT, RS i XK; snimke Sentinel-2 iz kolovoza i rujna 2026. (za Mining, Parndorf i Dürnrohr nema snimke bez oblaka).
+
+**Za upis:**
+
+| Obris | Elektrana | MW | Stanje | Izvor |
+|---|---|---|---|---|
+| way/1389840561 (HR, 74,8 ha) | Dugobabe 19,9 + Torine 9,9 + Vidukin Gaj 19,9, zona Pometeno brdo | 49,7 | radi, 2024. | HOPS, popis priključenih OIE; ENCRO (mjesto) |
+| way/1304745979 (BA, 35,4 ha) | Zvizdan, 2 km od sela Cerno; GEM ga ima 60 km dalje (28 MW) | 28,5 | radi, 2024. | hercegovina.info 237004; mjesto Cerno iz odluke Vlade FBiH |
+| relation/20691291 + relation/5758892 (AT, 27,9 ha) | Traidersberg | 27,8 | radi, 2025. | windheimat.com |
+| way/28282451 + way/28282452 (AT, 18,4 ha) | Dürnrohr; karta sada ima 17,1 na jednom polju | 23,5 | radi, 2024. | derinstallateur.at |
+| way/1528713069 (BA, 134,5 ha) | Komanje brdo, isto što i GEM L100000806213:construction | 125 | u gradnji: priključni vod 14. 12. 2026. tek u postupku | hercegovina.info 267140 |
+| way/1362823334 (XK, 125,2 ha) | Lindja, isto što i GEM L100001047044:planned | 105 | u gradnji od srpnja 2026.; na snimci nema panela | kosovo.energy |
+| way/1546596253 + way/1546596252 (AT, 70,9 ha) | Agri-PV St. Andrä | 81,2 | u gradnji | puespoek.at/projekt/st-andrae |
+
+Pri spajanju Komanjeg brda paziti na `promises.yaml`, koji ga vodi pod GEM-ovom oznakom.
+
+**Bez upisa dok se ne potvrdi:** Kucura (RS, 4 obrisa: po 9,99 MW, ali nema potvrde da radi), Parndorf (AT, 2 obrisa: Püspök 37,8 MWp ili EWS 17 MWp, mjesto nerazlučeno), Mining (AT: snaga cijele elektrane nije objavljena, samo EWS-ov dio od 4,2 MWp), Babindub (HR, 2 obrisa i treći od 9,9 ha), Međine kod Mostara (BA), tri obrisa kod Topoje (AL; Blue 2 ima 63 MWp, ali se ne zna koji je obris).
+
+**Usput:** HOPS vodi i SE Tarabnik 19,8, Tijarica 19,8, Drava 12,4, Izlazak 1 9,9 i Izlazak 2 7,6 MW; na karti ih pod tim imenima nema, a kod Tijarice stoji zapis od 16,3 MW.
