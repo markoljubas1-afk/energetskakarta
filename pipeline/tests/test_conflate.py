@@ -615,6 +615,37 @@ def test_a_plant_that_runs_while_gem_still_has_it_under_construction(
     assert later.unused_overrides == [{"kind": "capacity", "plant": f"gem:{boraja.key}"}]
 
 
+def test_a_farm_placed_in_its_region_gets_its_own_place(index: CountryIndex, tmp_path: Path) -> None:
+    farm = replace(gem(1, 16.0, 45.5, name="Zadar 2P", tech=Technology.WIND, mw=111.0), approximate=True)
+    key = f"gem:{farm.key}"
+    path = tmp_path / "overrides.yaml"
+    entry = f"plant: '{key}', source: https://example.org/z"
+    path.write_text(f"capacity:\n  - {{{entry}, mw: 125, location: [16.2, 45.6], osm: osm:node/5}}\n")
+    overrides = Overrides.load(path)
+    result = conflate({}, [farm], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    # the id, and with it the address of the plant's page, stays; the place is OpenStreetMap's
+    plant = result.plants[key]
+    assert (plant.location, plant.location_accuracy) == ((16.2, 45.6), LocationAccuracy.EXACT)
+    assert plant.capacity_mw == 125
+    assert [(p.source, p.license) for p in plant.provenance][1:] == [("openstreetmap", "ODbL-1.0")]
+    assert result.unused_overrides == []
+    # once GEM has the place and the capacity right, the entry can be deleted
+    moved = gem(1, 16.2, 45.6, name="Zadar 2P", tech=Technology.WIND, mw=125.0)
+    later = conflate({}, [moved], index=index, scope=SCOPE, retrieved_at=NOW, overrides=overrides)
+    assert later.unused_overrides == [{"kind": "capacity", "plant": key}]
+    # half a place, whole numbers or a place from nowhere
+    for wrong in (
+        "location: [16.2], osm: osm:node/5",
+        "location: [16, 45], osm: osm:node/5",
+        "location: [16.2, 95.6], osm: osm:node/5",
+        "location: [16.2, 45.6]",
+        "mw: 125, osm: osm:node/5",
+    ):
+        path.write_text(f"capacity:\n  - {{{entry}, {wrong}}}\n")
+        with pytest.raises(OverridesError, match="'location'"):
+            Overrides.load(path)
+
+
 def test_a_year_that_was_overtaken_is_dropped(index: CountryIndex, tmp_path: Path) -> None:
     floating = gem(1, 16.0, 45.5, tech=Technology.SOLAR, status=Status.PLANNED)
     floating = replace(floating, commissioning_year=2026)

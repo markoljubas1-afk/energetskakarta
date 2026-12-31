@@ -538,7 +538,7 @@ Pri spajanju Komanjeg brda paziti na `promises.yaml`, koji ga vodi pod GEM-ovom 
 
 **Za kasnije:** HOPS vodi i SE Drava 12,4, Izlazak 1 9,9 i Izlazak 2 7,6 MW; usporediti s kartom.
 
-## Nalaz: hrvatske elektrane prema HOPS-u (31. 12. 2026.) - ČEKA ODLUKU
+## Hrvatske vjetroelektrane prema HOPS-u (31. 12. 2026.) - U RADU
 
 **Izvori:** HOPS, izvještaj o proizvodnji vjetroelektrana za rujan 2026. (32 elektrane, 1314,15 MW instalirano, sve u redovnom pogonu): https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf ; izvješće o sigurnosti opskrbe za 2025., prilog 1. Položaji: vjetroagregati u OpenStreetMapu. Karta (izgradnja #352) ima 1146,2 MW vjetra.
 
@@ -562,3 +562,22 @@ Zbroj nakon ispravaka: 1314,95 MW (razlika od 0,8 MW je GEM-ovo zaokruživanje).
 
 **Hidroelektrane i termoelektrane:** slažu se do nekoliko MW, osim ovih za provjeru: TE-TO Zagreb (karta 420, HOPS zbroj blokova 526,5, priključak 459, raspoloživo 410), EL-TO Zagreb (227,8 prema 242, raspoloživo 198), HE Zakučac (576 prema 590, raspoloživo 538).
 **Sunčane:** SE Drava (12,4 MW priključka, 15,1 MWp, uz Drava International) vjerojatno je zapis od 13 MW kod Osijeka i susjedni obris way/1237326845; SE Izlazak 1 i 2 (9,9 i 7,6 MW) nisu pronađene.
+
+**Odluka (31. 12. 2026.): plan i PR s ispravcima vjetroelektrana.**
+
+**Pristup.** Snage, godine, stanja i imena idu u `capacity`; Ponikve u `force`, Rudine u `same`, „Sibenik-Knin” u `closed`, Bruvno u `added`. Pravilo `capacity` dobiva `location` i `osm` (objekt iz kojeg je položaj pročitan): elektrana zadržava svoj id i adresu stranice, a OpenStreetMap ulazi među izvore.
+
+**Razmotreno.** `closed` i `added` za Zelovo i Zadar 2P i 3P ne trebaju nov kod, ali stranice tih elektrana dobile bi nove adrese, a stare bi vraćale 404.
+
+**Dopuna nalaza.** GEM-ov planirani „Mazin Gračac” (50 MW, vlasnik Professio Energia) je Mazin 2, pa se ispravlja taj zapis i ne dodaje novi. Godina je HOPS-ova („u redovnom pogonu od”); investitor za Mazin 2 navodi 2024.
+
+**Datoteke.** `conflate.py`, `test_conflate.py`, `README.md`, `overrides/conflation.yaml`.
+
+**Rizici.** Ako GEM promijeni stanje zapisa, id se mijenja i ispravak se više ne primjenjuje; to se vidi u `unusedOverrides`. HOPS objavljuje snagu po elektrani, a ne po fazi.
+
+**Provjera.** Probna izgradnja prema onoj za #353: hrvatski vjetar u pogonu 1314,95 MW (+168,75), hrvatskih zapisa dva manje (+1 Bruvno, -1 Sibenik-Knin, -2 dvojnika), planiranih 106 MW manje, `unusedOverrides` prazan, druge zemlje i slojevi isti.
+
+- [x] kod i testovi
+- [x] upisi
+- [ ] probna izgradnja
+- [ ] spajanje (nakon #353, uz odobrenje)
