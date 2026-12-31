@@ -59,6 +59,12 @@ force:
     gem: L100001052741:operating # Split-Dalmatia County solar project I, 12.9 MW
   - osm: osm:relation/9637509 # Nádasdi naperőmű, 14.5 MW, 0.03 km
     gem: L100001006119:operating # Vas solar project VII, 9.6 MW
+  # two farms at Szügy, 3 km apart (2026-12-31): the northern one, 24 ha, opened in 2019; the southern one was built
+  # between September 2021 and August 2023 (Sentinel-2) and is the only new one there large enough for 65 MW
+  - osm: osm:way/676424124 # Szügyi naperőmű, 16.5 MW, 0.7 km from the outline of 5 ha that had GEM's record
+    gem: L100001005740:operating # Nógrád solar project I, 18.5 MW, 2019
+  - osm: osm:relation/14735795 # Matricum Napelempark, tagged 20 MW, 3 km
+    gem: L100000822761:operating # Szügy solar farm, 65 MW, 2022
   - osm: osm:way/815695562 # Oroszlányi Naperőmű, 7.5 MW, 0.07 km
     gem: L100001006011:operating # Komárom-Esztergom solar project VI, 10 MW
   # the 13.6 MW are several of MVM's farms together; the outline has 3 ha:
@@ -383,6 +389,24 @@ never:
 # `status` is for a plant that runs, or is being built, while GEM still has it a step behind; `year: null` for
 # one whose year has been overtaken while no other is known; `name` for a plant GEM names only after its county
 capacity:
+  # Szügy, the first farm: 33 units of 0.5 MW; GEM 18.5
+  - plant: osm:way/676424124
+    mw: 16.5
+    source: https://www.portfolio.hu/uzlet/20190329/nograd-megye-legnagyobb-napelemparkjat-adtak-at-319177
+  - plant: osm:relation/9637509 # Nádasd, the developer's figure, of the panels; GEM 9.6
+    mw: 14.7
+    source: https://bnrg.eu/hu/galeria
+  # GEM's 114 MW are about the Oschenik stage (108); Wurten (2 x 33) and Haselstein (4) stand in the same
+  # powerhouse. KELAG publishes no breakdown, so the sum is of OpenStreetMap's machines
+  - plant: osm:way/91964304 # Innerfragant
+    mw: 178
+    source: https://openinframap.org/stats/area/Austria/plants/91964304
+  # one powerhouse at Kolbnitz, three plants by Verbund's list: this one, Kreuzeck (GEM's own record, 45 MW) and
+  # the Tagesspeicher under "added"
+  - plant: osm:way/293434346 # Reißeck-Kreuzeck, with GEM's Reißeck, 68 MW
+    technology: pumped_storage
+    name: Reißeck
+    source: https://power.verbund.com/de/Reisseck
   - plant: osm:relation/13912655 # Lanzada, three equal units; GEM 350
     mw: 201
     source: https://progettodighe.it/biblioteca/enel-sistema-idroelettrico-della-valmalenco-la-diga-di-alpe-gera/enel-sistema-idroelettrico-della-valmalenco-la-diga-di-alpe-gera.pdf
@@ -640,3 +664,15 @@ added:
     approximate: false
     source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
     checked: 2026-12-30
+  # the third plant in the powerhouse at Kolbnitz, beside Reißeck and Kreuzeck, which the sources have; running
+  # since 1953 (the year is not entered: this list takes none before 2000)
+  - id: reisseck-tagesspeicher
+    name: Reißeck Tagesspeicher
+    technology: hydro
+    status: operating
+    mw: 23
+    operator: Verbund Hydro Power
+    location: [13.31168, 46.87276]
+    approximate: false
+    source: https://power.verbund.com/en/Reisseck-Tagesspeicher
+    checked: 2026-12-31

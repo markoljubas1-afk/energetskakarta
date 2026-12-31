@@ -50,7 +50,7 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [x] potvrda dana bez izvora (plan-4, „Dani kojima nedostaju izvori”), 28. 12., run 52381072895: ENTSO-E je ponovno upitan samo za 29 razdoblja s povučenim danima. Svih 75 dana i dalje je
       manjkavo kod izvora (Crna Gora 37, BiH 18, Srbija 11, Italija 7, Mađarska 2), pa se nema što nadopuniti. 514 okolnih dana jednako je našima. Provjera je dva dana (BiH 19. 3. 2017., Crna
       Gora 16. 7. 2015.) krivo označila ispravljenima, jer platforma nema dane poslije njih; iznosi su ostali manjkavi. Godišnji `series-survey` ovo ne može pokazati: daje samo zbroj godine
-- [ ] snage bez pouzdanog podatka: Szügy, Reißeck-Kreuzeck, Innerfragant, Nádasd, Acquoria/Arci, Oroszlány biomasa, Montalto di Castro
+- [ ] snage bez pouzdanog podatka: ostaju samo Acquoria/Arci; ostalih šest riješeno je u planu „snage četiriju elektrana” na dnu
       (plan-4, „Dvojnici na udaljenim mjestima”)
 - [x] nadogradnje paketa weba: 14 paketa u #318, a #297 je zatvoren
 - [ ] naftni objekti (plan-4, „Naftni terminali i rafinerije na karti”): od kada sisačka rafinerija ne prerađuje naftu, tko vodi Lobau; Rijeku podići na 4 mil. t kad INA javi puni kapacitet
@@ -340,3 +340,36 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 - [x] spajanje uz odobrenje (#343, 30. 12.)
 - [ ] provjera uživo nakon izgradnje 4. 1.
 - [ ] SE Bukovica: pitati vlasnika radi li i kolika joj je priključna snaga (OSM 6,25 MW, GEM 4,8 MW)
+
+## Snage četiriju elektrana (ODOBRENO 2026-12-31, vlasnik: „pripremi PR s ispravcima”)
+
+**Cilj:** Szügy, Reißeck, Innerfragant i Nádasd na karti imaju snagu iz izvora i stoje na pravom mjestu.
+
+**Nalaz (31. 12.) za svih sedam elektrana s popisa:**
+
+| Elektrana | Bilo | Odluka | Pouzdanost i izvor |
+|---|---|---|---|
+| Szügy, park iz 2019. | 65 | 16,5 | visoka: Portfolio, 33 jedinice po 0,5 MW |
+| Szügy, park iz 2022. | 20 („Matricum”) | 65 | snaga visoka (Greencells, Berenberg: 65,2 MWp); da je to taj park zaključeno je iz mjesta, veličine i godine na Sentinelu 2 |
+| park od 5 ha uz Szügy | 18,5 | nepoznata | GEM-ov zapis pripisan je većem parku iz iste godine; pretpostavka, 18,5 MW ne stane na 5 ha |
+| Reißeck (AT) | 68, protočna | 68, crpna; naziv „Reißeck” | visoka: Verbund |
+| Reißeck Tagesspeicher (AT) | nema je | 23 | visoka: Verbund; u istoj zgradi |
+| Innerfragant (AT) | 114 | 178 | srednja: strojevi u OSM-u (3 × 36, 2 × 33, 4); raspored strojeva potvrđuje rad TU Wien, Kelag raščlambu ne objavljuje |
+| Nádasd (HU) | 9,6 | 14,7 | srednja: BNRG, snaga panela; priključna nije nađena |
+| Montalto di Castro (IT) | 610 | ostaje | Enel: 4 × 152 MW; stare četiri ugašene 30. 11. 2024. |
+| Oroszlány, biomasa (HU) | 100 | ostaje | 2 × 49,9 MW od kraja 2024. (analiza, ne službeni podatak) |
+| Acquoria i Arci (IT) | 49 i 5 | ostaje | dvije elektrane; današnja snaga nije nađena |
+
+**Pristup:** samo `overrides/conflation.yaml` (`force`, `capacity`, `added`), bez koda.
+**Odbačeno:** Kolbnitz kao jedna elektrana od 136 MW (Verbund vodi tri, a samo je jedna crpna); `split` (dijelovi nasljeđuju istu vrstu).
+**Rizik:** dnevnik izgradnje za ručno dodanu elektranu stalno upozorava da je izvor možda već ima, jer su Reißeck i Kreuzeck u istoj zgradi.
+Mali park može ostati bez snage ili dobiti drugi GEM-ov zapis; to pokazuje probna izgradnja.
+**Provjera:** testovi i probna izgradnja bez objave: mijenja se samo šest postojećih zapisa u tablici i dodaje jedan; Mađarska oko −17 MW, Austrija +87 MW,
+Hrvatska ista, nema neiskorištenih odluka.
+
+- [x] odluke upisane
+- [ ] CI i probna izgradnja
+- [ ] spajanje uz odobrenje, nakon provjere tjedne izgradnje 4. 1.
+- [ ] provjera uživo nakon objave podataka
+
+**Izvan opsega:** Verbund navodi i Reißeck II plus (45 MW, 2025.); provjeriti ima li ga karta.
