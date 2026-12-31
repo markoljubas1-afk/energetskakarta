@@ -36,6 +36,7 @@ from energymap.files import read_json, sha256_file, write_json_atomic, write_tex
 from energymap.gem import normalize as gem_normalize
 from energymap.gem import read as gem_read
 from energymap.geo.countries import CountryIndex, codes_in
+from energymap.interconnectors import join_at_borders
 from energymap.marine import emodnet
 from energymap.names import has_cyrillic
 from energymap.nearby import NEARBY_FILE, nearby
@@ -184,6 +185,8 @@ def build(
             merged.merge(extract(filtered, index, region, state.data_timestamp))
         states.append(state)
 
+    # after all extracts: the two halves of a line may come from two of them
+    merged.stats["lines_joined_at_border"] += join_at_borders(merged.lines, index)
     merged.stats["charger_operator_respelled"] += settle_operators(merged.chargers)
 
     built_at = now or datetime.now(UTC)

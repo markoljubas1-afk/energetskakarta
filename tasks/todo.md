@@ -379,13 +379,41 @@ Svih pet elektrana su sunčane i **nemaju upisanu snagu**: zbroj megavata ne mij
 
 **Datoteke:** `pipeline/src/energymap/geo/countries.py`, `build.py`, testovi; `tasks/`.
 
-### PR 2: dalekovodi (zasebna odluka, nakon PR-a 1)
-Broj se odnosi na vodove od 110 kV naviše u radu.
-- Uz točne granice 13 vodova gubi oznaku interkonektora s Hrvatskom. Šest se preko granice ne nastavlja, pa su danas po svemu sudeći pogrešno označeni. Drugih sedam jesu prekogranični, ali su u OSM-u podijeljeni na samoj granici (četiri su 400 kV), pa bi im oznaka nestala pogrešno.
-- Neki takvi parovi nemaju oznaku ni danas (`way/89823799` i `way/1074821540` prema Mađarskoj, `way/130796263` i `way/105899469` prema Sloveniji).
-- Zato prvo treba pravilo: vod koji završava uz granicu i ondje se spaja s vodom u drugoj zemlji je interkonektor. Tek onda točne granice.
-- Duljine po zemljama promijenile bi se za HR oko +25 km, BA −21, SI −12, RS +6, HU +2 (110 kV naviše). Na Dunavu dva voda (400 i 110 kV) prelaze po oko 6 km iz HR u RS.
-- Plinovodi nisu izmjereni.
+### PR 2: dalekovodi (2026-12-31, odobren 31. 12.; nastavlja se na PR 1)
+
+**Problem:** interkonektorom se danas smatra svaki komad voda koji barem 500 m prolazi kroz dvije zemlje. To griješi na tri načina:
+- vod je u OSM-u podijeljen na samoj granici, pa je svaki komad „domaći” (400 kV Žerjavinec prema Mađarskoj, 220 kV Pehlin prema Sloveniji);
+- gruba granica prikazuje da domaći vod zalazi u susjednu zemlju;
+- vod prolazi kroz kut druge zemlje i vraća se (110 kV kroz Neum), a ne spaja dvije zemlje.
+
+**Novo pravilo**
+1. `countries` ostaje popis zemalja kroz koje vod prolazi (najmanje 500 m). Uz Hrvatsku se računa prema točnim granicama; na kopnu se mijenja samo međa, a more i obala ostaju kakvi jesu.
+2. Interkonektor je vod koji prolazi kroz barem dvije zemlje **i čiji su krajevi u različitim zemljama**.
+3. Ako se dva voda od 110 kV naviše spajaju u istoj krajnjoj točki, najviše 500 m od granice, a svaki je u drugoj zemlji, oba su interkonektori i svaki dobiva i drugu zemlju u `countries`.
+
+**Izmjereno** na izgradnji 20261231T105716Z, vodovi u radu od 110 kV naviše (broje se komadi iz OSM-a, ne cijeli vodovi):
+
+| | danas | po novom | dobiva | gubi |
+|---|---|---|---|---|
+| s Hrvatskom | 35 | 46 | 17 | 7 |
+| svih deset zemalja | 142 | 159 | 40 | 23 |
+
+- **Dobiva, uz Hrvatsku:** šest komada od 400 kV (`89823799`, `1074821540`, `333128594` HU; `378140319` SI; `96700752` RS; `659990679` BA), pet od 220 kV (`105899469`, `130796263`, `113972959` SI; `336065021`, `793076723` BA) i šest od 110 kV (`113701001`, `1160271390` HU; `171149510` RS; `185369971`, `185371348`, `185426184` BA).
+- **Gubi, uz Hrvatsku:** sve 110 kV: `137059293`, `159594273`, `273477749` (SI), `178536219`, `180876641`, `336064322` (BA) zbog grube granice, te `180692206` kroz Neum.
+- 400 kV vod Slovenija – Mađarska (`1046702318`) prema točnim granicama prolazi i 1,3 km kroz Hrvatsku. Ostaje interkonektor, a u popisu zemalja dobiva i Hrvatsku.
+- Duljine po zemljama (110 kV naviše) mijenjaju se: HR oko +25 km, BA −21, SI −12, RS +6, HU +2. Na Dunavu dva voda prelaze po oko 6 km iz HR u RS; granica je ondje sporna, a slijedimo OSM.
+- Prag od 500 m za spoj: s točnim granicama su svi spojevi hrvatskih vodova na samoj granici unutar 240 m, a s 1000 m Hrvatska ne dobiva nijedan više.
+
+**Kod:** `geo/countries.py` (hrvatska međa i za vodove, udaljenosti i dalje po Natural Earthu, jer je na njima izmjeren prag za GEM), pravilo spoja u novom `interconnectors.py`, pozvano iz `build.py` nakon spajanja svih isječaka (dva komada mogu doći iz različitih), `schema.py` (interkonektor traži barem dvije zemlje, ali dvije zemlje više ne znače interkonektor), `osm/extract.py`, `products.py`, testovi.
+
+**Provjera:** testovi za sva tri slučaja, spoj izvan 500 m, spoj manjih napona i podmorski kabel (Italija – Crna Gora ostaje); probna izgradnja bez objave i popis svih vodova koji mijenjaju oznaku, uspoređen s gornjim; ukupna duljina vodova jednaka; stranice zemalja i vođena priča „Prijelazi” pregledane na slikama.
+
+**Rizici i ograničenja**
+- Na ostalim granicama ostaju grube granice, pa ondje spoj dalje od 500 m može ostati neoznačen: s pragom od 3 km bilo bi još oko 50 oznaka, ali ne znamo koje su točne.
+- Vodovi prema zemljama izvan karte ponekad u podacima završavaju na granici (23 kraja, najviše prema Njemačkoj): bez nastavka nemaju oznaku ni danas.
+- Vod sastavljen od više komada ima oznaku samo na komadima uz granicu, kao i danas.
+- Plinovodi nemaju oznaku interkonektora, ali njihove zemlje računa isti kod: uz Hrvatsku se promijenilo deset dionica. Devet je točno ili ostaje unutar praga od 500 m, a Virje–Lendava je dobila Mađarsku umjesto Slovenije.
+- Tromeđe: zemljište koje po točnoj granici nije hrvatsko, a dira dva susjeda (tri komada: Mura, Baranja, Sava), dijeli se prema bližem susjedu, u kvadratićima od oko 200 m. Prije je cijeli komad išao jednome. Od 37 točaka provjerenih u OSM-u krivo je bilo 19, sada 9; ostatak traži točne granice susjeda.
 
 **Razmotreno**
 - zamijeniti granice Hrvatske u cijelom indeksu odjednom: odbačeno, jer bi pokvarilo oznake interkonektora i pomaknulo pragove za GEM;
@@ -397,4 +425,9 @@ Broj se odnosi na vodove od 110 kV naviše u radu.
 - [x] PR 1: kod i testovi; pravilo isprobano na svim točkama izgradnje 20261230T215432Z, rezultat jednak tablici
 - [x] PR 1: probna izgradnja bez objave (52949406151): samo objekti iz tablice promijenili su državu, HR 229 → 224 elektrane i jednakih 5398,29 MW, `outside` prazan, obrisi, dalekovodi i plinovodi bez promjene države
 - [ ] spajanje uz odobrenje, nakon provjere izgradnje 4. 1.
-- [ ] odluka o PR-u 2
+- [x] PR 2: istraženo i plan dopunjen (31. 12.)
+- [x] odobrenje plana za PR 2 (31. 12.)
+- [x] PR 2: kod i testovi; na vodovima izgradnje 20261231T105716Z daje točno gornje brojke
+- [x] PR 2: probna izgradnja bez objave (52958359806): vodovi točno prema tablici, duljine kako je izmjereno, slike uz granicu pregledane
+- [x] PR 2: ispravak na tromeđama (31. 12.); od 93 voda i plinovoda na tim mjestima mijenja se samo Virje–Lendava (`1057919608`), na SI
+- [ ] PR 2: CI i nova probna izgradnja; spajanje odobreno 31. 12., nakon PR-a 1 i provjere izgradnje 4. 1.

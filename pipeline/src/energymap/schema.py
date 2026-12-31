@@ -130,8 +130,9 @@ class TransmissionLine(_Asset):
     def _check_consistency(self) -> TransmissionLine:
         if self.voltages_kv != tuple(sorted(set(self.voltages_kv), reverse=True)):
             raise ValueError("voltages_kv must be unique and sorted in descending order")
-        if self.is_interconnector != (len(self.countries) >= 2):
-            raise ValueError("is_interconnector must be true exactly when the line touches 2+ countries")
+        # the reverse does not hold: a line may cut a neighbour's corner and join nothing there
+        if self.is_interconnector and len(self.countries) < 2:
+            raise ValueError("an interconnector must touch 2+ countries")
         return self
 
     @property

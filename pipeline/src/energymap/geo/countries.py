@@ -5,7 +5,9 @@ appears in two files. Its country (or countries, for interconnectors) must come 
 not from which file it was read.
 
 Natural Earth is generalised: along Croatia it is up to 2.8 km off. A country whose exact area is known may be
-given as ``exact``; it decides for points on land, and for nothing else (``country_of_point``).
+given as ``exact``; it decides for points on land (``country_of_point``) and moves the land border for lines
+(``line_shares``). ``distance_km`` and the drawn outline keep the generalised borders: the tolerance for GEM's
+points was measured on them.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ import json
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import cached_property
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -26,6 +29,8 @@ from shapely.geometry.base import BaseGeometry
 from shapely.strtree import STRtree
 
 EARTH_RADIUS_M = 6_371_008.8
+#: side of the squares in which land at a tripoint is shared out, degrees (150 to 220 m)
+_SHARE_CELL_DEG = 0.002
 _INVALID_ISO = frozenset({"-99", ""})
 
 
@@ -53,6 +58,69 @@ def length_m(geometry: BaseGeometry) -> float:
 
 
 @dataclass(frozen=True, slots=True)
+class _Areas:
+    geometries: tuple[BaseGeometry, ...]
+    tree: STRtree
+
+
+def _polygons(geometry: BaseGeometry) -> list[BaseGeometry]:
+    return [part for part in shapely.get_parts(geometry) if part.geom_type == "Polygon"]
+
+
+def _shared_out(part: BaseGeometry, neighbours: dict[int, BaseGeometry]) -> list[tuple[int, BaseGeometry]]:
+    """``part`` by the neighbour it falls to: the nearest one. Land that touches several of them, as at a
+    tripoint, is shared out in small squares, for one neighbour would take what is the other's."""
+    if sum(geometry.distance(part) < 1e-9 for geometry in neighbours.values()) > 1:
+        west, south, east, north = part.bounds
+        columns = math.ceil((east - west) / _SHARE_CELL_DEG)
+        rows = math.ceil((north - south) / _SHARE_CELL_DEG)
+        xs = [west + i * _SHARE_CELL_DEG for i in range(columns + 1)]
+        ys = [south + i * _SHARE_CELL_DEG for i in range(rows + 1)]
+        squares = [box(x0, y0, x1, y1) for x0, x1 in pairwise(xs) for y0, y1 in pairwise(ys)]
+        pieces = [piece for square in squares for piece in _polygons(part.intersection(square))]
+    else:
+        pieces = [part]
+    shared = []
+    for piece in pieces:
+        spot = piece.representative_point()
+        shared.append((min(neighbours, key=lambda i: neighbours[i].distance(spot)), piece))
+    return shared
+
+
+def _with_land_border(
+    codes: tuple[str, ...], geometries: tuple[BaseGeometry, ...], exact: tuple[str, BaseGeometry]
+) -> tuple[BaseGeometry, ...]:
+    """The countries' polygons with the land border of one of them put right. Only land changes hands: what
+    the exact area has of a neighbour's comes over, and what lies outside it goes to the nearest neighbour.
+    Coasts stay, though the exact area may reach out over the sea."""
+    code, area = exact
+    own = shapely.union_all([g for c, g in zip(codes, geometries, strict=True) if c == code])
+    neighbours = {
+        i: geometry
+        for i, geometry in enumerate(geometries)
+        if codes[i] != code and (geometry.intersects(area) or geometry.intersects(own))
+    }
+    if not neighbours:
+        return geometries
+    gained = [part for g in neighbours.values() for part in _polygons(g.intersection(area))]
+    lost: dict[int, list[BaseGeometry]] = {i: [] for i in neighbours}
+    for part in _polygons(own.difference(area)):
+        for i, piece in _shared_out(part, neighbours):
+            lost[i].append(piece)
+    changed = {i: _polygons(g.difference(area)) + lost[i] for i, g in neighbours.items()}
+    kept = _polygons(own.intersection(area)) + gained
+    result = [
+        shapely.union_all(kept if codes[i] == code else changed[i])
+        if codes[i] == code or i in changed
+        else geometry
+        for i, geometry in enumerate(geometries)
+    ]
+    for geometry in result:
+        shapely.prepare(geometry)
+    return tuple(result)
+
+
+@dataclass(frozen=True)
 class CountryIndex:
     codes: tuple[str, ...]
     geometries: tuple[BaseGeometry, ...]
@@ -114,6 +182,13 @@ class CountryIndex:
             return self._corrected(hits[0], point)
         return self._nearest(point, self.coastal_tolerance_deg if tolerance_deg is None else tolerance_deg)
 
+    @cached_property
+    def _for_lines(self) -> _Areas:
+        if self.exact is None:
+            return _Areas(self.geometries, self.tree)
+        geometries = _with_land_border(self.codes, self.geometries, self.exact)
+        return _Areas(geometries, STRtree(geometries))
+
     def _corrected(self, code: str, point: Point) -> str:
         """``code``, unless the exact area has the point in the other country."""
         if self.exact is None:
@@ -149,14 +224,20 @@ class CountryIndex:
         """Great-circle kilometres from the point to the nearest edge of country ``code`` (0 inside it); None
         when the index has no such country. Degrees of longitude shrink with latitude, so a border tolerance
         in kilometres is measured here rather than read from ``distance_deg``."""
-        point = Point(lon, lat)
-        own = [geometry for c, geometry in zip(self.codes, self.geometries, strict=True) if c == code]
+        return self._kilometres(self.geometries, code, Point(lon, lat))
+
+    def border_km(self, code: str, lon: float, lat: float) -> float | None:
+        """The same by the borders that lines are measured with: the exact land border, where it is known."""
+        return self._kilometres(self._for_lines.geometries, code, Point(lon, lat))
+
+    def _kilometres(self, geometries: tuple[BaseGeometry, ...], code: str, point: Point) -> float | None:
+        own = [geometry for c, geometry in zip(self.codes, geometries, strict=True) if c == code]
         if not own:
             return None
         if any(geometry.intersects(point) for geometry in own):
             return 0.0
         nearest = [shapely.ops.nearest_points(geometry, point)[0] for geometry in own]
-        return min(haversine_m(lon, lat, p.x, p.y) for p in nearest) / 1000
+        return min(haversine_m(point.x, point.y, p.x, p.y) for p in nearest) / 1000
 
     def bounds_of(self, codes: Iterable[str]) -> tuple[float, float, float, float] | None:
         """West, south, east, north of the given countries together (6 decimals); None when the index has
@@ -172,9 +253,10 @@ class CountryIndex:
     def line_shares(self, line: LineString) -> dict[str, float]:
         """Metres of ``line`` inside each country it intersects (before any threshold)."""
         shares: dict[str, float] = {}
-        for i in self.tree.query(line, predicate="intersects"):
+        areas = self._for_lines
+        for i in areas.tree.query(line, predicate="intersects"):
             code = self.codes[int(i)]
-            inside = length_m(line.intersection(self.geometries[int(i)]))
+            inside = length_m(line.intersection(areas.geometries[int(i)]))
             shares[code] = max(shares.get(code, 0.0), inside)
         return shares
 
@@ -199,6 +281,14 @@ class CountryIndex:
                     kept.setdefault(nearest, 0.0)
 
         return tuple(code for code, _ in sorted(kept.items(), key=lambda item: (-item[1], item[0])))
+
+    def joins_countries(self, line: LineString, countries: tuple[str, ...]) -> bool:
+        """Whether a line through ``countries`` leads from one to another. One that only cuts a neighbour's
+        corner, and ends in the country it began in, does not."""
+        if len(countries) < 2:
+            return False
+        first, last = (self.country_of_point(*line.coords[i][:2]) for i in (0, -1))
+        return first is None or first != last
 
     def boundary_features(
         self, bbox: tuple[float, float, float, float], scope: frozenset[str]
