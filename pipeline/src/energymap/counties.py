@@ -2,9 +2,9 @@
 
 For the counties' own pages (plan „dosje županije”). The county is a matter of geometry: the record's point
 against borders kept in the repository (geo/croatian_counties.geojson, made by scripts/croatian_counties.py).
-A record that is Croatian by the map's own, generalised country borders and yet in no county really stands
-abroad: on 30 December 2026 these were five solar plants and two charging stations in Hungary and Slovenia,
-0.2 to 1.8 km over the border. It is listed under ``outside``, never given to the nearest county.
+The same borders say which records near the border are Croatian (``Counties.country``, geo/countries.py). One
+that is Croatian for another reason, such as GEM's word, and yet in no county is listed under ``outside``,
+never given to the nearest county.
 
 What goes in, per county:
 
@@ -73,6 +73,10 @@ class Counties:
         for county in found:
             shapely.prepare(county.area)
         return cls(found, data["retrievedAt"])
+
+    def country(self) -> BaseGeometry:
+        """The counties as one area: Croatia by its exact borders, with its territorial sea."""
+        return shapely.union_all([county.area for county in self.counties])
 
     def of(self, lon: float, lat: float) -> str | None:
         """The code of the county the point is in, or of one whose border it all but touches."""

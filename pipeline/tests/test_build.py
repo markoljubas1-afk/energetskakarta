@@ -11,10 +11,12 @@ from pathlib import Path
 
 import httpx
 import pytest
+from shapely.geometry import box
 
 from energymap import build as pipeline
 from energymap import cli, config
 from energymap.build import ensure_borders
+from energymap.counties import Counties, County
 from energymap.osm.download import (
     RETRY_WAITS_S,
     DownloadError,
@@ -265,3 +267,11 @@ def test_the_borders_are_asked_for_again_while_the_server_is_busy(tmp_path: Path
     # a wrong address stays wrong: no waiting
     with pytest.raises(httpx.HTTPStatusError, match="404"):
         ask(404)
+
+
+def test_the_borders_of_a_build_know_exact_croatia(fixtures: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    counties = Counties((County("HR-01", "One", box(14.9, 45.0, 17.0, 46.0)),), "2026-12-30T12:00:00Z")
+    monkeypatch.setattr(pipeline, "croatian_counties", lambda: counties)
+    index = pipeline.load_index(fixtures / "countries.geojson", frozenset({"HR", "SI"}))
+    assert index.country_of_point(14.95, 45.5) == "HR"  # Slovenian by the borders file
+    assert index.country_of_point(14.8, 45.5) == "SI"

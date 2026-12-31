@@ -3,6 +3,9 @@
 Why geometry and not the source extract: Geofabrik extracts overlap along borders, so the same line
 appears in two files. Its country (or countries, for interconnectors) must come from where it is,
 not from which file it was read.
+
+Natural Earth is generalised: along Croatia it is up to 2.8 km off. A country whose exact area is known may be
+given as ``exact``; it decides for points on land, and for nothing else (``country_of_point``).
 """
 
 from __future__ import annotations
@@ -56,6 +59,8 @@ class CountryIndex:
     tree: STRtree
     min_segment_m: float
     coastal_tolerance_deg: float
+    #: a country's code and its exact area, prepared; territorial sea may be part of it
+    exact: tuple[str, BaseGeometry] | None = None
 
     @classmethod
     def from_geojson(
@@ -65,6 +70,7 @@ class CountryIndex:
         bbox: tuple[float, float, float, float] | None,
         min_segment_m: float,
         coastal_tolerance_deg: float,
+        exact: tuple[str, BaseGeometry] | None = None,
     ) -> CountryIndex:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -87,17 +93,39 @@ class CountryIndex:
 
         if not geometries:
             raise CountryDataError(f"No usable country polygons in {path} for bbox {bbox}")
-        return cls(tuple(codes), tuple(geometries), STRtree(geometries), min_segment_m, coastal_tolerance_deg)
+        if exact is not None:
+            if exact[0] not in codes:
+                raise CountryDataError(f"No polygon for {exact[0]} in {path}, though its exact area is given")
+            shapely.prepare(exact[1])
+        return cls(
+            tuple(codes), tuple(geometries), STRtree(geometries), min_segment_m, coastal_tolerance_deg, exact
+        )
 
     def country_of_point(self, lon: float, lat: float, *, tolerance_deg: float | None = None) -> str | None:
         """The country containing the point, or the nearest one within ``tolerance_deg`` (default: the
         coastal tolerance). A wider tolerance is for things that stand at sea, such as offshore platforms,
-        where the nearest coast is the best proxy for jurisdiction the borders file can give."""
+        where the nearest coast is the best proxy for jurisdiction the borders file can give.
+
+        On land the ``exact`` area corrects the generalised borders both ways. At sea and on a coast outside
+        every polygon it says nothing: there the nearest coast decides, as for every country."""
         point = Point(lon, lat)
         hits = sorted(self.codes[int(i)] for i in self.tree.query(point, predicate="intersects"))
         if hits:
-            return hits[0]
+            return self._corrected(hits[0], point)
         return self._nearest(point, self.coastal_tolerance_deg if tolerance_deg is None else tolerance_deg)
+
+    def _corrected(self, code: str, point: Point) -> str:
+        """``code``, unless the exact area has the point in the other country."""
+        if self.exact is None:
+            return code
+        exact_code, area = self.exact
+        if area.intersects(point):
+            return exact_code
+        if code != exact_code:
+            return code
+        others = zip(self.codes, self.geometries, strict=True)
+        away = [(geometry.distance(point), other) for other, geometry in others if other != exact_code]
+        return min(away)[1] if away else code
 
     def is_in_or_near(self, code: str, lon: float, lat: float) -> bool:
         """Whether the point lies in country ``code`` or within the coastal tolerance of it. For a source

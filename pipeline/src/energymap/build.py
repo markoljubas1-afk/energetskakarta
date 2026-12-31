@@ -30,7 +30,7 @@ from energymap.conflate import (
     merge_same,
     suspected_doubles,
 )
-from energymap.counties import COUNTIES_FILE, COUNTRY, counties
+from energymap.counties import COUNTIES_FILE, COUNTRY, counties, croatian_counties
 from energymap.fast_chargers import FAST_CHARGERS_FILE, fast_chargers
 from energymap.files import read_json, sha256_file, write_json_atomic, write_text_atomic
 from energymap.gem import normalize as gem_normalize
@@ -105,6 +105,7 @@ def load_index(borders: Path, scope: frozenset[str]) -> CountryIndex:
         bbox=config.MAP_BBOX,
         min_segment_m=config.INTERCONNECTOR_MIN_SEGMENT_M,
         coastal_tolerance_deg=config.COASTAL_TOLERANCE_DEG,
+        exact=(COUNTRY, croatian_counties().country()),
     )
     missing = scope - codes_in(index, scope)
     if missing:
