@@ -404,3 +404,58 @@ Stolca. Snaga: RS −15,7; XK −7; AT oko −5; HR −4,6; SI −4,3; BA ista.
 
 **Ostaje otvoreno:** „Attila” kod Záhonyja (57 MW na 20 ha; možda je to Kira u Királyegyházi, 57,47 MWp, gdje je oko 90 ha obrisa bez snage), Traiskirchen (2,9 i 4,4 MW),
 Montalto di Castro (Iberdrolinih 23 MW na točki parka od 84 MW) te manji dvojnici: 57 zapisa tik uz obris koji već ima snagu, s ovdje riješenima.
+
+## Plan: dvostruke sunčane elektrane (2026-12-31, ODOBRENO: „da, odobren plan, kreni s kodom za prvi PR”)
+
+**Cilj:** park koji je ucrtan u OSM-u i još jednom stoji kao GEM-ov zapis s općim imenom („Pest solar project IV”) na karti je jednom, s vjerodostojnom snagom.
+
+**Nalaz** (izgradnja PR-a #349, sve GEM-ove sunčane s točnim položajem, obrisi iz OSM-a):
+
+| | zapisa | GEM-ova snaga |
+|---|---|---|
+| točka unutar obrisa koji ima svoju snagu: broji se dvaput | 44 | 130,0 MW |
+| točka unutar obrisa bez snage: dva znaka, megavati jednom | 32 | oko 90 MW |
+| točka tik uz obris ili između dvaju dijelova (7 do 55 m), dvojnik sa snagom | 5 | 8,8 MW |
+
+- Višak je po zemljama: HU 86,7; AT 40,3; SI 6,3; XK 4,1; HR 1,4 MW. Ukupno 138,8 MW.
+- GEM-ova snaga ovdje je procjena iz snimki i prevelika je: gdje OSM-ova odgovara površini (31 park), GEM-ova je u sredini 1,4 puta veća.
+- Nisu dvojnici: Borsod XL (L100001051816, zaseban park na snimci), Iberdrolin Montalto (L100001004204, stvarna elektrana na krivom mjestu). Nejasno: Beč III (L100001073956, 316 m od obrisa).
+
+**Pravilo**
+1. GEM-ov sunčani zapis koji nije našao par, ima točan položaj i opće ime spaja se s OSM-ovim parkom **ako mu je točka unutar obrisa**, status je isti, i u tom obrisu nema drugog GEM-ova zapisa. Park koji je svoj GEM-ov zapis već našao uzima još jedan samo ako im je snaga ista (Kosovo III i Srbija IV).
+2. Ostaje OSM-ov zapis sa svojim imenom, snagom i godinom; GEM popunjava samo ono čega nema (`_absorb`, kao i kod dosadašnjih dvojnika). GEM ostaje naveden kao izvor, a stara stranica vodi na park.
+3. Svako spajanje ide u izvješće `conflation.json` (`doubles`), a `never` ga može zaustaviti.
+
+Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu bili pregledani i jer uz točku kod Selnika stoje dvije elektrane. Ovo je uže: traži obris, a ne udaljenost, pa Selnik ostaje ručna odluka.
+
+**Ručne odluke** (`overrides/conflation.yaml`)
+- `same`: Győrvár (relation/13559199 – L100001051933), Somogyhatvan (way/759394620 – L100001051832), Selnik (way/908150674 – L100001052752), Eling (way/1039461402 – L100001073909), Trumau (way/951654529 – L100001074045). Krenica, Euratsfeld i „Solarni paneli” way/1293504197 ostaju zasebni: u OSM-u nemaju snagu, pa se ništa ne broji dvaput, a kod druga dva uz jednu GEM-ovu točku stoje po dva parka.
+- `capacity`: Guntramsdorf way/391383538 3,39 MW (Wien Energie, 2019.); Ganna way/1019988924 1,5 MW (veol.hu, 2018.); Zorenci way/1343176752 1,309 MW (0,546 + 0,763, Moja elektrarna).
+- Traiskirchen: GEM L100001073996 (4,4 MW) prebaciti s way/1030335344 na relation/13791958; ostaje 2,9 MW (Wien Energie), a dio krova bez snage.
+- **15 parkova s premalom OSM-ovom snagom** (0,16 do 0,33 MW/ha, uobičajeno 0,76): Baktakék, Untermühlbach, Győrvár, Öskü, Somogyhatvan, Tiszasüly, Mezőhegyes, Kiskunhalas, Bátmonostor, Selnik, Oberwaltersdorf, Liesing II, Bicske, Dány, Zwentendorf. Za svaki tražiti izvor; gdje ga nema, **preporuka je ostaviti OSM-ovu snagu**: premala je, ali je nečiji upis, a GEM-ova je procjena.
+
+**Pristup**
+- `osm/extract.py`: obris sunčanog parka danas se čita i odmah svodi na točku. Zadržati ga u `ExtractResult.outlines` (samo sunčane elektrane; ne objavljuje se), s istim postupkom za obrise presječene granicom kao i za točku. Ništa se ne sprema na disk između koraka, pa se format podataka ne mijenja.
+- `conflate.py`: novi korak nakon spajanja parova, uz `merge_doubles`; obrisi u `STRtree`. Prepoznavanje općeg imena: „… solar project” s rimskim brojem ili bez njega, bez upisanog vlasnika.
+- `build.py`: prosljeđuje obrise.
+
+**Odbačeno:** 76 ručnih upisa (ne hvata nove zapise nakon svakog GEM-ova izdanja); pravilo po udaljenosti (Beč III i Selnik); GEM-ova snaga umjesto OSM-ove (precjenjuje).
+
+**PR-ovi**
+1. Pravilo, testovi i pet ručnih `same`.
+2. Snage: tri potvrđene, Traiskirchen i što se nađe za 15 parkova. Samo `overrides/`.
+
+**Provjera**
+- testovi: točka unutar i izvan obrisa; obris bez snage dobiva GEM-ovu; dva GEM-ova zapisa u jednom obrisu ostaju (Gryka i Topojë); pravo ime ostaje (Iberdrola); drukčiji status ostaje; rupa u obrisu; `never`; obris u dva isječka uz granicu;
+- probna izgradnja bez objave i usporedba zapis po zapis: u PR-u 1 nestaju samo gore navedeni GEM-ovi zapisi (76 po pravilu i ručni), nijedan OSM-ov; snaga −138,8 MW s podjelom po zemljama kao gore, Hrvatska −1,4 MW; svaki spojeni par pregledan na popisu; trajanje i memorija izgradnje kao prije.
+
+**Rizici:** krivo spojena dva parka (zato traži točku u obrisu i samo jedan GEM-ov zapis); „200KW” u imenu Szigetbecse uz GEM-ov 1,0 MW i slični slučajevi bez OSM-ove snage dobili bi GEM-ovu procjenu, koju karta ionako već pokazuje.
+
+- [x] odobrenje plana (31. 12.); za 15 parkova ostaje OSM-ova snaga gdje izvora nema
+- [x] PR 1: kod i testovi
+- [ ] PR 1: CI i probna izgradnja
+- [ ] PR 1: spajanje uz odobrenje, nakon #349
+- [ ] PR 2: izvori, snage, probna izgradnja, spajanje uz odobrenje
+- [ ] provjera uživo nakon objave podataka
+
+**Izvan plana:** „Attila” (57 MW na 20 ha) i Kira u Királyegyházi (57,47 MWp, radi od 2024.), mjesto Iberdrolina Montalta, Reißeck II plus (45 MW, 2025.), točne granice ostalih zemalja.

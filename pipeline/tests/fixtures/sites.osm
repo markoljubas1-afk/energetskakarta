@@ -100,4 +100,21 @@
     <member type="way" ref="998" role="outer"/>
     <tag k="type" v="multipolygon"/><tag k="power" v="plant"/><tag k="plant:source" v="hydro"/>
   </relation>
+
+  <!-- 590: a solar farm with a wood in the middle -->
+  <node id="591" lat="45.80" lon="15.30" version="1"/>
+  <node id="592" lat="45.80" lon="15.33" version="1"/>
+  <node id="593" lat="45.83" lon="15.33" version="1"/>
+  <node id="594" lat="45.83" lon="15.30" version="1"/>
+  <node id="595" lat="45.81" lon="15.31" version="1"/>
+  <node id="596" lat="45.81" lon="15.32" version="1"/>
+  <node id="597" lat="45.82" lon="15.32" version="1"/>
+  <node id="598" lat="45.82" lon="15.31" version="1"/>
+  <way id="591" version="1"><nd ref="591"/><nd ref="592"/><nd ref="593"/><nd ref="594"/><nd ref="591"/></way>
+  <way id="592" version="1"><nd ref="595"/><nd ref="596"/><nd ref="597"/><nd ref="598"/><nd ref="595"/></way>
+  <relation id="590" version="1">
+    <member type="way" ref="591" role="outer"/>
+    <member type="way" ref="592" role="inner"/>
+    <tag k="type" v="multipolygon"/><tag k="power" v="plant"/><tag k="plant:source" v="solar"/>
+  </relation>
 </osm>

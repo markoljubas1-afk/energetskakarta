@@ -22,6 +22,7 @@ import shapely
 import shapely.errors
 from pydantic import ValidationError
 from shapely.geometry import LineString
+from shapely.geometry.base import BaseGeometry
 
 from energymap import config
 from energymap.geo.countries import CountryIndex, length_m
@@ -39,6 +40,7 @@ from energymap.schema import (
     Provenance,
     Status,
     Substation,
+    Technology,
     TransmissionLine,
 )
 
@@ -75,6 +77,8 @@ class ExtractResult:
     site_plants: set[str] = field(default_factory=set)
     #: placed from the parts on this side of the border; a file that holds the whole outline knows better
     cut_outlines: set[str] = field(default_factory=set)
+    #: solar farms' areas by plant id, for conflate.merge_outlined; never published
+    outlines: dict[str, BaseGeometry] = field(default_factory=dict)
     stats: Counter[str] = field(default_factory=Counter)
 
     def lines_for(self, role: t.Role) -> dict[str, TransmissionLine]:
@@ -105,6 +109,7 @@ class ExtractResult:
             + _merge_into(self.cities, other.cities)
         )
         self.site_plants |= other.site_plants
+        _merge_into(self.outlines, other.outlines)
         self.stats.update(other.stats)
 
     def _placed(self) -> set[str]:
@@ -208,10 +213,14 @@ def extract(path: Path, index: CountryIndex, scope: frozenset[str], retrieved_at
             elif isinstance(obj, osmium.osm.Area):
                 if cycle.kind in _POINT_KINDS:
                     osm_type: OsmType = "way" if obj.from_way() else "relation"
-                    point = shapely.from_wkb(wkb.create_multipolygon(obj)).point_on_surface()
+                    area = shapely.from_wkb(wkb.create_multipolygon(obj))
+                    point = area.point_on_surface()
                     if osm_type == "relation" and not point.is_empty:
                         assembled_relations.add(obj.orig_id())
                     _add_point(result, ctx, cycle, tag_map, osm_type, obj.orig_id(), point.x, point.y)
+                    key = asset_id(osm_type, obj.orig_id())
+                    if key in result.plants and result.plants[key].technology is Technology.SOLAR:
+                        result.outlines[key] = area
             elif isinstance(obj, osmium.osm.Node):
                 if cycle.kind in _POINT_KINDS:
                     _add_point(

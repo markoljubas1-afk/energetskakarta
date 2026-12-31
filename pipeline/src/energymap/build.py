@@ -426,6 +426,7 @@ def apply_gem(
         scope=region,
         retrieved_at=retrieved_at,
         overrides=Overrides.load(overrides),
+        outlines=merged.outlines,
     )
     names: dict[str, str | None] = {plant.id: plant.name for plant in merged.plants.values()}
     names.update({plant.key: plant.name for plant in loaded.plants})

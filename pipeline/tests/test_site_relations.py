@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from shapely.geometry import Point
 
 from energymap import config
 from energymap.conflate import leave_out_crowded_sites
@@ -140,3 +141,13 @@ def test_site_matched_by_gem_or_next_to_sites_or_other_kinds_stays(result: Extra
     left = {row["osm"] for row in leave_out_crowded_sites(crowded, sites)}
     assert left == {wind.id, neighbour_site.id}
     assert matched.id in crowded
+
+
+def test_a_solar_farm_keeps_its_outline_and_no_other_plant_does(result: ExtractResult) -> None:
+    assert result.outlines.keys() == {"osm:relation/590"}
+    outline = result.outlines["osm:relation/590"]
+    assert outline.intersects(Point(15.305, 45.805)) and not outline.intersects(Point(15.315, 45.815))
+    merged = ExtractResult()
+    merged.merge(result)
+    merged.merge(result)
+    assert merged.outlines.keys() == {"osm:relation/590"}

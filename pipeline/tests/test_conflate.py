@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from shapely.geometry import box
 
 from energymap.build import cyrillic_left
 from energymap.conflate import (
@@ -1028,3 +1029,56 @@ def test_a_plant_found_to_run_has_no_planning_phase(index: CountryIndex, tmp_pat
     )
     [plant] = result.plants.values()
     assert (plant.status, plant.planned_phase) == (Status.OPERATING, None)
+
+
+FARM = box(16.0, 45.5, 16.02, 45.51)
+
+
+def solar(n: int, lon: float = 16.001, lat: float = 45.501, *, name: str = "Pest solar project IV",
+          mw: float | None = 5.7, status: Status = Status.OPERATING, operator: str | None = None,
+          approximate: bool = False) -> GemPlant:  # fmt: skip
+    one = gem(n, lon, lat, name=name, tech=Technology.SOLAR, mw=mw, status=status, approximate=approximate)
+    return replace(one, operator=operator)
+
+
+def on_the_map(index: CountryIndex, *gems: GemPlant, mw: float | None = 3.9,
+               overrides: Overrides | None = None) -> dict[str, PowerPlant]:  # fmt: skip
+    farm = osm("osm:way/1", 16.015, 45.505, name="Duna Solar Park", tech=Technology.SOLAR, mw=mw)
+    return conflate({farm.id: farm}, gems, index=index, scope=SCOPE, retrieved_at=NOW,
+                    overrides=overrides, outlines={farm.id: FARM}).plants  # fmt: skip
+
+
+def test_a_generic_solar_record_inside_a_mapped_farm_is_that_farm(index: CountryIndex) -> None:
+    [farm] = on_the_map(index, solar(1)).values()
+    assert (farm.id, farm.name, farm.capacity_mw) == ("osm:way/1", "Duna Solar Park", 3.9)
+    assert farm.commissioning_year == 1990  # OpenStreetMap had none
+    assert [source.source for source in farm.provenance] == ["openstreetmap", "gem"]
+    [without] = on_the_map(index, solar(1), mw=None).values()
+    assert without.capacity_mw == 5.7
+
+
+@pytest.mark.parametrize(
+    "gems",
+    [
+        [solar(1, 16.0201)],  # beside the outline
+        [solar(1, name="Montalto di Castro (Iberdrola) solar farm")],
+        [solar(1, operator="Iberdrola")],
+        [solar(1, approximate=True)],
+        [solar(1, status=Status.PLANNED)],
+        [solar(1), solar(2, 16.002)],  # which of the two would it be
+        [solar(1), solar(2, 16.002, name="Gryka solar farm")],
+    ],
+)
+def test_what_may_be_another_farm_stays(index: CountryIndex, gems: list[GemPlant]) -> None:
+    assert len(on_the_map(index, *gems)) == 1 + len(gems)
+
+
+def test_a_farm_that_has_its_gem_record_takes_only_the_same_capacity(index: CountryIndex) -> None:
+    first = solar(1, 16.015, 45.505, name="Duna solar farm", mw=2.8)
+    assert len(on_the_map(index, first, solar(2, mw=2.8))) == 1
+    assert len(on_the_map(index, first, solar(2, mw=5.7))) == 2
+
+
+def test_never_keeps_a_record_inside_an_outline_apart(index: CountryIndex) -> None:
+    pair = ("osm:way/1", solar(1).key)
+    assert len(on_the_map(index, solar(1), overrides=Overrides(never=frozenset({pair})))) == 2
