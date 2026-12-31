@@ -66,6 +66,14 @@ force:
     gem: L100001007147:operating # Zadar County solar project II, 4.6 MW
   - osm: osm:way/171224641 # Sončna elektrarna Kidričevo, 13 ha, tagged with one of its plants, 0.07 km
     gem: L100001007168:operating # Slovenia solar project I, 9.3 MW
+  # Királyegyháza: the farm beside the cement works was built between July and October 2024 (Sentinel-2); a part of
+  # its panels is inside the works, outside this outline
+  - osm: osm:way/1416954429 # no name, 16 ha, 1.1 km
+    gem: L100000822758:operating # LAFARGE factory solar farm, 28.5 MW
+  # Montalto di Castro: GEM's point is in the old farm of 84 MW. The only farm that appeared within 5 km between
+  # July and December 2021 is the strip west of it, 27 ha in three outlines (Sentinel-2); no source names the place
+  - osm: osm:way/1313732000 # no name, 0.9 km
+    gem: L100001004204:operating # Montalto di Castro (Iberdrola) solar farm, 23 MW, 2022
   - osm: osm:relation/13791958 # Solarkraftwerk Gewerbepark Traiskirchen, 2.9 MW; an unnamed part of its roof had it
     gem: L100001073996:operating # Bezirk Baden solar project VI, 4.4 MW
   # two farms at Szügy, 3 km apart (2026-12-31): the northern one, 24 ha, opened in 2019; the southern one was built
@@ -261,6 +269,15 @@ closed:
 # two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell; or one in
 # EMODnet; its wind farms go by their names, because EMODnet numbers them anew from one release to the next
 same:
+  # Kira, one farm in two outlines south and north of the cement works at Királyegyháza; both were being built in
+  # September 2023 and were finished by July 2024 (Sentinel-2)
+  - keep: osm:way/1416954440 # 42 ha
+    double: osm:way/1416954424 # 32 ha
+  # Iberdrola's farm at Montalto di Castro, one strip in three outlines
+  - keep: osm:way/1313732000 # 13 ha
+    double: osm:way/1313731999 # 10 ha
+  - keep: osm:way/1313732000 # 13 ha
+    double: osm:way/1459073268 # 5 ha
   # solar farms whose GEM point is beside the outline or between two parts, so the rule for points inside it
   # (conflate.merge_outlined) leaves them (2026-12-31)
   - keep: osm:relation/13559199 # Győrvári napelempark, two fields, 0.5 MW
@@ -418,6 +435,24 @@ never:
 # `status` is for a plant that runs, or is being built, while GEM still has it a step behind; `year: null` for
 # one whose year has been overtaken while no other is known; `name` for a plant GEM names only after its county
 capacity:
+  # Tuzsér: GEM's "Attila", 57 MW, is Enlight's three farms together, Tuzsér, Nádasd and Kapuvár, and the other two
+  # are on the map: https://index.hu/gazdasag/2020/02/19/uj_csucseromu_uj_rezsim_globalis_befektetok_szintet_ugrott_a_hazai_napenergiapiac/
+  - plant: osm:way/562599408
+    name: Tuzsér Solar Park
+    mw: 17.5
+    year: 2019
+    source: https://bnrg.eu/hu/galeria
+  # Kira, 57.47 MWp, in operation since July 2024
+  - plant: osm:way/1416954440
+    name: Kira Solar Park
+    mw: 57.47
+    year: 2024
+    source: https://www.energyglobal.com/solar/24072026/greenvolt-signs-agreement-to-sell-solar-pv-project-in-hungary/
+  # the farm at the cement works of Királyegyháza, opened in May 2025
+  - plant: osm:way/1416954429
+    mw: 28.5
+    year: 2025
+    source: https://zoldtrend.hu/jelentos-meretu-napelempark-allt-uzembe-a-kiralyegyhazi-cementgyarnal/
   # small solar farms that GEM has too large and OpenStreetMap too small or without a capacity (2026-12-31)
   # Guntramsdorf: 2.034 MW at first, 3.39 since the extension
   - plant: osm:way/391383538
@@ -757,6 +792,19 @@ added:
     approximate: false
     source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
     checked: 2026-12-30
+  # 45 MW between the two Mühldorf lakes on the Reißeck plateau, officially opened on 2 June 2025. The place of the
+  # cavern is not published; the point is between the lakes
+  - id: reisseck-ii-plus
+    name: Reißeck II plus
+    technology: pumped_storage
+    status: operating
+    mw: 45
+    operator: Verbund Hydro Power
+    year: 2025
+    location: [13.369, 46.921]
+    approximate: true
+    source: https://kaernten.orf.at/stories/3308038/
+    checked: 2026-12-31
   # the third plant in the powerhouse at Kolbnitz, beside Reißeck and Kreuzeck, which the sources have; running
   # since 1953 (the year is not entered: this list takes none before 2000)
   - id: reisseck-tagesspeicher
