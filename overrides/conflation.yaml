@@ -7,6 +7,9 @@
 # Candidates worth a decision are listed in builds/<id>/conflation.json under "review".
 
 force:
+  # the outline round Ponikve's turbines has no name; GEM's point is 0.8 km away
+  - osm: osm:way/1376985310
+    gem: L100000914004:operating
   # GEM's point is only the municipality's or a guess; the outline is the only large solar farm at the place the
   # sources name (2026-12-31)
   - osm: osm:way/1304745979 # 35 ha, 2 km from Cerno, the place in the government's decision
@@ -238,6 +241,10 @@ force:
 # as such; one in both needs an entry for each.
 # Delete an entry once the source has it right, or when the plant runs again
 closed:
+  # 14 MW of an unknown owner in the middle of the county; the grid operator lists nine wind farms there, and
+  # all nine are on the map under their own names
+  - gem: L100000910012:operating # Sibenik-Knin wind farm
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
   # 16.5 MW, not running since 20 May 2023, with no date for a restart; the geothermal layer shows it as
   # stopped (overrides/geothermal.yaml), and tests keep the two files in step
   - osm: osm:way/773126631 # Geotermalna elektrana Velika 1
@@ -277,6 +284,9 @@ closed:
 # two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell; or one in
 # EMODnet; its wind farms go by their names, because EMODnet numbers them anew from one release to the next
 same:
+  # Rudine, 34.2 MW, is 7 + 5 turbines with an outline round each group
+  - keep: osm:way/1376985997
+    double: osm:way/1376986134
   # farms OpenStreetMap has in two outlines (2026-12-31)
   - keep: osm:way/1546596253 # St. Andrä am Zicksee, 67 ha
     double: osm:way/1546596252 # 4 ha, the same operator
@@ -614,10 +624,59 @@ capacity:
   - plant: osm:relation/7295004 # VE Voštane (ST1-1); OpenStreetMap has the 20 MW
     mw: 21
     source: https://www.hops.hr/page-file/rFovhgJvQaodYQtu0CbSQ0/godisnji-izvjestaji/Godi%C5%A1nje_izvje%C5%A1%C4%87e_o_sigurnosti_opskrbe_hrvatskog_EES-a_za_2016._godinu.pdf
-  - plant: gem:L100000915138:construction # Boraja II, 10 turbines, 45 MW, reported running in October 2026
+  - plant: osm:way/33848854 # TE-TO Zagreb, blocks C 120, K 208 and L 112 MW; GEM rounds K to 200 and L to 100
+    mw: 440
+    source: https://www.hep.hr/proizvodnja/UserDocsImages/dokumenti/Sustav_upravljanja_sigurnoscu/2026/HEP_Informacije_za_javnost_TE_TO%20Zagreb.pdf
+  # Croatian wind farms as the grid operator lists them in September 2026 (installed capacity, 32 farms, 1314 MW,
+  # all in normal operation); the years are of the normal operation
+  - plant: gem:L100001000479:planned # Visoka Zelovo, 8 turbines, 3.5 km from GEM's point
+    mw: 56
     status: operating
     year: 2026
-    source: https://www.ecoportal.me/dvije-nove-vjetroelektrane-donijele-hrvatskoj-jos-72-mw-snage-iz-oie/
+    name: Vjetroelektrana Visoka Zelovo
+    location: [16.6022, 43.6788]
+    osm: osm:node/12574348659
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  - plant: gem:L100000919349:planned # GEM's "Mazin Gračac" of Professio Energia, 7 turbines
+    mw: 21
+    status: operating
+    year: 2025
+    name: Vjetroelektrana Mazin 2
+    location: [15.8613, 44.4117]
+    osm: osm:node/12830184591
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  - plant: gem:L100000919353:operating # Zadar 2P and 3P, 25 turbines; GEM has the grid connection and a point 40 km away
+    mw: 125
+    location: [15.7454, 44.0895]
+    osm: osm:node/13374180701
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  - plant: osm:relation/10180789 # Krš-Pađene, 48 turbines
+    mw: 144
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  - plant: gem:L100000914495:operating # Zadar 6 and 6P (Velika Popina), 17 turbines
+    mw: 53.4
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  # another list of the operator's has 15 + 2.5 MW; OpenStreetMap has 17 turbines, which is 15 of 1 MW and two of 2.5
+  - plant: osm:relation/5500749 # Pometeno brdo
+    mw: 20
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  - plant: osm:relation/11182559 # Korlat, 18 turbines; 58 MW is the grid connection
+    mw: 63
+    year: 2021
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  - plant: osm:relation/13938468 # Ljubač, 21.6 MW, and Ljubač II, 10.8 MW
+    mw: 32.4
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  - plant: osm:way/1379382289 # Ravne on Pag, 7 turbines
+    mw: 5.95
+    year: 2005
+    name: Vjetroelektrana Ravne
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+  - plant: gem:L100000915138:construction # Boraja II, 10 turbines; 45 MW is the grid connection
+    mw: 50
+    status: operating
+    year: 2026
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
   # in trial operation since May 2026; the 21 MW of phase 2 stay planned (Obećano i izgrađeno, 2026-12-28)
   - plant: gem:L100000915185:construction # Gvozd, 8 turbines, 54.6 MW
     status: operating
@@ -851,6 +910,18 @@ added:
     approximate: false
     source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
     checked: 2026-12-30
+  # 10 turbines, in normal operation since 2025; the point is the middle of their ten sites in the picture of
+  # 28 September 2026 (Sentinel-2). Mazin 2, 3 km west, is another farm
+  - id: ve-bruvno
+    name: Vjetroelektrana Bruvno
+    technology: wind
+    status: operating
+    mw: 45
+    year: 2025
+    location: [15.909, 44.413]
+    approximate: false
+    source: https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf
+    checked: 2026-12-31
   # the southern of the two farms at Tijarica, 1.7 km from the other, which GEM has; the point is the middle of the
   # field in the picture of 17 October 2026 (Sentinel-2). The operator's list gives the month of the grid contract
   # (November 2024) and not the start, so there is no year

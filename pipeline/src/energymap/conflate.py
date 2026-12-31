@@ -330,7 +330,7 @@ class OverridesError(ValueError):
 @dataclass(frozen=True, slots=True)
 class KnownCapacity:
     """The capacity of a plant on the map as its owner gives it, where the sources have it wrong; or its
-    technology, status or name, when that is what is wrong."""
+    technology, status, name or place, when that is what is wrong."""
 
     plant: str
     source: str
@@ -344,6 +344,10 @@ class KnownCapacity:
     status: Status | None = None
     #: the plant's own name, where GEM has only its county ("Osijek-Baranja County solar project III")
     name: str | None = None
+    #: [longitude, latitude], where GEM has only the region
+    location: tuple[float, float] | None = None
+    #: the OpenStreetMap object the place was read from (one of the turbines, say); always with ``location``
+    osm: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -394,8 +398,9 @@ class Overrides:
         ``{osm: <osm id>, source: <https link>}`` (or ``gem`` in place of ``osm``), a ``nowhere`` list of
         ``{lat, lon}`` and a ``capacity``
         list of ``{plant: <record id>, mw, source: <https link>}``, with a ``year`` or ``technology`` if that
-        is wrong too; an entry may also have only the ``technology``, ``status: operating`` or the
-        ``name``. A ``split`` list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>,
+        is wrong too; an entry may also have only the ``technology``, ``status: operating``, the
+        ``name`` or the ``location: [lon, lat]``, which needs the ``osm`` id it was read from. A ``split``
+        list has ``{plant: <GEM record id>, source: <https link>, osm: <osm id>,
         parts: [{id, name, country, mw, lon, lat}, …]}``. The ``added`` list is described by
         ``added_plants.AddedPlant``."""
         if path is None or not path.exists():
@@ -474,9 +479,29 @@ class Overrides:
                 plant, mw, source, year = (entry.get(key) for key in ("plant", "mw", "source", "year"))
                 kind, status, own_name = (entry.get(key) for key in ("technology", "status", "name"))
                 no_year = "year" in entry and year is None
+                place, read_from = entry.get("location"), entry.get("osm")
+                location = (
+                    (place[0], place[1])
+                    if isinstance(place, list)
+                    and len(place) == 2
+                    and all(type(x) is float for x in place)
+                    and abs(place[0]) <= 180
+                    and abs(place[1]) <= 90
+                    and isinstance(read_from, str)
+                    and read_from.startswith("osm:")
+                    else None
+                )
                 if (
                     not isinstance(plant, str)
-                    or (mw is None and kind is None and status is None and own_name is None and not no_year)
+                    or (location is None and (place is not None or read_from is not None))
+                    or (
+                        mw is None
+                        and kind is None
+                        and status is None
+                        and own_name is None
+                        and not no_year
+                        and location is None
+                    )
                     or isinstance(mw, bool)
                     or not isinstance(mw, (int, float, type(None)))
                     or not (mw is None or 0 < mw < float("inf"))
@@ -486,12 +511,14 @@ class Overrides:
                     or not source.startswith("https://")
                     or not (year is None or type(year) is int)
                     or not (own_name is None or (isinstance(own_name, str) and own_name.strip()))
-                    or not entry.keys() <= {"plant", "mw", "source", "year", "technology", "status", "name"}
+                    or not entry.keys()
+                    <= {"plant", "mw", "source", "year", "technology", "status", "name", "location", "osm"}
                 ):
                     raise OverridesError(
                         f"{path}: every '{name}' entry needs a 'plant', its 'mw' above 0 or a known "
                         f"'technology' or the 'status' operating or construction or its 'name' or "
-                        f"'year: null', an https link as its 'source' and at most a 'year': {item!r}"
+                        f"'year: null' or its 'location' [lon, lat] with the 'osm' id it is from, "
+                        f"an https link as its 'source' and at most a 'year': {item!r}"
                     )
                 if plant in result:
                     raise OverridesError(f"{path}: '{name}' has {plant} twice")
@@ -504,6 +531,8 @@ class Overrides:
                     None if kind is None else Technology(kind),
                     None if status is None else Status(status),
                     None if own_name is None else own_name.strip(),
+                    location,
+                    read_from,
                 )
             return tuple(result.values())
 
@@ -1153,15 +1182,27 @@ def conflate(
             "technology": known.technology,
             "status": known.status,
             "name": known.name,
+            "location": known.location,
         }
         right: dict[str, Any] = {field: value for field, value in given.items() if value is not None}
         if known.status not in (None, Status.PLANNED):
             right["planned_phase"] = None
         if known.no_year:
             right["commissioning_year"] = None
+        if known.location is not None:
+            right["location_accuracy"] = LocationAccuracy.EXACT
+            right["municipality"] = None
         if wrong is None or all(getattr(wrong, field) == value for field, value in right.items()):
             result.unused_overrides.append({"kind": "capacity", "plant": known.plant})
             continue
+        if known.osm is not None:
+            seen_there = Provenance(
+                source="openstreetmap",
+                source_id=known.osm.removeprefix("osm:"),
+                license="ODbL-1.0",
+                retrieved_at=wrong.provenance[0].retrieved_at,
+            )
+            right["provenance"] = (*wrong.provenance, seen_there)
         fixed = PowerPlant.model_validate({**dict(wrong), **right})
         result.plants[wrong.id] = fixed
         result.corrected.append(
