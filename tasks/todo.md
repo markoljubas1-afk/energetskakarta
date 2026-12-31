@@ -471,3 +471,36 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 - Pouka: mala snaga na velikoj površini nije dokaz greške; stariji parkovi imaju i 0,2 do 0,3 MW/ha.
 
 **Izvan plana:** „Attila” (57 MW na 20 ha) i Kira u Királyegyházi (57,47 MWp, radi od 2024.), mjesto Iberdrolina Montalta, Reißeck II plus (45 MW, 2025.), točne granice ostalih zemalja.
+
+## Plan: četiri elektrane na krivom mjestu ili izvan karte (31. 12. 2026.)
+
+**Status: čeka odobrenje vlasnika.** Mijenja samo `overrides/conflation.yaml`; PR ide na main nakon spajanja #346 do #351.
+
+**Nalaz**
+- **„Attila” (HU):** 57 MW je zbroj triju Enlightovih parkova: Tuzsér, Nádasd i Kapuvár (index.hu, 19. 2. 2020.). Nádasd (14,7 MW) i Kapuvár (25 MW) već su na karti, pa se 39,5 MW broji dvaput. Na obrisu way/562599408 (20 ha) stoji samo Tuzsér: 17,5 MWp, 2019. (bnrg.eu, izvođač).
+- **Kira (HU):** 57,47 MWp, radi od srpnja 2024. (energyglobal.com, 24. 7. 2026.). Dva obrisa kod Királyegyháze, way/1416954440 (42 ha) i way/1416954424 (32 ha), na snimkama Sentinel-2 građena su istodobno od rujna 2023. i gotova do srpnja 2024. Snaga po površini (0,78 MW/ha) odgovara. Karta ih ima bez imena i snage.
+- **Lafargeov park (HU), 28,5 MW:** GEM L100000822758 stoji zasebno, a obris way/1416954429 uz cementaru (nastao između srpnja i listopada 2024.) nema snagu. Isti park; pušten 2025. Dio panela je u samoj cementari, izvan obrisa.
+- **Reißeck II plus (AT):** 45 MW, dvije pumpne turbine, crpna, u podzemnoj strojarnici između Malog i Velikog Mühldorfskog jezera; službeno u radu od 2. 6. 2025. (ORF). Nema ga ni GEM ni OSM. Točan položaj strojarnice nije objavljen; dovodni tunel iz Malog jezera dug je oko 300 m (izvođač Östu-Stettin).
+- **Montalto, Iberdrola (IT), 23 MW:** GEM-ova je točka unutar starog parka od 84 MW. Na snimkama je od kolovoza do prosinca 2021. na području od oko 9,6 km nastao samo pojas zapadno od njega: way/1313732000, way/1313731999 i way/1459073268 (ukupno 27 ha, 0,84 MW/ha). Iberdrola je radove dovršila u lipnju 2022. Mjesto je zaključeno iz snimaka; izvor ga ne navodi.
+
+**Upisi**
+1. `capacity` way/562599408: 17,5 MW, 2019., ime „Tuzsér Solar Park”.
+2. `same` way/1416954440 ← way/1416954424; `capacity` 57,47 MW, 2024., ime „Kira Solar Park”.
+3. `force` way/1416954429 – L100000822758; `capacity` godina 2025. (snaga ostaje 28,5).
+4. `added` reisseck-ii-plus: `pumped_storage`, u radu, 45 MW, 2025., Verbund Hydro Power, [13.369, 46.921], `approximate: true`.
+5. `force` way/1313732000 – L100001004204; `same` way/1313732000 ← way/1313731999 i way/1459073268. Snaga ostaje 23 MW.
+
+**Odbačeno:** obrisati „Attilu” (park kod Tuzséra postoji); Kiru podijeliti na dva zapisa (izvor daje samo zbroj); Montalto ostaviti (dvije elektrane na istoj točki); Reißeck II plus pribrojiti Reißecku II (druga strojarnica i druga jezera).
+
+**Očekivani učinak:** Mađarska +17,97 MW (−39,5 i +57,47) i dva zapisa manje; Austrija +45 MW i jedan zapis više; Italija ista snaga i tri zapisa manje; Hrvatska bez promjene.
+
+**Rizici:** dalekovodi ni drugi slojevi nisu zahvaćeni; stare stranice spojenih zapisa moraju voditi na novi zapis; ako GEM ili OSM doda Reißeck II plus, izgradnja to javlja preko `maybeSameAs`.
+
+**Provjera**
+- `Overrides.load`, testovi pipelinea, `unusedOverrides` prazno;
+- probna izgradnja bez objave i usporedba zapis po zapis s izgradnjom #351: samo gore navedeni zapisi; ostali slojevi isti.
+
+- [ ] odobrenje plana
+- [ ] upisi, PR, CI i probna izgradnja
+- [ ] spajanje uz odobrenje, nakon #351
+- [ ] provjera uživo nakon objave podataka
