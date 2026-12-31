@@ -537,3 +537,28 @@ Pri spajanju Komanjeg brda paziti na `promises.yaml`, koji ga vodi pod GEM-ovom 
 - [ ] spajanje nakon #352 (čeka odobrenje)
 
 **Za kasnije:** HOPS vodi i SE Drava 12,4, Izlazak 1 9,9 i Izlazak 2 7,6 MW; usporediti s kartom.
+
+## Nalaz: hrvatske elektrane prema HOPS-u (31. 12. 2026.) - ČEKA ODLUKU
+
+**Izvori:** HOPS, izvještaj o proizvodnji vjetroelektrana za rujan 2026. (32 elektrane, 1314,15 MW instalirano, sve u redovnom pogonu): https://www.hops.hr/page-file/ZGpOvQLMS4gPJBKC0Ajb81/izvjestaji-o-proizvodnji-ve-u-rh/HOPS%20-%20Mjese%C4%8Dni%20izvje%C5%A1taj%20o%20proizvodnji%20VE%20u%20HR%20za%20Rujan%202026.pdf ; izvješće o sigurnosti opskrbe za 2025., prilog 1. Položaji: vjetroagregati u OpenStreetMapu. Karta (izgradnja #352) ima 1146,2 MW vjetra.
+
+| Elektrana | Karta | HOPS, instalirano | Ispravak |
+|---|---|---|---|
+| Visoka Zelovo | GEM „Visoka”, planirana, 56 | 56, od 2026. | radi; 8 vjetroagregata kod [16.602, 43.679], 3,5 km dalje |
+| Bruvno | nema | 45, od 2025. | dodati; 10 vjetroagregata kod [15.909, 44.413] |
+| Mazin 2 | nema | 21, od 2025. | dodati; 7 vjetroagregata kod [15.861, 44.412] |
+| Zadar 2P i 3P | 111, oko 40 km zapadnije | 125 | snaga i mjesto; uz ZD2 i ZD3 kod [15.72, 44.10] i [15.78, 44.06] |
+| Krš-Pađene | 130 | 144 | snaga |
+| Zadar 6 i 6P | 44 | 53,4 | snaga |
+| Pometeno brdo | 15 | 20 | snaga |
+| Korlat | 58 (snaga priključka) | 63 | snaga |
+| Boraja II | 45 (snaga priključka) | 50 | snaga |
+| Ljubač i Ljubač II | 30 | 21,6 + 10,8 | 32,4 |
+| Ravne, Pag (way/1379382289) | bez imena i snage | 5,95, od 2005. | ime, snaga, godina |
+| „Sibenik-Knin” (GEM, približan položaj) | 14 | nema je | ukloniti: svih devet u županiji već je na karti |
+| Ponikve (way/1376985310), Rudine (way/1376986134) | drugi obris bez podataka | po jedna elektrana | spojiti |
+
+Zbroj nakon ispravaka: 1314,95 MW (razlika od 0,8 MW je GEM-ovo zaokruživanje).
+
+**Hidroelektrane i termoelektrane:** slažu se do nekoliko MW, osim ovih za provjeru: TE-TO Zagreb (karta 420, HOPS zbroj blokova 526,5, priključak 459, raspoloživo 410), EL-TO Zagreb (227,8 prema 242, raspoloživo 198), HE Zakučac (576 prema 590, raspoloživo 538).
+**Sunčane:** SE Drava (12,4 MW priključka, 15,1 MWp, uz Drava International) vjerojatno je zapis od 13 MW kod Osijeka i susjedni obris way/1237326845; SE Izlazak 1 i 2 (9,9 i 7,6 MW) nisu pronađene.
