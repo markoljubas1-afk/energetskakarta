@@ -505,3 +505,35 @@ Pravilo „isto mjesto = ista elektrana” odbačeno je 30. 12. jer parovi nisu 
 - [ ] CI i probna izgradnja
 - [ ] spajanje uz odobrenje, nakon #351
 - [ ] provjera uživo nakon objave podataka
+
+## Nalaz: 21 veliki sunčani park bez snage izvan Mađarske i Italije (31. 12. 2026.) - ODOBRENO 31. 12.
+
+Obrisi od barem 10 ha bez snage u HR, BA, AL, AT, RS i XK; snimke Sentinel-2 iz kolovoza i rujna 2026. (za Mining, Parndorf i Dürnrohr nema snimke bez oblaka).
+
+**Za upis:**
+
+| Obris | Elektrana | MW | Stanje | Izvor |
+|---|---|---|---|---|
+| way/1389840561 (HR, 74,8 ha) | Dugobabe 19,9 + Torine 9,9 + Vidukin Gaj 19,9, zona Pometeno brdo | 49,7 | radi; godina ostaje 2025. iz OSM-a, jer HOPS daje samo mjesec ugovora (srpanj 2024.) | HOPS, popis priključenih OIE; ENCRO (mjesto) |
+| way/1304745979 (BA, 35,4 ha) | Zvizdan, 2 km od sela Cerno; GEM ga ima 60 km dalje (28 MW) | 28,5 | radi, 2024. | hercegovina.info 237004; mjesto Cerno iz odluke Vlade FBiH |
+| relation/20691291 + relation/5758892 (AT, 27,9 ha) | Traidersberg | 27,8 | radi, 2025. | windheimat.com |
+| way/28282451 + way/28282452 (AT, 18,4 ha) | Dürnrohr; karta sada ima 17,1 na jednom polju | 23,5 | radi, 2024. | derinstallateur.at |
+| way/1528713069 (BA, 134,5 ha) | Komanje brdo, isto što i GEM L100000806213:construction | 125 | u gradnji: priključni vod 14. 12. 2026. tek u postupku | hercegovina.info 267140 |
+| way/1362823334 (XK, 125,2 ha) | Lindja, isto što i GEM L100001047044:planned | 105 | u gradnji od srpnja 2026.; na snimci nema panela; radovi otvoreni | kosovo.energy |
+| way/1546596253 + way/1546596252 (AT, 70,9 ha) | Agri-PV St. Andrä | 81,2 | u gradnji | puespoek.at/projekt/st-andrae |
+
+Pri spajanju Komanjeg brda paziti na `promises.yaml`, koji ga vodi pod GEM-ovom oznakom.
+
+**Bez upisa dok se ne potvrdi:** Kucura (RS, 4 obrisa: po 9,99 MW, ali nema potvrde da radi), Parndorf (AT, 2 obrisa: Püspök 37,8 MWp ili EWS 17 MWp, mjesto nerazlučeno), Mining (AT: snaga cijele elektrane nije objavljena, samo EWS-ov dio od 4,2 MWp), Babindub (HR, 2 obrisa i treći od 9,9 ha), Međine kod Mostara (BA), tri obrisa kod Topoje (AL; Blue 2 ima 63 MWp, ali se ne zna koji je obris).
+
+**Tijarica i Tarabnik (HOPS, po 19,8 MW):** na snimci od 17. 10. 2026. dva su parka. Sjeverni je na karti kao „Split-Dalmatia County solar project III” sa 16,3 MW i to je Tijarica (uz Bravice i Volodere), a južni, Tarabnik (uz Volodere i Pervane), nedostaje.
+
+**Pristup:** samo upisi u `overrides/conflation.yaml` (3 `force`, 3 `same`, 8 `capacity`, 1 `added`), bez promjene koda. Odbačeno: procjena snage iz površine; tri zasebna zapisa na Pometenom brdu, jer granice među njima nisu objavljene.
+**Rizici:** Zvizdan i St. Andrä prepoznati su po mjestu i površini, a ne po koordinatama iz izvora. `promises.yaml` vodi Stolac pod GEM-ovom oznakom; ona ostaje u porijeklu spojenog zapisa, pa se projekt i dalje nalazi.
+**Provjera:** testovi i probna izgradnja bez objave prema izgradnji #352. Očekivano: HR +73,0 MW i jedan zapis više; BA dva zapisa manje, Zvizdan +0,5 MW; XK jedan zapis manje; AT tri zapisa manje, Traidersberg +27,8 i Dürnrohr +6,4 MW, St. Andrä u gradnji; Komanje brdo ostaje u „Obećano i izgrađeno”; `unusedOverrides` prazno.
+
+- [x] upisi
+- [x] PR; probna izgradnja bez objave u tijeku
+- [ ] spajanje nakon #352 (čeka odobrenje)
+
+**Za kasnije:** HOPS vodi i SE Drava 12,4, Izlazak 1 9,9 i Izlazak 2 7,6 MW; usporediti s kartom.
