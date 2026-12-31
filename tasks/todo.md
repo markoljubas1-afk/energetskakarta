@@ -373,3 +373,32 @@ Hrvatska ista, nema neiskorištenih odluka.
 - [ ] provjera uživo nakon objave podataka
 
 **Izvan opsega:** Verbund navodi i Reißeck II plus (45 MW, 2025.); provjeriti ima li ga karta.
+
+## Sunčane elektrane: snaga prema površini (ODOBRENO 2026-12-31, vlasnik: „napiši plan i pripremi PR s tih šest ispravaka”)
+
+**Cilj:** šest sunčanih elektrana kojima snaga ne odgovara površini ili se broji dvaput dobiva točnu snagu.
+
+**Nalaz:** uspoređeno je 997 obrisa sa snagom (izgradnja 20261231T105716Z); medijan je 0,76 MW/ha. Odskaču 52: kod 28 od 40 „prevelikih” park je u OSM-u
+nacrtan u više dijelova, pa zbroj odgovara. GEM-ova tablica uz to daje točne točke, po kojima se vidi kojem parku zapis pripada.
+
+| Elektrana | Bilo | Odluka | Zašto |
+|---|---|---|---|
+| Ada (RS) | 27 + 15,7 | 27 | jedan park od dvije jedinice (Balkan Green Energy News) |
+| Solar Green Energy (XK) | 3 + 3,5 + 3,5 | 3 | GEM ga ima dvaput, pod Kosovom i pod Srbijom; regulator: 3 MW |
+| Stolac (BA) | obris od 86 ha: 4,5; zasebno 64 | obris 64; 4,5 na svojoj točki | 4,5 MW je druga, manja elektrana 1,8 km dalje (Sentinel 2, 17. 7. 2026.) |
+| Borealis, Schwechat (AT) | 2,31 + 1,96 + 5,4 | treći dio 0,43 | cijeli park ima 4,7 MW (Borealis) |
+| Stankovci (HR) | 2,5 (HEP), 1,8 (Soltech), 4,6 | HEP 2,5; 4,6 nestaje | GEM-ova točka je na HEP-ovoj elektrani; obris od 0,8 ha ostaje bez snage |
+| Kidričevo (SI) | 1 + 9,3 | 6 | Talum: oko 6 MW iz 2010.; GEM-ovih 9,3 nema potvrde |
+
+**Pristup:** samo `overrides/conflation.yaml` (`force`, `same`, `capacity`), bez koda. Grana je složena na „snage četiriju elektrana” (#348), jer mijenja isti popis.
+**Odbačeno:** Stolac kao dvojnik (izbrisao bi stvarnu elektranu); za Kidričevo 9,3 MW, kako je prvo predloženo.
+**Provjera:** testovi i probna izgradnja bez objave. Očekivano: nestaju zapisi za Adu, dva s Kosova, zasebni Stolac od 64 MW i Kidričevo; dodaje se zapis za 4,5 MW kod
+Stolca. Snaga: RS −15,7; XK −7; AT oko −5; HR −4,6; SI −4,3; BA ista.
+
+- [x] odluke upisane
+- [ ] CI i probna izgradnja
+- [ ] spajanje uz odobrenje, nakon #348
+- [ ] provjera uživo nakon objave podataka
+
+**Ostaje otvoreno:** „Attila” kod Záhonyja (57 MW na 20 ha; možda je to Kira u Királyegyházi, 57,47 MWp, gdje je oko 90 ha obrisa bez snage), Traiskirchen (2,9 i 4,4 MW),
+Montalto di Castro (Iberdrolinih 23 MW na točki parka od 84 MW) te manji dvojnici: 57 zapisa tik uz obris koji već ima snagu, s ovdje riješenima.

@@ -59,6 +59,13 @@ force:
     gem: L100001052741:operating # Split-Dalmatia County solar project I, 12.9 MW
   - osm: osm:relation/9637509 # Nádasdi naperőmű, 14.5 MW, 0.03 km
     gem: L100001006119:operating # Vas solar project VII, 9.6 MW
+  # capacity against the outline's area (2026-12-31): these records were at a neighbouring or a separate point
+  - osm: osm:way/1390356988 # Stolac, 86 ha, 0.07 km; it had the 4.5 MW of a small farm 1.8 km to the north-west
+    gem: L100001049948:operating # Stolac Solarni, 64 MW
+  - osm: osm:way/1173238389 # Sunčana elektrana Stankovci, HEP, 2.5 MW, 0.01 km; an outline of 0.8 ha had the record
+    gem: L100001007147:operating # Zadar County solar project II, 4.6 MW
+  - osm: osm:way/171224641 # Sončna elektrarna Kidričevo, 13 ha, tagged with one of its plants, 0.07 km
+    gem: L100001007168:operating # Slovenia solar project I, 9.3 MW
   # two farms at Szügy, 3 km apart (2026-12-31): the northern one, 24 ha, opened in 2019; the southern one was built
   # between September 2021 and August 2023 (Sentinel-2) and is the only new one there large enough for 65 MW
   - osm: osm:way/676424124 # Szügyi naperőmű, 16.5 MW, 0.7 km from the outline of 5 ha that had GEM's record
@@ -252,6 +259,14 @@ closed:
 # two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell; or one in
 # EMODnet; its wind farms go by their names, because EMODnet numbers them anew from one release to the next
 same:
+  # one farm of 27 MW, in two units: https://balkangreenenergynews.com/nofar-energy-commissions-serbias-largest-solar-park
+  - keep: osm:way/1475249898 # Ada PVPP Solar Energy Plant, 27 MW
+    double: gem:L100001073921:operating # Ada Municipality solar project, 15.7 MW, 0.01 km
+  # GEM has it twice, once under Kosovo and once under Serbia; the regulator's register gives 3 MW
+  - keep: osm:way/1039461238 # Solar Green Energy, 3 MW
+    double: gem:L100001005408:operating # Kosovo solar project I, 3.5 MW, 0.02 km
+  - keep: osm:way/1039461238 # Solar Green Energy, 3 MW
+    double: gem:L100001073907:operating # Serbia solar project II, 3.5 MW, 0.02 km
   - keep: osm:relation/17688669 # HE Rama podzemna centrala, 160 MW
     double: osm:way/753002400 # HE Rama mašinska hala, 160 MW
   - keep: osm:way/1507432128 # Centrale Idroelettrica di Roncovalgrande, 1000 MW
@@ -389,6 +404,20 @@ never:
 # `status` is for a plant that runs, or is being built, while GEM still has it a step behind; `year: null` for
 # one whose year has been overtaken while no other is known; `name` for a plant GEM names only after its county
 capacity:
+  # Stankovci: HEP's own list; GEM 4.6 MW and 2020
+  - plant: osm:way/1173238389
+    mw: 2.5
+    year: 2022
+    source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
+  # Kidričevo: "about six megawatts", built on Talum's landfills in 2010; GEM 9.3 and 2017
+  - plant: osm:way/171224641
+    mw: 6
+    year: 2010
+    source: https://forbes.n1info.si/posel/talum-nacrtuje-gradnjo-najvecjega-soncnega-polja-v-sloveniji/
+  # one of three parts of Borealis' farm at Schwechat, 2.31 + 1.96 + 0.43 = 4.7 MW in all; GEM's 5.4 are the whole
+  - plant: osm:way/1214284209
+    mw: 0.43
+    source: https://www.borealisgroup.com/news/borealis-and-verbund-erect-new-photovoltaic-park-to-supply-power-to-borealis-operations-in-schwechat-austria
   # Szügy, the first farm: 33 units of 0.5 MW; GEM 18.5
   - plant: osm:way/676424124
     mw: 16.5
