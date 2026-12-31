@@ -396,7 +396,9 @@ nacrtan u više dijelova, pa zbroj odgovara. GEM-ova tablica uz to daje točne t
 Stolca. Snaga: RS −15,7; XK −7; AT oko −5; HR −4,6; SI −4,3; BA ista.
 
 - [x] odluke upisane
-- [ ] CI i probna izgradnja
+- [x] CI i probna izgradnja (52966156585): promijenjeni su samo zapisi iz tablice; HR −4,6, RS −15,7, XK −7, AT −5, SI −4,3 MW, `unusedOverrides` prazan
+- [x] ime velikog parka kod Stolca: OSM mu daje ime male elektrane, pa bi se dva zapisa zvala isto; sada „Stolac Solarni Park”
+- [ ] CI i nova probna izgradnja nakon ispravka imena
 - [ ] spajanje uz odobrenje, nakon #348
 - [ ] provjera uživo nakon objave podataka
 

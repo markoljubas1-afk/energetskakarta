@@ -404,6 +404,10 @@ never:
 # `status` is for a plant that runs, or is being built, while GEM still has it a step behind; `year: null` for
 # one whose year has been overtaken while no other is known; `name` for a plant GEM names only after its county
 capacity:
+  # OpenStreetMap gives the large farm the name GEM uses for the small one nearby
+  - plant: osm:way/1390356988
+    name: Stolac Solarni Park
+    source: https://balkangreenenergynews.com/64-mw-stolac-solarni-park-pv-plant-in-bih-begins-power-generation/
   # Stankovci: HEP's own list; GEM 4.6 MW and 2020
   - plant: osm:way/1173238389
     mw: 2.5
