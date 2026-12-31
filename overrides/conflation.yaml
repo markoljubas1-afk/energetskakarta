@@ -7,6 +7,14 @@
 # Candidates worth a decision are listed in builds/<id>/conflation.json under "review".
 
 force:
+  # GEM's point is only the municipality's or a guess; the outline is the only large solar farm at the place the
+  # sources name (2026-12-31)
+  - osm: osm:way/1304745979 # 35 ha, 2 km from Cerno, the place in the government's decision
+    gem: L100000806339:operating # Zvizdan, 28 MW, 60 km to the north-west
+  - osm: osm:way/1528713069 # 135 ha on Komanje brdo above Stolac
+    gem: L100000806213:construction # Stolac, 125 MW
+  - osm: osm:way/1362823334 # "Parku Solar 100MW" at Kramovik, Rahovec
+    gem: L100001047044:planned # Lindja, 105 MW
   # the same plant just outside the automatic rules (provjera spajanja, 2026-11-26): same capacity, a
   # different name, a little farther than 0.5 km, or (Jablanica) GEM at the dam and OSM at the powerhouse
   - osm: osm:way/1290371943 # Powerhouse HE Jablanica, 180 MW, 4.3 km
@@ -269,6 +277,13 @@ closed:
 # two records of one plant, both in OpenStreetMap or both in GEM, that no automatic rule can tell; or one in
 # EMODnet; its wind farms go by their names, because EMODnet numbers them anew from one release to the next
 same:
+  # farms OpenStreetMap has in two outlines (2026-12-31)
+  - keep: osm:way/1546596253 # St. Andrä am Zicksee, 67 ha
+    double: osm:way/1546596252 # 4 ha, the same operator
+  - keep: osm:relation/20691291 # Traidersberg, 15 ha
+    double: osm:relation/5758892 # 12 ha
+  - keep: osm:way/28282452 # the former coal yard at Dürnrohr, 8 ha
+    double: osm:way/28282451 # 10 ha
   # Kira, one farm in two outlines south and north of the cement works at Királyegyháza; both were being built in
   # September 2023 and were finished by July 2024 (Sentinel-2)
   - keep: osm:way/1416954440 # 42 ha
@@ -435,6 +450,50 @@ never:
 # `status` is for a plant that runs, or is being built, while GEM still has it a step behind; `year: null` for
 # one whose year has been overtaken while no other is known; `name` for a plant GEM names only after its county
 capacity:
+  # large solar farms without a capacity (2026-12-31)
+  # three plants in one outline of 75 ha: 19.9 + 9.9 + 19.9 MW; where they are:
+  # https://www.encro.hr/postavljena-poucna-staza-posvecena-okolisu-i-prirodi-pometeno-brdo-opcina-klis/
+  - plant: osm:way/1389840561
+    name: Sunčana elektrana Pometeno brdo (Dugobabe, Torine, Vidukin Gaj)
+    mw: 49.7
+    source: https://www.hops.hr/page-file/QziPWycOx97kazPJe1XfsF/oie/2025.03.11.%20Popis%20%20OIE%20u%20pogonu%20za%20objavu%20na%20web-u%20-%20prijenos.pdf
+  # GEM: Split-Dalmatia County solar project III, 16.3 MW. Tijarica is the northern of the two farms there, by the
+  # hamlets each is near: https://www.ferata.hr/na-tijarici-se-grade-suncane-elektrane/
+  - plant: gem:L100001052749:operating
+    name: Sunčana elektrana Tijarica
+    mw: 19.8
+    source: https://www.hops.hr/page-file/QziPWycOx97kazPJe1XfsF/oie/2025.03.11.%20Popis%20%20OIE%20u%20pogonu%20za%20objavu%20na%20web-u%20-%20prijenos.pdf
+  - plant: osm:way/1304745979 # GEM 28
+    name: Solarna elektrana Zvizdan
+    mw: 28.5
+    source: https://www.hercegovina.info/vijesti/bih/energetski-paradoks-kako-je-moguce-da-se-u-bih-grade-brojne-solarne-elektrane-a-uvoz-struje-porastao-za-120-posto/237004/
+  # GEM expected it in 2026; on 14 December 2026 its line to the grid was still in the permit procedure
+  - plant: osm:way/1528713069
+    name: Solarna elektrana Komanje brdo
+    year: null
+    source: https://www.hercegovina.info/vijesti/bih/kineski-megasolari-kod-stoca-korak-blize-prikljucenju-na-mrezu/267140/
+  # works were opened in July 2026; no panels in the picture of 7 September 2026
+  - plant: osm:way/1362823334
+    name: Lindja Solar
+    status: construction
+    source: https://kosovo.energy/lindja-solar-inagurohen-punimet-per-parkun-solar-105-mw-ne-rahovec/
+  # "in Bau", 72 ha; half built in the picture of 8 September 2026
+  - plant: osm:way/1546596253
+    name: Agri-PV St. Andrä
+    mw: 81.2
+    status: construction
+    source: https://www.puespoek.at/projekt/st-andrae
+  - plant: osm:relation/20691291
+    name: Photovoltaikanlage Traidersberg
+    mw: 27.8
+    year: 2025
+    source: https://www.windheimat.com/projekt/photovoltaikanlage-traidersberg/
+  # GEM: Bezirk Tulln solar project II, 17.1 MW, 2023
+  - plant: osm:way/28282452
+    name: Photovoltaikanlage Dürnrohr
+    mw: 23.5
+    year: 2024
+    source: https://derinstallateur.at/sonnenstrom-statt-kohlestrom/
   # Tuzsér: GEM's "Attila", 57 MW, is Enlight's three farms together, Tuzsér, Nádasd and Kapuvár, and the other two
   # are on the map: https://index.hu/gazdasag/2020/02/19/uj_csucseromu_uj_rezsim_globalis_befektetok_szintet_ugrott_a_hazai_napenergiapiac/
   - plant: osm:way/562599408
@@ -792,6 +851,18 @@ added:
     approximate: false
     source: https://www.hep.hr/projekti/obnovljivi-izvori-energije/neintegrirane-suncane-elektrane/3422
     checked: 2026-12-30
+  # the southern of the two farms at Tijarica, 1.7 km from the other, which GEM has; the point is the middle of the
+  # field in the picture of 17 October 2026 (Sentinel-2). The operator's list gives the month of the grid contract
+  # (November 2024) and not the start, so there is no year
+  - id: se-tarabnik
+    name: Sunčana elektrana Tarabnik
+    technology: solar
+    status: operating
+    mw: 19.8
+    location: [16.9200, 43.5868]
+    approximate: false
+    source: https://www.hops.hr/page-file/QziPWycOx97kazPJe1XfsF/oie/2025.03.11.%20Popis%20%20OIE%20u%20pogonu%20za%20objavu%20na%20web-u%20-%20prijenos.pdf
+    checked: 2026-12-31
   # 45 MW between the two Mühldorf lakes on the Reißeck plateau, officially opened on 2 June 2025. The place of the
   # cavern is not published; the point is between the lakes
   - id: reisseck-ii-plus
