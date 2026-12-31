@@ -19,6 +19,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import httpx
 import osmium
@@ -59,7 +60,7 @@ def main() -> int:
     if args.borders == FIXTURES / "countries.geojson":
         # its countries are boxes, which the real, exact Croatia would correct (build.load_index)
         croatia = Counties((County("HR-01", "Made up", box(15.0, 45.0, 17.0, 46.0)),), "")
-        build.croatian_counties = lambda: croatia
+        mock.patch("energymap.build.croatian_counties", lambda: croatia).start()
 
     with tempfile.TemporaryDirectory(prefix="energymap-fixture-") as tmp:
         paths = config.Paths(Path(tmp))

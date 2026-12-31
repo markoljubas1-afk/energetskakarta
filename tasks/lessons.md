@@ -1285,4 +1285,4 @@
 ### L-182 — Testni podaci stranice imaju svoj ulaz u izgradnju (2026-12-31)
 - What happened: #346 je pao u `e2e`, iako su lokalno prošli pytest i mypy. `pipeline/scripts/web_fixture.py` gradi kartu s izmišljenim državama, a novo pravilo ispravljalo ih je pravom Hrvatskom.
 - Root cause: ista smetnja već je bila popravljena u `conftest.py`, ali nisu potraženi drugi pozivi `build.build` izvan testova.
-- Rule going forward: kad se mijenja što izgradnja uzima samo od sebe, pregledati sve pozive `build.build` i `load_index`, i u `pipeline/scripts`, te lokalno pokrenuti `web_fixture.py` (na Windowsima smije stati tek na `tippecanoe`).
+- Rule going forward: kad se mijenja što izgradnja uzima samo od sebe, pregledati sve pozive `build.build` i `load_index`, i u `pipeline/scripts`, te lokalno pokrenuti `web_fixture.py` (na Windowsima smije stati tek na `tippecanoe`). Tipove provjeravati kao CI: `mypy src tests scripts`; prvi popravak pao je upravo na tome.
