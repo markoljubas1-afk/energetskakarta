@@ -29,6 +29,8 @@ from shapely.geometry.base import BaseGeometry
 from shapely.strtree import STRtree
 
 EARTH_RADIUS_M = 6_371_008.8
+#: side of the squares in which land at a tripoint is shared out, degrees (150 to 220 m)
+_SHARE_CELL_DEG = 0.002
 _INVALID_ISO = frozenset({"-99", ""})
 
 
@@ -65,6 +67,26 @@ def _polygons(geometry: BaseGeometry) -> list[BaseGeometry]:
     return [part for part in shapely.get_parts(geometry) if part.geom_type == "Polygon"]
 
 
+def _shared_out(part: BaseGeometry, neighbours: dict[int, BaseGeometry]) -> list[tuple[int, BaseGeometry]]:
+    """``part`` by the neighbour it falls to: the nearest one. Land that touches several of them, as at a
+    tripoint, is shared out in small squares, for one neighbour would take what is the other's."""
+    if sum(geometry.distance(part) < 1e-9 for geometry in neighbours.values()) > 1:
+        west, south, east, north = part.bounds
+        columns = math.ceil((east - west) / _SHARE_CELL_DEG)
+        rows = math.ceil((north - south) / _SHARE_CELL_DEG)
+        xs = [west + i * _SHARE_CELL_DEG for i in range(columns + 1)]
+        ys = [south + i * _SHARE_CELL_DEG for i in range(rows + 1)]
+        squares = [box(x0, y0, x1, y1) for x0, x1 in pairwise(xs) for y0, y1 in pairwise(ys)]
+        pieces = [piece for square in squares for piece in _polygons(part.intersection(square))]
+    else:
+        pieces = [part]
+    shared = []
+    for piece in pieces:
+        spot = piece.representative_point()
+        shared.append((min(neighbours, key=lambda i: neighbours[i].distance(spot)), piece))
+    return shared
+
+
 def _with_land_border(
     codes: tuple[str, ...], geometries: tuple[BaseGeometry, ...], exact: tuple[str, BaseGeometry]
 ) -> tuple[BaseGeometry, ...]:
@@ -83,8 +105,8 @@ def _with_land_border(
     gained = [part for g in neighbours.values() for part in _polygons(g.intersection(area))]
     lost: dict[int, list[BaseGeometry]] = {i: [] for i in neighbours}
     for part in _polygons(own.difference(area)):
-        spot = part.representative_point()
-        lost[min(neighbours, key=lambda i: neighbours[i].distance(spot))].append(part)
+        for i, piece in _shared_out(part, neighbours):
+            lost[i].append(piece)
     changed = {i: _polygons(g.difference(area)) + lost[i] for i, g in neighbours.items()}
     kept = _polygons(own.intersection(area)) + gained
     result = [

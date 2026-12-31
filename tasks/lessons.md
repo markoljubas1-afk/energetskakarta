@@ -1286,3 +1286,8 @@
 - What happened: #346 je pao u `e2e`, iako su lokalno prošli pytest i mypy. `pipeline/scripts/web_fixture.py` gradi kartu s izmišljenim državama, a novo pravilo ispravljalo ih je pravom Hrvatskom.
 - Root cause: ista smetnja već je bila popravljena u `conftest.py`, ali nisu potraženi drugi pozivi `build.build` izvan testova.
 - Rule going forward: kad se mijenja što izgradnja uzima samo od sebe, pregledati sve pozive `build.build` i `load_index`, i u `pipeline/scripts`, te lokalno pokrenuti `web_fixture.py` (na Windowsima smije stati tek na `tippecanoe`). Tipove provjeravati kao CI: `mypy src tests scripts`; prvi popravak pao je upravo na tome.
+
+### L-183 — Zajednički kod mijenja i ono što plan nije spomenuo (2026-12-31)
+- What happened: plan za prekogranične vodove rekao je da se plinovodi ne diraju. Probna izgradnja pokazala je deset plinovoda s drugom državom, od toga jedan pogrešan (Virje–Lendava uz tromeđu).
+- Root cause: `countries_of_line` računa zemlje i za plinovode i za distribucijske vodove, a mjereni su samo vodovi od 110 kV naviše. Komad zemljišta na tromeđi dodjeljivao se cijeli jednom susjedu prema jednoj točki.
+- Rule going forward: prije tvrdnje „ne dira se” potražiti sve pozive promijenjene funkcije i izmjeriti svaki sloj koji je koristi. Kod dodjele površina provjeriti i komade koji diraju više susjeda.

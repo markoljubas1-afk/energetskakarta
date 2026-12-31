@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, box, mapping
 
 from energymap.geo.countries import CountryDataError, CountryIndex, haversine_m, length_m
 
@@ -131,3 +132,32 @@ def test_an_exact_area_of_a_country_without_a_polygon_is_refused(fixtures: Path)
             coastal_tolerance_deg=0.25,
             exact=("AT", box(15, 45, 16, 46)),
         )
+
+
+def test_land_lost_at_a_tripoint_is_shared_between_the_neighbours(tmp_path: Path) -> None:
+    # Croatia's northern strip is not Croatian; Slovenia borders its western half, Hungary the eastern
+    polygons = {
+        "HR": box(16.0, 46.0, 16.04, 46.02),
+        "SI": box(16.0, 46.02, 16.02, 46.04),
+        "HU": box(16.02, 46.02, 16.04, 46.04),
+    }
+    features = [
+        {"type": "Feature", "properties": {"ISO_A2_EH": code}, "geometry": mapping(area)}
+        for code, area in polygons.items()
+    ]
+    path = tmp_path / "borders.geojson"
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
+    index = CountryIndex.from_geojson(
+        path,
+        bbox=None,
+        min_segment_m=500,
+        coastal_tolerance_deg=0.1,
+        exact=("HR", box(16.0, 46.0, 16.04, 46.01)),
+    )
+    along = LineString([(16.0, 46.015), (16.04, 46.015)])
+    shares = index.line_shares(along)
+    assert shares.get("HR", 0.0) == 0.0
+    assert shares["SI"] == pytest.approx(length_m(along) / 2, rel=0.06)
+    assert shares["HU"] == pytest.approx(length_m(along) / 2, rel=0.06)
+    assert index.countries_of_line(LineString([(16.002, 46.03), (16.002, 46.011)])) == ("SI",)
+    assert index.countries_of_line(LineString([(16.038, 46.03), (16.038, 46.011)])) == ("HU",)

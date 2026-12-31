@@ -412,7 +412,8 @@ Svih pet elektrana su sunčane i **nemaju upisanu snagu**: zbroj megavata ne mij
 - Na ostalim granicama ostaju grube granice, pa ondje spoj dalje od 500 m može ostati neoznačen: s pragom od 3 km bilo bi još oko 50 oznaka, ali ne znamo koje su točne.
 - Vodovi prema zemljama izvan karte ponekad u podacima završavaju na granici (23 kraja, najviše prema Njemačkoj): bez nastavka nemaju oznaku ni danas.
 - Vod sastavljen od više komada ima oznaku samo na komadima uz granicu, kao i danas.
-- Plinovodi nemaju oznaku interkonektora i ne diraju se; njihove zemlje nisu izmjerene.
+- Plinovodi nemaju oznaku interkonektora, ali njihove zemlje računa isti kod: uz Hrvatsku se promijenilo deset dionica. Devet je točno ili ostaje unutar praga od 500 m, a Virje–Lendava je dobila Mađarsku umjesto Slovenije.
+- Tromeđe: zemljište koje po točnoj granici nije hrvatsko, a dira dva susjeda (tri komada: Mura, Baranja, Sava), dijeli se prema bližem susjedu, u kvadratićima od oko 200 m. Prije je cijeli komad išao jednome. Od 37 točaka provjerenih u OSM-u krivo je bilo 19, sada 9; ostatak traži točne granice susjeda.
 
 **Razmotreno**
 - zamijeniti granice Hrvatske u cijelom indeksu odjednom: odbačeno, jer bi pokvarilo oznake interkonektora i pomaknulo pragove za GEM;
@@ -427,4 +428,6 @@ Svih pet elektrana su sunčane i **nemaju upisanu snagu**: zbroj megavata ne mij
 - [x] PR 2: istraženo i plan dopunjen (31. 12.)
 - [x] odobrenje plana za PR 2 (31. 12.)
 - [x] PR 2: kod i testovi; na vodovima izgradnje 20261231T105716Z daje točno gornje brojke
-- [ ] PR 2: probna izgradnja bez objave, slike, spajanje nakon PR-a 1
+- [x] PR 2: probna izgradnja bez objave (52958359806): vodovi točno prema tablici, duljine kako je izmjereno, slike uz granicu pregledane
+- [x] PR 2: ispravak na tromeđama (31. 12.); od 93 voda i plinovoda na tim mjestima mijenja se samo Virje–Lendava (`1057919608`), na SI
+- [ ] PR 2: CI i nova probna izgradnja; spajanje odobreno 31. 12., nakon PR-a 1 i provjere izgradnje 4. 1.
