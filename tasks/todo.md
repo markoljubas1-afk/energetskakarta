@@ -581,3 +581,17 @@ Zbroj nakon ispravaka: 1314,95 MW (razlika od 0,8 MW je GEM-ovo zaokruživanje).
 - [x] upisi
 - [ ] probna izgradnja
 - [ ] spajanje (nakon #353, uz odobrenje)
+
+## Nalaz: TE-TO Zagreb, EL-TO Zagreb i HE Zakučac (31. 12. 2026.) - UPISANO
+
+**Odluka (31. 12. 2026.):** TE-TO Zagreb na 440 MW ide u #354. Očekivano u probnoj izgradnji: još +20 MW za Hrvatsku.
+
+| Elektrana | Karta | Vlasnik (HEP) | Zaključak |
+|---|---|---|---|
+| TE-TO Zagreb (way/33848854) | 420 (GEM: C 120, K 200, L 100) | C 120, K 208, L 112 = 440 | upisati 440 |
+| EL-TO Zagreb (way/181670980) | 227,8 (GEM: B 30, H i J 47,8, L 150) | B 30, H i J 2 × 25, L 2 × 57 + 36,8 = 230,8 | bez ispravka; razlika je zaokruživanje, blok A (12 MW) više nije na popisu |
+| HE Zakučac (way/497448560) | 576 | 4 × 144 = 576 | bez ispravka |
+
+Izvori: HEP, Informacije za javnost, TE-TO Zagreb 2026.: https://www.hep.hr/proizvodnja/UserDocsImages/dokumenti/Sustav_upravljanja_sigurnoscu/2026/HEP_Informacije_za_javnost_TE_TO%20Zagreb.pdf ; EL-TO Zagreb 2025.: https://www.hep.hr/proizvodnja/UserDocsImages/dokumenti/Sustav_upravljanja_sigurnoscu/informacije_za_javnost/2025/HEP_Informacije_za_javnost_SUS_EL_TO_Zagreb.pdf ; HE Zakučac: https://www.hep.hr/proizvodnja/hidroelektrane-1528/pp-he-jug/he-zakucac/1555
+
+HOPS-ov zbroj za TE-TO (526,5 MW) nije objašnjen: ni priključak (459) ni raspoloživa snaga (410) ne idu do njega, pa vrijedi vlasnikov podatak po blokovima.
