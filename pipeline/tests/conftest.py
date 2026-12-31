@@ -10,9 +10,11 @@ from pathlib import Path
 import httpx
 import osmium
 import pytest
+from shapely.geometry import box
 
 from energymap import build as pipeline
 from energymap import config
+from energymap.counties import Counties, County
 from energymap.geo.countries import CountryIndex
 from energymap.osm.download import download_region
 
@@ -38,6 +40,13 @@ def _restore_logging() -> Iterator[None]:
 def _no_waiting_for_entsog(monkeypatch: pytest.MonkeyPatch) -> None:
     """A test whose mocked ENTSOG answers "busy" still retries, but without the real waits."""
     monkeypatch.setattr("energymap.gas.entsog.RETRY_WAITS_S", (0.0, 0.0, 0.0))
+
+
+@pytest.fixture(autouse=True)
+def _made_up_croatia(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests build with made-up countries (countries.geojson), which the real, exact Croatia would correct."""
+    croatia = Counties((County("HR-01", "Made up", box(15.0, 45.0, 17.0, 46.0)),), "2026-12-30T12:00:00Z")
+    monkeypatch.setattr(pipeline, "croatian_counties", lambda: croatia)
 
 
 @pytest.fixture

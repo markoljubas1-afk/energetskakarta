@@ -144,3 +144,16 @@ def test_a_county_without_anything_is_still_there() -> None:
     assert len(document["counties"]) == 21
     assert document["outside"] == []
     assert document["license"] == "ODbL-1.0" and document["bordersRetrievedAt"].startswith("20")
+
+
+def test_the_counties_together_are_croatia_without_what_lies_across_its_borders() -> None:
+    croatia = croatian_counties().country()
+    metkovic, straza = (
+        (17.6501, 43.0545),
+        (15.7163, 46.2213),
+    )  # Croatian, though Natural Earth has them abroad
+    for place in (SPLIT, POZEGA, metkovic, straza):
+        assert croatia.intersects(shapely.Point(place))
+    sredisce_ob_dravi = (16.278, 46.3946)
+    for place in (ACROSS_THE_DRAVA, sredisce_ob_dravi):
+        assert not croatia.intersects(shapely.Point(place))

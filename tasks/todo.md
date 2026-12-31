@@ -344,7 +344,7 @@ Na popisu: poredak županija po snazi i udjelu obnovljivih izvora, s tablicom.
 
 ---
 
-## Plan: država objekata uz hrvatsku granicu (2026-12-31, čeka odobrenje)
+## Plan: država objekata uz hrvatsku granicu (2026-12-31, PR 1 odobren 31. 12.)
 
 **Problem:** državu objekta određuju državne granice iz Natural Eartha, koje su uz Hrvatsku mjestimice pomaknute i do 2,8 km. Točne granice Hrvatske (županije iz OSM-a, `geo/croatian_counties.geojson`) već su u repozitoriju, ali služe samo stranicama županija.
 
@@ -392,8 +392,9 @@ Broj se odnosi na vodove od 110 kV naviše u radu.
 - točne granice za svih deset zemalja: iste greške vjerojatno postoje i drugdje (unutar oko 1 km od ostalih granica je 56 elektrana, 106 trafostanica i 102 punionice), ali koliko ih je pogrešno ne zna se bez novih granica. Zaseban korak ako se PR 1 pokaže dobrim;
 - ručni popis iznimaka: odbačeno, jer ne hvata nove objekte.
 
-- [ ] odobrenje plana za PR 1
-- [ ] provjera pet objekata uz samu granicu
-- [ ] PR 1: kod, testovi, probna izgradnja
+- [x] odobrenje plana za PR 1 (31. 12.)
+- [x] provjera šest objekata uz samu granicu (pet trafostanica i punionica): prema nepojednostavnjenoj granici iz OSM-a svi su u Hrvatskoj
+- [x] PR 1: kod i testovi; pravilo isprobano na svim točkama izgradnje 20261230T215432Z, rezultat jednak tablici
+- [ ] PR 1: probna izgradnja bez objave
 - [ ] spajanje uz odobrenje, nakon provjere izgradnje 4. 1.
 - [ ] odluka o PR-u 2

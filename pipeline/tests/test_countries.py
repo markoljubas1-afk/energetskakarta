@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from shapely.geometry import LineString
+from shapely.geometry import LineString, box
 
 from energymap.geo.countries import CountryDataError, CountryIndex, haversine_m, length_m
 
@@ -89,4 +89,49 @@ def test_empty_bbox_raises(fixtures: Path) -> None:
     with pytest.raises(CountryDataError):
         CountryIndex.from_geojson(
             fixtures / "countries.geojson", bbox=(100, 0, 101, 1), min_segment_m=1, coastal_tolerance_deg=1
+        )
+
+
+@pytest.fixture
+def exact_index(fixtures: Path) -> CountryIndex:
+    """Croatia really begins at 15.1° up to 45.5° and at 14.9° above it, and reaches out over the sea."""
+    area = box(15.1, 44.8, 17.0, 45.5).union(box(14.9, 45.5, 17.0, 46.0))
+    return CountryIndex.from_geojson(
+        fixtures / "countries.geojson",
+        bbox=None,
+        min_segment_m=500,
+        coastal_tolerance_deg=0.25,
+        exact=("HR", area),
+    )
+
+
+def test_the_exact_area_decides_for_points_on_land(exact_index: CountryIndex) -> None:
+    assert exact_index.country_of_point(16.0, 45.5) == "HR"
+    assert exact_index.country_of_point(14.5, 45.7) == "SI"
+    assert exact_index.country_of_point(14.95, 45.7) == "HR"  # Slovenian by the generalised border
+    assert exact_index.country_of_point(15.05, 45.2) == "SI"  # Croatian by it
+
+
+def test_the_exact_area_says_nothing_at_sea(index: CountryIndex, exact_index: CountryIndex) -> None:
+    # the first point is in the exact area, the others are not; all are south of both polygons
+    for lon, lat in ((16.0, 44.9), (15.02, 44.95), (14.5, 44.9), (16.0, 44.0)):
+        assert exact_index.country_of_point(lon, lat) == index.country_of_point(lon, lat)
+
+
+def test_lines_and_distances_keep_the_generalised_borders(
+    index: CountryIndex, exact_index: CountryIndex
+) -> None:
+    line = LineString([(14.8, 45.2), (15.05, 45.2)])
+    assert exact_index.countries_of_line(line) == index.countries_of_line(line) == ("SI", "HR")
+    assert exact_index.distance_km("HR", 15.05, 45.2) == 0.0
+
+
+def test_an_exact_area_of_a_country_without_a_polygon_is_refused(fixtures: Path) -> None:
+    with pytest.raises(CountryDataError, match="No polygon for AT"):
+        CountryIndex.from_geojson(
+            fixtures / "countries.geojson",
+            bbox=None,
+            min_segment_m=500,
+            coastal_tolerance_deg=0.25,
+            exact=("AT", box(15, 45, 16, 46)),
         )
