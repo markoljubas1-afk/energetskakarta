@@ -40,6 +40,9 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
 - [ ] **Nakon 4. 1.:** u Eurostatovu Statistics Explained (do tada nedostupan) provjeriti kako se računaju dani zaliha nafte (#312, #313)
 
 - [ ] **4. 1.:** na objavljenoj karti provjeriti projekte u susjedstvu (#330) i osam ispravaka upitnih projekata (#334), HR i EN
+- [ ] **Sredinom siječnja (oko 15. 1.):** ponovno provjeriti 20. 11. 2026. u cijenama na burzi. Dnevni posao od 1. 1. više ne dohvaća studeni, pa treba
+      ručni `energy-daily` s `price_months` = 3 (studeni, prosinac, siječanj), uz odobrenje vlasnika. Ako dana i dalje nema, studeni ostaje preskočen
+      (nalaz je u planu „cijene struje te uvoz i izvoz u Usporedbama”, PR 2)
 - [ ] **Početkom siječnja:** Freiländeralm i Ostiglia: ponovno potražiti potvrdu da rade (plan-4, „Obećano i izgrađeno”)
 - [ ] **Nakon 4. 1.:** stranica za novinare, PR 2: nalaz o zalihama nafte, ako provjera računanja potvrdi tekst (plan-4, „Za novinare i istraživače”)
 
@@ -170,9 +173,10 @@ Pokrivenost sama ne hvata slučaj Crne Gore, pa treba i pravilo o zbroju.
   - Ako dohvat jedne strane zone ne uspije, ostaju njezini objavljeni mjeseci i piše se upozorenje; Hrvatska i dalje mora uspjeti, jer o njoj ovise izvještaji.
   - Postojeći čitači uzimaju `zones.HR`, pa se oblik datoteke ne mijenja.
   - Broj sati s cijenom nula ili nižom je u tablici, a ne ispod trake, jer se redak lomio.
-  - Objavljeni studeni 2026. za Hrvatsku ima 696 od 720 sati, pa ga stranica preskače i uzima zadnji potpuni mjesec. Uzrok rupe nije istražen.
-- [ ] **Objava povijesti cijena.** Ručni `energy-daily` s `price_months` = 27 (od 10. 2024.), uz zasebno odobrenje. Nakon spajanja PR-a 2 dnevni posao ionako sam počinje objavljivati zadnja dva mjeseca za sve zone, pa spajanje znači i pristanak na to.
-- [ ] Provjera uživo, HR i EN.
+  - Objavljeni studeni 2026. za Hrvatsku ima 696 od 720 sati, pa ga stranica preskače i uzima zadnji potpuni mjesec.
+  - **Nalaz 31. 12.:** nedostaje cijeli 20. 11., i to u HR, SI, HU i AT. ENTSO-E za HR, SI i HU nema nijednu cijenu za taj dan. Austrija je ima samo u drugom nizu (`classificationSequence` 2), a to je po svemu sudeći zasebna aukcija EXAA u 10:15, ne zajednička europska (SDAC) u 12:00. Izvor je održavatelj alata entsoe-py (fboerman/entsoe-py, #518 i #521); službena potvrda ENTSO-E-a nije nađena, a u #518 drugi korisnik tvrdi suprotno. Zato kod i dalje uzima samo prvi niz (`_first_sequence`), a rupa se ne popunjava cijenama druge aukcije. Zašto cijena nema, nije poznato: CROPEX, EXAA, BSP i NEMO Committee na pregledanim stranicama nemaju obavijest o smetnji.
+- [ ] **Objava povijesti cijena.** Ručni `energy-daily` s `price_months` = 27 (od 10. 2024.), uz zasebno odobrenje (dobiveno i pokrenuto 31. 12., posao 52936543792; označiti nakon provjere uživo). Nakon spajanja PR-a 2 dnevni posao ionako sam počinje objavljivati zadnja dva mjeseca za sve zone, pa spajanje znači i pristanak na to.
+- [x] Provjera uživo cijena, HR i EN (31. 12.): prosinac 2026. potpun za svih devet zemalja, stranice bez grešaka. Usporedba s neovisnim izvorom nije uspjela (Energy-Charts nije odgovarao).
 
 **Provjera:** testovi za neto izvoznika, nepotpun mjesec, granicu 90 i 110 %, zemlju bez podataka i manje od tri cijene; zona koja ne odgovori ne briše objavljeno; prosjek i satovi ispod nule ručno provjereni za dva mjeseca u dvije zone prema ENTSO-E-u; broj na stranici jednak broju na `/uvoz-izvoz/…`; slike na 320, 390 i 1366 px, svijetlo i tamno; tsc, eslint, prettier, vitest, mypy, ruff, pytest, e2e.
 
