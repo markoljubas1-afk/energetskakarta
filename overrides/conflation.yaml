@@ -66,6 +66,8 @@ force:
     gem: L100001007147:operating # Zadar County solar project II, 4.6 MW
   - osm: osm:way/171224641 # Sončna elektrarna Kidričevo, 13 ha, tagged with one of its plants, 0.07 km
     gem: L100001007168:operating # Slovenia solar project I, 9.3 MW
+  - osm: osm:relation/13791958 # Solarkraftwerk Gewerbepark Traiskirchen, 2.9 MW; an unnamed part of its roof had it
+    gem: L100001073996:operating # Bezirk Baden solar project VI, 4.4 MW
   # two farms at Szügy, 3 km apart (2026-12-31): the northern one, 24 ha, opened in 2019; the southern one was built
   # between September 2021 and August 2023 (Sentinel-2) and is the only new one there large enough for 65 MW
   - osm: osm:way/676424124 # Szügyi naperőmű, 16.5 MW, 0.7 km from the outline of 5 ha that had GEM's record
@@ -416,6 +418,52 @@ never:
 # `status` is for a plant that runs, or is being built, while GEM still has it a step behind; `year: null` for
 # one whose year has been overtaken while no other is known; `name` for a plant GEM names only after its county
 capacity:
+  # small solar farms that GEM has too large and OpenStreetMap too small or without a capacity (2026-12-31)
+  # Guntramsdorf: 2.034 MW at first, 3.39 since the extension
+  - plant: osm:way/391383538
+    mw: 3.39
+    source: https://www.ots.at/presseaussendung/OTS_20191103_OTS0011/stromernte-am-erdaepfel-acker
+  # the roofs of the Traiskirchen business park, of 2013
+  - plant: osm:relation/13791958
+    mw: 2.9
+    year: 2013
+    source: https://www.wienenergie.at/pressrelease/traiskirchen-baut-solarkraft-weiter-aus/
+  # Ganna: 0.5 MW at first, 1.5 since the extension of 2018
+  - plant: osm:way/1019988924
+    mw: 1.5
+    source: https://www.veol.hu/vezeto-hirek/2018/08/jelentos-bovitest-hajtottak-vegre-a-gannai-napelemparkon
+  # Zorenci 1 and 2, 0.546 + 0.763 MW
+  - plant: osm:way/1343176752
+    mw: 1.309
+    source: https://www.mojaelektrarna.si/project/se-zorenci-2/
+  # MVM's plants of at most 0.5 MW, all handed over by January 2020: two at Győrvár and two at Öskü, each pair in
+  # one outline, and one each in the outlines at Csókakő, Csorna and Kajárpéc; GEM starts two of them in 2023
+  - plant: osm:relation/13559199 # Győrvár I and II
+    mw: 1
+    year: null
+    source: https://zoldgeneracio.mvm.hu/hu-HU/Tevekenyseg/Projektek
+  - plant: osm:way/764465571 # Öskü I and II
+    mw: 1
+    source: https://zoldgeneracio.mvm.hu/hu-HU/Tevekenyseg/Projektek
+  - plant: osm:way/764460593 # Csókakő
+    mw: 0.5
+    source: https://zoldgeneracio.mvm.hu/hu-HU/Tevekenyseg/Projektek
+  - plant: osm:way/764589214 # Csorna
+    mw: 0.5
+    source: https://zoldgeneracio.mvm.hu/hu-HU/Tevekenyseg/Projektek
+  - plant: osm:way/806570356 # Kajárpéc
+    mw: 0.5
+    year: null
+    source: https://zoldgeneracio.mvm.hu/hu-HU/Tevekenyseg/Projektek
+  # Baktakék: three plants of 480 kW in two outlines, this one 2.5 ha and the other 0.9
+  - plant: osm:way/1196368279
+    mw: 0.96
+    source: https://www.pannonwatt.hu/referenciak/baktakek-3
+  # Szigetbecse: 220 kW, built in 2012 and 2013
+  - plant: osm:way/1090305727
+    mw: 0.22
+    year: 2013
+    source: https://naplabor.hu/portfolio/
   # OpenStreetMap gives the large farm the name GEM uses for the small one nearby
   - plant: osm:way/1390356988
     name: Stolac Solarni Park
