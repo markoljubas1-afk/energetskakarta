@@ -29,12 +29,12 @@ from energymap.air.now import (
     WINDOW_HOURS,
     CityRead,
     RecentWeather,
+    SecondSource,
     city_key,
     extra_sources,
     fetch_recent_measurements,
     fetch_recent_weather,
     fill_from_openaq,
-    fill_gaps,
     measured,
     now_document,
     publish_now,
@@ -319,7 +319,7 @@ def test_the_second_source_is_asked_only_for_what_the_window_lacks(air: Path, fi
     assert measured(_no2(air), window(NOW)) == {"no2"}
     assert up_to_date(_no2(air), NOW) == {"no2"}
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        found, failed = fill_gaps(client, ZAGREB, _no2(air), NOW, pause=0)
+        found, failed = SecondSource(client, NOW, pause=0).of(ZAGREB, _no2(air))
     assert failed is None and asked == ["5", "28"]
     assert {m.pollutant for m in found} == {"pm10", "pm25"}
 
@@ -335,10 +335,38 @@ def test_a_second_source_that_fails_is_reported_and_takes_nothing_else_down(
 
     for handler, said in ((down, "503"), (odd, "not a list")):
         with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-            found, failed = fill_gaps(client, ZAGREB, _no2(air), NOW, pause=0)
+            found, failed = SecondSource(client, NOW, pause=0).of(ZAGREB, _no2(air))
         # nothing half-read is kept, and the run goes on with what EEA gave
         assert found == [] and failed is not None and failed.startswith("iszz:") and said in failed
     assert "second source failed" in caplog.text
+
+
+def test_a_second_source_that_does_not_answer_is_left_alone_after_two_towns() -> None:
+    # 1 January 2027: iszz.azo.hr took no connections, and waiting for it in every town kept EEA's hours back
+    towns = [city for city in NOW_CITIES if city.id in iszz.STATIONS]
+    asked: list[float] = []
+
+    def run(answers: list[httpx.Response | None]) -> list[str | None]:
+        asked.clear()
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            asked.append(request.extensions["timeout"]["connect"])
+            answer = answers.pop(0) if answers else None
+            if answer is None:
+                raise httpx.ConnectTimeout("timed out", request=request)
+            return answer
+
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            portal = SecondSource(client, ISZZ_NOW, pause=0)
+            return [portal.of(town, [])[1] for town in towns]
+
+    said = run([])
+    assert said[:2] == ["iszz: timed out"] * 2 and asked == [10, 10]
+    assert len(said) > 3 and all(why is not None and "not asked" in why for why in said[2:])
+    # an answer in between, even a refusal, shows that the service is up
+    said = run([None, httpx.Response(503), None, None])
+    assert said[0] == said[2] == said[3] == "iszz: timed out" and "503" in (said[1] or "")
+    assert len(asked) == 4 and "not asked" in (said[4] or "")
 
 
 def test_the_switch_names_the_sources_and_a_typo_stops_the_run() -> None:
@@ -398,7 +426,7 @@ def test_a_pollutant_eea_has_not_published_for_hours_is_asked_for_at_the_second_
         return httpx.Response(200, json=[])
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        fill_gaps(client, ZAGREB, _no2(air), late, pause=0)
+        SecondSource(client, late, pause=0).of(ZAGREB, _no2(air))
     # NO2 too now: both series are kept, each under its own source, and the fresh one colours the city
     assert asked == ["1", "5", "28"]
 

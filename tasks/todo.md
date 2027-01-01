@@ -31,6 +31,9 @@ poslova i objavljenim podacima (izgradnja 20261223T193440Z).
       2027., dakle prazno, do ljeta. Ispravak: nudi zadnje ljeto koje podaci u cijelosti pokrivaju (`latestSummer`)
 - [x] **Prije 1. 1.:** `SCHEDULE_OSM` mora biti `true` (vraćeno 28. 12., nakon što je zakazani run završio kao preskočen). O njoj ovise i `projections` (1. 1. u 05:40 UTC, razdoblje 2028.–2032.),
       `eurostat-update`, `emodnet-update`, `geothermal-update` i `images-update`, ne samo tjedna izgradnja
+- [ ] **1. 1. 2027.: zrak je stajao od 10:13 do 19:42 UTC** jer iszz.azo.hr nije primao veze, pa je svaki grad čekao četiri minute i posao je prekinut nakon 15.
+      Odmah: varijabla `AIR_EXTRA_SOURCES` = `openaq` (vlasnik, 1. 1.). Trajno: nakon dva grada zaredom bez odgovora servis se u tom pokretanju više ne pita (`SecondSource`, L-184).
+      Ostaje: spojiti PR, zatim uz odobrenje obrisati varijablu kad servis proradi, pa provjeriti hrvatske gradove uživo
 - [ ] **1. 1. 2027.:** instalirana snaga prelazi na 2027. (HR, HU, AT): `/zemlja/hr/` ispod sažetka
 - [ ] **3. 1.:** `capacity-monthly` (Italija 2027., Austrija plin; #249, #250) i EMODnet. Isprobano lokalno 28. 12. s datumom 3. 1.: bez novih podataka ne mijenja ništa,
       nova godina ulazi, nestala objavljena godina zaustavlja objavu. Rubni slučaj: ako jedna zemlja objavi 2028. prije nego što većina ima 2027., posao pada i ostaju stari podaci

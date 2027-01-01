@@ -264,22 +264,40 @@ def fill_from_openaq(
         return [], f"openaq: {error}"
 
 
-def fill_gaps(
-    client: httpx.Client,
-    city: City,
-    measurements: Sequence[Measurement],
-    now: datetime,
-    *,
-    pause: float = iszz.PAUSE_SECONDS,
-) -> tuple[list[Measurement], str | None]:
-    """What iszz.azo.hr has for the pollutants EEA did not give the city, or has not published for hours
-    (``up_to_date``), and, when it could not be read, why. A source fails on its own: nothing half-read is
-    kept, and the run goes on with EEA's part."""
-    try:
-        return iszz.fill(client, city, have=up_to_date(measurements, now), now=now, pause=pause), None
-    except (httpx.HTTPError, AirDataError) as error:
-        log.error("second source failed", extra={"source": "iszz", "city": city.id, "error": str(error)})
-        return [], f"iszz: {error}"
+#: after this many towns in a row without an answer, the run stops asking iszz.azo.hr
+UNANSWERED_LIMIT: Final = 2
+
+
+class SecondSource:
+    """iszz.azo.hr over one run: what it has for the pollutants EEA did not give a town, or has not published
+    for hours (``up_to_date``). It fails on its own: nothing half-read is kept, and the run goes on with EEA's
+    part. When the service is down, every town waits for it in turn: on 1 January 2027
+    the waiting used up the job's fifteen minutes and for hours nothing was published, EEA's part included. So
+    after UNANSWERED_LIMIT towns in a row whose request got no answer, the rest are not asked. An answer that
+    is refused or does not read concerns its own town and is not counted."""
+
+    def __init__(self, client: httpx.Client, now: datetime, *, pause: float = iszz.PAUSE_SECONDS) -> None:
+        self._client = client
+        self._now = now
+        self._pause = pause
+        self._unanswered = 0
+
+    def of(self, city: City, measurements: Sequence[Measurement]) -> tuple[list[Measurement], str | None]:
+        """What the service has for the town, and why there is nothing when it could not be read."""
+        if self._unanswered >= UNANSWERED_LIMIT:
+            log.warning(
+                "second source skipped", extra={"source": "iszz", "city": city.id, "why": "no answer"}
+            )
+            return [], f"iszz: not asked, no answer for {UNANSWERED_LIMIT} towns in a row"
+        have = up_to_date(measurements, self._now)
+        try:
+            found = iszz.fill(self._client, city, have=have, now=self._now, pause=self._pause)
+        except (httpx.HTTPError, AirDataError) as error:
+            self._unanswered = self._unanswered + 1 if isinstance(error, httpx.TransportError) else 0
+            log.error("second source failed", extra={"source": "iszz", "city": city.id, "error": str(error)})
+            return [], f"iszz: {error}"
+        self._unanswered = 0
+        return found, None
 
 
 def _iso(moment: datetime) -> str:
@@ -387,11 +405,12 @@ def collect_now(
     extra = frozenset(EXTRA_SOURCES) if extra is None else extra
     reads = []
     recent = RecentWeather(client, now, kept_base)
+    portal = SecondSource(client, now)
     for city in NOW_CITIES:
         measurements, published = fetch_recent_measurements(client, city)
         failed: tuple[str, ...] = ()
         if "iszz" in extra and city.id in iszz.STATIONS:
-            found, why = fill_gaps(client, city, measurements, now)
+            found, why = portal.of(city, measurements)
             measurements = [*measurements, *found]
             failed = () if why is None else (why,)
         if "openaq" in extra and city.id in openaq.SENSORS:

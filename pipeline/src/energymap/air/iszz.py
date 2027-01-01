@@ -158,6 +158,11 @@ def retry_wait(response: httpx.Response) -> float:
     return float(named) if named.isdigit() and 0 < int(named) <= MAX_RETRY_SECONDS else RETRY_SECONDS
 
 
+#: the service answers within seconds or not at all; on 1 January 2027 it took no connections, and each town
+#: waited four minutes for it (now.py, SecondSource)
+TIMEOUT: Final = httpx.Timeout(60, connect=10)
+
+
 def fetch(client: httpx.Client, station: IszzStation, pollutant: str, now: datetime) -> list[Measurement]:
     first, last = date_range(now)
     params: dict[str, str | int] = {
@@ -168,7 +173,7 @@ def fetch(client: httpx.Client, station: IszzStation, pollutant: str, now: datet
         "vrijemeOd": first.strftime("%d.%m.%Y"),
         "vrijemeDo": last.strftime("%d.%m.%Y"),
     }
-    response = client.get(SERVICE_URL, params=params, timeout=60)
+    response = client.get(SERVICE_URL, params=params, timeout=TIMEOUT)
     if response.status_code == TOO_MANY:
         # asked too soon: once more after the wait, and a second refusal is the caller's failure
         wait = retry_wait(response)
@@ -176,7 +181,7 @@ def fetch(client: httpx.Client, station: IszzStation, pollutant: str, now: datet
             "iszz asked to wait", extra={"station": station.name, "pollutant": pollutant, "wait": wait}
         )
         time.sleep(wait)
-        response = client.get(SERVICE_URL, params=params, timeout=60)
+        response = client.get(SERVICE_URL, params=params, timeout=TIMEOUT)
     response.raise_for_status()
     try:
         payload = response.json()
